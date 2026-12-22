@@ -24,6 +24,7 @@ import fs from 'fs';
 import path from 'path';
 import '../setup';
 import db from '../../database/connection';
+import { routebestanden } from '../routebestanden';
 
 const routesDir = path.join(__dirname, '../../routes');
 
@@ -71,7 +72,7 @@ function extractInserts(source: string): { table: string; columns: string[] }[] 
   return found;
 }
 
-const routeFiles = fs.readdirSync(routesDir).filter((f) => f.endsWith('.ts'));
+const routeFiles = routebestanden(routesDir);
 
 describe('SQL in de route-bestanden past op het schema', () => {
   it('vindt route-bestanden om te controleren', () => {

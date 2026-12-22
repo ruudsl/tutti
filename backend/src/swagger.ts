@@ -842,7 +842,7 @@ Authorization: Bearer <your-token>
     },
     security: [{ bearerAuth: [] }],
   },
-  apis: ['./src/routes/*.ts'],
+  apis: ['./src/routes/**/*.ts'],
 };
 
 export const swaggerSpec = swaggerJsdoc(options);

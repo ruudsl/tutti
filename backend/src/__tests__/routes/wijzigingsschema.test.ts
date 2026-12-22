@@ -23,6 +23,7 @@ import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
 import { wijzigingsschema } from '../../utils/schema';
+import { routebestanden } from '../routebestanden';
 
 const ROUTES = path.join(__dirname, '../../routes');
 
@@ -117,7 +118,7 @@ describe('geen partial() meer op een schema met standaarden', () => {
   it('vindt geen enkel geval meer', () => {
     const overtreders: string[] = [];
 
-    for (const bestand of fs.readdirSync(ROUTES).filter((b) => b.endsWith('.ts'))) {
+    for (const bestand of routebestanden(ROUTES)) {
       const bron = fs.readFileSync(path.join(ROUTES, bestand), 'utf8');
 
       for (const [, bronSchema] of bron.matchAll(/(?:const \w+ = )?(\w+)\.partial\(\)/g)) {

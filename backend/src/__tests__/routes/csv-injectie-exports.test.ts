@@ -243,10 +243,10 @@ describe('de verkoopexport van kaartverkoop', () => {
 
     expect(res.status).toBe(200);
     const rijen = leesCsv(res.text);
-    expect(rijen[0]).toHaveLength(13);
+    expect(rijen[0]).toHaveLength(15);
 
     const rij = rijen[1];
-    expect(rij).toHaveLength(13);
+    expect(rij).toHaveLength(15);
     expect(rij[1]).toBe(concertnaam);
     expect(rij[3]).toBe(kopersnaam);
     // Het bedrag hoort in zijn eigen kolom te blijven staan; dit is de
@@ -262,7 +262,7 @@ describe('de verkoopexport van kaartverkoop', () => {
 
     expect(res.status).toBe(200);
     const rij = leesCsv(res.text)[1];
-    expect(rij).toHaveLength(13);
+    expect(rij).toHaveLength(15);
     expect(rij[3]).toBe("'=1+1");
   });
 

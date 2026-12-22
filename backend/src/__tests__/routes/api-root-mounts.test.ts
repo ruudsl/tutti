@@ -40,9 +40,10 @@ import { requireModule } from '../../middleware/requireModule';
 import { optionalAuth } from '../../middleware/auth';
 import { createTestEnvironment } from '../testUtils';
 import { clearModuleCache } from '../../modules/service';
+import { bronVanRouter, routers } from '../routebestanden';
 
 const indexSource = fs.readFileSync(path.join(__dirname, '../../index.ts'), 'utf-8');
-const ticketsSource = fs.readFileSync(path.join(__dirname, '../../routes/tickets.ts'), 'utf-8');
+const ticketsSource = bronVanRouter('tickets');
 
 /**
  * Zoek elke router die kaal op /api hangt, en bepaal uit welk bestand en onder
@@ -68,7 +69,7 @@ function kaleApiMounts(): Array<{ naam: string; bestand: string; variabele: stri
 
     uit.push({
       naam,
-      bestand: path.join(__dirname, '../..', pad.replace(/^\.\//, '') + '.ts'),
+      bestand: routers().includes(path.basename(pad)) ? path.basename(pad) : `${path.basename(pad)}.ts`,
       // Bij een standaard-export heet de variabele in het bronbestand `router`.
       variabele: viaStandaard ? 'router' : naam,
     });
@@ -99,7 +100,7 @@ describe('routers op de wortel van /api claimen geen wortelpaden', () => {
   });
 
   it.each(kaleApiMounts())('$naam biedt geen wortelroute aan', ({ bestand, variabele }) => {
-    const bron = fs.readFileSync(bestand, 'utf-8');
+    const bron = bronVanRouter(bestand);
     const wortelroutes = [
       ...bron.matchAll(new RegExp(`${variabele}\\.(get|post|put|patch|delete)\\(\\s*\n?\\s*'(/|/:[^']*)'`, 'g')),
     ].map((m) => `${m[1]} ${m[2]}`);
