@@ -3,12 +3,26 @@ import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import logger from '../utils/logger';
+import { isModuleEnabled } from '../modules/service';
+import { canViewPage } from '../services/wikiZichtbaarheid';
+import {
+  geldendeZichtbaarheid,
+  haalKijker,
+  instellingenPerLid,
+  magVeldZien,
+  orkestenPerLid,
+  sectiesPerLid,
+  verenigingsstandaarden,
+} from '../services/zichtbaarheid';
 
 const router = Router();
 
+/** De rollen die de pagina Concerten hebben; zie App.tsx in de frontend. */
+const CONCERTROLLEN = ['admin', 'music_committee', 'conductor'];
+
 interface SearchResult {
   id: string;
-  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'settings';
+  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'concert' | 'task' | 'wiki' | 'post' | 'settings';
   title: string;
   subtitle?: string;
   path: string;
@@ -41,7 +55,7 @@ interface RecentSearch {
  *         name: type
  *         schema:
  *           type: string
- *           enum: [music, member, orchestra, list, rehearsal, settings]
+ *           enum: [music, member, orchestra, list, rehearsal, concert, task, wiki, post, settings]
  *         description: Filter by result type
  *       - in: query
  *         name: orchestraId
@@ -132,12 +146,13 @@ router.get(
       LEFT JOIN orchestras o ON uo.orchestra_id = o.id
       WHERE u.association_id = ?
         AND u.deleted_at IS NULL
-        AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ? OR LOWER(u.email) LIKE ?)
+        AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ?
+             OR LOWER(u.first_name || ' ' || u.last_name) LIKE ?
+             OR LOWER(u.email) LIKE ?)
       GROUP BY u.id
-      LIMIT ?
     `,
         )
-        .all(associationId, searchTerm, searchTerm, searchTerm, limit) as {
+        .all(associationId, searchTerm, searchTerm, searchTerm, searchTerm) as {
         id: string;
         first_name: string;
         last_name: string;
@@ -147,18 +162,37 @@ router.get(
         orchestras: string | null;
       }[];
 
-      for (const member of memberResults) {
+      // Wat een lid per veld heeft afgeschermd, geldt hier net zo goed als in
+      // de ledengids. Ook voor de treffer zelf: gevonden worden op een
+      // afgeschermd e-mailadres vertelt alsnog wat dat adres is.
+      const gevonden = memberResults.map((m) => m.id);
+      const kijker = haalKijker(req.user!.id, req.user!.role);
+      const instellingen = instellingenPerLid(gevonden);
+      const standaarden = verenigingsstandaarden(associationId);
+      const orkesten = orkestenPerLid(gevonden);
+      const secties = sectiesPerLid(gevonden);
+      const magZien = (id: string, veld: string) =>
+        magVeldZien(kijker, id, geldendeZichtbaarheid(instellingen.get(id)?.get(veld), standaarden.get(veld)), {
+          orkesten: orkesten.get(id) ?? new Set<string>(),
+          secties: secties.get(id) ?? new Set<string>(),
+        });
+
+      const opNaam = (m: { first_name: string; last_name: string }) =>
+        `${m.first_name} ${m.last_name}`.toLowerCase().includes(query);
+      const zichtbaar = memberResults.filter((m) => opNaam(m) || magZien(m.id, 'email')).slice(0, limit);
+
+      for (const member of zichtbaar) {
         results.push({
           id: member.id,
           type: 'member',
           title: `${member.first_name} ${member.last_name}`,
-          subtitle: member.instruments || member.role,
+          subtitle: (magZien(member.id, 'instruments') && member.instruments) || member.role,
           path: `/members?search=${encodeURIComponent(member.first_name + ' ' + member.last_name)}`,
           icon: 'user',
           metadata: {
-            email: member.email,
+            email: magZien(member.id, 'email') ? member.email : undefined,
             role: member.role,
-            orchestras: member.orchestras?.split(',') || [],
+            orchestras: (magZien(member.id, 'orchestras') && member.orchestras?.split(',')) || [],
           },
         });
       }
@@ -292,6 +326,125 @@ router.get(
             endTime: rehearsal.end_time,
             type: rehearsal.type,
           },
+        });
+      }
+    }
+
+    // Concerten, voor wie de pagina Concerten heeft
+    if ((!typeFilter || typeFilter === 'concert') && CONCERTROLLEN.includes(req.user!.role)) {
+      const concerten = db
+        .prepare(
+          `
+      SELECT id, name, date, location FROM concerts
+      WHERE association_id = ? AND deleted_at IS NULL
+        AND (LOWER(name) LIKE ? OR LOWER(location) LIKE ? OR date LIKE ?)
+      ORDER BY date DESC
+      LIMIT ?
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm, searchTerm, limit) as {
+        id: string;
+        name: string;
+        date: string;
+        location: string | null;
+      }[];
+
+      for (const concert of concerten) {
+        results.push({
+          id: concert.id,
+          type: 'concert',
+          title: concert.name,
+          subtitle: [concert.date, concert.location].filter(Boolean).join(' - '),
+          path: `/concerts?search=${encodeURIComponent(concert.name)}`,
+          icon: 'calendar',
+        });
+      }
+    }
+
+    // Openstaande taken
+    if ((!typeFilter || typeFilter === 'task') && isModuleEnabled(associationId, 'tasks')) {
+      const taken = db
+        .prepare(
+          `
+      SELECT t.id, t.title, l.name AS lijst FROM tasks t
+      LEFT JOIN task_lists l ON l.id = t.task_list_id
+      WHERE t.association_id = ? AND t.status NOT IN ('done', 'cancelled')
+        AND (LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ?)
+      ORDER BY t.due_date IS NULL, t.due_date
+      LIMIT ?
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm, limit) as { id: string; title: string; lijst: string | null }[];
+
+      for (const taak of taken) {
+        results.push({
+          id: taak.id,
+          type: 'task',
+          title: taak.title,
+          subtitle: taak.lijst || undefined,
+          path: `/tasks?search=${encodeURIComponent(taak.title)}`,
+          icon: 'check',
+        });
+      }
+    }
+
+    // Wikipagina's die deze rol mag zien
+    if ((!typeFilter || typeFilter === 'wiki') && isModuleEnabled(associationId, 'wiki')) {
+      const paginas = db
+        .prepare(
+          `
+      SELECT id, slug, title, visibility FROM wiki_pages
+      WHERE association_id = ? AND deleted_at IS NULL
+        AND (LOWER(title) LIKE ? OR LOWER(content) LIKE ?)
+      ORDER BY title
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm) as {
+        id: string;
+        slug: string;
+        title: string;
+        visibility: string;
+      }[];
+
+      // Pas na het filteren afkappen, anders verdringt een afgeschermde pagina
+      // een pagina die de zoeker wel mag zien.
+      for (const pagina of paginas.filter((p) => canViewPage(req.user!.role, p.visibility)).slice(0, limit)) {
+        results.push({
+          id: pagina.id,
+          type: 'wiki',
+          title: pagina.title,
+          path: `/wiki?page=${encodeURIComponent(pagina.slug)}`,
+          icon: 'file',
+        });
+      }
+    }
+
+    // Gepubliceerde berichten; concepten vindt de redactie op de pagina zelf
+    if ((!typeFilter || typeFilter === 'post') && isModuleEnabled(associationId, 'posts')) {
+      const berichten = db
+        .prepare(
+          `
+      SELECT id, title, excerpt FROM posts
+      WHERE association_id = ? AND status = 'published' AND (published_at IS NULL OR published_at <= ?)
+        AND (LOWER(title) LIKE ? OR LOWER(excerpt) LIKE ? OR LOWER(content) LIKE ?)
+      ORDER BY published_at DESC
+      LIMIT ?
+    `,
+        )
+        .all(associationId, new Date().toISOString(), searchTerm, searchTerm, searchTerm, limit) as {
+        id: string;
+        title: string;
+        excerpt: string | null;
+      }[];
+
+      for (const bericht of berichten) {
+        results.push({
+          id: bericht.id,
+          type: 'post',
+          title: bericht.title,
+          subtitle: bericht.excerpt || undefined,
+          path: `/posts?search=${encodeURIComponent(bericht.title)}`,
+          icon: 'message',
         });
       }
     }

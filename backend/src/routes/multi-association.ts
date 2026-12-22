@@ -14,6 +14,7 @@ import { haalGedeeldeMuziek, haalGedeeldeConcerten, haalPartners } from '../serv
 import { z } from 'zod';
 import { sendEmail } from '../utils/email';
 import { getUitnodigingEmail } from '../templates/emails';
+import { taalVan } from '../services/taal';
 
 const router = Router();
 
@@ -702,12 +703,15 @@ router.post(
         )
         .get(req.user!.associationId, req.user!.id) as
         { vereniging: string; first_name: string | null; last_name: string | null } | undefined;
-      const { subject, text, html } = getUitnodigingEmail({
-        verenigingsnaam: gegevens?.vereniging ?? '',
-        uitnodiger: [gegevens?.first_name, gegevens?.last_name].filter(Boolean).join(' ') || req.user!.email || '',
-        aannameUrl: inviteUrl,
-        dagenGeldig: UITNODIGING_DAGEN_GELDIG,
-      });
+      const { subject, text, html } = getUitnodigingEmail(
+        {
+          verenigingsnaam: gegevens?.vereniging ?? '',
+          uitnodiger: [gegevens?.first_name, gegevens?.last_name].filter(Boolean).join(' ') || req.user!.email || '',
+          aannameUrl: inviteUrl,
+          dagenGeldig: UITNODIGING_DAGEN_GELDIG,
+        },
+        taalVan(req.user!.id),
+      );
       await sendEmail({ to: data.email, subject, text, html, associationId: req.user!.associationId });
     } catch (fout) {
       logger.warn('Uitnodigingsmail niet verstuurd', { invitationId: id, error: (fout as Error).message });

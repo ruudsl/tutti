@@ -69,8 +69,8 @@ export * from './types';
 
 /**
  * Normalize an arbitrary language value to a supported e-mail language.
- * Defaults to Dutch ('nl'), the app's primary language. Users have no stored
- * language preference (yet), so callers typically omit the language argument.
+ * Defaults to Dutch ('nl'), the app's primary language. The member's own
+ * preference is users.taal; see services/taal.ts.
  */
 export function resolveEmailLanguage(language?: string | null): EmailLanguage {
   return language === 'en' || language === 'de' ? language : 'nl';

@@ -1,10 +1,83 @@
 import { Router, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
+import { z } from 'zod';
 import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
-import { asyncHandler } from '../middleware/errorHandler';
+import { asyncHandler, ApiError } from '../middleware/errorHandler';
+import { validate } from '../middleware/validate';
 
 const router = Router();
+
+const tekstveld = (max: number) => z.string().max(max).nullish();
+
+const uitleningSchema = z.object({
+  musicTitleId: z.string().min(1),
+  borrowerName: tekstveld(200),
+  borrowerEmail: tekstveld(254),
+  /** Een eigen lid. Naam en e-mailadres komen dan uit de ledenadministratie. */
+  borrowerUserId: z.string().nullish(),
+  borrowerOrganization: tekstveld(200),
+  notes: tekstveld(5000),
+  expectedReturn: tekstveld(40),
+});
+const uitleningWijzigenSchema = uitleningSchema.omit({ musicTitleId: true });
+
+/** Het lid aan wie wordt uitgeleend; alleen leden van de eigen vereniging. */
+function haalLener(userId: string, associationId: string | null | undefined): { naam: string; email: string } {
+  const lid = db
+    .prepare(
+      `SELECT first_name || ' ' || last_name AS naam, email FROM users
+       WHERE id = ? AND association_id = ? AND deleted_at IS NULL`,
+    )
+    .get(userId, associationId) as { naam: string; email: string } | undefined;
+  if (!lid) throw new ApiError(404, 'Lid niet gevonden');
+  return lid;
+}
+
+/**
+ * @swagger
+ * /loans/my-loans:
+ *   get:
+ *     summary: Bladmuziek die het ingelogde lid nu in bruikleen heeft
+ *     tags: [Loans]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Lopende en verlopen uitleningen, eerst terug bovenaan
+ */
+router.get(
+  '/my-loans',
+  authenticateToken,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    // Uitleningen van vóór de koppeling aan een lid hebben alleen een
+    // e-mailadres; daarop vinden we ze terug. Is er wel een lid gekozen, dan
+    // telt alleen dat.
+    const uitleningen = db
+      .prepare(
+        `
+    SELECT l.id, mt.title AS title_name, mt.arranger AS title_arranger, l.date_out, l.expected_return,
+           (l.expected_return IS NOT NULL AND date(l.expected_return) < date('now')) AS te_laat
+    FROM loans l
+    JOIN music_titles mt ON mt.id = l.music_title_id
+    JOIN users u ON u.id = ?
+    WHERE mt.association_id = ? AND l.status IN ('active', 'overdue')
+      AND (l.borrower_user_id = u.id
+           OR (l.borrower_user_id IS NULL AND LOWER(TRIM(l.borrower_email)) = LOWER(TRIM(u.email))))
+    ORDER BY l.expected_return IS NULL, l.expected_return, l.date_out
+  `,
+      )
+      .all(req.user!.id, req.user!.associationId) as {
+      id: string;
+      title_name: string;
+      title_arranger: string | null;
+      date_out: string;
+      expected_return: string | null;
+      te_laat: number;
+    }[];
+    res.json(uitleningen.map(({ te_laat, ...rest }) => ({ ...rest, teLaat: te_laat === 1 })));
+  }),
+);
 
 /**
  * @swagger
@@ -37,6 +110,7 @@ router.get(
       l.music_title_id,
       l.borrower_name,
       l.borrower_email,
+      l.borrower_user_id,
       l.borrower_organization,
       l.notes,
       l.date_out,
@@ -182,8 +256,14 @@ router.post(
   '/',
   authenticateToken,
   requireRole('music_committee', 'admin'),
+  validate(uitleningSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { musicTitleId, borrowerName, borrowerEmail, borrowerOrganization, notes, expectedReturn } = req.body;
+    const { musicTitleId, borrowerUserId, borrowerOrganization, notes, expectedReturn } = req.body as z.infer<
+      typeof uitleningSchema
+    >;
+    const lid = borrowerUserId ? haalLener(borrowerUserId, req.user!.associationId) : null;
+    const borrowerName = lid?.naam ?? req.body.borrowerName;
+    const borrowerEmail = lid?.email ?? req.body.borrowerEmail;
 
     if (!musicTitleId || !borrowerName) {
       return res.status(400).json({ error: 'Titel en naam van lener zijn verplicht' });
@@ -206,14 +286,15 @@ router.post(
 
     db.prepare(
       `
-    INSERT INTO loans (id, music_title_id, borrower_name, borrower_email, borrower_organization, notes, expected_return, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO loans (id, music_title_id, borrower_name, borrower_email, borrower_user_id, borrower_organization, notes, expected_return, created_by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `,
     ).run(
       loanId,
       musicTitleId,
       borrowerName,
       borrowerEmail || null,
+      borrowerUserId || null,
       borrowerOrganization || null,
       notes || null,
       expectedReturn || null,
@@ -243,9 +324,15 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('music_committee', 'admin'),
+  validate(uitleningWijzigenSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const { borrowerName, borrowerEmail, borrowerOrganization, notes, expectedReturn } = req.body;
+    const { borrowerUserId, borrowerOrganization, notes, expectedReturn } = req.body as z.infer<
+      typeof uitleningWijzigenSchema
+    >;
+    const lid = borrowerUserId ? haalLener(borrowerUserId, req.user!.associationId) : null;
+    const borrowerName = lid?.naam ?? req.body.borrowerName;
+    const borrowerEmail = lid?.email ?? req.body.borrowerEmail;
 
     // Verify the loan exists and belongs to user's association
     const loan = db
@@ -275,6 +362,7 @@ router.put(
     const velden: Record<string, unknown> = {
       borrower_name: borrowerName,
       borrower_email: borrowerEmail,
+      borrower_user_id: borrowerUserId,
       borrower_organization: borrowerOrganization,
       notes: notes,
       expected_return: expectedReturn,

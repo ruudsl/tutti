@@ -755,6 +755,9 @@ router.put(
     if (data.reminderAt !== undefined) {
       updates.push('reminder_at = ?');
       params.push(data.reminderAt);
+      // Een ander moment is een nieuwe herinnering. Het formulier stuurt ook
+      // een ongewijzigd moment mee; dat mag hem niet opnieuw laten afgaan.
+      if (data.reminderAt !== task.reminder_at) updates.push('herinnering_verstuurd_op = NULL');
     }
     if (data.estimatedHours !== undefined) {
       updates.push('estimated_hours = ?');

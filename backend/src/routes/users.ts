@@ -25,6 +25,8 @@ import { FileValidationError } from '../utils/errors';
 import { hashToken, revokeUserSessions } from '../utils/sessionStore';
 import { sendEmail } from '../utils/email';
 import { getWelcomeEmail } from '../templates/emails';
+import { taalVan } from '../services/taal';
+import { isModuleEnabled } from '../modules/service';
 import logger from '../utils/logger';
 import { bewaakLedenLimiet } from '../services/abonnementLimieten';
 import { eisBruikbaar } from '../services/catalogus';
@@ -236,6 +238,22 @@ router.get(
     const sectiesVanLid = sectiesPerLid(userIds);
     const kijker = haalKijker(req.user!.id, req.user!.role);
 
+    // Wie een instrument van de vereniging in bruikleen heeft. Volgt de keuze
+    // die het lid voor zijn instrumenten maakte.
+    const bruikleenPerLid = new Map<string, string[]>();
+    if (isModuleEnabled(req.user!.associationId, 'inventory')) {
+      const inBruikleen = db
+        .prepare(
+          `SELECT assigned_to_user_id AS user_id, name FROM instrument_assets
+           WHERE association_id = ? AND status = 'on_loan' AND assigned_to_user_id IS NOT NULL
+           ORDER BY name`,
+        )
+        .all(req.user!.associationId) as { user_id: string; name: string }[];
+      for (const { user_id, name } of inBruikleen) {
+        bruikleenPerLid.set(user_id, [...(bruikleenPerLid.get(user_id) ?? []), name]);
+      }
+    }
+
     const magZien = (eigenaarId: string, veld: string) =>
       magVeldZien(
         kijker,
@@ -256,6 +274,7 @@ router.get(
         photoUrl: user.profile_photo_path && magZien(user.id, 'profile_photo') ? `/api/users/${user.id}/photo` : null,
         instruments: magZien(user.id, 'instruments') ? instrumentsByUser.get(user.id) || [] : [],
         orchestras: magZien(user.id, 'orchestras') ? orchestrasByUser.get(user.id) || [] : [],
+        loanedInstruments: magZien(user.id, 'instruments') ? bruikleenPerLid.get(user.id) || [] : [],
       }))
       .filter((user) => {
         // Beide filters kijken naar wat de aanvrager mag zien, niet naar de
@@ -924,11 +943,16 @@ router.post(
         { name: string } | undefined;
 
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-      const { subject, text, html } = getWelcomeEmail({
-        userName: data.firstName,
-        associationName: association?.name || 'Harmonie App',
-        loginUrl: `${frontendUrl}/login`,
-      });
+      const { subject, text, html } = getWelcomeEmail(
+        {
+          userName: data.firstName,
+          associationName: association?.name || 'Harmonie App',
+          loginUrl: `${frontendUrl}/login`,
+        },
+        // Van het nieuwe lid is nog niets bekend; de taal van wie het toevoegt
+        // zit er het dichtst bij.
+        taalVan(req.user!.id),
+      );
 
       await sendEmail({
         to: data.email,

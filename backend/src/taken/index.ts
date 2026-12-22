@@ -16,6 +16,7 @@
 
 import { registreerPeriodiek, registreerTaak } from './wachtrij';
 import { runNotificationRound } from '../scheduler/seating-notifications';
+import { verstuurHerinneringen } from '../scheduler/herinneringen';
 import { processPendingTasks } from '../scheduler/email-forwarding-retry';
 import { opschoonUur, runCleanup } from '../scheduler/gdpr-cleanup';
 import { getIntervalHours, isBackupEnabled, runBackup } from '../scheduler/backup';
@@ -50,6 +51,17 @@ export function registreerStandaardTaken(): void {
     uitvoeren: () => runNotificationRound(),
   });
   registreerPeriodiek('opstelling-meldingen', { sleutelVoor: tijdvak('opstelling-meldingen', MINUUT) });
+
+  // Herinneringen aan taken, en aan wie nog niet reageerde op een repetitie of
+  // peiling. Versturen, dus niet herhaalbaar.
+  registreerTaak('herinneringen', {
+    herhaalbaar: false,
+    looptijdMs: 30 * MINUUT,
+    uitvoeren: async () => {
+      await verstuurHerinneringen();
+    },
+  });
+  registreerPeriodiek('herinneringen', { sleutelVoor: tijdvak('herinneringen', 15 * MINUUT) });
 
   // Het doorsturen van mail opnieuw proberen voor leden van wie de postbus bij
   // het aanmelden nog niet klaar was. Houdt zelf per lid bij hoe vaak het al

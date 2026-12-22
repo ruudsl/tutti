@@ -192,7 +192,6 @@ export const sendPasswordResetEmail = async (
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
   const resetUrl = `${frontendUrl}/reset-password?token=${resetToken}`;
 
-  // Users have no stored language preference; getPasswordResetEmail defaults to Dutch.
   const { subject, text, html } = getPasswordResetEmail({ userName, resetUrl }, language);
 
   return sendEmail({ to: email, subject, text, html, associationId });

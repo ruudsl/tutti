@@ -13,6 +13,20 @@ const router = Router();
 const REHEARSAL_MANAGERS = ['admin', 'music_committee', 'conductor'];
 
 /**
+ * Hoeveel actieve leden van het orkest nog niets lieten weten (zonder orkest:
+ * van de hele vereniging). Spond zet ook een regel voor wie nog niet reageerde,
+ * met status `waiting` of `unknown`; die telt hier dus mee.
+ */
+const GEEN_REACTIE = `(
+              SELECT COUNT(*) FROM users lid
+              WHERE lid.association_id = r.association_id AND lid.status = 'active' AND lid.deleted_at IS NULL
+                AND (r.orchestra_id IS NULL OR EXISTS (
+                  SELECT 1 FROM user_orchestras uo WHERE uo.user_id = lid.id AND uo.orchestra_id = r.orchestra_id))
+                AND NOT EXISTS (
+                  SELECT 1 FROM rehearsal_attendance ra
+                  WHERE ra.rehearsal_id = r.id AND ra.user_id = lid.id AND ra.status IN ('accepted', 'declined')))`;
+
+/**
  * Get orchestra IDs that a user belongs to
  */
 function getUserOrchestraIds(userId: string): string[] {
@@ -537,6 +551,7 @@ router.get(
             (SELECT COUNT(*) FROM rehearsal_pieces rp WHERE rp.rehearsal_id = r.id) as piece_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'accepted') as accepted_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'declined') as declined_count,
+            ${GEEN_REACTIE} as no_response_count,
             -- De eigen aan- of afmelding, zodat een lid dat vanuit de lijst
             -- kan doen in plaats van eerst de repetitie te moeten openen.
             (SELECT ra.status FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.user_id = ?) as my_status
@@ -588,6 +603,7 @@ router.get(
             (SELECT COUNT(*) FROM rehearsal_pieces rp WHERE rp.rehearsal_id = r.id) as piece_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'accepted') as accepted_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'declined') as declined_count,
+            ${GEEN_REACTIE} as no_response_count,
             -- De eigen aan- of afmelding, zodat een lid dat vanuit de lijst
             -- kan doen in plaats van eerst de repetitie te moeten openen.
             (SELECT ra.status FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.user_id = ?) as my_status

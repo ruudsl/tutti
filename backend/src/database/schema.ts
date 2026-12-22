@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS associations (
     google_drive_enabled BOOLEAN DEFAULT 0,
     opslag_limiet_bytes INTEGER, -- Opslaggrens van de super-admin; NULL = volgens abonnement, 0 = onbeperkt
     tweestap_verplicht TEXT NOT NULL DEFAULT 'uit' CHECK (tweestap_verplicht IN ('uit', 'beheer', 'iedereen')), -- Wie tweestapsverificatie moet hebben
+    repetitie_herinnering_dagen INTEGER CHECK (repetitie_herinnering_dagen BETWEEN 1 AND 14), -- NULL = geen herinnering
+    peiling_herinnering_dagen INTEGER CHECK (peiling_herinnering_dagen BETWEEN 1 AND 14), -- NULL = geen herinnering
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -84,6 +86,7 @@ CREATE TABLE IF NOT EXISTS users (
     deleted_at DATETIME DEFAULT NULL, -- Soft delete timestamp (NULL = actief)
     email_before_delete TEXT DEFAULT NULL, -- Origineel e-mailadres vóór soft delete (voor herstel)
     moet_wachtwoord_wijzigen INTEGER NOT NULL DEFAULT 0, -- 1 = tijdelijk wachtwoord, eerst wijzigen na inloggen
+    taal TEXT CHECK (taal IN ('nl', 'en', 'de')), -- Taal van mail aan dit lid (NULL = nl)
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE SET NULL
 );
@@ -349,6 +352,7 @@ CREATE TABLE IF NOT EXISTS loans (
     music_title_id TEXT NOT NULL,
     borrower_name TEXT NOT NULL,
     borrower_email TEXT,
+    borrower_user_id TEXT REFERENCES users(id) ON DELETE SET NULL, -- Aan een eigen lid uitgeleend
     borrower_organization TEXT,
     notes TEXT,
     date_out DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -447,6 +451,7 @@ CREATE TABLE IF NOT EXISTS rehearsals (
     type TEXT NOT NULL DEFAULT 'regular', -- regular, extra, cancelled
     notes TEXT,
     spond_event_id TEXT,
+    herinnering_verstuurd_op TEXT, -- Wie niet reageerde is toen herinnerd
     created_by TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE,
@@ -1901,6 +1906,7 @@ CREATE TABLE IF NOT EXISTS polls (
     is_date_poll INTEGER NOT NULL DEFAULT 0,
     auto_create_rehearsal INTEGER NOT NULL DEFAULT 0,
     target_orchestra_id TEXT,
+    herinnering_verstuurd_op TEXT, -- Wie niet stemde is toen herinnerd
     created_by TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -2000,6 +2006,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
     due_date DATETIME,
     reminder_at DATETIME,
+    herinnering_verstuurd_op TEXT,
     estimated_hours REAL,
     actual_hours REAL,
     sort_order INTEGER DEFAULT 0,

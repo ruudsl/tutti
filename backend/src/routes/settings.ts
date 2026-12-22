@@ -247,6 +247,55 @@ router.put(
 );
 
 /**
+ * GET /settings/herinneringen - hoeveel dagen vooraf wie nog niet reageerde een
+ * herinnering krijgt, voor repetities en peilingen. `null` = geen herinnering.
+ * Het versturen zelf staat in scheduler/herinneringen.ts.
+ */
+router.get(
+  '/herinneringen',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const rij = db
+      .prepare('SELECT repetitie_herinnering_dagen, peiling_herinnering_dagen FROM associations WHERE id = ?')
+      .get(req.user!.associationId) as
+      { repetitie_herinnering_dagen: number | null; peiling_herinnering_dagen: number | null } | undefined;
+    if (!rij) throw new ApiError(404, 'Vereniging niet gevonden.');
+    res.json({ repetitie: rij.repetitie_herinnering_dagen, peiling: rij.peiling_herinnering_dagen });
+  }),
+);
+
+const dagenVooraf = z.number().int().min(1).max(14).nullable();
+const herinneringenSchema = z.object({ repetitie: dagenVooraf, peiling: dagenVooraf });
+
+/** PUT /settings/herinneringen - zie hierboven. */
+router.put(
+  '/herinneringen',
+  authenticateToken,
+  requireRole('admin'),
+  validate(herinneringenSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { repetitie, peiling } = req.body as z.infer<typeof herinneringenSchema>;
+    db.prepare(
+      'UPDATE associations SET repetitie_herinnering_dagen = ?, peiling_herinnering_dagen = ? WHERE id = ?',
+    ).run(repetitie, peiling, req.user!.associationId);
+
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'settings',
+      req.user!.associationId || '',
+      'Herinneringen',
+      { repetitie, peiling },
+      req.ip,
+      req.get('user-agent'),
+    );
+
+    res.json({ repetitie, peiling });
+  }),
+);
+
+/**
  * PUT /settings - Update association settings (admin only)
  */
 router.put(

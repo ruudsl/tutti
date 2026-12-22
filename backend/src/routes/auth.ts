@@ -17,7 +17,9 @@ import {
 } from '../middleware/auth';
 import { registerSession, revokeUserSessions, hashToken } from '../utils/sessionStore';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
+import { z } from 'zod';
 import { validate } from '../middleware/validate';
+import { TALEN } from '../services/taal';
 import { loginSchema, changePasswordSchema, resetPasswordSchema } from '../validation/schemas';
 import {
   inlogSleutel,
@@ -105,6 +107,7 @@ interface User {
   mfa_enabled: boolean;
   /** 1 zolang het lid nog het tijdelijke wachtwoord van de aanmelding heeft. */
   moet_wachtwoord_wijzigen: number | null;
+  taal: string | null;
 }
 
 const GENERIC_LOCKOUT_MESSAGE = 'Te veel mislukte pogingen, probeer later opnieuw.';
@@ -376,6 +379,7 @@ router.post(
         // En daarna naar het instellen van tweestapsverificatie, als de
         // vereniging die verplicht; zie services/tweestapVerplicht.ts.
         tweestapInstellenVerplicht: moetTweestapInstellen(Boolean(user.mfa_enabled), user.role, user.association_id),
+        taal: user.taal,
       },
     });
   }),
@@ -460,7 +464,7 @@ router.get(
       .prepare(
         `
         SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.association_id,
-               u.mfa_enabled, u.moet_wachtwoord_wijzigen, COALESCE(a.display_name, a.name) as association_name
+               u.mfa_enabled, u.moet_wachtwoord_wijzigen, u.taal, COALESCE(a.display_name, a.name) as association_name
         FROM users u
         LEFT JOIN associations a ON u.association_id = a.id
         WHERE u.id = ?
@@ -507,9 +511,48 @@ router.get(
       mfaEnabled: Boolean(user.mfa_enabled),
       mustChangePassword: Boolean(user.moet_wachtwoord_wijzigen),
       tweestapInstellenVerplicht: moetTweestapInstellen(Boolean(user.mfa_enabled), user.role, user.association_id),
+      taal: user.taal,
       instruments,
       orchestras,
     });
+  }),
+);
+
+const taalSchema = z.object({ taal: z.enum(TALEN) });
+
+/**
+ * @swagger
+ * /auth/taal:
+ *   put:
+ *     summary: De taal waarin je mail en meldingen krijgt
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [taal]
+ *             properties:
+ *               taal:
+ *                 type: string
+ *                 enum: [nl, en, de]
+ *     responses:
+ *       200:
+ *         description: Bewaard
+ *       400:
+ *         description: Onbekende taal
+ */
+router.put(
+  '/taal',
+  authenticateTokenBijTijdelijkWachtwoord,
+  validate(taalSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { taal } = req.body as z.infer<typeof taalSchema>;
+    db.prepare('UPDATE users SET taal = ? WHERE id = ?').run(taal, req.user!.id);
+    res.json({ taal });
   }),
 );
 
@@ -1041,9 +1084,19 @@ export const WACHTWOORDHERSTEL_TAAK = 'wachtwoordherstel-mail';
  */
 export async function verstuurWachtwoordHerstel(gegevens: { userId: string }): Promise<void> {
   const user = db
-    .prepare('SELECT id, email, first_name, last_name, association_id FROM users WHERE id = ? AND deleted_at IS NULL')
+    .prepare(
+      'SELECT id, email, first_name, last_name, association_id, taal FROM users WHERE id = ? AND deleted_at IS NULL',
+    )
     .get(gegevens.userId) as
-    { id: string; email: string; first_name: string; last_name: string; association_id: string | null } | undefined;
+    | {
+        id: string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        association_id: string | null;
+        taal: string | null;
+      }
+    | undefined;
 
   if (!user) {
     // Intussen verwijderd: niets te versturen.
@@ -1071,7 +1124,7 @@ export async function verstuurWachtwoordHerstel(gegevens: { userId: string }): P
   ).run(tokenId, user.id, hashResetToken(token), expiresAt.toISOString());
 
   const userName = `${user.first_name} ${user.last_name}`;
-  const emailSent = await sendPasswordResetEmail(user.email, token, userName, user.association_id);
+  const emailSent = await sendPasswordResetEmail(user.email, token, userName, user.association_id, user.taal);
 
   if (!emailSent) {
     throw new Error(`Herstelmail kon niet worden verstuurd voor gebruiker ${user.id}`);

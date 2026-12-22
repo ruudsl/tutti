@@ -8,6 +8,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../middleware/opslagquotum';
+import { canViewPage } from '../services/wikiZichtbaarheid';
 
 const uploadsDir = path.join(process.cwd(), 'uploads', 'wiki');
 if (!fs.existsSync(uploadsDir)) {
@@ -58,13 +59,6 @@ const updatePageSchema = z.object({
 });
 
 // Check if user can view page based on visibility
-function canViewPage(userRole: string, visibility: string): boolean {
-  if (visibility === 'public' || visibility === 'members') return true;
-  if (visibility === 'committee' && ['admin', 'music_committee', 'conductor', 'board'].includes(userRole)) return true;
-  if (visibility === 'admin' && userRole === 'admin') return true;
-  return false;
-}
-
 /**
  * Haal een pagina op en controleer meteen of deze rol hem mag zien.
  *

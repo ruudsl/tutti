@@ -9,6 +9,7 @@ import { logAuditEvent } from './audit-logs';
 import { sendEmail } from '../utils/email';
 import { ontsnapHtml, veiligeLink } from '../templates/emails/htmlVeilig';
 import { z } from 'zod';
+import { nietStemmers } from '../services/peilingStemmers';
 
 const router = Router();
 
@@ -1329,40 +1330,7 @@ router.post(
       throw new ApiError(400, 'Je kunt alleen actieve peilingen herinneringen sturen.');
     }
 
-    // Get users who have NOT voted
-    const targetOrchestras = poll.target_orchestras ? JSON.parse(poll.target_orchestras) : null;
-    const targetRoles = poll.target_roles ? JSON.parse(poll.target_roles) : null;
-
-    let nonVotersQuery = `
-        SELECT DISTINCT u.id, u.email, u.first_name, u.last_name
-        FROM users u
-        WHERE u.association_id = ?
-        -- Zie email-campaigns.ts: users heeft status, geen is_active. Deze
-        -- query zocht de leden op die nog niet gestemd hadden, en liep daar
-        -- altijd op stuk.
-        AND u.status = 'active'
-        AND u.email IS NOT NULL
-        AND u.id NOT IN (
-            SELECT DISTINCT pv.user_id FROM poll_votes pv WHERE pv.poll_id = ?
-        )
-    `;
-    const params: any[] = [associationId, req.params.id];
-
-    if (targetOrchestras && targetOrchestras.length > 0) {
-      const placeholders = targetOrchestras.map(() => '?').join(', ');
-      nonVotersQuery += ` AND EXISTS (
-            SELECT 1 FROM user_orchestras uo WHERE uo.user_id = u.id AND uo.orchestra_id IN (${placeholders})
-        )`;
-      params.push(...targetOrchestras);
-    }
-
-    if (targetRoles && targetRoles.length > 0) {
-      const placeholders = targetRoles.map(() => '?').join(', ');
-      nonVotersQuery += ` AND u.role IN (${placeholders})`;
-      params.push(...targetRoles);
-    }
-
-    const nonVoters = db.prepare(nonVotersQuery).all(...params) as any[];
+    const nonVoters = nietStemmers(poll);
 
     if (nonVoters.length === 0) {
       res.json({ message: 'Iedereen heeft al gestemd!', sent: 0 });
