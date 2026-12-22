@@ -1314,7 +1314,8 @@ export interface TicketOrder {
   paidAt: string | null;
   createdAt: string;
   items: TicketOrderItem[];
-  tickets?: Ticket[];
+  /** Pas gevuld als de bestelling betaald is; `qrCode` is de kaartcode. */
+  tickets?: { id: string; qrCode: string; status: string; seatInfo: string | null; ticketTypeName: string }[];
 }
 
 /**

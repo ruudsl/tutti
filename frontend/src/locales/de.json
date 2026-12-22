@@ -3570,6 +3570,20 @@
       "geannuleerd": "Die Zahlung wurde abgebrochen.",
       "mislukt": "Der Abschluss ist fehlgeschlagen. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "alleenBeheerder": "Es ist noch kein Zahlungsdienst eingerichtet, daher kann diese Bestellung nicht wirklich bezahlt werden. In einer Testumgebung schließt ein Administrator des Vereins die Zahlung hier ab; bitten Sie den Verein, Ihre Zahlung zu bestätigen."
+    },
+    "bestelling": {
+      "titel": "Ihre Bestellung",
+      "wacht": "Wir warten auf die Bestätigung Ihrer Zahlung. Diese Seite aktualisiert sich selbst.",
+      "wachtLang": "Ihre Zahlung wurde noch nicht bestätigt. Haben Sie bezahlt, erhalten Sie Ihre Karten per E-Mail, sobald die Zahlung eingegangen ist. Haben Sie die Zahlung abgebrochen, können Sie es erneut versuchen.",
+      "opnieuw": "Erneut bezahlen",
+      "nietBetaald": "Diese Bestellung wurde nicht bezahlt",
+      "nietBetaaldUitleg": "Die Zahlung wurde abgebrochen oder die Zahlungsfrist ist abgelaufen. Es wurde nichts abgebucht und die Karten sind wieder frei.",
+      "terugbetaald": "Diese Bestellung wurde erstattet",
+      "terugbetaaldUitleg": "Die Karten sind nicht mehr gültig.",
+      "opnieuwBestellen": "Erneut bestellen",
+      "nietGevonden": "Bestellung nicht gefunden",
+      "nietGevondenUitleg": "Prüfen Sie die Adresse oder suchen Sie die Bestätigung in Ihren E-Mails. Haben Sie mit einem Konto bestellt, melden Sie sich mit diesem Konto an.",
+      "kaarten": "Ihre Karten"
     }
   },
   "bulk": {

@@ -2582,7 +2582,7 @@
       "applepay": "Apple Pay",
       "googlepay": "Google Pay"
     },
-    "orderComplete": "Bestelling Voltooid!",
+    "orderComplete": "Bestelling voltooid!",
     "confirmationSent": "Een bevestiging is verzonden naar {{email}}.",
     "orderNumber": "Bestelnummer",
     "paymentSuccess": "Betaling geslaagd!",
@@ -2642,7 +2642,7 @@
     "ticketTypeDescription": "Beschrijving",
     "ticketTypeSaleStart": "Verkoop vanaf",
     "ticketTypeSaleEnd": "Verkoop tot",
-    "ticketTypeMaxPerOrder": "Max per Bestelling",
+    "ticketTypeMaxPerOrder": "Max per bestelling",
     "ticketTypeServiceFee": "Servicekosten (EUR)",
     "ticketTypeServiceFeeHelp": "Extra kosten per ticket (bijv. voor transactiekosten)",
     "showServiceFeeSeparate": "Servicekosten apart tonen",
@@ -2677,7 +2677,7 @@
     "quantity": "Aantal",
     "saleStart": "Verkoop vanaf",
     "saleEnd": "Verkoop tot",
-    "maxPerOrder": "Max per Bestelling",
+    "maxPerOrder": "Max per bestelling",
     "ticketTypePlaceholder": "bijv. Normaal, Kind, Student",
     "ticketTypeDescPlaceholder": "bijv. Inclusief drankje",
     "concertNotFound": "Concert niet gevonden",
@@ -2766,6 +2766,20 @@
       "geannuleerd": "De betaling is geannuleerd.",
       "mislukt": "Het afronden is niet gelukt. Ververs de pagina en probeer het opnieuw.",
       "alleenBeheerder": "Er is nog geen betaaldienst ingesteld, dus deze bestelling kan niet echt betaald worden. In een testomgeving rondt een beheerder van de vereniging de betaling hier af; vraag de vereniging of zij de betaling willen bevestigen."
+    },
+    "bestelling": {
+      "titel": "Je bestelling",
+      "wacht": "We wachten op de bevestiging van je betaling. Deze pagina werkt zichzelf bij.",
+      "wachtLang": "Er is nog geen bevestiging van je betaling. Heb je betaald, dan krijg je je kaarten per e-mail zodra de betaling binnen is. Heb je de betaling afgebroken, dan kun je het opnieuw proberen.",
+      "opnieuw": "Opnieuw betalen",
+      "nietBetaald": "Deze bestelling is niet betaald",
+      "nietBetaaldUitleg": "De betaling is afgebroken of de tijd om te betalen is verstreken. Er is niets afgeschreven en de kaarten zijn weer vrij.",
+      "terugbetaald": "Deze bestelling is terugbetaald",
+      "terugbetaaldUitleg": "De kaarten zijn niet meer geldig.",
+      "opnieuwBestellen": "Opnieuw bestellen",
+      "nietGevonden": "Bestelling niet gevonden",
+      "nietGevondenUitleg": "Controleer het adres, of zoek de bevestiging in je e-mail. Bestelde je met een account, log dan met dat account in.",
+      "kaarten": "Je kaarten"
     }
   },
   "ticketDashboard": {

@@ -168,6 +168,37 @@ function overDagen(aantal: number) {
   return new Date(Date.now() + aantal * 24 * 60 * 60 * 1000).toISOString();
 }
 
+describe('Kaartverkoop uitgezet', () => {
+  function zetVerkoopUit() {
+    db.prepare(`UPDATE association_modules SET enabled = 0 WHERE association_id = ? AND module_key = 'ticketing'`).run(
+      associationId,
+    );
+    clearModuleCache();
+  }
+
+  it('toont en verkoopt niets aan een bezoeker zonder account', async () => {
+    const kaartsoortId = maakKaartsoort();
+    expect((await request(app).get(`/api/concerts/${concertId}/tickets`)).status).toBe(200);
+
+    zetVerkoopUit();
+
+    expect((await request(app).get(`/api/concerts/${concertId}/tickets`)).status).toBe(404);
+    expect((await bestel(kaartsoortId)).status).toBe(404);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM ticket_orders WHERE concert_id = ?').get(concertId)).toEqual({ n: 0 });
+    expect(db.prepare('SELECT sold FROM ticket_types WHERE id = ?').get(kaartsoortId)).toEqual({ sold: 0 });
+  });
+
+  it('laat een bestelling die al liep met rust', async () => {
+    const orderId = maakOpenBestelling(maakKaartsoort());
+
+    zetVerkoopUit();
+
+    const antwoord = await request(app).get(`/api/tickets/orders/${orderId}`);
+    expect(antwoord.status).toBe(200);
+    expect(antwoord.body.status).toBe('pending');
+  });
+});
+
 describe('Verkoopvenster', () => {
   it('verkoopt nog niets voordat de voorverkoop begint', async () => {
     const kaartsoortId = maakKaartsoort({ verkoopStart: overDagen(3) });

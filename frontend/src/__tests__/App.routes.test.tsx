@@ -87,6 +87,7 @@ vi.mock('../pages/Loans', maakPagina('Loans'));
 vi.mock('../pages/MemberDirectory', maakPagina('MemberDirectory'));
 vi.mock('../pages/MicrosoftCallback', maakPagina('MicrosoftCallback'));
 vi.mock('../pages/MockPayment', maakPagina('MockPayment'));
+vi.mock('../pages/TicketBestelling', maakPagina('TicketBestelling'));
 vi.mock('../pages/Modules', maakPagina('Modules'));
 vi.mock('../pages/MultiAssociation', maakPagina('MultiAssociation'));
 vi.mock('../pages/MusicListManager', maakPagina('MusicListManager'));
@@ -593,6 +594,7 @@ describe('App - uitgelogde bezoeker', () => {
 describe('App - publieke routes zonder inloggen', () => {
   it.each([
     ['/tickets/42', 'PublicTicketSale'],
+    ['/tickets/orders/99', 'TicketBestelling'],
     ['/tickets/orders/99/mock-payment', 'MockPayment'],
     ['/tickets/transfer/accept/NEP-CODE-1234', 'AcceptTransfer'],
     ['/invite/0000000000000000000000000000000000000000000000000000000000000000', 'UitnodigingAannemen'],

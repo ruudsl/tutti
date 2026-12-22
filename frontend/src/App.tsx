@@ -173,6 +173,7 @@ const PublicTicketSale = lui(() => import('./pages/PublicTicketSale'));
 const PublicCalendar = lui(() => import('./pages/PublicCalendar'));
 const InfoScreen = lui(() => import('./pages/InfoScreen'));
 const MockPayment = lui(() => import('./pages/MockPayment'));
+const TicketBestelling = lui(() => import('./pages/TicketBestelling'));
 const TicketTransfer = lui(() => import('./pages/TicketTransfer'));
 const AcceptTransfer = lui(() => import('./pages/AcceptTransfer'));
 const UitnodigingAannemen = lui(() => import('./pages/UitnodigingAannemen'));
@@ -308,6 +309,8 @@ function AppRoutes() {
         <Route path="/share-target" element={<ShareTarget />} />
         {/* Public ticket sale page - accessible without login */}
         <Route path="/tickets/:concertId" element={<PublicTicketSale />} />
+        {/* Hier komt een koper terug na het betalen; ook zonder account */}
+        <Route path="/tickets/orders/:orderId" element={<TicketBestelling />} />
         {/* Mock payment page for development */}
         <Route path="/tickets/orders/:orderId/mock-payment" element={<MockPayment />} />
         {/* Accept ticket transfer - accessible without login (handles redirect) */}

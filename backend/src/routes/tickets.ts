@@ -5,6 +5,7 @@ import db from '../database/connection';
 import { authenticateToken, optionalAuth, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { requireModule } from '../middleware/requireModule';
+import { isModuleEnabled } from '../modules/service';
 import { z } from 'zod';
 import {
   generateSecureTicketCode,
@@ -81,6 +82,17 @@ const TICKET_PATHS = [
 ];
 
 router.use(TICKET_PATHS, optionalAuth, requireModule('ticketing'));
+
+/**
+ * Nieuwe verkoop kan alleen als de vereniging van het concert de kaartverkoop
+ * aan heeft staan. requireModule kijkt naar de vereniging van de bezoeker, en
+ * een koper zonder account heeft die niet: die kon blijven bestellen nadat een
+ * beheerder de module had uitgezet. Een bestelling die al loopt wordt hier
+ * bewust niet door geraakt.
+ */
+function eisVerkoopAan(associationId: string): void {
+  if (!isModuleEnabled(associationId, 'ticketing')) throw new ApiError(404, 'Concert not found');
+}
 
 // Rate limiters for the public checkout endpoints. These are stricter than the
 // general /api limiter in index.ts because order creation reserves ticket
@@ -189,6 +201,8 @@ router.get(
     if (!concert) {
       throw new ApiError(404, 'Concert not found');
     }
+
+    eisVerkoopAan(concert.association_id);
 
     // Get ticket types
     const ticketTypes = db
@@ -332,6 +346,7 @@ router.post(
     if (!concert) {
       throw new ApiError(404, 'Concert not found');
     }
+    eisVerkoopAan(concert.association_id);
 
     // Verify all ticket types and calculate total
     let subtotal = 0;

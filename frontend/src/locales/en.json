@@ -2925,6 +2925,20 @@
       "geannuleerd": "The payment has been cancelled.",
       "mislukt": "Completing the payment failed. Refresh the page and try again.",
       "alleenBeheerder": "No payment provider has been set up yet, so this order cannot actually be paid. In a test environment an administrator of the association completes the payment here; ask the association to confirm your payment."
+    },
+    "bestelling": {
+      "titel": "Your order",
+      "wacht": "We are waiting for your payment to be confirmed. This page updates itself.",
+      "wachtLang": "Your payment has not been confirmed yet. If you have paid, you will receive your tickets by email as soon as the payment arrives. If you cancelled the payment, you can try again.",
+      "opnieuw": "Pay again",
+      "nietBetaald": "This order has not been paid",
+      "nietBetaaldUitleg": "The payment was cancelled or the time to pay ran out. You have not been charged and the tickets have been released.",
+      "terugbetaald": "This order has been refunded",
+      "terugbetaaldUitleg": "The tickets are no longer valid.",
+      "opnieuwBestellen": "Order again",
+      "nietGevonden": "Order not found",
+      "nietGevondenUitleg": "Check the address, or look for the confirmation in your email. If you ordered with an account, log in with that account.",
+      "kaarten": "Your tickets"
     }
   },
   "offlineScanner": {
