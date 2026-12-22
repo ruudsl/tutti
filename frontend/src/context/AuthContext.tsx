@@ -3,6 +3,7 @@ import type { User, LoginResponse } from '../types';
 import { login as apiLogin, logout as apiLogout, getProfile } from '../api/auth';
 import { clearPersistedCache } from '../lib/queryClient';
 import { clearDownloadTokenCache } from '../utils/downloadUrl';
+import { pasTaalvoorkeurToe } from '../utils/taalvoorkeur';
 
 interface AuthContextType {
   user: User | null;
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .then((freshUser) => {
             if (mounted) {
               setUser(freshUser);
+              void pasTaalvoorkeurToe(freshUser.taal);
               try {
                 localStorage.setItem('user', JSON.stringify(freshUser));
               } catch {
@@ -91,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('token', response.token);
       localStorage.setItem('user', JSON.stringify(response.user));
       setUser(response.user);
+      void pasTaalvoorkeurToe(response.user.taal);
     }
 
     return response;

@@ -71,6 +71,7 @@ Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat nog onder
 | Soort                      | Wanneer                                       | Herhaalbaar |
 | -------------------------- | --------------------------------------------- | ----------- |
 | `opstelling-meldingen`     | Elke minuut                                   | nee         |
+| `herinneringen`            | Elk kwartier                                  | nee         |
 | `mail-doorsturen-opnieuw`  | Elke twee minuten                             | nee         |
 | `avg-opschonen`            | Eén keer per dag, in `GDPR_CLEANUP_HOUR`      | ja, 3×      |
 | `database-back-up`         | Elke `BACKUP_INTERVAL_HOURS` (standaard 24 u) | ja, 3×      |
@@ -78,6 +79,13 @@ Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat nog onder
 | `pdf-tijdelijk-opruimen`   | Elk uur                                       | ja, 3×      |
 | `inlogvertraging-opruimen` | Elk uur                                       | ja, 3×      |
 | `wachtwoordherstel-mail`   | Na elke aanvraag bij 'wachtwoord vergeten'    | nee         |
+
+`herinneringen` verstuurt drie soorten: het herinneringsmoment van een taak, en
+een herinnering aan wie nog niet reageerde op een repetitie of peiling. Die
+laatste twee gaan alleen uit als de vereniging er een aantal dagen voor koos
+(Instellingen → Herinneringen) en alleen tussen 9 en 20 uur Nederlandse tijd.
+Elke taak, repetitie en peiling krijgt er hooguit één; een taakmoment van langer
+dan een dag geleden wordt overgeslagen.
 
 De back-up wordt niet ingepland als `BACKUP_ENABLED=false`.
 

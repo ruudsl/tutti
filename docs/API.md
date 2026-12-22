@@ -52,6 +52,19 @@ wachtwoord kiest, geeft elke andere route:
 met status 403. Wel bereikbaar: `GET /api/auth/me`,
 `POST /api/auth/change-password` en `POST /api/auth/logout`.
 
+### Taal van het lid
+
+```http
+PUT /api/auth/taal
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "taal": "en" } // nl, en, de
+```
+
+`GET /api/auth/me` en het antwoord op het inloggen geven `taal` terug; `null` als
+het lid er nog geen koos. Meldingen en mail volgen deze taal.
+
 ### Download-token voor één bron
 
 Voor een adres dat geen kopregel kan meesturen, zoals `<audio src>`:
@@ -86,7 +99,8 @@ de eigen vereniging geeft 404.
 | Concerts          | `/api/concerts/*`          | Concert management, attendance prediction              |
 | Tickets           | `/api/tickets/*`           | Ticket sales and management                            |
 | Spond             | `/api/spond/*`             | Spond configuration and synchronization                |
-| Loans             | `/api/loans/*`             | Loan management, loan history                          |
+| Loans             | `/api/loans/*`             | Loan management, loan history, own loans               |
+| Search            | `/api/search/*`            | Search across the application, recent searches         |
 | Issues            | `/api/issues/*`            | Sheet music error reports                              |
 | Activity          | `/api/activity/*`          | Logging and statistics                                 |
 | MusicaInfo        | `/api/musicainfo/*`        | Metadata lookup via MusicaInfo.net                     |
@@ -215,6 +229,46 @@ Content-Type: application/json
   "order": 1
 }
 ```
+
+## Loans
+
+### Geleende bladmuziek van het lid zelf
+
+```http
+GET /api/loans/my-loans
+Authorization: Bearer <token>
+```
+
+Geeft de lopende uitleningen: `id`, `title_name`, `title_arranger`, `date_out`,
+`expected_return` en `teLaat`. Bij `POST /api/loans` en `PUT /api/loans/:id` mag
+`borrowerUserId` in plaats van een naam; naam en e-mailadres komen dan uit de
+ledenadministratie.
+
+## Zoeken
+
+```http
+GET /api/search?q=lustrum&type=concert&limit=20
+Authorization: Bearer <token>
+```
+
+`type` is optioneel: `music`, `member`, `orchestra`, `list`, `rehearsal`,
+`concert`, `task`, `wiki`, `post` of `settings`. Een resultaat staat er alleen
+als de gebruiker het op de pagina zelf ook ziet: per rol, per module en, bij
+leden, volgens de zichtbaarheid die zij kozen.
+
+## Herinneringen (beheerder)
+
+```http
+PUT /api/settings/herinneringen
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "repetitie": 2, "peiling": null }
+```
+
+Het aantal dagen vooraf (1 tot en met 14) waarop wie nog niet reageerde een
+herinnering krijgt; `null` is geen herinnering. `GET` op hetzelfde pad geeft de
+huidige stand.
 
 ## Rate Limiting
 

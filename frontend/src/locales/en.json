@@ -395,6 +395,12 @@
       "disabling": "Loading...",
       "disableSuccess": "MFA has been disabled.",
       "verplicht": "Your association requires two-step verification. Set it up below; after that you can use Tutti as usual."
+    },
+    "uitleningen": {
+      "titel": "Borrowed sheet music",
+      "terugVoor": "Due back by {{datum}}",
+      "teLaat": "Was due back on {{datum}}",
+      "sinds": "On loan since {{datum}}"
     }
   },
   "dashboard": {
@@ -1475,7 +1481,9 @@
       "avgDuration": "Avg. duration",
       "days": "days",
       "noHistory": "This piece has never been loaned."
-    }
+    },
+    "borrowTo": "Lend to",
+    "someoneElse": "Someone outside the association"
   },
   "statistics": {
     "title": "Statistics",
@@ -1889,6 +1897,16 @@
       },
       "eerstZelf": "First turn on two-step verification yourself (on your profile); then you can require it for others.",
       "laadFout": "The two-step verification setting could not be loaded."
+    },
+    "herinneringen": {
+      "titel": "Reminders",
+      "uitleg": "Members who have not responded get one reminder, in the way they chose on their profile. Nothing is sent for a rehearsal or poll that is already over.",
+      "repetitie": "Rehearsal: members who have not responded",
+      "peiling": "Poll: members who have not voted",
+      "uit": "No reminder",
+      "dagen_one": "{{count}} day before",
+      "dagen_other": "{{count}} days before",
+      "laadFout": "The reminder setting could not be loaded."
     }
   },
   "theme": {
@@ -2011,7 +2029,8 @@
       "present": "Present",
       "absent": "Absent",
       "unknown": "Unknown",
-      "percentage": "Attendance"
+      "percentage": "Attendance",
+      "noResponse": "No response"
     },
     "spond": {
       "title": "Spond integration",
@@ -3564,7 +3583,8 @@
     "grid": "Grid",
     "list": "List",
     "chat": "Chat",
-    "sectionChat": "Section chat"
+    "sectionChat": "Section chat",
+    "onLoan": "On loan: {{instruments}}"
   },
   "voiceParts": {
     "title": "Voice Parts",
@@ -3907,7 +3927,12 @@
     "select": "select",
     "close": "close",
     "deleteRecent": "Delete",
-    "title": "Search"
+    "title": "Search",
+    "typeConcert": "Concerts",
+    "typeTask": "Tasks",
+    "typeWiki": "Wiki",
+    "typePost": "Posts",
+    "typeSettings": "Settings"
   },
   "health": {
     "title": "System Health",

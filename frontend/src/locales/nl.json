@@ -395,6 +395,12 @@
       "disabling": "Bezig...",
       "disableSuccess": "MFA is uitgeschakeld.",
       "verplicht": "Je vereniging vraagt tweestapsverificatie. Stel die hieronder in; daarna kun je Tutti weer gewoon gebruiken."
+    },
+    "uitleningen": {
+      "titel": "Geleende bladmuziek",
+      "terugVoor": "Terug voor {{datum}}",
+      "teLaat": "Had terug moeten zijn op {{datum}}",
+      "sinds": "In bruikleen sinds {{datum}}"
     }
   },
   "dashboard": {
@@ -1447,7 +1453,9 @@
       "avgDuration": "Gem. leenduur",
       "days": "dagen",
       "noHistory": "Dit stuk is nog nooit uitgeleend."
-    }
+    },
+    "borrowTo": "Uitlenen aan",
+    "someoneElse": "Iemand van buiten de vereniging"
   },
   "statistics": {
     "title": "Statistieken",
@@ -1861,6 +1869,16 @@
       },
       "eerstZelf": "Zet eerst zelf tweestapsverificatie aan (op je profiel); daarna kun je het voor anderen verplicht stellen.",
       "laadFout": "De instelling voor tweestapsverificatie kon niet worden opgehaald."
+    },
+    "herinneringen": {
+      "titel": "Herinneringen",
+      "uitleg": "Leden die nog niet reageerden krijgen één herinnering, op de manier die zij op hun profiel kozen. Er gaat niets uit voor een repetitie of peiling die al voorbij is.",
+      "repetitie": "Repetitie: wie zich nog niet aan- of afmeldde",
+      "peiling": "Peiling: wie nog niet stemde",
+      "uit": "Geen herinnering",
+      "dagen_one": "{{count}} dag vooraf",
+      "dagen_other": "{{count}} dagen vooraf",
+      "laadFout": "De instelling voor herinneringen kon niet worden opgehaald."
     }
   },
   "theme": {
@@ -1983,7 +2001,8 @@
       "present": "Aanwezig",
       "absent": "Afwezig",
       "unknown": "Onbekend",
-      "percentage": "Opkomst"
+      "percentage": "Opkomst",
+      "noResponse": "Geen reactie"
     },
     "spond": {
       "title": "Spond-koppeling",
@@ -3490,7 +3509,8 @@
     "grid": "Tegels",
     "list": "Lijst",
     "chat": "Chat",
-    "sectionChat": "Stemgroepchat"
+    "sectionChat": "Stemgroepchat",
+    "onLoan": "In bruikleen: {{instruments}}"
   },
   "voiceParts": {
     "title": "Partijenverdeling",
@@ -3687,7 +3707,12 @@
     "select": "selecteren",
     "close": "sluiten",
     "deleteRecent": "Verwijderen",
-    "title": "Zoeken"
+    "title": "Zoeken",
+    "typeConcert": "Concerten",
+    "typeTask": "Taken",
+    "typeWiki": "Wiki",
+    "typePost": "Berichten",
+    "typeSettings": "Instellingen"
   },
   "favorites": {
     "addToFavorites": "Toevoegen aan favorieten",

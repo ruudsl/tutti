@@ -1,4 +1,5 @@
 import { useReducer, useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useMusicTitles } from '../../hooks/useMusicTitles';
@@ -75,6 +76,13 @@ export default function MusicTitles() {
     imslpSearchTitle,
     showStreamingEditor,
   } = state;
+
+  // Vanuit het algemene zoekvenster: /titles?search=...
+  const { key: verwijzing, search: query } = useLocation();
+  useEffect(() => {
+    const term = new URLSearchParams(query).get('search');
+    if (term !== null) dispatch({ type: 'SET_SEARCH', payload: term });
+  }, [verwijzing, query]);
 
   // Debounce search for API calls
   const debouncedSearch = useDebounce(search, 300);

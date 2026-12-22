@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Hinzugefügt
 
+- **Erinnerungen.** Unter **Einstellungen → Erinnerungen** legt der Administrator fest, wie viele Tage vorher Mitglieder ohne Rückmeldung zu einer Probe oder Umfrage erinnert werden. Standardmäßig ist das aus. Jeder bekommt höchstens eine Erinnerung, tagsüber, so wie im Profil gewählt.
+- **Suche in Konzerten, Aufgaben, Wiki und Beiträgen**, neben Noten, Mitgliedern, Orchestern, Listen und Proben. Gefunden wird nur, was man auch öffnen darf.
+- **Die Sprachwahl gehört zum Konto.** Sie gilt auf jedem Gerät, und Benachrichtigungen und E-Mails richten sich danach.
+- **Ausgeliehene Noten im Profil**, mit dem Rückgabedatum. Beim Verleihen lässt sich ein Mitglied aus der Liste wählen.
+- **Keine Rückmeldung:** Die Probenliste zählt, wie viele Mitglieder noch nicht reagiert haben.
+- **Mitgliederverzeichnis:** zeigt, welches Instrument des Vereins ein Mitglied ausgeliehen hat, sofern es seine Instrumente sichtbar hält.
 - **Zu- und Absagen aus der Probenliste und dem Dashboard.** Neben jeder kommenden Probe stehen jetzt zwei Schaltflächen, _Zusagen_ und _Absagen_; die Wahl ist sofort sichtbar. Vorher musste ein Mitglied die Probe öffnen, um abzusagen.
 - **Startliste für einen neuen Administrator.** Das Dashboard zeigt, was noch zu tun ist: E-Mail einrichten, eigene Zwei-Schritt-Verifizierung, Module wählen, Orchester, Mitglieder, Proben und Aufbewahrungsfristen, jeweils mit Link. Solange die E-Mail nicht eingerichtet ist, steht dort außerdem eine Warnung: ohne E-Mail kommen Einladungen, Passwort-Zurücksetzungen und Tickets nicht an.
 - **Gewöhnliche Dateinamen beim Hochladen von Noten.** "Bolero - Trompete 1.pdf" und "Bolero - Klarinette in Bb 2.pdf" werden jetzt als Titel, Instrument, Stimmung und Stimmnummer gelesen, wie das Format mit Unterstrichen. Ohne Bindestrich klappt es, wenn die letzten Wörter ein Instrument sind, das der Verein kennt. Ein Titel wie "Pirates of the Caribbean - Medley" bleibt ganz.
@@ -27,6 +33,9 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Die Erinnerung bei einer Aufgabe wurde nie verschickt.** Man konnte einen Zeitpunkt wählen, aber es passierte nichts.
+- **Suchergebnisse führten an die falsche Stelle.** Eine Liste öffnete eine Seite, die es nicht gibt, Mitglieder landeten bei Noten und Orchestern auf dem Dashboard, und der Suchbegriff ging unterwegs verloren.
+- **Die Suche nach Mitgliedern** beachtete nicht, was ein Mitglied verborgen hatte, und zeigte auch Listen, die noch nicht aktiv waren. Beides folgt nun denselben Regeln wie die Seiten selbst.
 - **Kartenkäufer ohne Konto landeten nach dem Bezahlen auf dem Anmeldebildschirm.** Die Seite, auf die der Zahlungsdienst sie zurückschickte, gab es nicht. Die Karten kamen aber per E-Mail an.
 - **Karten bestellen bei ausgeschaltetem Kartenverkauf.** Ein Besucher ohne Konto konnte weiter bestellen. Das geht nicht mehr; eine bereits laufende Bestellung bleibt erreichbar.
 - **Kartenverkauf am Tag des Konzerts.** Die Verkaufsseite meldete schon am Tag selbst, das Konzert sei vorbei.

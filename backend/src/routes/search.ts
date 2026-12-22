@@ -20,6 +20,9 @@ const router = Router();
 /** De rollen die de pagina Concerten hebben; zie App.tsx in de frontend. */
 const CONCERTROLLEN = ['admin', 'music_committee', 'conductor'];
 
+/** De rollen die titels, muzieklijsten en uploaden hebben; zie App.tsx. */
+const MUZIEKBEHEER = ['admin', 'music_committee'];
+
 interface SearchResult {
   id: string;
   type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'concert' | 'task' | 'wiki' | 'post' | 'settings';
@@ -87,6 +90,9 @@ router.get(
     }
 
     const results: SearchResult[] = [];
+    // Elk resultaat verwijst naar een pagina die deze rol ook kan openen.
+    const isBeheerder = req.user!.role === 'admin';
+    const beheertMuziek = MUZIEKBEHEER.includes(req.user!.role);
     const searchTerm = `%${query}%`;
 
     // Search music titles
@@ -121,7 +127,7 @@ router.get(
           type: 'music',
           title: music.title,
           subtitle: music.arranger || undefined,
-          path: `/titles?search=${encodeURIComponent(music.title)}`,
+          path: beheertMuziek ? `/titles?search=${encodeURIComponent(music.title)}` : '/my-music',
           icon: 'music',
           metadata: {
             hasYoutube: !!music.youtube_url,
@@ -225,7 +231,7 @@ router.get(
           type: 'orchestra',
           title: orchestra.name,
           subtitle: `${orchestra.member_count} leden, ${orchestra.list_count} lijsten`,
-          path: `/orchestras`,
+          path: isBeheerder ? '/orchestras' : '/members',
           icon: 'orchestra',
           metadata: {
             memberCount: orchestra.member_count,
@@ -238,7 +244,7 @@ router.get(
     // Search music lists
     if (!typeFilter || typeFilter === 'list') {
       let listQuery = `
-      SELECT ml.id, ml.name, ml.is_active, o.name as orchestra_name,
+      SELECT ml.id, ml.name, ml.is_active, ml.orchestra_id, o.name as orchestra_name,
              -- Zie orchestras.ts: zonder de join naar music_pieces tellen
              -- zacht verwijderde partijen mee in het aantal.
              (SELECT COUNT(*) FROM music_list_pieces mlp
@@ -252,6 +258,10 @@ router.get(
     `;
       const listParams: (string | number)[] = [associationId!, searchTerm];
 
+      // Een lijst die nog niet actief is, ziet alleen wie de lijsten beheert;
+      // net als in music-lists.ts.
+      if (!beheertMuziek) listQuery += ' AND ml.is_active = 1';
+
       if (orchestraId) {
         listQuery += ' AND ml.orchestra_id = ?';
         listParams.push(orchestraId);
@@ -264,6 +274,7 @@ router.get(
         id: string;
         name: string;
         is_active: boolean;
+        orchestra_id: string;
         orchestra_name: string;
         piece_count: number;
       }[];
@@ -274,7 +285,7 @@ router.get(
           type: 'list',
           title: list.name,
           subtitle: `${list.orchestra_name} - ${list.piece_count} stukken`,
-          path: `/lists/${list.id}`,
+          path: beheertMuziek ? `/lists/${list.orchestra_id}/${list.id}` : `/my-music?listId=${list.id}`,
           icon: 'list',
           metadata: {
             orchestraName: list.orchestra_name,
@@ -457,25 +468,28 @@ router.get(
           id: 'settings',
           title: 'Instellingen',
           path: '/settings',
+          mag: isBeheerder,
           keywords: ['instellingen', 'settings', 'configuratie'],
         },
         {
           id: 'theme',
           title: 'Thema',
           path: '/theme',
+          mag: isBeheerder,
           keywords: ['thema', 'kleuren', 'theme', 'donker', 'licht', 'dark', 'light'],
         },
         {
           id: 'upload',
           title: 'Muziek uploaden',
           path: '/upload',
+          mag: beheertMuziek,
           keywords: ['upload', 'uploaden', 'nieuw', 'toevoegen'],
         },
         { id: 'tools', title: 'Tools', path: '/tools', keywords: ['tools', 'metronoom', 'stemmer', 'tuner'] },
       ];
 
       for (const item of settingsItems) {
-        if (item.keywords.some((kw) => kw.includes(query) || query.includes(kw))) {
+        if (item.mag !== false && item.keywords.some((kw) => kw.includes(query) || query.includes(kw))) {
           results.push({
             id: item.id,
             type: 'settings',

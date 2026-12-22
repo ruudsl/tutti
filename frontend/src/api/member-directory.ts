@@ -7,6 +7,8 @@ export interface DirectoryMember {
   photoUrl: string | null;
   instruments: { id: string; name: string; tuning: string | null }[];
   orchestras: { id: string; name: string }[];
+  /** Instrumenten van de vereniging die dit lid in bruikleen heeft. */
+  loanedInstruments?: string[];
 }
 
 export const getMemberDirectory = async (filters?: {

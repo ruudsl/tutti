@@ -37,6 +37,8 @@ export interface User {
   mfaEnabled?: boolean;
   mustChangePassword?: boolean;
   tweestapInstellenVerplicht?: boolean;
+  /** De bewaarde taalkeuze; null als het lid er nog geen koos. */
+  taal?: string | null;
   lastLogin?: string | null;
   photoUrl?: string | null;
   instruments?: Instrument[];
@@ -376,6 +378,8 @@ export interface Rehearsal {
   piece_count: number;
   accepted_count: number;
   declined_count: number;
+  /** Actieve leden van het orkest die nog niets lieten weten. */
+  no_response_count?: number;
   /** De eigen aan- of afmelding van wie de lijst opvraagt; null als die nog niet gereageerd heeft. */
   my_status?: 'accepted' | 'declined' | null;
 }

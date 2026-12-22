@@ -12,7 +12,7 @@ import db from '../../database/connection';
 import searchRoutes from '../../routes/search';
 import { errorHandler } from '../../middleware/errorHandler';
 import { setModuleEnabled } from '../../modules/service';
-import { createTestAssociation, createTestEnvironment } from '../testUtils';
+import { createTestAssociation, createTestEnvironment, createTestOrchestra } from '../testUtils';
 
 const app = express();
 app.use(express.json());
@@ -123,5 +123,46 @@ describe('zoeken naar een lid volgt wat het lid heeft afgeschermd', () => {
     expect((await zoek(lid, 'member', 'member'))[0].metadata?.email).toBeUndefined();
     expect(await zoek(lid, 'member@test', 'member')).toEqual([]);
     expect(await zoek(omgeving.adminToken, 'member@test', 'member')).toHaveLength(1);
+  });
+});
+
+describe('een resultaat verwijst naar een pagina die deze rol heeft', () => {
+  let orkest: string;
+  let lijst: string;
+  beforeEach(() => {
+    orkest = createTestOrchestra(omgeving.association.id, { name: 'Lustrumorkest' }).id;
+    lijst = uuidv4();
+    const voegLijstToe = db.prepare('INSERT INTO music_lists (id, name, orchestra_id, is_active) VALUES (?, ?, ?, ?)');
+    voegLijstToe.run(lijst, 'Lustrumlijst', orkest, 1);
+    voegLijstToe.run(uuidv4(), 'Lustrum in voorbereiding', orkest, 0);
+    voegToe('music_titles', { title: 'Lustrummars' });
+  });
+  const paden = async (token: string) =>
+    Object.fromEntries((await zoek(token)).map((r) => [r.title, r.path] as [string, string]));
+
+  it('voor het beheer naar de beheerpagina', async () => {
+    expect(await paden(omgeving.adminToken)).toMatchObject({
+      Lustrummars: '/titles?search=Lustrummars',
+      Lustrumorkest: '/orchestras',
+      Lustrumlijst: `/lists/${orkest}/${lijst}`,
+      'Lustrum in voorbereiding': expect.any(String),
+    });
+  });
+
+  it('voor een lid naar zijn eigen pagina, zonder lijsten die nog niet actief zijn', async () => {
+    const gevonden = await paden(omgeving.memberToken);
+    expect(gevonden).toMatchObject({
+      Lustrummars: '/my-music',
+      Lustrumorkest: '/members',
+      Lustrumlijst: `/my-music?listId=${lijst}`,
+    });
+    expect(gevonden).not.toHaveProperty('Lustrum in voorbereiding');
+  });
+
+  it('en geeft een lid geen snelkoppeling naar beheer', async () => {
+    const ids = async (token: string, q: string) => (await zoek(token, q, 'settings')).map((r) => r.title);
+    expect(await ids(omgeving.memberToken, 'instellingen')).toEqual([]);
+    expect(await ids(omgeving.adminToken, 'instellingen')).toEqual(['Instellingen']);
+    expect(await ids(omgeving.memberToken, 'metronoom')).toEqual(['Tools']);
   });
 });

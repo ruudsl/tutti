@@ -15,6 +15,11 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { installeerFetchAdapter, type NepFetch } from '../../api/__tests__/fetchAlsAdapter';
 import { useSearch, useSearchCategoryLabels, type SearchResult } from '../useSearch';
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (sleutel: string) => sleutel }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
+}));
+
 const resultaat = (id: string, type: SearchResult['type'] = 'music'): SearchResult => ({
   id,
   type,
@@ -381,10 +386,10 @@ describe('useSearch - verlopen sessie', () => {
 });
 
 describe('useSearchCategoryLabels', () => {
-  it('geeft voor elke soort een label en een pictogram', () => {
+  it('geeft voor elke soort een label in de taal van de gebruiker en een pictogram', () => {
     const { result } = renderHook(() => useSearchCategoryLabels());
 
-    expect(result.current.music).toEqual({ label: 'Muziek', icon: 'music' });
-    expect(Object.keys(result.current)).toHaveLength(6);
+    expect(result.current.music).toEqual({ label: 'search.typeMusic', icon: 'music' });
+    expect(Object.keys(result.current)).toHaveLength(10);
   });
 });

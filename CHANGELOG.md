@@ -6,6 +6,12 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **Herinneringen.** Onder **Instellingen → Herinneringen** kiest de beheerder hoeveel dagen vooraf wie nog niet reageerde op een repetitie of peiling een herinnering krijgt. Standaard staat het uit. Ieder krijgt er hooguit één, overdag, op de manier die hij op zijn profiel koos.
+- **Zoeken in concerten, taken, wiki en berichten**, naast muziek, leden, orkesten, lijsten en repetities. Je vindt alleen wat je ook mag openen.
+- **De taalkeuze hoort bij het account.** Hij geldt op elk apparaat, en meldingen en mail volgen hem.
+- **Geleende bladmuziek op het profiel**, met de datum waarop het terug moet. Bij het uitlenen is een lid uit de lijst te kiezen.
+- **Geen reactie:** de repetitielijst telt hoeveel leden nog niets lieten weten.
+- **Smoelenboek:** bij een lid staat welk instrument van de vereniging het in bruikleen heeft, als het lid zijn instrumenten zichtbaar heeft.
 - **Aan- en afmelden vanuit de repetitielijst en het dashboard.** Naast elke komende repetitie staan nu twee knoppen, _Aanmelden_ en _Afmelden_; de keuze is meteen zichtbaar. Eerder moest een lid de repetitie openen om zich af te melden.
 - **Startlijst voor een nieuwe beheerder.** Op het dashboard staat een lijst van wat er nog te doen is: e-mail instellen, eigen tweestapsverificatie, modules kiezen, orkesten, leden, repetities en bewaartermijnen, elk met een link. Zolang de e-mail niet is ingesteld staat er bovendien een waarschuwing: zonder e-mail komen uitnodigingen, wachtwoordherstel en kaartjes niet aan.
 - **Gewone bestandsnamen bij het uploaden van bladmuziek.** "Bolero - Trompet 1.pdf" en "Bolero - Klarinet in Bb 2.pdf" worden nu gelezen als titel, instrument, stemming en partijnummer, net als de eigen vorm met liggende streepjes. Zonder streepje lukt het als de laatste woorden een instrument zijn dat de vereniging kent. Een titel als "Pirates of the Caribbean - Medley" blijft heel.
@@ -27,6 +33,9 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **De herinnering bij een taak werd nooit verstuurd.** Je kon een moment kiezen, maar er gebeurde niets mee.
+- **Zoekresultaten leidden naar de verkeerde plek.** Een lijst opende een pagina die niet bestaat, een lid kwam bij muziek en orkesten op het dashboard uit, en de zoekterm ging onderweg verloren.
+- **Zoeken naar leden** hield geen rekening met wat een lid had afgeschermd, en toonde ook lijsten die nog niet actief waren. Beide volgen nu dezelfde regels als de pagina's zelf.
 - **Kaartkopers zonder account kwamen na het betalen op het inlogscherm uit.** De pagina waar de betaaldienst hen naar terugstuurde, bestond niet. De kaarten kwamen wel per e-mail.
 - **Kaarten bestellen als de kaartverkoop uit staat.** Een bezoeker zonder account kon blijven bestellen. Dat kan niet meer; een bestelling die al liep, blijft bereikbaar.
 - **Kaartverkoop op de dag van het concert.** De verkooppagina zei op de dag zelf al dat het concert geweest was.

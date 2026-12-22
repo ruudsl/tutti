@@ -6,6 +6,12 @@ All notable changes to this application are documented here.
 
 ### Added
 
+- **Reminders.** Under **Settings → Reminders** the administrator chooses how many days in advance members who have not responded to a rehearsal or poll get a reminder. It is off by default. Everyone gets at most one, during the day, in the way they chose on their profile.
+- **Search in concerts, tasks, wiki and posts**, next to music, members, orchestras, lists and rehearsals. You only find what you are allowed to open.
+- **The language choice belongs to the account.** It applies on every device, and notifications and mail follow it.
+- **Borrowed sheet music on the profile**, with the date it is due back. When lending, you can pick a member from the list.
+- **No response:** the rehearsal list counts how many members have not responded yet.
+- **Member directory:** shows which instrument of the association a member has on loan, if the member keeps their instruments visible.
 - **Accept or decline from the rehearsal list and the dashboard.** Every upcoming rehearsal now has two buttons, _Accept_ and _Decline_; the choice shows right away. Before, a member had to open the rehearsal to decline.
 - **Getting-started checklist for a new admin.** The dashboard lists what still needs doing: set up email, your own two-step verification, choose modules, orchestras, members, rehearsals and retention periods, each with a link. As long as email is not set up there is also a warning: without email, invitations, password resets and tickets do not arrive.
 - **Plain file names when uploading sheet music.** "Bolero - Trompet 1.pdf" and "Bolero - Klarinet in Bb 2.pdf" are now read as title, instrument, tuning and part number, just like the underscore format. Without a dash it works when the last words are an instrument the association knows. A title like "Pirates of the Caribbean - Medley" stays intact.
@@ -27,6 +33,9 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **Task reminders were never sent.** You could choose a moment, but nothing happened with it.
+- **Search results led to the wrong place.** A list opened a page that does not exist, members ended up on the dashboard for music and orchestras, and the search term got lost on the way.
+- **Searching for members** ignored what a member had hidden, and also showed lists that were not active yet. Both now follow the same rules as the pages themselves.
 - **Ticket buyers without an account ended up on the login screen after paying.** The page the payment provider sent them back to did not exist. The tickets did arrive by email.
 - **Ordering tickets while ticket sales are switched off.** A visitor without an account could keep ordering. That is no longer possible; an order already in progress stays accessible.
 - **Ticket sales on the day of the concert.** On the day itself the sales page already said the concert was over.

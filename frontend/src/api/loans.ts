@@ -5,6 +5,7 @@ export interface Loan {
   music_title_id: string;
   borrower_name: string;
   borrower_email: string | null;
+  borrower_user_id?: string | null;
   borrower_organization: string | null;
   notes: string | null;
   date_out: string;
@@ -22,9 +23,26 @@ export const getLoans = async (filters?: { status?: string }): Promise<Loan[]> =
   return data;
 };
 
+/** Bladmuziek die het ingelogde lid nu in bruikleen heeft. */
+export interface MijnUitlening {
+  id: string;
+  title_name: string;
+  title_arranger: string | null;
+  date_out: string;
+  expected_return: string | null;
+  teLaat: boolean;
+}
+
+export const getMijnUitleningen = async (): Promise<MijnUitlening[]> => {
+  const { data } = await api.get('/loans/my-loans');
+  return data;
+};
+
 export const createLoan = async (loan: {
   musicTitleId: string;
-  borrowerName: string;
+  /** Mag weg als borrowerUserId er is; de naam komt dan van het lid. */
+  borrowerName?: string;
+  borrowerUserId?: string;
   borrowerEmail?: string;
   borrowerOrganization?: string;
   notes?: string;
@@ -38,6 +56,7 @@ export const updateLoan = async (
   id: string,
   updates: {
     borrowerName?: string;
+    borrowerUserId?: string;
     borrowerEmail?: string;
     borrowerOrganization?: string;
     notes?: string;

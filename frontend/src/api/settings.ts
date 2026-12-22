@@ -55,6 +55,21 @@ export const zetTweestapStand = async (stand: TweestapStand): Promise<void> => {
   await api.put('/settings/tweestap', { stand });
 };
 
+/** Hoeveel dagen vooraf een herinnering uitgaat; null = geen herinnering. */
+export interface Herinneringen {
+  repetitie: number | null;
+  peiling: number | null;
+}
+
+export const getHerinneringen = async (): Promise<Herinneringen> => {
+  const { data } = await api.get('/settings/herinneringen');
+  return data;
+};
+
+export const zetHerinneringen = async (herinneringen: Herinneringen): Promise<void> => {
+  await api.put('/settings/herinneringen', herinneringen);
+};
+
 export const uploadLogo = async (file: File): Promise<{ logoUrl: string }> => {
   const formData = new FormData();
   formData.append('logo', file);

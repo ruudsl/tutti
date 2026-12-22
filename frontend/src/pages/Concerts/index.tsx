@@ -25,6 +25,7 @@ import { Icon } from '../../components/Icon';
 import { useModules } from '../../context/ModulesContext';
 import { useTitelkeuze } from '../../hooks/useMusicTitles';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useZoektermUitUrl } from '../../hooks/useZoektermUitUrl';
 import { Modal, FormModal } from '../../components/Modal';
 import { FormField } from '../../components/FormField';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -65,7 +66,7 @@ export default function Concerts() {
   const [activeTab, setActiveTab] = useState<'list' | 'statistics' | 'history' | 'setlist' | 'poster'>('list');
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useZoektermUitUrl();
   const [yearFilter, setYearFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
 

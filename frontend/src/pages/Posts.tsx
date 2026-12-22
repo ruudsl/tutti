@@ -28,6 +28,7 @@ import { formatDateTime } from '../utils/dateFormat';
 import { PostCategoriesManager } from '../components/PostCategoriesManager';
 import { useConfirm } from '../hooks/useConfirm';
 import { useDebounce } from '../hooks/useDebounce';
+import { useZoektermUitUrl } from '../hooks/useZoektermUitUrl';
 
 const STATUS_COLORS: Record<PostStatus, string> = {
   draft: 'badge-secondary',
@@ -45,7 +46,7 @@ export default function Posts() {
 
   const [filterStatus, setFilterStatus] = useState<PostStatus | ''>('');
   const [filterCategory, setFilterCategory] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useZoektermUitUrl();
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);

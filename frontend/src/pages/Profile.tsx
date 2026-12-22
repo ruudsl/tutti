@@ -10,6 +10,7 @@ import { GdprExport } from '../components/GdprExport';
 import NotificationPreferences from '../components/NotificationPreferences';
 import { CalendarSync } from '../components/CalendarSync';
 import { CustomFieldsSection } from '../components/CustomFields';
+import { MijnUitleningen } from '../components/MijnUitleningen';
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -202,6 +203,8 @@ export default function Profile() {
           {user?.id && !user.tweestapInstellenVerplicht && (
             <CustomFieldsSection entityType="user" entityId={user.id} editable={true} className="mt-3" />
           )}
+
+          {!user?.tweestapInstellenVerplicht && <MijnUitleningen />}
 
           {/* MFA Section */}
           <div className="card mt-2">

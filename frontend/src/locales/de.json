@@ -395,6 +395,12 @@
       "disabling": "Laden...",
       "disableSuccess": "MFA wurde deaktiviert.",
       "verplicht": "Ihr Verein verlangt die Zwei-Schritt-Verifizierung. Richten Sie sie unten ein; danach können Sie Tutti wieder wie gewohnt nutzen."
+    },
+    "uitleningen": {
+      "titel": "Ausgeliehene Noten",
+      "terugVoor": "Rückgabe bis {{datum}}",
+      "teLaat": "Rückgabe war am {{datum}} fällig",
+      "sinds": "Ausgeliehen seit {{datum}}"
     }
   },
   "dashboard": {
@@ -1493,7 +1499,9 @@
       "avgDuration": "Durchschnittliche Dauer",
       "days": "Tage",
       "noHistory": "Keine Historie vorhanden"
-    }
+    },
+    "borrowTo": "Verleihen an",
+    "someoneElse": "Jemand außerhalb des Vereins"
   },
   "statistics": {
     "title": "Statistiken",
@@ -1907,6 +1915,16 @@
       },
       "eerstZelf": "Aktivieren Sie zuerst selbst die Zwei-Schritt-Verifizierung (in Ihrem Profil); danach können Sie sie für andere verpflichtend machen.",
       "laadFout": "Die Einstellung zur Zwei-Schritt-Verifizierung konnte nicht geladen werden."
+    },
+    "herinneringen": {
+      "titel": "Erinnerungen",
+      "uitleg": "Mitglieder, die noch nicht reagiert haben, bekommen eine Erinnerung, so wie sie es im Profil gewählt haben. Für eine Probe oder Umfrage, die schon vorbei ist, wird nichts verschickt.",
+      "repetitie": "Probe: wer sich noch nicht an- oder abgemeldet hat",
+      "peiling": "Umfrage: wer noch nicht abgestimmt hat",
+      "uit": "Keine Erinnerung",
+      "dagen_one": "{{count}} Tag vorher",
+      "dagen_other": "{{count}} Tage vorher",
+      "laadFout": "Die Einstellung für Erinnerungen konnte nicht geladen werden."
     }
   },
   "theme": {
@@ -2029,7 +2047,8 @@
       "present": "Anwesend",
       "absent": "Abwesend",
       "unknown": "Unbekannt",
-      "percentage": "Anwesenheit"
+      "percentage": "Anwesenheit",
+      "noResponse": "Keine Rückmeldung"
     },
     "spond": {
       "title": "Spond-Verknüpfung",
@@ -2995,7 +3014,8 @@
     "grid": "Kacheln",
     "list": "Liste",
     "chat": "Chat",
-    "sectionChat": "Registerchat"
+    "sectionChat": "Registerchat",
+    "onLoan": "Ausgeliehen: {{instruments}}"
   },
   "voiceParts": {
     "title": "Stimmenzuordnung",
@@ -3103,7 +3123,12 @@
     "select": "auswählen",
     "close": "schließen",
     "deleteRecent": "Löschen",
-    "title": "Suchen"
+    "title": "Suchen",
+    "typeConcert": "Konzerte",
+    "typeTask": "Aufgaben",
+    "typeWiki": "Wiki",
+    "typePost": "Beiträge",
+    "typeSettings": "Einstellungen"
   },
   "health": {
     "title": "Systemgesundheit",
