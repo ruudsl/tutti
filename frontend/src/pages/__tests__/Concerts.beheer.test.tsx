@@ -50,7 +50,11 @@ vi.mock('../../api');
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (sleutel: string) => sleutel }),
+  useTranslation: () => ({
+    // Met het aantal erbij, zodat een telling zichtbaar blijft.
+    t: (sleutel: string, opties?: { count?: number }) =>
+      opties?.count === undefined ? sleutel : `${sleutel}:${opties.count}`,
+  }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
@@ -441,7 +445,9 @@ describe('het detailvenster - het programma', () => {
 
     await gebruiker.click(within(detail).getByRole('button', { name: '+ concerts.addProgramItem' }));
     const formulier = venster('concerts.addProgramItem');
-    await gebruiker.selectOptions(within(formulier).getByLabelText('concerts.selectFromRepertoire'), '0');
+    await gebruiker.selectOptions(within(formulier).getByLabelText('concerts.selectFromRepertoire'), 'mt1');
+    // De keuze blijft zichtbaar; de lijst sprong eerder terug naar leeg.
+    expect(within(formulier).getByLabelText<HTMLSelectElement>('concerts.selectFromRepertoire').value).toBe('mt1');
 
     expect(within(formulier).getByLabelText<HTMLInputElement>(/concerts.programTitle/).value).toBe('Carmina Burana');
     expect(within(formulier).getByLabelText<HTMLInputElement>('concerts.programArranger').value).toBe('Orff');
@@ -455,7 +461,7 @@ describe('het detailvenster - het programma', () => {
     await gebruiker.click(within(detail).getByRole('button', { name: '+ concerts.addProgramItem' }));
     const formulier = venster('concerts.addProgramItem');
     const keuze = within(formulier).getByLabelText<HTMLSelectElement>('concerts.selectFromRepertoire');
-    await gebruiker.selectOptions(keuze, '0');
+    await gebruiker.selectOptions(keuze, 'mt1');
     await gebruiker.selectOptions(keuze, '');
 
     // De titel blijft staan, maar de koppeling met het repertoire is los.
@@ -585,8 +591,8 @@ describe('het detailvenster - de bezetting', () => {
 
     await gebruiker.click(within(detail).getByRole('button', { name: '+ concerts.bulkAddAttendance' }));
     const formulier = venster('concerts.bulkAddAttendance');
-    await gebruiker.click(within(formulier).getByLabelText('Bram Cohen'));
-    expect(within(formulier).getByText('1 geselecteerd')).toBeInTheDocument();
+    await gebruiker.click(await within(formulier).findByLabelText('Bram Cohen'));
+    expect(within(formulier).getByText('concerts.ledenGekozen:1')).toBeInTheDocument();
 
     await gebruiker.click(within(formulier).getByRole('button', { name: 'common.save' }));
 
@@ -600,10 +606,10 @@ describe('het detailvenster - de bezetting', () => {
 
     await gebruiker.click(within(detail).getByRole('button', { name: '+ concerts.bulkAddAttendance' }));
     const formulier = venster('concerts.bulkAddAttendance');
-    await gebruiker.click(within(formulier).getByLabelText('Bram Cohen'));
-    await gebruiker.click(within(formulier).getByLabelText('Bram Cohen'));
+    await gebruiker.click(await within(formulier).findByLabelText('Bram Cohen'));
+    await gebruiker.click(await within(formulier).findByLabelText('Bram Cohen'));
 
-    expect(within(formulier).getByText('0 geselecteerd')).toBeInTheDocument();
+    expect(within(formulier).getByText('concerts.ledenGekozen:0')).toBeInTheDocument();
     await gebruiker.click(within(formulier).getByRole('button', { name: 'common.save' }));
 
     // Zonder aangekruiste leden gaat er niets naar de server.
@@ -646,6 +652,7 @@ describe('het detailvenster - de bezetting', () => {
   it('sluit het voorspellingsvenster weer als het ophalen mislukt', async () => {
     const gebruiker = userEvent.setup();
     vi.mocked(api.getAttendancePrediction).mockRejectedValue({
+      isAxiosError: true,
       response: { data: { error: 'te weinig geschiedenis' } },
     });
     await toon();

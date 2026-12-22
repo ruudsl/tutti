@@ -2576,7 +2576,9 @@
     "setlistBuilder": "Setlist",
     "posterGenerator": "Poster",
     "posterDownloaded": "Poster \"{{title}}\" gedownload als {{format}}",
-    "setlistSaved": "Setlist \"{{name}}\" opgeslagen"
+    "setlistSaved": "Setlist \"{{name}}\" opgeslagen",
+    "ledenGekozen_one": "{{count}} lid gekozen",
+    "ledenGekozen_other": "{{count}} leden gekozen"
   },
   "tickets": {
     "title": "Tickets",

@@ -2709,7 +2709,9 @@
     "setlistBuilder": "Setlist",
     "posterGenerator": "Poster",
     "posterDownloaded": "Poster \"{{title}}\" als {{format}} heruntergeladen",
-    "setlistSaved": "Setlist \"{{name}}\" gespeichert"
+    "setlistSaved": "Setlist \"{{name}}\" gespeichert",
+    "ledenGekozen_one": "{{count}} Mitglied ausgewählt",
+    "ledenGekozen_other": "{{count}} Mitglieder ausgewählt"
   },
   "onboarding": {
     "menuItem": "Rundgang starten",

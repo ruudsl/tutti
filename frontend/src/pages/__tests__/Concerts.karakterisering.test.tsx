@@ -199,10 +199,10 @@ describe('concertpagina - vastgelegd gedrag vóór het opknippen', () => {
   });
 
   // De pagina haalt bij het openen meer op dan de lijst zelf: de filters
-  // (jaren, soorten), de statistieken voor het tweede tabblad, de leden voor de
-  // aanwezigheidsmodal en de repertoiretitels voor de setlijstbouwer. Dat is
+  // (jaren, soorten), de statistieken voor het tweede tabblad en de
+  // repertoiretitels voor de setlijstbouwer. Dat is
   // bestaand gedrag; het gaat erom dat het niet stilletjes verandert.
-  it('haalt bij het openen zes onderdelen op', async () => {
+  it('haalt bij het openen vijf onderdelen op, en de ledenlijst nog niet', async () => {
     render(<Concerts />, { wrapper: wikkel });
     await wachtTotGeladen();
 
@@ -211,9 +211,10 @@ describe('concertpagina - vastgelegd gedrag vóór het opknippen', () => {
       expect(api.getConcertTypes).toHaveBeenCalled();
       expect(api.getConcertYears).toHaveBeenCalled();
       expect(api.getConcertStatistics).toHaveBeenCalled();
-      expect(api.getBezettingsLeden).toHaveBeenCalled();
       expect(api.getTitelkeuze).toHaveBeenCalled();
     });
+    // Die is er voor het venster om leden toe te voegen en komt pas daar.
+    expect(api.getBezettingsLeden).not.toHaveBeenCalled();
   });
 
   // Deze drie hangen aan een gekozen concert of een ingetypte titel. Gaat die

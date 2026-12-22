@@ -199,6 +199,8 @@ export const createTicketType = async (
     saleStart?: string;
     saleEnd?: string;
     maxPerOrder?: number;
+    serviceFee?: number;
+    showServiceFeeSeparate?: boolean;
   },
 ): Promise<TicketType> => {
   const { data } = await api.post(`/concerts/${concertId}/ticket-types`, ticketType);
@@ -231,6 +233,8 @@ export const updateTicketType = async (
     saleStart?: string;
     saleEnd?: string;
     maxPerOrder?: number;
+    serviceFee?: number;
+    showServiceFeeSeparate?: boolean;
   },
 ): Promise<{ success: boolean }> => {
   const { data } = await api.put(`/ticket-types/${ticketTypeId}`, updates);
