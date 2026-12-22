@@ -20,12 +20,20 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **De bestelpagina voor kaartkopers.** Wie kaarten koopt, komt na het betalen op een pagina met de stand van de betaling, het bestelnummer en de kaarten. Dat werkt zonder account, en de pagina is later opnieuw te openen.
 - **Het Beheer-menu is in tweeën gesplitst.** _Vereniging_ bevat leden, aanmelden, uitnodigingen, orkesten, extra velden, boekhouding, importeren en AVG-beheer; _Beheer_ de instellingen, modules, betalingen, Microsoft-koppeling, thema, wijzigingen, auditlogboek en systeemstatus. Het waren achttien onderdelen onder elkaar.
 - **Teksten zonder Engelse hoofdletters.** Knoppen en koppen als "Bestelling Plaatsen" en "Nu Betalen" heten nu "Bestelling plaatsen" en "Nu betalen", door de hele app. "Backup" heet voortaan "reservekopie".
 - **Een eerdere, niet betaalde bestelling houdt een kortingscode niet meer vast.** Brak een koper het betalen af en bestelde hij opnieuw met dezelfde code, dan kreeg hij te horen dat hij de code al gebruikt had. Een nieuwe bestelling met de code laat de oude, onbetaalde nu vervallen. Loopt de betaling van de oude nog, dan zegt de melding dat.
 
 ### Gerepareerd
 
+- **Kaartkopers zonder account kwamen na het betalen op het inlogscherm uit.** De pagina waar de betaaldienst hen naar terugstuurde, bestond niet. De kaarten kwamen wel per e-mail.
+- **Kaarten bestellen als de kaartverkoop uit staat.** Een bezoeker zonder account kon blijven bestellen. Dat kan niet meer; een bestelling die al liep, blijft bereikbaar.
+- **Kaartverkoop op de dag van het concert.** De verkooppagina zei op de dag zelf al dat het concert geweest was.
+- **Oefensessie vastleggen:** een lid kon geen titel kiezen, omdat de lijst alleen voor de beheerder en de muziekcommissie was. Hetzelfde gold voor de dirigent bij een oefenschema en een concertprogramma.
+- **Uniformen uitgeven:** de uniformcommissie kreeg geen leden te zien om uit te kiezen.
+- **Concerten:** de knoppen voor podiumindeling, gastenlijst en kaartsoorten stonden er ook als hun module uit staat, en gaven dan een lege pagina.
+- **Kopiëren naar het klembord** van een kaartlink of tijdelijk wachtwoord meldt het nu als de browser dat weigert.
 - **Nodemailer bijgewerkt naar versie 10.** Versie 9 had bekende beveiligingsproblemen, waaronder een gedeelde DNS-cache die de TLS-servernaam tussen SMTP-verbindingen kon hergebruiken. Dat raakt een installatie waarin elke vereniging een eigen mailserver heeft. Ook zijn een paar adresverwerkingen opgelost die op een kwaadwillig adres heel traag werden. Er verandert niets aan de instellingen; Node.js 20 of nieuwer is nodig, en Tutti vraagt al 24.
 - **De eerste keer inloggen met een tijdelijk wachtwoord.** De rondleiding legde zich over het formulier voor het eigen wachtwoord en ving elke klik af; hij komt nu pas daarna. Tot het wachtwoord gekozen is (of tweestapsverificatie ingesteld) toont de app alleen het profiel, zonder menu, zoeken en meldingen die toch niets konden laden, en de kop toont de naam van de vereniging in plaats van "Tutti".
 - **Muziekcommissie en dirigent zagen geen leden** bij de opstelling, de bezetting, de buurvoorkeuren, het podium van een concert en "Meerdere leden toevoegen" bij een concert. Die pagina's vroegen de ledenlijst van de beheerder op; ze hebben nu een eigen lijst met alleen naam, instrumenten en orkesten.

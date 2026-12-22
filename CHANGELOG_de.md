@@ -20,12 +20,20 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Eine Bestellseite für Kartenkäufer.** Nach dem Bezahlen kommt der Käufer auf eine Seite mit dem Stand der Zahlung, der Bestellnummer und den Karten. Das geht ohne Konto, und die Seite lässt sich später erneut öffnen.
 - **Das Verwaltungsmenü ist zweigeteilt.** _Verein_ enthält Mitglieder, Onboarding, Einladungen, Orchester, eigene Felder, Buchhaltung, Import und DSGVO; _Verwaltung_ die Einstellungen, Module, Zahlungen, Microsoft-Anbindung, Design, Änderungen, Audit-Protokoll und Systemstatus. Es waren achtzehn Punkte untereinander.
 - **Niederländische Texte ohne englische Großschreibung.** Schaltflächen und Überschriften wie "Bestelling Plaatsen" heißen in der niederländischen Oberfläche jetzt "Bestelling plaatsen", und "Backup" heißt "reservekopie".
 - **Eine frühere, unbezahlte Bestellung hält einen Rabattcode nicht mehr fest.** Brach ein Käufer die Zahlung ab und bestellte erneut mit demselben Code, hieß es, er habe den Code schon benutzt. Eine neue Bestellung mit dem Code lässt die alte, unbezahlte jetzt verfallen. Läuft die alte Zahlung noch, sagt die Meldung das.
 
 ### Behoben
 
+- **Kartenkäufer ohne Konto landeten nach dem Bezahlen auf dem Anmeldebildschirm.** Die Seite, auf die der Zahlungsdienst sie zurückschickte, gab es nicht. Die Karten kamen aber per E-Mail an.
+- **Karten bestellen bei ausgeschaltetem Kartenverkauf.** Ein Besucher ohne Konto konnte weiter bestellen. Das geht nicht mehr; eine bereits laufende Bestellung bleibt erreichbar.
+- **Kartenverkauf am Tag des Konzerts.** Die Verkaufsseite meldete schon am Tag selbst, das Konzert sei vorbei.
+- **Übungseinheit festhalten:** Ein Mitglied konnte kein Stück auswählen, weil die Liste nur für Administration und Musikkommission da war. Dasselbe galt für den Dirigenten bei einem Übungsplan und einem Konzertprogramm.
+- **Uniformen ausgeben:** Die Uniformkommission bekam keine Mitglieder zur Auswahl.
+- **Konzerte:** Die Schaltflächen für Bühnenplan, Gästeliste und Kartenarten erschienen auch bei ausgeschaltetem Modul und führten dann auf eine leere Seite.
+- **Kopieren in die Zwischenablage** eines Kartenlinks oder vorläufigen Passworts meldet jetzt, wenn der Browser es verweigert.
 - **Nodemailer auf Version 10 aktualisiert.** Version 9 hatte bekannte Sicherheitsprobleme, darunter einen gemeinsamen DNS-Cache, der den TLS-Servernamen über SMTP-Verbindungen hinweg wiederverwenden konnte. Das betrifft eine Installation, in der jeder Verein einen eigenen Mailserver hat. Außerdem wurden einige Adressparser behoben, die bei einer bösartigen Adresse sehr langsam wurden. An den Einstellungen ändert sich nichts; Node.js 20 oder neuer ist nötig, Tutti verlangt bereits 24.
 - **Erste Anmeldung mit einem vorläufigen Passwort.** Die Tour lag über dem Formular für das eigene Passwort und fing jeden Klick ab; sie kommt jetzt erst danach. Bis das Passwort gewählt (oder die Zwei-Faktor-Authentifizierung eingerichtet) ist, zeigt die App nur das Profil, ohne Menü, Suche und Benachrichtigungen, die ohnehin nichts laden konnten, und die Kopfzeile zeigt den Namen des Vereins statt "Tutti".
 - **Musikkommission und Dirigent sahen keine Mitglieder** bei Sitzordnung, Besetzung, Nachbarwünschen, der Bühne eines Konzerts und "Mehrere Mitglieder hinzufügen" bei einem Konzert. Diese Seiten fragten die Mitgliederliste der Administratoren ab; sie haben jetzt eine eigene Liste mit nur Name, Instrumenten und Orchestern.

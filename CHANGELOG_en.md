@@ -20,12 +20,20 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **An order page for ticket buyers.** After paying, a buyer lands on a page showing the payment status, the order number and the tickets. It works without an account and can be opened again later.
 - **The Admin menu is split in two.** _Association_ holds members, onboarding, invitations, orchestras, custom fields, accounting, import and GDPR; _Admin_ the settings, modules, payments, Microsoft link, theme, changelog, audit log and system status. It used to be eighteen items in one list.
 - **Dutch texts without English-style capitals.** Buttons and headings like "Bestelling Plaatsen" are now "Bestelling plaatsen" throughout the Dutch interface, and "Backup" is now "reservekopie".
 - **An earlier unpaid order no longer holds on to a discount code.** If a buyer abandoned payment and ordered again with the same code, they were told they had already used it. A new order with the code now lets the old unpaid one expire. If the old payment is still in progress, the message says so.
 
 ### Fixed
 
+- **Ticket buyers without an account ended up on the login screen after paying.** The page the payment provider sent them back to did not exist. The tickets did arrive by email.
+- **Ordering tickets while ticket sales are switched off.** A visitor without an account could keep ordering. That is no longer possible; an order already in progress stays accessible.
+- **Ticket sales on the day of the concert.** On the day itself the sales page already said the concert was over.
+- **Logging a practice session:** a member could not choose a title, because the list was only available to the administrator and the music committee. The same applied to the conductor for a practice schedule and a concert programme.
+- **Issuing uniforms:** the uniform committee saw no members to choose from.
+- **Concerts:** the buttons for stage layout, guest list and ticket types were shown even when their module is off, and then led to an empty page.
+- **Copying to the clipboard** of a ticket link or temporary password now says so when the browser refuses.
 - **Nodemailer updated to version 10.** Version 9 had known security issues, including a shared DNS cache that could reuse the TLS server name across SMTP connections. That affects an installation where each association has its own mail server. A few address parsers that became very slow on a malicious address have also been fixed. No settings change; Node.js 20 or newer is required, and Tutti already requires 24.
 - **First login with a temporary password.** The tour covered the form for choosing your own password and caught every click; it now comes afterwards. Until the password is chosen (or two-step verification set up) the app shows only the profile, without menu, search and notifications that could not load anyway, and the header shows the association's name instead of "Tutti".
 - **Music committee and conductor saw no members** in seating, occupancy, neighbour preferences, a concert's stage and "Add several members" on a concert. Those pages requested the admin's member list; they now have their own list with only name, instruments and orchestras.
