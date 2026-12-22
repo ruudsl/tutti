@@ -35,6 +35,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Berichten, contacten en meldingen komen per pagina** in plaats van allemaal tegelijk. Wie de API gebruikt: `GET /posts`, `/contacts`, `/issues` en `/issues/my-issues` geven nu `data` en `pagination`.
 - **De bestelpagina voor kaartkopers.** Wie kaarten koopt, komt na het betalen op een pagina met de stand van de betaling, het bestelnummer en de kaarten. Dat werkt zonder account, en de pagina is later opnieuw te openen.
 - **Het Beheer-menu is in tweeën gesplitst.** _Vereniging_ bevat leden, aanmelden, uitnodigingen, orkesten, extra velden, boekhouding, importeren en AVG-beheer; _Beheer_ de instellingen, modules, betalingen, Microsoft-koppeling, thema, wijzigingen, auditlogboek en systeemstatus. Het waren achttien onderdelen onder elkaar.
 - **Teksten zonder Engelse hoofdletters.** Knoppen en koppen als "Bestelling Plaatsen" en "Nu Betalen" heten nu "Bestelling plaatsen" en "Nu betalen", door de hele app. "Backup" heet voortaan "reservekopie".

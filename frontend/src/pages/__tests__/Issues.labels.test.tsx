@@ -43,8 +43,14 @@ const { MELDING } = vi.hoisted(() => ({
 }));
 
 vi.mock('../../api', () => ({
-  getIssues: async () => [MELDING],
-  getMyIssues: async () => [MELDING],
+  getIssues: async () => ({
+    data: [MELDING],
+    pagination: { page: 1, limit: 25, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+  }),
+  getMyIssues: async () => ({
+    data: [MELDING],
+    pagination: { page: 1, limit: 25, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+  }),
   getIssueStats: async () => ({ open: 1, in_review: 0, resolved: 0, rejected: 0 }),
   updateIssueStatus: async () => ({}),
   deleteIssue: async () => ({}),

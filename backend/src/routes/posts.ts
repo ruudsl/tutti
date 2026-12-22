@@ -8,6 +8,7 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import { createPaginatedResult, paginaBinnen } from '../utils/database';
 
 const router = Router();
 
@@ -305,15 +306,8 @@ router.get(
     const { status, category, search, featured, pinned } = req.query;
     const isAdmin = ['admin', 'music_committee'].includes(req.user!.role);
 
-    let query = `
-        SELECT p.*,
-            u.first_name || ' ' || u.last_name AS author_name,
-            (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id AND pc.deleted_at IS NULL) AS comment_count
-        FROM posts p
-        LEFT JOIN users u ON p.created_by = u.id
-        WHERE p.association_id = ?
-    `;
-    const params: any[] = [associationId];
+    let waar = ' FROM posts p WHERE p.association_id = ?';
+    const params: unknown[] = [associationId];
 
     if (!isAdmin) {
       // De publicatiedatum wordt vergeleken met een ISO-tijdstip, niet met
@@ -330,39 +324,60 @@ router.get(
       // lid buiten het overzicht, en kwam pas na middernacht UTC tevoorschijn -
       // dan verschilt de datum en gaat de vergelijking wel over het jaartal.
       // Juist het nieuwste bericht was dus het bericht dat niemand zag.
-      query += " AND p.status = 'published' AND (p.published_at IS NULL OR p.published_at <= ?)";
+      waar += " AND p.status = 'published' AND (p.published_at IS NULL OR p.published_at <= ?)";
       params.push(new Date().toISOString());
     } else if (status) {
-      query += ' AND p.status = ?';
+      waar += ' AND p.status = ?';
       params.push(status);
     }
 
     if (category) {
-      query += ' AND EXISTS (SELECT 1 FROM post_category_mapping pcm WHERE pcm.post_id = p.id AND pcm.category_id = ?)';
+      waar += ' AND EXISTS (SELECT 1 FROM post_category_mapping pcm WHERE pcm.post_id = p.id AND pcm.category_id = ?)';
       params.push(category);
     }
 
     if (search) {
-      query += ' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?)';
+      waar += ' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?)';
       params.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     if (featured === 'true') {
-      query += ' AND p.is_featured = 1';
+      waar += ' AND p.is_featured = 1';
     }
 
     if (pinned === 'true') {
-      query += ' AND p.is_pinned = 1';
+      waar += ' AND p.is_pinned = 1';
     }
 
-    query += ' ORDER BY p.is_pinned DESC, p.published_at DESC NULLS LAST, p.created_at DESC';
+    // De doelgroep van een bericht staat als JSON in de rij, dus of een lid het
+    // mag zien is niet in SQL te tellen. Eerst dus alleen de ids en de
+    // doelgroep, en daarna de inhoud van de berichten op deze pagina.
+    const zichtbaar = (
+      db
+        .prepare(
+          `SELECT p.id, p.target_orchestras, p.target_roles ${waar}
+           ORDER BY p.is_pinned DESC, p.published_at DESC NULLS LAST, p.created_at DESC, p.id`,
+        )
+        .all(...params) as { id: string; target_orchestras: string | null; target_roles: string | null }[]
+    ).filter((p) => isAdmin || canUserSeePost(p, req.user!));
+    const { page, limit, offset } = paginaBinnen(req.query, zichtbaar.length);
+    const postIds = zichtbaar.slice(offset, offset + limit).map((p) => p.id);
 
-    const posts = db.prepare(query).all(...params);
-
-    const visiblePosts = posts.filter((p: any) => isAdmin || canUserSeePost(p, req.user!));
+    const perId = new Map<string, any>();
+    if (postIds.length > 0) {
+      const rijen = db
+        .prepare(
+          `SELECT p.*, u.first_name || ' ' || u.last_name AS author_name,
+                  (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id AND pc.deleted_at IS NULL) AS comment_count
+           FROM posts p LEFT JOIN users u ON p.created_by = u.id
+           WHERE p.association_id = ? AND p.id IN (${postIds.map(() => '?').join(',')})`,
+        )
+        .all(associationId, ...postIds) as any[];
+      for (const rij of rijen) perId.set(rij.id, rij);
+    }
+    const visiblePosts = postIds.map((id) => perId.get(id));
 
     // Get categories and read status for all visible posts in two batch queries
-    const postIds = visiblePosts.map((p: any) => p.id);
     const categoriesByPost = new Map<string, any[]>();
     const readPostIds = new Set<string>();
 
@@ -425,7 +440,7 @@ router.get(
       };
     });
 
-    res.json(result);
+    res.json(createPaginatedResult(result, zichtbaar.length, page, limit));
   }),
 );
 

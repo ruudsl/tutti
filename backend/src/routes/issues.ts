@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
+import { createPaginatedResult, paginaBinnen } from '../utils/database';
 
 const router = Router();
 
@@ -24,9 +25,18 @@ const router = Router();
  *         name: pieceId
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           maximum: 100
  *     responses:
  *       200:
- *         description: List of issues
+ *         description: Een pagina meldingen, met `data` en `pagination`
  */
 router.get(
   '/',
@@ -35,8 +45,33 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { status, pieceId } = req.query;
 
-    let query = `
-    SELECT
+    let waar = `
+    FROM piece_issues pi
+    JOIN music_pieces mp ON pi.music_piece_id = mp.id AND mp.deleted_at IS NULL
+    LEFT JOIN instruments i ON mp.instrument_id = i.id
+    JOIN users u ON pi.reported_by = u.id
+    LEFT JOIN users ru ON pi.resolved_by = ru.id
+    WHERE mp.association_id = ?
+  `;
+
+    const params: unknown[] = [req.user!.associationId];
+
+    if (status && status !== 'all') {
+      waar += ' AND pi.status = ?';
+      params.push(status);
+    }
+
+    if (pieceId) {
+      waar += ' AND pi.music_piece_id = ?';
+      params.push(pieceId);
+    }
+
+    const { total } = db.prepare(`SELECT COUNT(*) AS total ${waar}`).get(...params) as { total: number };
+    const { page, limit, offset } = paginaBinnen(req.query, total);
+
+    const issues = db
+      .prepare(
+        `SELECT
       pi.id,
       pi.music_piece_id,
       pi.page_number,
@@ -52,30 +87,12 @@ router.get(
       u.first_name || ' ' || u.last_name as reported_by_name,
       u.email as reported_by_email,
       ru.first_name || ' ' || ru.last_name as resolved_by_name
-    FROM piece_issues pi
-    JOIN music_pieces mp ON pi.music_piece_id = mp.id AND mp.deleted_at IS NULL
-    LEFT JOIN instruments i ON mp.instrument_id = i.id
-    JOIN users u ON pi.reported_by = u.id
-    LEFT JOIN users ru ON pi.resolved_by = ru.id
-    WHERE mp.association_id = ?
-  `;
-
-    const params: any[] = [req.user!.associationId];
-
-    if (status && status !== 'all') {
-      query += ' AND pi.status = ?';
-      params.push(status);
-    }
-
-    if (pieceId) {
-      query += ' AND pi.music_piece_id = ?';
-      params.push(pieceId);
-    }
-
-    query += ' ORDER BY pi.created_at DESC';
-
-    const issues = db.prepare(query).all(...params);
-    res.json(issues);
+    ${waar}
+    ORDER BY pi.created_at DESC, pi.id
+    LIMIT ? OFFSET ?`,
+      )
+      .all(...params, limit, offset);
+    res.json(createPaginatedResult(issues, total, page, limit));
   }),
 );
 
@@ -84,6 +101,15 @@ router.get(
   '/my-issues',
   authenticateToken,
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { total } = db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM piece_issues pi
+         JOIN music_pieces mp ON pi.music_piece_id = mp.id AND mp.deleted_at IS NULL
+         WHERE pi.reported_by = ?`,
+      )
+      .get(req.user!.id) as { total: number };
+    const { page, limit, offset } = paginaBinnen(req.query, total);
+
     const query = `
     SELECT
       pi.id,
@@ -102,11 +128,12 @@ router.get(
     JOIN music_pieces mp ON pi.music_piece_id = mp.id AND mp.deleted_at IS NULL
     LEFT JOIN instruments i ON mp.instrument_id = i.id
     WHERE pi.reported_by = ?
-    ORDER BY pi.created_at DESC
+    ORDER BY pi.created_at DESC, pi.id
+    LIMIT ? OFFSET ?
   `;
 
-    const issues = db.prepare(query).all(req.user!.id);
-    res.json(issues);
+    const issues = db.prepare(query).all(req.user!.id, limit, offset);
+    res.json(createPaginatedResult(issues, total, page, limit));
   }),
 );
 

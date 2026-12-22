@@ -5,7 +5,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
-import { withTransaction } from '../utils/database';
+import { createPaginatedResult, paginaBinnen, withTransaction } from '../utils/database';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
@@ -308,29 +308,21 @@ router.get(
 
     const { type, category, search, active } = req.query;
 
-    let query = `
-        SELECT c.id, c.contact_type, c.name, c.contact_person, c.email, c.phone, c.mobile,
-               c.address_line, c.postal_code, c.city, c.country,
-               c.iban, c.iban_holder_name, c.bic, c.vat_number, c.chamber_of_commerce,
-               c.website, c.notes, c.is_active, c.promoted_to_user_id,
-               c.created_at, c.updated_at
-        FROM contacts c
-        WHERE c.association_id = ? AND c.deleted_at IS NULL
-    `;
-    const params: any[] = [associationId];
+    let waar = ' FROM contacts c WHERE c.association_id = ? AND c.deleted_at IS NULL';
+    const params: unknown[] = [associationId];
 
     if (type) {
-      query += ' AND c.contact_type = ?';
+      waar += ' AND c.contact_type = ?';
       params.push(type);
     }
 
     if (active !== undefined) {
-      query += ' AND c.is_active = ?';
+      waar += ' AND c.is_active = ?';
       params.push(active === 'true' ? 1 : 0);
     }
 
     if (category) {
-      query += ` AND EXISTS (
+      waar += ` AND EXISTS (
             SELECT 1 FROM contact_category_links ccl
             WHERE ccl.contact_id = c.id AND ccl.category_id = ?
         )`;
@@ -338,7 +330,7 @@ router.get(
     }
 
     if (search) {
-      query += ` AND (
+      waar += ` AND (
             LOWER(c.name) LIKE LOWER(?) OR
             LOWER(c.email) LIKE LOWER(?) OR
             LOWER(c.contact_person) LIKE LOWER(?) OR
@@ -348,9 +340,21 @@ router.get(
       params.push(searchTerm, searchTerm, searchTerm, searchTerm);
     }
 
-    query += ' ORDER BY c.name';
+    const { total } = db.prepare(`SELECT COUNT(*) AS total ${waar}`).get(...params) as { total: number };
+    const { page, limit, offset } = paginaBinnen(req.query, total);
 
-    const contacts = db.prepare(query).all(...params) as any[];
+    const contacts = db
+      .prepare(
+        `SELECT c.id, c.contact_type, c.name, c.contact_person, c.email, c.phone, c.mobile,
+               c.address_line, c.postal_code, c.city, c.country,
+               c.iban, c.iban_holder_name, c.bic, c.vat_number, c.chamber_of_commerce,
+               c.website, c.notes, c.is_active, c.promoted_to_user_id,
+               c.created_at, c.updated_at
+         ${waar}
+         ORDER BY c.name, c.id
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...params, limit, offset) as any[];
 
     // Get categories for all contacts in one batch query
     const contactIds = contacts.map((c) => c.id);
@@ -406,7 +410,7 @@ router.get(
       };
     });
 
-    res.json(magAllesZien(req) ? result : result.map(beperkContact));
+    res.json(createPaginatedResult(magAllesZien(req) ? result : result.map(beperkContact), total, page, limit));
   }),
 );
 

@@ -4330,7 +4330,8 @@
     "testingText": "We testen onze applicatie regelmatig met hulptechnologieën om compatibiliteit te waarborgen.",
     "understandable": "Begrijpelijk",
     "understandableText": "Inhoud is leesbaar en de interface werkt op voorspelbare wijze.",
-    "sortable": "sorteerbaar"
+    "sortable": "sorteerbaar",
+    "paginaBereik": "{{van}}-{{tot}} van {{totaal}}"
   },
   "seatSelection": {
     "title": "Stoelkeuze",

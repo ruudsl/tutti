@@ -87,14 +87,14 @@ describe('contacten per rol', () => {
       expect(detail.body).toMatchObject({ name: 'Muziekhandel De Toon', phone: '030-1234567' });
       for (const veld of AFGESCHERMD) {
         expect(detail.body).not.toHaveProperty(veld);
-        expect(lijst.body[0]).not.toHaveProperty(veld);
+        expect(lijst.body.data[0]).not.toHaveProperty(veld);
       }
     }
   });
 
   it('geeft een commissielid niet het gecachete antwoord van de beheerder', async () => {
-    expect((await lees(beheerder)).body[0].iban).toBe('NL91ABNA0417164300');
-    expect((await lees(muziekcommissie)).body[0]).not.toHaveProperty('iban');
+    expect((await lees(beheerder)).body.data[0].iban).toBe('NL91ABNA0417164300');
+    expect((await lees(muziekcommissie)).body.data[0]).not.toHaveProperty('iban');
   });
 
   it('laat een commissielid de afgeschermde velden niet wissen of overschrijven', async () => {

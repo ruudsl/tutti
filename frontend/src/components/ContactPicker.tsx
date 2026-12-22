@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getContacts, Contact, ContactType } from '../api/contacts';
+import { getAlleContacten, Contact, ContactType } from '../api/contacts';
 import { Icon } from './Icon';
 
 interface ContactPickerProps {
@@ -35,7 +35,7 @@ export function ContactPicker({
 
   const { data: contacts = [], isLoading } = useQuery({
     queryKey: ['contacts', 'picker', contactTypes],
-    queryFn: () => getContacts({ active: true }),
+    queryFn: () => getAlleContacten({ active: true }),
   });
 
   const selectedContact = contacts.find((c) => c.id === value);
@@ -261,7 +261,7 @@ export function MultiContactPicker({
 
   const { data: contacts = [], isLoading } = useQuery({
     queryKey: ['contacts', 'picker', contactTypes],
-    queryFn: () => getContacts({ active: true }),
+    queryFn: () => getAlleContacten({ active: true }),
   });
 
   const selectedContacts = contacts.filter((c) => value.includes(c.id));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import DOMPurify from 'dompurify';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from '../components/Icon';
@@ -21,6 +21,8 @@ import {
 } from '../api/posts';
 import { showSuccess, showError } from '../utils/toast';
 import { SkeletonTable } from '../components/Skeleton';
+import { usePagina } from '../hooks/usePagina';
+import { Pagination } from '../components/Pagination';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
@@ -59,20 +61,25 @@ export default function Posts() {
   // blijft alleen de term over waar de gebruiker bij stilvalt.
   const gedebouncedeZoekterm = useDebounce(searchTerm, 300);
 
+  const [pagina, setPagina] = usePagina(JSON.stringify([filterStatus, filterCategory, gedebouncedeZoekterm]));
+
   const {
-    data: posts = [],
+    data: lijst,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['posts', filterStatus, filterCategory, gedebouncedeZoekterm],
+    queryKey: ['posts', filterStatus, filterCategory, gedebouncedeZoekterm, pagina],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getPosts({
         status: filterStatus || undefined,
         category: filterCategory || undefined,
         search: gedebouncedeZoekterm || undefined,
+        page: pagina,
       }),
   });
+  const posts = lijst?.data ?? [];
 
   const { data: categories = [] } = useQuery({
     queryKey: ['post-categories'],
@@ -268,6 +275,16 @@ export default function Posts() {
             </div>
           ))}
         </div>
+      )}
+
+      {lijst && (
+        <Pagination
+          page={lijst.pagination.page}
+          totalPages={lijst.pagination.totalPages}
+          total={lijst.pagination.total}
+          limit={lijst.pagination.limit}
+          onPageChange={setPagina}
+        />
       )}
 
       {/* Post Detail Modal */}

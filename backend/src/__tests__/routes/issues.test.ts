@@ -121,8 +121,8 @@ describe('meldingen over bladmuziek', () => {
       const res = await request(app).get('/api/issues').set('Authorization', `Bearer ${commissieToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body).toHaveLength(1);
-      expect(res.body[0]).toMatchObject({
+      expect(res.body.data).toHaveLength(1);
+      expect(res.body.data[0]).toMatchObject({
         description: 'Bladzijde 3 is onleesbaar',
         piece_title: 'Ouverture',
         instrument_name: 'Trompet',
@@ -139,7 +139,7 @@ describe('meldingen over bladmuziek', () => {
       const res = await request(app).get('/api/issues').set('Authorization', `Bearer ${beheerderToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body.map((m: { description: string }) => m.description)).toEqual(['Wel van ons']);
+      expect(res.body.data.map((m: { description: string }) => m.description)).toEqual(['Wel van ons']);
     });
 
     it('filtert op status, en status=all laat alles zien', async () => {
@@ -148,10 +148,10 @@ describe('meldingen over bladmuziek', () => {
 
       const open = await request(app).get('/api/issues?status=open').set('Authorization', `Bearer ${commissieToken}`);
       expect(open.status).toBe(200);
-      expect(open.body.map((m: { description: string }) => m.description)).toEqual(['Open melding']);
+      expect(open.body.data.map((m: { description: string }) => m.description)).toEqual(['Open melding']);
 
       const alles = await request(app).get('/api/issues?status=all').set('Authorization', `Bearer ${commissieToken}`);
-      expect(alles.body).toHaveLength(2);
+      expect(alles.body.data).toHaveLength(2);
     });
 
     it('filtert op partij, en een partij-id van een andere vereniging levert niets op', async () => {
@@ -163,7 +163,7 @@ describe('meldingen over bladmuziek', () => {
       const eigen = await request(app)
         .get(`/api/issues?pieceId=${partij.id}`)
         .set('Authorization', `Bearer ${commissieToken}`);
-      expect(eigen.body.map((m: { description: string }) => m.description)).toEqual(['Bij de ouverture']);
+      expect(eigen.body.data.map((m: { description: string }) => m.description)).toEqual(['Bij de ouverture']);
 
       // Een geraden id van een andere vereniging mag niets opleveren: het
       // filter mag de WHERE op association_id niet kunnen omzeilen.
@@ -171,7 +171,7 @@ describe('meldingen over bladmuziek', () => {
         .get(`/api/issues?pieceId=${anderePartij.id}`)
         .set('Authorization', `Bearer ${commissieToken}`);
       expect(vreemd.status).toBe(200);
-      expect(vreemd.body).toEqual([]);
+      expect(vreemd.body.data).toEqual([]);
     });
 
     it('laat een melding op een verwijderde partij niet meer zien', async () => {
@@ -181,7 +181,7 @@ describe('meldingen over bladmuziek', () => {
       const res = await request(app).get('/api/issues').set('Authorization', `Bearer ${commissieToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual([]);
+      expect(res.body.data).toEqual([]);
     });
   });
 
@@ -199,7 +199,7 @@ describe('meldingen over bladmuziek', () => {
       const res = await request(app).get('/api/issues/my-issues').set('Authorization', `Bearer ${lidToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body.map((m: { description: string }) => m.description)).toEqual(['Van mij']);
+      expect(res.body.data.map((m: { description: string }) => m.description)).toEqual(['Van mij']);
     });
 
     it('laat een eigen melding op een verwijderde partij niet meer zien', async () => {
@@ -209,7 +209,7 @@ describe('meldingen over bladmuziek', () => {
       const res = await request(app).get('/api/issues/my-issues').set('Authorization', `Bearer ${lidToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual([]);
+      expect(res.body.data).toEqual([]);
     });
   });
 

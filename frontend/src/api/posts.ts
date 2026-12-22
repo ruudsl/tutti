@@ -1,4 +1,5 @@
 import api from './client';
+import type { PaginatedResponse } from '../types';
 
 export type PostStatus = 'draft' | 'scheduled' | 'published' | 'archived';
 export type ContentFormat = 'markdown' | 'html';
@@ -81,6 +82,7 @@ export interface PostFilters {
   search?: string;
   featured?: boolean;
   pinned?: boolean;
+  page?: number;
 }
 
 export interface CreateCategoryData {
@@ -113,13 +115,14 @@ export async function deletePostCategory(id: string): Promise<{ message: string 
 }
 
 // Posts
-export async function getPosts(filters?: PostFilters): Promise<Post[]> {
+export async function getPosts(filters?: PostFilters): Promise<PaginatedResponse<Post>> {
   const params = new URLSearchParams();
   if (filters?.status) params.set('status', filters.status);
   if (filters?.category) params.set('category', filters.category);
   if (filters?.search) params.set('search', filters.search);
   if (filters?.featured) params.set('featured', 'true');
   if (filters?.pinned) params.set('pinned', 'true');
+  if (filters?.page) params.set('page', String(filters.page));
 
   const query = params.toString();
   const response = await api.get(`/posts${query ? `?${query}` : ''}`);

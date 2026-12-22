@@ -35,6 +35,7 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **Posts, contacts and issues are shown per page** instead of all at once. If you use the API: `GET /posts`, `/contacts`, `/issues` and `/issues/my-issues` now return `data` and `pagination`.
 - **An order page for ticket buyers.** After paying, a buyer lands on a page showing the payment status, the order number and the tickets. It works without an account and can be opened again later.
 - **The Admin menu is split in two.** _Association_ holds members, onboarding, invitations, orchestras, custom fields, accounting, import and GDPR; _Admin_ the settings, modules, payments, Microsoft link, theme, changelog, audit log and system status. It used to be eighteen items in one list.
 - **Dutch texts without English-style capitals.** Buttons and headings like "Bestelling Plaatsen" are now "Bestelling plaatsen" throughout the Dutch interface, and "Backup" is now "reservekopie".

@@ -102,6 +102,12 @@ const CONTACTEN: Contact[] = [
   }),
 ];
 
+/** De lijst zoals de server hem per pagina geeft. */
+const alsPagina = <T,>(data: T[]) => ({
+  data,
+  pagination: { page: 1, limit: 25, total: data.length, totalPages: 1, hasNext: false, hasPrev: false },
+});
+
 function zetApiKlaar(): void {
   const leeg = vi.fn().mockResolvedValue([]);
   for (const naam of Object.keys(contactenApi)) {
@@ -110,7 +116,7 @@ function zetApiKlaar(): void {
       vi.mocked(functie as (...args: unknown[]) => unknown).mockImplementation(leeg);
     }
   }
-  vi.mocked(contactenApi.getContacts).mockResolvedValue(CONTACTEN);
+  vi.mocked(contactenApi.getContacts).mockResolvedValue(alsPagina(CONTACTEN));
   vi.mocked(contactenApi.getContactCategories).mockResolvedValue(CATEGORIEEN);
   vi.mocked(contactenApi.getContact).mockResolvedValue(maakContact({ contactPersons: [] }));
 }
@@ -158,6 +164,7 @@ describe('contactenpagina - vastgelegd gedrag vóór het opknippen', () => {
       category: undefined,
       active: undefined,
       search: undefined,
+      page: 1,
     });
   });
 
@@ -170,9 +177,9 @@ describe('contactenpagina - vastgelegd gedrag vóór het opknippen', () => {
   });
 
   it('toont de skeletweergave zolang de contacten nog laden', async () => {
-    let losmaken: (contacten: Contact[]) => void = () => {};
+    let losmaken: (contacten: ReturnType<typeof alsPagina<Contact>>) => void = () => {};
     vi.mocked(contactenApi.getContacts).mockReturnValue(
-      new Promise<Contact[]>((resolve) => {
+      new Promise<ReturnType<typeof alsPagina<Contact>>>((resolve) => {
         losmaken = resolve;
       }),
     );
@@ -181,7 +188,7 @@ describe('contactenpagina - vastgelegd gedrag vóór het opknippen', () => {
 
     expect(await screen.findByTestId('skelet-tabel')).toBeInTheDocument();
 
-    losmaken(CONTACTEN);
+    losmaken(alsPagina(CONTACTEN));
     await waitFor(() => expect(screen.queryByTestId('skelet-tabel')).not.toBeInTheDocument());
   });
 
@@ -274,6 +281,7 @@ describe('contactenpagina - vastgelegd gedrag vóór het opknippen', () => {
           category: undefined,
           active: undefined,
           search: 'gebouw',
+          page: 1,
         }),
       { timeout: 2000 },
     );

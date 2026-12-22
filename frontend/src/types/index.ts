@@ -20,3 +20,4 @@ export * from './betaling';
 export * from './zaal';
 export * from './instrumentbeheer';
 export * from './podium';
+export * from './paginering';

@@ -23,11 +23,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ContactPicker, MultiContactPicker } from '../ContactPicker';
-import { getContacts } from '../../api/contacts';
+import { getAlleContacten } from '../../api/contacts';
 import type { Contact } from '../../api/contacts';
 
 vi.mock('../../api/contacts', () => ({
-  getContacts: vi.fn(),
+  getAlleContacten: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -39,7 +39,7 @@ vi.mock('../Icon', () => ({
   Icon: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
 
-const contactenOphalen = vi.mocked(getContacts);
+const contactenOphalen = vi.mocked(getAlleContacten);
 
 function contact(overschrijving: Partial<Contact> & { id: string; name: string }): Contact {
   return {

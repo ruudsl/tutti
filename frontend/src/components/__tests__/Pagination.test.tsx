@@ -11,6 +11,7 @@ vi.mock('react-i18next', () => ({
         'accessibility.pagination': 'Pagination',
         'accessibility.previousPage': 'Previous page',
         'accessibility.nextPage': 'Next page',
+        'accessibility.paginaBereik': `${params?.van}-${params?.tot} van ${params?.totaal}`,
       };
       if (key === 'accessibility.page') return `Page ${params?.number}`;
       return translations[key] || key;
