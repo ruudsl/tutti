@@ -26,6 +26,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Nodemailer bijgewerkt naar versie 10.** Versie 9 had bekende beveiligingsproblemen, waaronder een gedeelde DNS-cache die de TLS-servernaam tussen SMTP-verbindingen kon hergebruiken. Dat raakt een installatie waarin elke vereniging een eigen mailserver heeft. Ook zijn een paar adresverwerkingen opgelost die op een kwaadwillig adres heel traag werden. Er verandert niets aan de instellingen; Node.js 20 of nieuwer is nodig, en Tutti vraagt al 24.
 - **De eerste keer inloggen met een tijdelijk wachtwoord.** De rondleiding legde zich over het formulier voor het eigen wachtwoord en ving elke klik af; hij komt nu pas daarna. Tot het wachtwoord gekozen is (of tweestapsverificatie ingesteld) toont de app alleen het profiel, zonder menu, zoeken en meldingen die toch niets konden laden, en de kop toont de naam van de vereniging in plaats van "Tutti".
 - **Muziekcommissie en dirigent zagen geen leden** bij de opstelling, de bezetting, de buurvoorkeuren, het podium van een concert en "Meerdere leden toevoegen" bij een concert. Die pagina's vroegen de ledenlijst van de beheerder op; ze hebben nu een eigen lijst met alleen naam, instrumenten en orkesten.
 - **Dashboard:** een lid zag een downloadteller die altijd op nul stond, en zonder module Oefenen stond er een oefenteller; achter de schermen gaven die elke keer een foutmelding. Ze verschijnen nu alleen als ze iets kunnen tonen. De snelkoppeling naar de meldkamer valt weg als die module uit staat.

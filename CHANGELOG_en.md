@@ -26,6 +26,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **Nodemailer updated to version 10.** Version 9 had known security issues, including a shared DNS cache that could reuse the TLS server name across SMTP connections. That affects an installation where each association has its own mail server. A few address parsers that became very slow on a malicious address have also been fixed. No settings change; Node.js 20 or newer is required, and Tutti already requires 24.
 - **First login with a temporary password.** The tour covered the form for choosing your own password and caught every click; it now comes afterwards. Until the password is chosen (or two-step verification set up) the app shows only the profile, without menu, search and notifications that could not load anyway, and the header shows the association's name instead of "Tutti".
 - **Music committee and conductor saw no members** in seating, occupancy, neighbour preferences, a concert's stage and "Add several members" on a concert. Those pages requested the admin's member list; they now have their own list with only name, instruments and orchestras.
 - **Dashboard:** a member saw a downloads counter that was always zero, and without the Practice module there was a practice counter; behind the scenes both failed every time. They now only appear when they have something to show. The shortcut to issue reports disappears when that module is off.
