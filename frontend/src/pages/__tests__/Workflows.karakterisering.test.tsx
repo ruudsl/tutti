@@ -15,7 +15,7 @@
 
 import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -318,15 +318,47 @@ describe('workflowpagina - het detailvenster', () => {
     expect(gegevens).toMatchObject({ triggerType: 'event', eventName: 'concert.created' });
   });
 
-  it('biedt bij een nieuwe trigger alleen handmatig en event aan', async () => {
-    // Gepland en Datumveld gaan niet vanzelf af sinds de planner in september
-    // 2026 is weggehaald; een beheerder hoort ze niet meer te kunnen instellen.
+  it('biedt bij een nieuwe trigger ook schema en datumveld aan', async () => {
+    // Tussen september en december 2026 stonden die twee er niet bij, omdat
+    // niets ze liet lopen. Nu wel (services/workflowPlanner.ts in de backend).
     const venster = await openDetail();
 
     await userEvent.click(within(venster).getByRole('button', { name: /workflows\.addTrigger/ }));
     const keuze = within(venster).getByDisplayValue('workflows.triggerType.manual') as HTMLSelectElement;
 
-    expect([...keuze.options].map((o) => o.value)).toEqual(['manual', 'event']);
+    expect([...keuze.options].map((o) => o.value)).toEqual(['manual', 'event', 'schedule', 'date_field']);
+  });
+
+  it('stuurt bij een datumveld het tijdstip mee, en niets als het leeg is', async () => {
+    const venster = await openDetail();
+    await userEvent.click(within(venster).getByRole('button', { name: /workflows\.addTrigger/ }));
+    await userEvent.selectOptions(within(venster).getByDisplayValue('workflows.triggerType.manual'), 'date_field');
+    await userEvent.type(within(venster).getByPlaceholderText('task'), 'task');
+    await userEvent.type(within(venster).getByPlaceholderText('due_date'), 'due_date');
+    fireEvent.change(within(venster).getByLabelText('workflows.tijdstip'), { target: { value: '18:30' } });
+    fireEvent.change(within(venster).getByLabelText('workflows.tijdstip'), { target: { value: '' } });
+
+    await userEvent.click(within(venster).getByRole('button', { name: 'common.save' }));
+
+    await waitFor(() => expect(workflowApi.addWorkflowTrigger).toHaveBeenCalled());
+    const gegevens = vi.mocked(workflowApi.addWorkflowTrigger).mock.calls[0][1];
+    expect(gegevens).toMatchObject({ triggerType: 'date_field', dateFieldEntity: 'task', dateFieldName: 'due_date' });
+    // Een lege tekst weigert de server.
+    expect(gegevens.timeOfDay).toBeUndefined();
+  });
+
+  it('noemt een trigger die sinds het opslaan loopt niet stilstaand', async () => {
+    vi.mocked(workflowApi.getWorkflow).mockResolvedValue(
+      maakDetail({
+        triggers: maakDetail().triggers.map((t) => ({ ...t, automaticSince: '2026-01-01T00:00:00.000Z' })),
+      }),
+    );
+    const venster = await openDetail();
+
+    const rij = rijMet(venster, '0 9 * * 1');
+    expect(within(rij).queryByText('workflows.nietAutomatisch')).not.toBeInTheDocument();
+    await userEvent.click(within(rij).getByTitle('common.edit'));
+    expect(within(venster).queryByText('workflows.nietAutomatischUitleg')).not.toBeInTheDocument();
   });
 
   it('zegt bij een bestaande geplande trigger dat hij niet vanzelf afgaat', async () => {

@@ -6,6 +6,12 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **Toeslag per betaalmethode.** Berekent de vereniging de transactiekosten door, dan ziet de koper per methode wat die kost en telt het bedrag mee in het totaal, op de factuur en in het verkoopoverzicht. Kijk vooraf na welke toeslagen wettelijk mogen.
+- **Factuur mailen na betaling.** Aan te zetten onder **Betalingsinstellingen**; standaard uit.
+- **Losse kaarten of een bedrag terugbetalen**, niet meer alleen de hele bestelling. Nooit meer dan er betaald is.
+- **Een eigen Stripe-account per vereniging**, naast Mollie, en **een eigen webhook voor de Telegram-bot**. Sla een bestaande Telegram-bot één keer opnieuw op.
+- **Onbezorgbare e-mailadressen** staan bij **Instellingen** zodra de mailserver er een blijvend weigert.
+- **Workflows op een schema of rond een datum lopen vanzelf.** Sla een bestaande workflow opnieuw op om hem te laten starten.
 - **Herinneringen.** Onder **Instellingen → Herinneringen** kiest de beheerder hoeveel dagen vooraf wie nog niet reageerde op een repetitie of peiling een herinnering krijgt. Standaard staat het uit. Ieder krijgt er hooguit één, overdag, op de manier die hij op zijn profiel koos.
 - **Zoeken in concerten, taken, wiki en berichten**, naast muziek, leden, orkesten, lijsten en repetities. Je vindt alleen wat je ook mag openen.
 - **De taalkeuze hoort bij het account.** Hij geldt op elk apparaat, en meldingen en mail volgen hem.

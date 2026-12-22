@@ -65,8 +65,8 @@ periodieke taak één keer per tijdvak, ook na een herstart binnen dat tijdvak.
 
 ## De vaste taken
 
-Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat nog onder
-`backend/src/scheduler/`.
+Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat onder
+`backend/src/scheduler/` en `backend/src/services/`.
 
 | Soort                      | Wanneer                                       | Herhaalbaar |
 | -------------------------- | --------------------------------------------- | ----------- |
@@ -79,6 +79,9 @@ Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat nog onder
 | `pdf-tijdelijk-opruimen`   | Elk uur                                       | ja, 3×      |
 | `inlogvertraging-opruimen` | Elk uur                                       | ja, 3×      |
 | `wachtwoordherstel-mail`   | Na elke aanvraag bij 'wachtwoord vergeten'    | nee         |
+| `kaartfactuur-versturen`   | Na elke betaalde kaartbestelling              | nee         |
+| `workflows-plannen`        | Elke minuut                                   | ja, 3×      |
+| `workflow-uitvoeren`       | Op het tijdstip van een workflow              | nee         |
 
 `herinneringen` verstuurt drie soorten: het herinneringsmoment van een taak, en
 een herinnering aan wie nog niet reageerde op een repetitie of peiling. Die
@@ -93,6 +96,35 @@ De back-up wordt niet ingepland als `BACKUP_ENABLED=false`.
 zet hem klaar voor een bestaand adres. Het token ontstaat pas in de taak, zodat
 het nergens leesbaar in de wachtrij staat, en het verzoek zelf wacht niet op de
 mailserver - anders verraadt de looptijd welke adressen bestaan.
+
+`kaartfactuur-versturen` wordt klaargezet in dezelfde transactie die een
+bestelling op betaald zet, en alleen als de vereniging facturen mailen aan heeft
+staan. De sleutel is het bestelnummer, en `ticket_invoices.sent_at` is de
+tweede sluis: ook een dubbele webhook levert één mail op.
+
+### Workflows op een schema of rond een datum
+
+`workflows-plannen` (`services/workflowPlanner.ts`) kijkt elke minuut welke
+triggers aan de beurt zijn en zet per workflow een taak `workflow-uitvoeren`
+klaar, met de workflow en het tijdstip als sleutel. Zo loopt een workflow
+hooguit één keer per tijdstip. Alles rekent in Nederlandse tijd.
+
+- **Niets met terugwerkende kracht.** Een moment dat meer dan tien minuten
+  geleden is, bijvoorbeeld omdat de server uit stond, is voorbij en wordt niet
+  ingehaald.
+- **Bestaande triggers staan stil tot iemand ze opslaat.** `automatic_since` op
+  `workflow_triggers` zegt vanaf wanneer een trigger vanzelf mag lopen. Bij het
+  bijwerken bleef die kolom leeg; opslaan vult hem. Een uitgezette workflow
+  weer aanzetten begint ook opnieuw te tellen.
+- **Hooguit één keer per uur.** Een schema heeft vijf velden, en de minuut is
+  één vast getal (`utils/cronschema.ts`).
+- **Datumveld:** één keer per dag per rij, om negen uur of op het tijdstip van
+  de trigger.
+- **Een vertraging bezet de wachtrij niet.** Een geplande workflow met een actie
+  _Vertraging_ stopt daar en gaat verder in een nieuwe taak met een later
+  tijdstip.
+- De module _workflows_, de workflow en de trigger worden vlak voor het
+  uitvoeren nog een keer nagekeken.
 
 De twee opruimtaken stonden eerst als `setInterval` in `routes/thumbnails.ts`
 en `routes/pdf-tools.ts`, en begonnen al te lopen zodra die bestanden werden
@@ -135,10 +167,12 @@ laatste fout, en heeft bij een mislukte taak een knop om hem opnieuw te
 proberen: dan staat hij weer op `wachtend` met een verse teller. De API staat
 in [API.md](./API.md#achtergrondtaken-api).
 
-Alleen superbeheerders, omdat de taken van nu systeemtaken zijn die bij geen
-vereniging horen. Komen er taken die wel bij een vereniging horen
-(`association_id` gevuld), dan krijgt de beheerder van die vereniging een eigen
-route die op `association_id` filtert.
+Alleen superbeheerders, omdat de meeste taken systeemtaken zijn die bij geen
+vereniging horen. Kaartfacturen en workflows horen wel bij een vereniging
+(`association_id` is gevuld). Een beheerder ziet de uitkomst van een workflow bij
+de uitvoeringen op het workflowscherm; voor een mislukte factuur is er nog geen
+eigen overzicht. Komt dat er, dan als eigen route die op `association_id`
+filtert.
 
 ## Weggehaald
 
@@ -150,9 +184,7 @@ Aanzetten had betekend dat leden ineens een wekelijkse mail kregen waar niemand
 om had gevraagd, en dat workflows die beheerders ooit hadden ingesteld zonder
 waarschuwing gingen lopen.
 
-Komt een van de twee terug, dan als taak in deze wachtrij. Het werk voor de
-workflows staat nog in `services/workflowEngine.ts`
-(`processScheduledWorkflows`, `processDateFieldWorkflows`), omdat de routes
-onder `/api/workflows/process/` het per vereniging handmatig aftrappen. Het
-workflowscherm biedt beide triggers niet meer aan bij een nieuwe trigger;
-bestaande staan er met de melding dat ze niet vanzelf afgaan.
+De workflows zijn in december 2026 teruggekomen als taak in deze wachtrij, zie
+hierboven; bestaande triggers beginnen pas na opnieuw opslaan. De wekelijkse
+samenvatting is er nog steeds niet. De routes onder `/api/workflows/process/`
+bestaan nog om het per vereniging met de hand af te trappen.

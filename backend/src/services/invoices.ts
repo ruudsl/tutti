@@ -67,6 +67,7 @@ interface OrderData {
   buyerName: string;
   buyerEmail: string;
   total: number;
+  paymentFee: number;
   status: string;
   paidAt: string | null;
   discountAmount: number | null;
@@ -303,6 +304,7 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
             o.buyer_name as buyerName,
             o.buyer_email as buyerEmail,
             o.total,
+            o.payment_fee as paymentFee,
             o.status,
             o.paid_at as paidAt,
             o.discount_amount as discountAmount,
@@ -379,6 +381,22 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
       totalPrice: -nettoKorting,
       vatRate: VAT_RATE,
       vatAmount: -naarCenten(korting - nettoKorting),
+    });
+  }
+
+  // De toeslag voor de betaalmethode hoort bij de verkoop van de kaarten en
+  // volgt daarom hun btw-tarief. Een eigen regel: anders verdween hij in de
+  // servicekosten hieronder, en die zijn iets anders.
+  const toeslag = naarCenten(order.paymentFee);
+  if (toeslag > 0) {
+    const nettoToeslag = naarCenten(toeslag / (1 + VAT_RATE));
+    lineItems.push({
+      description: 'Toeslag betaalmethode',
+      quantity: 1,
+      unitPrice: nettoToeslag,
+      totalPrice: nettoToeslag,
+      vatRate: VAT_RATE,
+      vatAmount: naarCenten(toeslag - nettoToeslag),
     });
   }
 
@@ -464,6 +482,21 @@ export function getInvoiceByOrder(orderId: string): Invoice | null {
 // ========================================
 
 /**
+ * Tekst die het ingebouwde lettertype van de PDF aankan.
+ *
+ * De standaardlettertypen kennen alleen West-Europese tekens; bij een `ř` of
+ * een emoji gooit pdf-lib een fout en is er geen factuur. Een letter met een
+ * accent valt terug op de letter zelf, de rest wordt een vraagteken.
+ */
+function drukbaar(tekst: string, kanDit: (teken: string) => boolean): string {
+  return Array.from(tekst.replace(/\s+/g, ' '), (teken) => {
+    if (kanDit(teken)) return teken;
+    const kaal = teken.normalize('NFD').replace(/\p{M}/gu, '');
+    return kaal && Array.from(kaal).every(kanDit) ? kaal : '?';
+  }).join('');
+}
+
+/**
  * Generate a PDF invoice
  */
 export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
@@ -501,6 +534,9 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
   const gray = rgb(0.4, 0.4, 0.4);
   const lightGray = rgb(0.85, 0.85, 0.85);
 
+  const tekens = new Set(helvetica.getCharacterSet());
+  const kanDit = (teken: string) => tekens.has(teken.codePointAt(0)!);
+
   // Helper function to draw text
   const drawText = (
     text: string,
@@ -513,7 +549,7 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
       maxWidth?: number;
     } = {},
   ) => {
-    page.drawText(text, {
+    page.drawText(drukbaar(text, kanDit), {
       x,
       y: yPos,
       font: options.font || helvetica,

@@ -110,6 +110,12 @@ export function TelegramSectie() {
               </label>
             </div>
 
+            {telegramConfig?.enabled && telegramConfig.webhookActive !== undefined && (
+              <p className="piece-meta" style={telegramConfig.webhookActive ? undefined : { color: 'var(--warning)' }}>
+                {t(telegramConfig.webhookActive ? 'settings.telegram.webhookAan' : 'settings.telegram.webhookUit')}
+              </p>
+            )}
+
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button type="submit" className="btn btn-primary" disabled={telegramSaving}>
                 {telegramSaving ? t('common.loading') : t('common.save')}

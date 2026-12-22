@@ -5,6 +5,7 @@ import db from '../database/connection';
 import { authenticateToken, optionalAuth, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { requireModule } from '../middleware/requireModule';
+import { validate } from '../middleware/validate';
 import { isModuleEnabled } from '../modules/service';
 import { z } from 'zod';
 import {
@@ -39,7 +40,8 @@ import {
   handleMollieWebhook,
   verifyStripeWebhook,
   handleStripeWebhook,
-  createRefund,
+  stripeWebhookGeheim,
+  dienstUitKenmerk,
   PaymentMethod,
   type PaymentProvider,
 } from '../services/payments';
@@ -50,6 +52,10 @@ import {
   isCaptchaEnabled,
   getCaptchaSiteKey,
 } from '../services/captcha';
+import { inCenten, toeslagen, toeslagVoor, uitCenten } from '../services/betaaltoeslag';
+import { betaalTerug, terugbetaalMogelijkheden } from '../services/terugbetalingen';
+import { logAuditEvent } from './audit-logs';
+import { planKaartfactuur } from '../services/kaartfacturen';
 import logger from '../utils/logger';
 import { csvBestand } from '../utils/csv';
 import { wijzigingsschema } from '../utils/schema';
@@ -266,6 +272,8 @@ router.get(
         showServiceFeeSeparate: Boolean(tt.show_service_fee_separate),
       })),
       paymentMethods: getAvailablePaymentMethods(concert.association_id),
+      // De toeslag per methode, zodat de koper hem ziet vóór hij kiest.
+      paymentMethodFees: toeslagen(concert.association_id),
       captcha: {
         enabled: isCaptchaEnabled(),
         siteKey: getCaptchaSiteKey(),
@@ -610,6 +618,9 @@ router.get(
             o.user_id,
             o.concert_id,
             o.total,
+            o.payment_fee,
+            o.discount_amount,
+            o.refunded_amount,
             o.status,
             o.payment_id,
             o.payment_method,
@@ -635,6 +646,9 @@ router.get(
           user_id: string | null;
           concert_id: string;
           total: number;
+          payment_fee: number;
+          discount_amount: number;
+          refunded_amount: number;
           status: string;
           payment_id: string | null;
           payment_method: string | null;
@@ -731,6 +745,17 @@ router.get(
       concertDate: order.concert_date,
       concertLocation: order.concert_location,
       total: order.total,
+      paymentFee: order.payment_fee,
+      discount: order.discount_amount,
+      refundedAmount: order.refunded_amount,
+      // Wie nog moet betalen, kan hier van methode wisselen en ziet dan wat
+      // die kost.
+      ...(order.status === 'pending'
+        ? {
+            paymentMethods: getAvailablePaymentMethods(order.association_id),
+            paymentMethodFees: toeslagen(order.association_id),
+          }
+        : {}),
       status: order.status,
       buyerName: order.buyer_name,
       buyerEmail: order.buyer_email,
@@ -779,6 +804,7 @@ router.post(
         SELECT
             o.id,
             o.total,
+            o.payment_fee,
             o.status,
             o.buyer_name,
             o.buyer_email,
@@ -794,6 +820,7 @@ router.post(
       | {
           id: string;
           total: number;
+          payment_fee: number;
           status: string;
           buyer_name: string;
           buyer_email: string;
@@ -838,13 +865,29 @@ router.post(
     const redirectUrl = returnUrl || `${baseUrl}/tickets/orders/${orderId}`;
     const webhookUrl = `${process.env.API_URL || 'http://localhost:3000'}/api/tickets/webhooks/payment`;
 
+    // De toeslag voor de gekozen betaalmethode, over het bedrag zonder een
+    // eventuele eerdere toeslag: wie van methode wisselt, betaalt er één.
+    const kaartbedrag = uitCenten(inCenten(order.total) - inCenten(order.payment_fee));
+    const metToeslag = Object.keys(toeslagen(order.association_id)).length > 0;
+    if (metToeslag) {
+      // Zonder gekozen methode, of met een die niet wordt aangeboden, weten we
+      // niet welke toeslag erbij hoort.
+      const aangeboden = getAvailablePaymentMethods(order.association_id);
+      if (!method || (aangeboden.length > 0 && !aangeboden.includes(method))) {
+        throw new ApiError(400, 'Choose a payment method first', true, 'BETAALMETHODE_VERPLICHT');
+      }
+    }
+    const toeslag = toeslagVoor(order.association_id, method, kaartbedrag);
+    const teBetalen = uitCenten(inCenten(kaartbedrag) + inCenten(toeslag));
+
     // Create payment
     const paymentResult = await createPayment({
       orderId,
       // Het geld gaat naar de vereniging van het concert, via haar eigen
       // Mollie-account als ze dat gekoppeld heeft.
       associationId: order.association_id,
-      amount: order.total,
+      amount: teBetalen,
+      alleenDezeMethode: metToeslag,
       description: `Tickets for ${order.concert_name}`,
       redirectUrl,
       webhookUrl,
@@ -860,18 +903,28 @@ router.post(
       throw new ApiError(500, paymentResult.error || 'Failed to create payment');
     }
 
-    // Update order with payment ID
-    db.prepare(
-      `
+    // Betaling, toeslag en totaal in één keer, en pas nu: de webhook vergelijkt
+    // het betaalde bedrag met het totaal van de bestelling. Alleen zolang er
+    // nog betaald moet worden - tijdens de aanroep hierboven kan een eerdere
+    // betaling binnengekomen zijn.
+    const bijgewerkt = db
+      .prepare(
+        `
         UPDATE ticket_orders
-        SET payment_id = ?, payment_method = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
+        SET payment_id = ?, payment_method = ?, payment_fee = ?, total = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND status = 'pending'
     `,
-    ).run(paymentResult.paymentId, method || 'unknown', orderId);
+      )
+      .run(paymentResult.paymentId, method || 'unknown', toeslag, teBetalen, orderId);
+    if (bijgewerkt.changes === 0) {
+      throw new ApiError(409, 'Order is no longer waiting for payment');
+    }
 
     res.json({
       paymentId: paymentResult.paymentId,
       checkoutUrl: paymentResult.checkoutUrl,
+      paymentFee: toeslag,
+      total: teBetalen,
     });
   }),
 );
@@ -982,6 +1035,38 @@ router.post(
 );
 
 /**
+ * De webhook van het eigen Stripe-account van een vereniging.
+ *
+ * De vereniging staat in het pad en haar eigen webhookgeheim is het enige dat
+ * telt. Wat er daarna op betaald gaat, moet een bestelling van diezelfde
+ * vereniging zijn, met precies deze betaling (handleStripeWebhook).
+ */
+router.post(
+  '/tickets/webhooks/payment/stripe/:associationId',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { associationId } = req.params;
+    const geheim = stripeWebhookGeheim(associationId);
+    if (!geheim) throw new ApiError(404, 'Not found');
+
+    const handtekening = req.headers['stripe-signature'];
+    if (typeof handtekening !== 'string') throw new ApiError(400, 'Missing Stripe signature');
+    // De handtekening gaat over de ruwe bytes; index.ts zet express.raw() op dit pad.
+    if (!Buffer.isBuffer(req.body)) throw new ApiError(500, 'Webhook misconfigured');
+
+    const controle = verifyStripeWebhook(req.body, handtekening, geheim);
+    if (!controle.valid) throw new ApiError(400, 'Invalid signature');
+
+    const uitkomst = await handleStripeWebhook(controle.event as Record<string, unknown>, associationId);
+    if (!uitkomst.success) {
+      logger.error('Stripe-webhook van een vereniging niet verwerkt', { associationId, fout: uitkomst.error });
+    } else if (uitkomst.orderId && uitkomst.status) {
+      await processPaymentUpdate(uitkomst.orderId, uitkomst.status);
+    }
+    res.status(200).send('OK');
+  }),
+);
+
+/**
  * Process payment status update and create tickets if paid
  */
 async function processPaymentUpdate(orderId: string, status: string): Promise<void> {
@@ -1047,6 +1132,19 @@ async function processPaymentUpdate(orderId: string, status: string): Promise<vo
 
     // Create tickets
     const createTickets = db.transaction(() => {
+      // De status eerst, en alleen als er nog betaald moest worden: dezelfde
+      // melding komt van de betaaldienst soms twee keer.
+      const betaald = db
+        .prepare(
+          `
+                UPDATE ticket_orders
+                SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND status = 'pending'
+            `,
+        )
+        .run(orderId);
+      if (betaald.changes === 0) return false;
+
       for (const item of items) {
         for (let i = 0; i < item.quantity; i++) {
           const ticketId = uuidv4();
@@ -1061,21 +1159,16 @@ async function processPaymentUpdate(orderId: string, status: string): Promise<vo
         }
       }
 
-      // Update order status
-      db.prepare(
-        `
-                UPDATE ticket_orders
-                SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            `,
-      ).run(orderId);
-
       // Een gereserveerde kortingscode telt nu als gebruikt.
       telKortingscodeAlsGebruikt(orderId);
+
+      // En de factuur, als de vereniging die verstuurt.
+      planKaartfactuur(orderId, order.association_id, order.total);
+      return true;
     });
 
     try {
-      createTickets();
+      if (!createTickets()) return;
 
       // Send confirmation email
       const tickets = db
@@ -1305,9 +1398,9 @@ router.get(
       .prepare(
         `
         SELECT
-            SUM(CASE WHEN o.paid_at >= ? THEN o.total ELSE 0 END) as revenue_today,
-            SUM(CASE WHEN o.paid_at >= ? THEN o.total ELSE 0 END) as revenue_week,
-            SUM(o.total) as revenue_all_time
+            SUM(CASE WHEN o.paid_at >= ? THEN o.total - o.refunded_amount ELSE 0 END) as revenue_today,
+            SUM(CASE WHEN o.paid_at >= ? THEN o.total - o.refunded_amount ELSE 0 END) as revenue_week,
+            SUM(o.total - o.refunded_amount) as revenue_all_time
         FROM ticket_orders o
         WHERE o.concert_id = ? AND o.status = 'paid'
     `,
@@ -1326,7 +1419,7 @@ router.get(
         SELECT
             DATE(o.paid_at) as date,
             COUNT(DISTINCT t.id) as tickets_sold,
-            SUM(o.total) as revenue
+            SUM(o.total - o.refunded_amount) as revenue
         FROM ticket_orders o
         JOIN tickets t ON t.order_id = o.id
         WHERE o.concert_id = ? AND o.status = 'paid' AND DATE(o.paid_at) >= ?
@@ -2174,6 +2267,8 @@ router.get(
             o.id,
             o.concert_id,
             o.total,
+            o.payment_fee,
+            o.refunded_amount,
             o.status,
             o.payment_id,
             o.payment_method,
@@ -2199,6 +2294,8 @@ router.get(
       id: string;
       concert_id: string;
       total: number;
+      payment_fee: number;
+      refunded_amount: number;
       status: string;
       payment_id: string | null;
       payment_method: string | null;
@@ -2265,7 +2362,7 @@ router.get(
             -- plaats van 0.
             COUNT(*) as total_orders,
             COALESCE(SUM(CASE WHEN o.status = 'paid' THEN 1 ELSE 0 END), 0) as paid_orders,
-            COALESCE(SUM(CASE WHEN o.status = 'paid' THEN o.total ELSE 0 END), 0) as total_revenue,
+            COALESCE(SUM(CASE WHEN o.status = 'paid' THEN o.total - o.refunded_amount ELSE 0 END), 0) as total_revenue,
             COALESCE(SUM(CASE WHEN o.status = 'pending' THEN 1 ELSE 0 END), 0) as pending_orders,
             COALESCE(SUM(CASE WHEN o.status = 'refunded' THEN 1 ELSE 0 END), 0) as refunded_orders
         FROM ticket_orders o
@@ -2289,6 +2386,8 @@ router.get(
         concertDate: o.concert_date,
         concertLocation: o.concert_location,
         total: o.total,
+        paymentFee: o.payment_fee,
+        refundedAmount: o.refunded_amount,
         status: o.status,
         paymentId: o.payment_id,
         paymentMethod: o.payment_method,
@@ -3369,133 +3468,70 @@ router.post(
 );
 
 /**
+ * Terugbetalen: alles, losse kaarten (`ticketIds`) of een bedrag (`amount`).
+ * Wat een kaart waard is rekent de server uit, zie services/terugbetalingen.ts.
+ */
+const terugbetalingSchema = z
+  .object({
+    reason: z.string().trim().max(500).optional(),
+    ticketIds: z.array(z.string().min(1).max(64)).min(1).max(500).optional(),
+    amount: z
+      .number()
+      .positive()
+      .refine((bedrag) => Math.abs(bedrag * 100 - Math.round(bedrag * 100)) < 1e-6, 'Amount must be in whole cents')
+      .optional(),
+  })
+  .refine((keuze) => !(keuze.ticketIds && keuze.amount !== undefined), 'Choose tickets or an amount, not both');
+
+/**
+ * @swagger
+ * /tickets/orders/{id}/refund-options:
+ *   get:
+ *     summary: What can still be refunded on an order, per ticket
+ *     tags: [Tickets Admin]
+ */
+router.get(
+  '/tickets/orders/:id/refund-options',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    res.json(terugbetaalMogelijkheden(req.params.id, req.user!.associationId!));
+  }),
+);
+
+/**
  * @swagger
  * /tickets/orders/{id}/refund:
  *   post:
- *     summary: Refund an order
+ *     summary: Refund an order, some of its tickets, or an amount
  *     tags: [Tickets Admin]
  */
 router.post(
   '/tickets/orders/:id/refund',
   authenticateToken,
   requireRole('admin'),
+  validate(terugbetalingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id: orderId } = req.params;
-    const { reason } = req.body;
+    const keuze = req.body as z.infer<typeof terugbetalingSchema>;
 
-    const order = db
-      .prepare(
-        `
-        SELECT o.id, o.payment_id, o.status, o.total
-        FROM ticket_orders o
-        JOIN concerts c ON o.concert_id = c.id
-        WHERE o.id = ? AND c.association_id = ?
-    `,
-      )
-      .get(orderId, req.user!.associationId) as
-      | {
-          id: string;
-          payment_id: string | null;
-          status: string;
-          total: number;
-        }
-      | undefined;
+    const uitkomst = await betaalTerug(orderId, req.user!.associationId!, req.user!.id, keuze);
 
-    if (!order) {
-      throw new ApiError(404, 'Order not found');
-    }
-
-    if (order.status !== 'paid') {
-      throw new ApiError(400, `Cannot refund order with status: ${order.status}`);
-    }
-
-    if (!order.payment_id) {
-      throw new ApiError(400, 'No payment to refund');
-    }
-
-    // De bestelling wordt eerst vastgezet, en pas daarna gaat de opdracht naar
-    // de betaaldienst. Tussen de statuscontrole hierboven en het wegschrijven
-    // van 'refunded' verderop zit namelijk een await; twee verzoeken tegelijk
-    // - een dubbele klik is genoeg - kwamen daar allebei langs en gaven het
-    // bedrag allebei terug. Deze bijwerking slaagt maar één keer, want de
-    // voorwaarde status = 'paid' geldt dan niet meer.
-    const vastgezet = db
-      .prepare(
-        `
-        UPDATE ticket_orders SET status = 'refunding', updated_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND status = 'paid'
-    `,
-      )
-      .run(orderId);
-
-    if (vastgezet.changes === 0) {
-      throw new ApiError(400, 'Cannot refund order: a refund is already in progress');
-    }
-
-    // Create refund
-    let refundResult;
-    try {
-      refundResult = await createRefund({
-        paymentId: order.payment_id,
-        associationId: req.user!.associationId,
-        reason,
-      });
-    } catch (error) {
-      db.prepare(`UPDATE ticket_orders SET status = 'paid' WHERE id = ? AND status = 'refunding'`).run(orderId);
-      throw error;
-    }
-
-    if (!refundResult.success) {
-      // Er is niets terugbetaald, dus de bestelling hoort weer gewoon betaald
-      // te zijn. Bleef hij op 'refunding' staan, dan was een tweede poging na
-      // een storing bij de betaaldienst niet meer mogelijk.
-      db.prepare(`UPDATE ticket_orders SET status = 'paid' WHERE id = ? AND status = 'refunding'`).run(orderId);
-      throw new ApiError(500, refundResult.error || 'Failed to create refund');
-    }
-
-    // Update order and tickets
-    const updateRefund = db.transaction(() => {
-      // Update order
-      db.prepare(
-        `
-            UPDATE ticket_orders SET status = 'refunded', updated_at = CURRENT_TIMESTAMP WHERE id = ?
-        `,
-      ).run(orderId);
-
-      // Cancel all tickets and release counts
-      const tickets = db
-        .prepare(
-          `
-            SELECT t.id, t.ticket_type_id, t.status
-            FROM tickets t
-            WHERE t.order_id = ?
-        `,
-        )
-        .all(orderId) as { id: string; ticket_type_id: string; status: string }[];
-
-      for (const ticket of tickets) {
-        // Een kaart die al ingetrokken of eerder teruggegeven is, is ook al
-        // teruggeboekt op de voorraad. Hem hier nog een keer vrijgeven laat
-        // meer plaatsen vrij lijken dan de zaal heeft.
-        const alTeruggegeven = ticket.status === 'cancelled' || ticket.status === 'refunded';
-
-        db.prepare(`UPDATE tickets SET status = 'refunded' WHERE id = ?`).run(ticket.id);
-
-        if (!alTeruggegeven) {
-          releaseTickets(ticket.ticket_type_id, 1);
-        }
-      }
-
-      // Een terugbetaalde bestelling telt niet meer voor de kortingscode.
-      zetKortingscodeTerug(orderId);
-    });
-
-    updateRefund();
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'ticket_order',
+      orderId,
+      'Terugbetaling',
+      { amount: uitkomst.amount, refundedAmount: uitkomst.refundedAmount, tickets: keuze.ticketIds?.length ?? null },
+      req.ip,
+      req.get('user-agent'),
+    );
 
     res.json({
       success: true,
-      refundId: refundResult.refundId,
-      message: 'Order refunded successfully',
+      ...uitkomst,
+      message: uitkomst.status === 'refunded' ? 'Order refunded successfully' : 'Order partially refunded',
     });
   }),
 );
@@ -3548,7 +3584,7 @@ router.get(
 
     // Fetch payment details from provider
     const paymentDetails = await getPaymentStatus(order.payment_id, req.user!.associationId);
-    const provider = getPaymentProvider(req.user!.associationId);
+    const provider = dienstUitKenmerk(order.payment_id) ?? getPaymentProvider(req.user!.associationId);
 
     res.json({
       orderId: order.id,
@@ -3608,6 +3644,8 @@ router.get(
             o.buyer_email,
             o.buyer_phone,
             o.total,
+            o.payment_fee,
+            o.refunded_amount,
             o.status,
             o.payment_id,
             o.payment_method,
@@ -3631,6 +3669,8 @@ router.get(
       buyer_email: string;
       buyer_phone: string | null;
       total: number;
+      payment_fee: number;
+      refunded_amount: number;
       status: string;
       payment_id: string | null;
       payment_method: string | null;
@@ -3670,6 +3710,8 @@ router.get(
         'Payment Method',
         'Paid At',
         'Created At',
+        'Payment Fee',
+        'Refunded',
       ],
       orders.map((o) => [
         o.order_id,
@@ -3685,6 +3727,8 @@ router.get(
         o.payment_method || '',
         o.paid_at || '',
         o.created_at,
+        o.payment_fee.toFixed(2),
+        o.refunded_amount.toFixed(2),
       ]),
     );
 

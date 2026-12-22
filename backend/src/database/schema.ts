@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS associations (
     tweestap_verplicht TEXT NOT NULL DEFAULT 'uit' CHECK (tweestap_verplicht IN ('uit', 'beheer', 'iedereen')), -- Wie tweestapsverificatie moet hebben
     repetitie_herinnering_dagen INTEGER CHECK (repetitie_herinnering_dagen BETWEEN 1 AND 14), -- NULL = geen herinnering
     peiling_herinnering_dagen INTEGER CHECK (peiling_herinnering_dagen BETWEEN 1 AND 14), -- NULL = geen herinnering
+    telegram_webhook_secret TEXT, -- versleuteld; hoort bij het eigen webhookadres van deze vereniging
+    telegram_webhook_set_at TEXT, -- wanneer Telegram dat adres heeft aangenomen
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -1230,7 +1232,9 @@ CREATE TABLE IF NOT EXISTS ticket_orders (
     id TEXT PRIMARY KEY,
     user_id TEXT,
     concert_id TEXT NOT NULL,
-    total REAL NOT NULL,
+    total REAL NOT NULL, -- wat de koper betaalt, inclusief payment_fee
+    payment_fee REAL NOT NULL DEFAULT 0, -- toeslag voor de gekozen betaalmethode
+    refunded_amount REAL NOT NULL DEFAULT 0, -- al terugbetaald
     status TEXT NOT NULL DEFAULT 'pending', -- pending, paid, refunding (kortstondig, tijdens het terugbetalen), cancelled, refunded, expired
     payment_id TEXT,
     payment_method TEXT,
@@ -1245,6 +1249,27 @@ CREATE TABLE IF NOT EXISTS ticket_orders (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (concert_id) REFERENCES concerts(id) ON DELETE CASCADE
 );
+
+-- Terugbetalingen op een bestelling, geheel of gedeeltelijk
+CREATE TABLE IF NOT EXISTS ticket_refunds (
+    id TEXT PRIMARY KEY,
+    association_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    amount REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', 'failed', 'unknown')),
+    ticket_count INTEGER NOT NULL DEFAULT 0,
+    reason TEXT,
+    provider_refund_id TEXT,
+    created_by TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES ticket_orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ticket_refunds_order ON ticket_refunds(order_id);
+CREATE INDEX IF NOT EXISTS idx_ticket_refunds_association ON ticket_refunds(association_id);
 
 -- Order line items
 CREATE TABLE IF NOT EXISTS ticket_order_items (
@@ -1567,8 +1592,12 @@ CREATE TABLE IF NOT EXISTS payment_settings (
     mollie_test_profile_id TEXT, -- Mollie profile/organization ID (test)
     mollie_test_api_key_encrypted TEXT, -- Encrypted TEST API key
     mollie_mode TEXT NOT NULL DEFAULT 'live', -- 'live' or 'test' - which key is active
-    stripe_account_id TEXT, -- Stripe Connect account ID
+    stripe_account_id TEXT, -- het account waar de sleutel hieronder bij hoort
     stripe_publishable_key TEXT,
+    stripe_secret_key_encrypted TEXT,
+    stripe_webhook_secret_encrypted TEXT,
+    stripe_connected_at TEXT,
+    send_ticket_invoices INTEGER NOT NULL DEFAULT 0, -- factuur mailen na een betaalde kaartbestelling
     pass_fees_to_customer BOOLEAN DEFAULT 0, -- Whether to add payment fees to ticket price
     is_connected BOOLEAN DEFAULT 0,
     can_receive_payments BOOLEAN DEFAULT 0,
@@ -1596,6 +1625,20 @@ CREATE TABLE IF NOT EXISTS payment_method_fees (
 
 CREATE INDEX IF NOT EXISTS idx_payment_settings_association ON payment_settings(association_id);
 CREATE INDEX IF NOT EXISTS idx_payment_method_fees_association ON payment_method_fees(association_id);
+
+-- E-mailadressen die de ontvangende mailserver blijvend weigerde
+CREATE TABLE IF NOT EXISTS undeliverable_addresses (
+    id TEXT PRIMARY KEY,
+    association_id TEXT NOT NULL,
+    email TEXT NOT NULL,
+    smtp_code INTEGER NOT NULL,
+    smtp_message TEXT,
+    attempts INTEGER NOT NULL DEFAULT 1,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    UNIQUE (association_id, email),
+    FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE
+);
 
 -- =============================================
 -- WP5: Open Music Metadata (MusicXML / JSKOS)
@@ -3561,6 +3604,8 @@ CREATE TABLE IF NOT EXISTS workflow_triggers (
     time_of_day TEXT, -- HH:MM format
     conditions TEXT, -- JSON conditions
     is_active INTEGER DEFAULT 1,
+    automatic_since TEXT, -- schema en datumveld lopen pas vanaf dit moment; leeg = nooit vanzelf
+    last_run_slot TEXT, -- het laatste moment waarvoor deze trigger gestart is
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
 );

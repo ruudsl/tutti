@@ -7,6 +7,7 @@ import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import type { TicketType } from '../types';
 import CaptchaWidget from './CaptchaWidget';
+import { BetaalmethodeKeuze } from './BetaalmethodeKeuze';
 import { FormField } from './FormField';
 
 interface TicketPurchaseProps {
@@ -29,7 +30,7 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
     phone: '',
   });
   const [orderId, setOrderId] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<string>('ideal');
+  const [gekozenMethode, setGekozenMethode] = useState<string>('ideal');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   // Kortingscode: wat de koper intypt, en de korting zoals de server die
   // vooraf berekende. Het echte bedrag rekent de bestelling zelf uit.
@@ -46,6 +47,10 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
     queryKey: queryKeys.concertTickets(concertId),
     queryFn: () => getConcertTickets(concertId),
   });
+
+  // iDEAL staat voorgeselecteerd, maar niet elke betaaldienst heeft het.
+  const methoden = ticketInfo?.paymentMethods ?? [];
+  const paymentMethod = methoden.length === 0 || methoden.includes(gekozenMethode) ? gekozenMethode : methoden[0];
 
   // CAPTCHA handlers
   const handleCaptchaVerify = useCallback((token: string) => {
@@ -607,41 +612,13 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
         <div className="ticket-payment">
           <h3>{t('tickets.selectPaymentMethod')}</h3>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem' }}>
-            {ticketInfo.paymentMethods.map((method) => (
-              <label
-                key={method}
-                className="card"
-                style={{
-                  padding: '1rem',
-                  cursor: 'pointer',
-                  border: paymentMethod === method ? '2px solid var(--primary)' : '1px solid var(--border-color)',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value={method}
-                  checked={paymentMethod === method}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  style={{ marginRight: '0.5rem' }}
-                />
-                {t(`tickets.paymentMethods.${method}`, method.toUpperCase())}
-              </label>
-            ))}
-          </div>
-
-          {/* Order Summary */}
-          <div className="card" style={{ backgroundColor: 'var(--surface-color)', marginBottom: '1rem' }}>
-            <div className="card-body">
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '1.125rem' }}
-              >
-                <span>{t('tickets.totalToPay')}</span>
-                <span>EUR {(teBetalen ?? totalPrice).toFixed(2)}</span>
-              </div>
-            </div>
-          </div>
+          <BetaalmethodeKeuze
+            methoden={ticketInfo.paymentMethods}
+            toeslagen={ticketInfo.paymentMethodFees ?? {}}
+            gekozen={paymentMethod}
+            onKies={setGekozenMethode}
+            bedrag={teBetalen ?? totalPrice}
+          />
 
           <div style={{ display: 'flex', gap: '1rem' }}>
             <button

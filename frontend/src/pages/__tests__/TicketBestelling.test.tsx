@@ -115,6 +115,54 @@ describe('de bestelling van een kaartkoper', () => {
     expect(api.payTicketOrder).toHaveBeenCalledWith('b1', { method: 'ideal' });
   });
 
+  it('laat bij opnieuw betalen een andere methode kiezen, met wat die kost', async () => {
+    vi.mocked(api.getTicketOrder).mockResolvedValue(
+      met({
+        status: 'pending',
+        total: 25.35,
+        paymentFee: 0.35,
+        paymentMethods: ['ideal', 'paypal'],
+        paymentMethodFees: { ideal: 0.35, paypal: 1.2 },
+      }),
+    );
+    vi.mocked(api.payTicketOrder).mockResolvedValue({ paymentId: 'p2', checkoutUrl: '' });
+    toon('/tickets/orders/b1?cancelled=true');
+
+    await userEvent.click(await screen.findByRole('radio', { name: /paypal/ }));
+    // Het kaartbedrag met de nieuwe toeslag, niet de oude erbij.
+    expect(screen.getByText('EUR 26.20')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'tickets.bestelling.opnieuw' }));
+
+    expect(api.payTicketOrder).toHaveBeenCalledWith('b1', { method: 'paypal' });
+  });
+
+  it('stuurt geen methode mee die niet meer aangeboden wordt', async () => {
+    vi.mocked(api.getTicketOrder).mockResolvedValue(
+      met({ status: 'pending', paymentMethod: 'unknown', paymentMethods: ['creditcard'] }),
+    );
+    vi.mocked(api.payTicketOrder).mockResolvedValue({ paymentId: 'p2', checkoutUrl: '' });
+    toon('/tickets/orders/b1?cancelled=true');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'tickets.bestelling.opnieuw' }));
+
+    expect(api.payTicketOrder).toHaveBeenCalledWith('b1', { method: 'creditcard' });
+  });
+
+  it('toont korting, toeslag en wat er al terugbetaald is', async () => {
+    vi.mocked(api.getTicketOrder).mockResolvedValue({
+      ...BESTELLING,
+      total: 23.35,
+      discount: 2,
+      paymentFee: 0.35,
+      refundedAmount: 11.5,
+    });
+    toon();
+
+    expect(await screen.findByText(/tickets\.betaaltoeslag/)).toHaveTextContent('EUR 0.35');
+    expect(screen.getByText(/tickets\.bestelling\.korting/)).toHaveTextContent('EUR 2.00');
+    expect(screen.getByText(/deelsTerugbetaald/)).toHaveTextContent('EUR 11.50');
+  });
+
   it.each(['cancelled', 'expired'] as const)('stuurt bij %s terug naar de verkoop van het concert', async (status) => {
     vi.mocked(api.getTicketOrder).mockResolvedValue(met({ status }));
     toon();

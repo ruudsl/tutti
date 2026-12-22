@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Icon, IconName } from '../components/Icon';
@@ -35,13 +35,16 @@ const TRIGGER_TYPE_ICONS: Record<string, IconName> = {
   manual: 'play',
 };
 
+/** Triggers die op de klok lopen, in Nederlandse tijd. */
+const OP_DE_KLOK = new Set(['schedule', 'date_field']);
+
 /**
- * Gepland en Datumveld gaan niet vanzelf af: de planner die ze liet lopen
- * startte nooit en is in september 2026 weggehaald (WP12 in ROADMAP.md).
- * Nieuwe triggers van die soort zijn daarom niet meer te kiezen. Bestaande
- * blijven zichtbaar en te bewerken, met een melding erbij.
+ * Een trigger op schema of datum van vóór december 2026 loopt pas nadat een
+ * beheerder hem opnieuw opslaat: zo begint een workflow die al jaren stil stond
+ * niet ineens mensen te mailen.
  */
-const NIET_AUTOMATISCH = new Set(['schedule', 'date_field']);
+const staatStil = (trigger: Pick<WorkflowTrigger, 'triggerType' | 'automaticSince'>) =>
+  OP_DE_KLOK.has(trigger.triggerType) && !trigger.automaticSince;
 
 const ACTION_TYPE_ICONS: Record<string, IconName> = {
   send_email: 'envelope',
@@ -468,6 +471,7 @@ function WorkflowDetailModal({
 
   const [editingTriggerId, setEditingTriggerId] = useState<string | null>(null);
   const [editingActionId, setEditingActionId] = useState<string | null>(null);
+  const tijdId = useId();
   const [showAddTrigger, setShowAddTrigger] = useState(false);
   const [showAddAction, setShowAddAction] = useState(false);
 
@@ -585,6 +589,9 @@ function WorkflowDetailModal({
     });
   };
 
+  const bewerkteTrigger = workflow.triggers.find((trigger) => trigger.id === editingTriggerId);
+  const bewerkteTriggerStaatStil = Boolean(bewerkteTrigger && staatStil(bewerkteTrigger));
+
   const renderTriggerForm = (isNew: boolean) => (
     <div className="p-3 rounded bg-base-200 space-y-3">
       <div className="form-control">
@@ -600,13 +607,10 @@ function WorkflowDetailModal({
         >
           <option value="manual">{t('workflows.triggerType.manual')}</option>
           <option value="event">{t('workflows.triggerType.event')}</option>
-          {!isNew && triggerFormData.triggerType && NIET_AUTOMATISCH.has(triggerFormData.triggerType) && (
-            <option value={triggerFormData.triggerType}>
-              {t(`workflows.triggerType.${triggerFormData.triggerType}`)}
-            </option>
-          )}
+          <option value="schedule">{t('workflows.triggerType.schedule')}</option>
+          <option value="date_field">{t('workflows.triggerType.date_field')}</option>
         </select>
-        {triggerFormData.triggerType && NIET_AUTOMATISCH.has(triggerFormData.triggerType) && (
+        {!isNew && bewerkteTriggerStaatStil && (
           <p className="text-sm text-warning mt-1">{t('workflows.nietAutomatischUitleg')}</p>
         )}
       </div>
@@ -638,6 +642,7 @@ function WorkflowDetailModal({
             value={triggerFormData.scheduleCron || ''}
             onChange={(e) => setTriggerFormData({ ...triggerFormData, scheduleCron: e.target.value })}
           />
+          <p className="text-sm mt-1">{t('workflows.cronUitleg')}</p>
         </div>
       )}
 
@@ -650,7 +655,7 @@ function WorkflowDetailModal({
             <input
               type="text"
               className="input input-bordered input-sm"
-              placeholder="e.g., event"
+              placeholder="task"
               value={triggerFormData.dateFieldEntity || ''}
               onChange={(e) => setTriggerFormData({ ...triggerFormData, dateFieldEntity: e.target.value })}
             />
@@ -662,7 +667,7 @@ function WorkflowDetailModal({
             <input
               type="text"
               className="input input-bordered input-sm"
-              placeholder="e.g., startDate"
+              placeholder="due_date"
               value={triggerFormData.dateFieldName || ''}
               onChange={(e) => setTriggerFormData({ ...triggerFormData, dateFieldName: e.target.value })}
             />
@@ -700,7 +705,20 @@ function WorkflowDetailModal({
                 }
               />
             </div>
+            <div className="form-control flex-1">
+              <label className="label" htmlFor={tijdId}>
+                <span className="label-text">{t('workflows.tijdstip')}</span>
+              </label>
+              <input
+                id={tijdId}
+                type="time"
+                className="input input-bordered input-sm"
+                value={triggerFormData.timeOfDay || ''}
+                onChange={(e) => setTriggerFormData({ ...triggerFormData, timeOfDay: e.target.value })}
+              />
+            </div>
           </div>
+          <p className="text-sm mt-1">{t('workflows.datumveldUitleg')}</p>
         </>
       )}
 
@@ -730,7 +748,7 @@ function WorkflowDetailModal({
                 dateFieldName: triggerFormData.dateFieldName,
                 daysBefore: triggerFormData.daysBefore,
                 daysAfter: triggerFormData.daysAfter,
-                timeOfDay: triggerFormData.timeOfDay,
+                timeOfDay: triggerFormData.timeOfDay || undefined,
                 conditions: triggerFormData.conditions,
               });
             } else {
@@ -744,7 +762,7 @@ function WorkflowDetailModal({
                   dateFieldName: triggerFormData.dateFieldName,
                   daysBefore: triggerFormData.daysBefore,
                   daysAfter: triggerFormData.daysAfter,
-                  timeOfDay: triggerFormData.timeOfDay,
+                  timeOfDay: triggerFormData.timeOfDay || undefined,
                   conditions: triggerFormData.conditions,
                 },
               });
@@ -979,7 +997,7 @@ function WorkflowDetailModal({
                     <div className="flex items-center gap-2 flex-1">
                       <Icon name={TRIGGER_TYPE_ICONS[trigger.triggerType] || 'circle'} className="w-4 h-4" />
                       <span>{t(`workflows.triggerType.${trigger.triggerType}`)}</span>
-                      {NIET_AUTOMATISCH.has(trigger.triggerType) && (
+                      {staatStil(trigger) && (
                         <span className="badge badge-sm badge-warning">{t('workflows.nietAutomatisch')}</span>
                       )}
                       {trigger.eventName && <span className="badge badge-sm">{trigger.eventName}</span>}

@@ -10,6 +10,7 @@ import {
   processDateFieldWorkflows,
   controleerDatumveld,
 } from '../services/workflowEngine';
+import { controleerTijdstip } from '../services/workflowPlanner';
 import { wijzigingsschema } from '../utils/schema';
 
 const router = Router();
@@ -58,6 +59,26 @@ function eisGeldigDatumveld(trigger: {
   const fout = controleerDatumveld(trigger.dateFieldEntity, trigger.dateFieldName);
   if (fout) throw new ApiError(400, fout);
 }
+
+/**
+ * Een trigger die vanzelf loopt heeft een tijdstip nodig dat klopt; anders
+ * wacht de beheerder op iets dat nooit komt. Zie services/workflowPlanner.ts.
+ */
+function eisGeldigTijdstip(trigger: {
+  triggerType?: string | null;
+  scheduleCron?: string | null;
+  timeOfDay?: string | null;
+}): void {
+  if (!looptVanzelf(trigger.triggerType)) return;
+  if (trigger.triggerType === 'schedule' && !trigger.scheduleCron && !trigger.timeOfDay) {
+    throw new ApiError(400, 'Een trigger op schema heeft een schema of een tijd nodig.');
+  }
+  const cron = trigger.triggerType === 'schedule' ? trigger.scheduleCron : null;
+  const fout = controleerTijdstip(cron, trigger.timeOfDay);
+  if (fout) throw new ApiError(400, fout);
+}
+
+const looptVanzelf = (soort?: string | null) => soort === 'schedule' || soort === 'date_field';
 
 const createWorkflowSchema = z.object({
   name: z.string().min(1).max(100),
@@ -176,6 +197,9 @@ router.get(
         timeOfDay: t.time_of_day,
         conditions: t.conditions ? JSON.parse(t.conditions) : null,
         isActive: !!t.is_active,
+        // Vanaf wanneer hij vanzelf loopt; null bij een trigger van voor die
+        // functie, tot een beheerder hem opnieuw opslaat.
+        automaticSince: t.automatic_since ?? null,
       })),
       actions: actions.map((a: any) => ({
         id: a.id,
@@ -196,6 +220,7 @@ router.post(
     const associationId = req.user!.associationId;
     const data = createWorkflowSchema.parse(req.body);
     data.triggers.forEach(eisGeldigDatumveld);
+    data.triggers.forEach(eisGeldigTijdstip);
 
     const workflowId = uuidv4();
     const now = new Date().toISOString();
@@ -222,8 +247,8 @@ router.post(
     for (const trigger of data.triggers) {
       db.prepare(
         `
-      INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions, automatic_since)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       ).run(
         uuidv4(),
@@ -237,6 +262,7 @@ router.post(
         trigger.daysAfter || 0,
         trigger.timeOfDay || null,
         trigger.conditions ? JSON.stringify(trigger.conditions) : null,
+        looptVanzelf(trigger.triggerType) ? now : null,
       );
     }
 
@@ -302,6 +328,14 @@ router.patch(
 
     db.prepare(`UPDATE workflows SET ${updates.join(', ')} WHERE id = ?`).run(...values);
 
+    // Weer aangezet: de triggers tellen vanaf nu. Een trigger die nog nooit
+    // vanzelf mocht lopen, mag dat hierdoor niet ineens wel.
+    if (data.isActive) {
+      db.prepare(
+        'UPDATE workflow_triggers SET automatic_since = ? WHERE workflow_id = ? AND automatic_since IS NOT NULL',
+      ).run(new Date().toISOString(), req.params.id);
+    }
+
     res.json({ message: 'Workflow updated' });
   }),
 );
@@ -335,6 +369,7 @@ router.post(
     const associationId = req.user!.associationId;
     const data = triggerSchema.parse(req.body);
     eisGeldigDatumveld(data);
+    eisGeldigTijdstip(data);
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
@@ -347,8 +382,8 @@ router.post(
 
     db.prepare(
       `
-    INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions, automatic_since)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `,
     ).run(
       id,
@@ -362,6 +397,7 @@ router.post(
       data.daysAfter || 0,
       data.timeOfDay || null,
       data.conditions ? JSON.stringify(data.conditions) : null,
+      looptVanzelf(data.triggerType) ? new Date().toISOString() : null,
     );
 
     res.status(201).json({ id, message: 'Trigger added' });
@@ -380,12 +416,20 @@ router.patch(
 
     const trigger = db
       .prepare(
-        `SELECT t.id, t.trigger_type, t.date_field_entity, t.date_field_name FROM workflow_triggers t
+        `SELECT t.id, t.trigger_type, t.date_field_entity, t.date_field_name, t.schedule_cron, t.time_of_day
+         FROM workflow_triggers t
          JOIN workflows w ON t.workflow_id = w.id
          WHERE t.id = ? AND w.id = ? AND w.association_id = ? AND w.deleted_at IS NULL`,
       )
       .get(req.params.triggerId, req.params.id, associationId) as
-      | { id: string; trigger_type: string; date_field_entity: string | null; date_field_name: string | null }
+      | {
+          id: string;
+          trigger_type: string;
+          date_field_entity: string | null;
+          date_field_name: string | null;
+          schedule_cron: string | null;
+          time_of_day: string | null;
+        }
       | undefined;
     if (!trigger) {
       throw new ApiError(404, 'Trigger not found');
@@ -397,6 +441,12 @@ router.patch(
       triggerType: data.triggerType ?? trigger.trigger_type,
       dateFieldEntity: data.dateFieldEntity !== undefined ? data.dateFieldEntity : trigger.date_field_entity,
       dateFieldName: data.dateFieldName !== undefined ? data.dateFieldName : trigger.date_field_name,
+    });
+    const soort = data.triggerType ?? trigger.trigger_type;
+    eisGeldigTijdstip({
+      triggerType: soort,
+      scheduleCron: data.scheduleCron !== undefined ? data.scheduleCron : trigger.schedule_cron,
+      timeOfDay: data.timeOfDay !== undefined ? data.timeOfDay : trigger.time_of_day,
     });
 
     const updates: string[] = [];
@@ -420,6 +470,9 @@ router.patch(
     // Een verzoek zonder velden laat de trigger staan zoals hij is; een lege
     // SET-lijst zou een SQL-fout geven.
     if (updates.length > 0) {
+      // Opslaan is het moment waarop de beheerder zegt dat hij vanzelf mag
+      // lopen, en vanaf dan pas: niets van daarvoor wordt ingehaald.
+      zet('automatic_since', looptVanzelf(soort) ? new Date().toISOString() : null);
       db.prepare(`UPDATE workflow_triggers SET ${updates.join(', ')} WHERE id = ?`).run(
         ...values,
         req.params.triggerId,

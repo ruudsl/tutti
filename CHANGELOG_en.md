@@ -6,6 +6,12 @@ All notable changes to this application are documented here.
 
 ### Added
 
+- **Surcharge per payment method.** If the association passes on transaction costs, the buyer sees what each method costs and the amount is included in the total, on the invoice and in the sales overview. Check beforehand which surcharges are legally allowed.
+- **Email an invoice after payment.** Switch it on under **Payment settings**; off by default.
+- **Refund individual tickets or an amount**, no longer only the whole order. Never more than was paid.
+- **A Stripe account per association**, next to Mollie, and **a webhook of its own for the Telegram bot**. Save an existing Telegram bot once more.
+- **Undeliverable email addresses** are listed under **Settings** as soon as the mail server permanently rejects one.
+- **Workflows on a schedule or around a date now run by themselves.** Save an existing workflow again to start it.
 - **Reminders.** Under **Settings → Reminders** the administrator chooses how many days in advance members who have not responded to a rehearsal or poll get a reminder. It is off by default. Everyone gets at most one, during the day, in the way they chose on their profile.
 - **Search in concerts, tasks, wiki and posts**, next to music, members, orchestras, lists and rehearsals. You only find what you are allowed to open.
 - **The language choice belongs to the account.** It applies on every device, and notifications and mail follow it.

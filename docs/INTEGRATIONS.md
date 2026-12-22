@@ -74,7 +74,8 @@ MOLLIE_API_KEY=live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   changing `ENCRYPTION_SECRET`), Tutti does **not** fall back to the
   environment key: its payments fail until the key is entered again.
 - Supported payment methods: iDEAL, creditcard, bancontact, paypal
-- Stripe is configured for the whole installation only (`STRIPE_SECRET_KEY`).
+- An association connects either its own Mollie or its own Stripe account. The
+  one connected last receives new payments.
 
 ---
 
@@ -92,8 +93,18 @@ Stripe is a global payment platform with excellent international support. Recomm
 **Configuration:**
 
 1. Create a Stripe account at [stripe.com](https://stripe.com/)
-2. Get your API keys from the Stripe Dashboard
-3. Create a webhook endpoint and get the signing secret
+2. In Tutti, go to **Payment settings** and copy the webhook address shown on the Stripe card
+3. In the Stripe Dashboard, create a webhook endpoint to that address for the
+   events `checkout.session.completed` and `checkout.session.expired`
+4. Enter the secret key and the signing secret of that endpoint in Tutti
+
+The two keys are stored encrypted and are never sent back to the browser. The
+webhook address is `https://your-api-domain/api/tickets/webhooks/payment/stripe/<association-id>`;
+its signature is checked with the secret of that association, and it only
+accepts payments for orders of that association.
+
+The environment variables below are a fallback for the whole installation, used
+for associations that connected neither Mollie nor Stripe.
 
 **Environment Variables:**
 
@@ -108,7 +119,11 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SIGNING_SECRET
 **Notes:**
 
 - Use test keys (starting with `sk_test_`) during development
-- Webhook URL: `https://your-domain.com/api/payments/stripe/webhook`
+- Webhook URL for the installation key: `https://your-api-domain/api/tickets/webhooks/payment`
+- If an association's stored key cannot be decrypted, Tutti does **not** fall
+  back to the environment key
+- After disconnecting, payments made through that account can no longer be
+  refunded from Tutti
 - Configure these events: `checkout.session.completed`, `checkout.session.expired`
 
 ---
@@ -446,15 +461,27 @@ Send notifications via Telegram bot.
 **Environment Variables:**
 
 ```env
-# Telegram Bot
+# Telegram Bot for the whole installation (optional)
 TELEGRAM_BOT_TOKEN=123456789:ABCdefGhIjKlmnOPQrstUVwxYZ
+TELEGRAM_WEBHOOK_SECRET=
 ```
 
 **Setup:**
 
 1. Create a bot via [@BotFather](https://t.me/BotFather)
 2. Get the bot token
-3. Set up webhook: `https://your-domain.com/api/telegram/webhook`
+3. Enter it under **Settings > Telegram** and save. Tutti registers the webhook
+   with Telegram itself, with a secret of its own for each association. This
+   needs `API_URL` to be an `https` address. The settings page shows whether
+   Telegram accepted it; save again to retry.
+
+Messages to the bot of one association never reach the data of another: the
+webhook address carries the association, and its secret is checked on every
+request. Bots that were entered before December 2026 need to be saved once more.
+
+The installation bot (`TELEGRAM_BOT_TOKEN`) is registered by hand, see
+`.env.example`: `https://your-api-domain/api/notification-channels/telegram/webhook`.
+It only serves associations without a bot of their own.
 
 **Bot Commands:**
 

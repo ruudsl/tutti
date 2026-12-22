@@ -128,6 +128,21 @@ export interface TelegramConfig {
   tokenPreview: string;
   configured: boolean;
   enabled: boolean;
+  /** Of Telegram berichten van leden aan de bot doorstuurt. */
+  webhookActive?: boolean;
+}
+
+/** Een adres dat de ontvangende mailserver voorgoed weigert. */
+export interface UndeliverableAddress {
+  id: string;
+  email: string;
+  memberId: string | null;
+  memberName: string | null;
+  smtpCode: number;
+  smtpMessage: string | null;
+  attempts: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
 }
 
 /**

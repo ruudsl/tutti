@@ -19,6 +19,7 @@ import type {
   SeatHeatmapData,
   TicketSalesResponse,
   PaymentDetails,
+  RefundOptions,
   TicketDashboard,
   SalesPredictionResponse,
   ScannedTicketsResponse,
@@ -337,8 +338,15 @@ export const cancelTicket = async (ticketId: string): Promise<{ success: boolean
 export const refundOrder = async (
   orderId: string,
   reason?: string,
+  deel?: { ticketIds?: string[]; amount?: number },
 ): Promise<{ success: boolean; refundId?: string; message: string }> => {
-  const { data } = await api.post(`/tickets/orders/${orderId}/refund`, { reason });
+  const { data } = await api.post(`/tickets/orders/${orderId}/refund`, { reason, ...deel });
+  return data;
+};
+
+/** Wat er van een bestelling nog terug kan, per kaart en in totaal. */
+export const getRefundOptions = async (orderId: string): Promise<RefundOptions> => {
+  const { data } = await api.get(`/tickets/orders/${orderId}/refund-options`);
   return data;
 };
 

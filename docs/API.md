@@ -163,6 +163,12 @@ per vereniging met `opslagLimietBytes` op
 `PUT /api/multi-association/super-admin/associations/:id/subscription` (`null`
 = volgens abonnement, `0` = onbeperkt).
 
+Adressen die de ontvangende mailserver voorgoed weigert staan op
+`GET /api/settings/undeliverable-addresses?limit=50&offset=0` (beheerder), als
+`{ items, total }`. `DELETE /api/settings/undeliverable-addresses/:id` wist zo'n
+markering. Tutti blijft naar zo'n adres versturen; een geslaagde verzending wist
+de markering ook.
+
 ### Paginated List
 
 ```json
@@ -395,12 +401,57 @@ Response:
 }
 ```
 
+Rekent de vereniging toeslagen door (`passFeesToCustomer`), dan telt de server
+hier de toeslag voor `method` op bij het bedrag. De toeslagen staan vooraf in
+`paymentMethodFees` op `GET /api/concerts/:id/tickets`. Een bestelling van
+0 euro krijgt geen toeslag.
+
 ### Get Order Details
 
 ```http
 GET /api/tickets/orders/:id
 Authorization: Bearer <token> (optional)
 ```
+
+Geeft naast de regels en kaarten ook `total`, `paymentFee`, `discount` en
+`refundedAmount`, en zolang er nog betaald moet worden `paymentMethods` en
+`paymentMethodFees`.
+
+### Bestelling terugbetalen
+
+```http
+GET /api/tickets/orders/:id/refund-options
+POST /api/tickets/orders/:id/refund
+Authorization: Bearer <token>
+Roles: admin
+Content-Type: application/json
+
+{
+  "reason": "Concert afgelast",
+  "ticketIds": ["uuid"], // losse kaarten, of
+  "amount": 7.5 // een bedrag; geen van beide = alles wat er nog staat
+}
+```
+
+`refund-options` geeft wat er nog terug kan (`remaining`) en per kaart wat de
+koper ervoor betaalde. Terugbetaalde kaarten zijn meteen ongeldig en geven hun
+plek terug. Meer terugbetalen dan er nog staat kan niet.
+
+### Betaalinstellingen en Stripe
+
+```http
+GET /api/payment-settings
+PUT /api/payment-settings
+POST /api/payment-settings/stripe/connect
+DELETE /api/payment-settings/stripe
+Authorization: Bearer <token>
+Roles: admin
+```
+
+`PUT` neemt `passFeesToCustomer` en `sendTicketInvoices` (factuur mailen na
+betaling, standaard uit). `stripe/connect` neemt `secretKey` en `webhookSecret`
+en geeft bij een fout `STRIPE_SLEUTEL_ONGELDIG` of `STRIPE_ONBEREIKBAAR` als
+`code`. De sleutels komen nooit terug in een antwoord.
 
 ### Get My Tickets
 

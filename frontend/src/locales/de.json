@@ -1832,7 +1832,9 @@
       "saved": "Telegram-Einstellungen gespeichert",
       "deleted": "Telegram-Einstellungen entfernt",
       "errorSaving": "Fehler beim Speichern der Telegram-Einstellungen",
-      "errorRemoving": "Fehler beim Entfernen der Telegram-Einstellungen"
+      "errorRemoving": "Fehler beim Entfernen der Telegram-Einstellungen",
+      "webhookAan": "Mitglieder können dem Bot schreiben, zum Beispiel um ihr Konto zu verknüpfen.",
+      "webhookUit": "Benachrichtigungen werden verschickt, aber Telegram leitet Nachrichten an den Bot noch nicht weiter. Mitglieder können ihr Konto dann nicht verknüpfen. Speichere diese Einstellung erneut, um es noch einmal zu versuchen."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1927,6 +1929,18 @@
       "dagen_one": "{{count}} Tag vorher",
       "dagen_other": "{{count}} Tage vorher",
       "laadFout": "Die Einstellung für Erinnerungen konnte nicht geladen werden."
+    },
+    "onbezorgbaar": {
+      "titel": "Unzustellbare E-Mail-Adressen",
+      "uitleg": "Der Mailserver des Empfängers lehnt diese Adressen ab. Wahrscheinlich enthalten sie einen Tippfehler oder existieren nicht mehr. Tutti versucht es weiter; gelingt ein Versand, verschwindet die Adresse von selbst aus dieser Liste.",
+      "adres": "Adresse",
+      "reden": "Grund",
+      "laatst": "Zuletzt abgelehnt",
+      "wis": "Löschen",
+      "wisAdres": "Markierung von {{adres}} löschen",
+      "gewist": "Markierung gelöscht",
+      "wissenMislukt": "Die Markierung konnte nicht gelöscht werden",
+      "meer": "Mehr anzeigen"
     }
   },
   "theme": {
@@ -3309,7 +3323,23 @@
     "noTestKey": "Kein Test-Schlüssel konfiguriert",
     "switchedToLive": "In Live-Modus gewechselt",
     "switchedToTest": "In Test-Modus gewechselt",
-    "keyDeleted": "API-Schlüssel gelöscht"
+    "keyDeleted": "API-Schlüssel gelöscht",
+    "facturen": "Rechnung nach der Zahlung mailen",
+    "facturenUitleg": "Wenn aktiviert, erhalten Käufer von Konzertkarten nach der Zahlung eine Rechnung als PDF. Das gilt für Bestellungen, die ab dann bezahlt werden.",
+    "stripe": {
+      "uitleg": "Verbinde ein eigenes Stripe-Konto, wenn du Mollie nicht nutzt. Sobald es verbunden ist, laufen neue Zahlungen über Stripe.",
+      "webhookAdres": "Webhook-Adresse",
+      "webhookUitleg": "Lege in Stripe einen Webhook zu dieser Adresse an, mit den Ereignissen checkout.session.completed und checkout.session.expired. Du erhältst dann das Webhook-Geheimnis, das du unten einträgst.",
+      "sleutel": "Geheimer Schlüssel",
+      "geheim": "Webhook-Geheimnis",
+      "koppel": "Stripe verbinden",
+      "gekoppeld": "Stripe ist verbunden",
+      "ontkoppeld": "Stripe ist getrennt",
+      "actief": "Verbunden mit Konto {{account}}.",
+      "ontkoppelVraag": "Möchtest du Stripe wirklich trennen? Laufende Zahlungen werden dann nicht mehr verarbeitet, und frühere Zahlungen lassen sich nicht mehr aus Tutti erstatten.",
+      "onbereikbaar": "Stripe ist gerade nicht erreichbar. Versuche es später erneut.",
+      "sleutelOngeldig": "Stripe akzeptiert diesen geheimen Schlüssel nicht. Prüfe, ob du ihn vollständig übernommen hast."
+    }
   },
   "notificationPrefs": {
     "title": "Benachrichtigungseinstellungen",
@@ -3610,7 +3640,21 @@
       "opnieuwBestellen": "Erneut bestellen",
       "nietGevonden": "Bestellung nicht gefunden",
       "nietGevondenUitleg": "Prüfen Sie die Adresse oder suchen Sie die Bestätigung in Ihren E-Mails. Haben Sie mit einem Konto bestellt, melden Sie sich mit diesem Konto an.",
-      "kaarten": "Ihre Karten"
+      "kaarten": "Ihre Karten",
+      "deelsTerugbetaald": "Erstattet",
+      "korting": "Rabatt"
+    },
+    "betaaltoeslag": "Zuschlag Zahlungsart",
+    "terugbetaling": {
+      "wat": "Was möchtest du erstatten?",
+      "alles": "Den gesamten Restbetrag",
+      "kaarten": "Einzelne Tickets",
+      "bedrag": "Einen Betrag",
+      "stand": "Bereits erstattet: {{terug}}. Noch erstattbar: {{over}}.",
+      "kaartenUitleg": "Die gewählten Tickets sind danach nicht mehr gültig und kommen wieder in den Verkauf. Ein bereits gescanntes Ticket geht hier nicht; erstatte dann einen Betrag.",
+      "bedragVeld": "Betrag in Euro (höchstens {{over}})",
+      "bedragUitleg": "Die Tickets bleiben gültig, außer du erstattest den gesamten Betrag.",
+      "onbekend": "Bei einer früheren Erstattung ist unklar, ob sie gelungen ist. Prüfe das bei deinem Zahlungsdienst, bevor du erneut erstattest; der Betrag ist hier bereits eingerechnet."
     }
   },
   "bulk": {
@@ -5373,7 +5417,8 @@
     "triggeredBy": {
       "manual": "Manuell",
       "schedule": "Zeitplan",
-      "event": "Ereignis"
+      "event": "Ereignis",
+      "date_field": "Datumsfeld"
     },
     "created": "Workflow erstellt",
     "updated": "Workflow aktualisiert",
@@ -5416,8 +5461,11 @@
     "triggerUpdated": "Trigger aktualisiert",
     "webhookMethod": "HTTP-Methode",
     "webhookUrl": "Webhook-URL",
-    "nietAutomatisch": "Wird nicht automatisch ausgelöst",
-    "nietAutomatischUitleg": "Dieser Auslöser wird nicht automatisch ausgelöst. Führen Sie den Workflow manuell aus oder wählen Sie einen Ereignis-Auslöser."
+    "nietAutomatisch": "Läuft noch nicht automatisch",
+    "nietAutomatischUitleg": "Dieser Auslöser stammt aus der Zeit, bevor Workflows automatisch laufen konnten. Speichere ihn erneut, damit er ab dann läuft. Verpasste Termine werden nicht nachgeholt.",
+    "cronUitleg": "Fünf Felder: Minute, Stunde, Tag, Monat und Wochentag, in niederländischer Zeit. 0 9 * * 1 ist jeden Montag um 9 Uhr. Die Minute ist eine feste Zahl, ein Workflow läuft also höchstens einmal pro Stunde.",
+    "tijdstip": "Uhrzeit",
+    "datumveldUitleg": "Läuft einmal täglich für jede Zeile, deren Datum passt, um 9 Uhr oder zur gewählten Uhrzeit. Entität ist zum Beispiel task, concert, rehearsal oder member; das Datumsfeld ist der Spaltenname, etwa due_date oder date."
   },
   "gdprAdmin": {
     "title": "DSGVO-Verwaltung",

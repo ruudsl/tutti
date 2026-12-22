@@ -174,6 +174,8 @@ Parent organizations that own orchestras, users, and all other data.
 | smtp_pass               | TEXT     | SMTP password                                       |
 | smtp_from               | TEXT     | From email address                                  |
 | smtp_enabled            | BOOLEAN  | Email sending enabled                               |
+| telegram_webhook_secret | TEXT     | Encrypted secret of this association's webhook      |
+| telegram_webhook_set_at | TEXT     | When Telegram accepted the webhook                  |
 | google_drive_client_id  | TEXT     | Google Drive client ID                              |
 | google_drive_api_key    | TEXT     | Google Drive API key                                |
 | google_drive_enabled    | BOOLEAN  | Google Drive integration enabled                    |
@@ -903,7 +905,9 @@ Purchase orders.
 | id               | TEXT     | Primary key (UUID)                          |
 | user_id          | TEXT     | FK to users                                 |
 | concert_id       | TEXT     | FK to concerts                              |
-| total            | REAL     | Order total                                 |
+| total            | REAL     | Order total, including payment_fee          |
+| payment_fee      | REAL     | Surcharge for the chosen payment method     |
+| refunded_amount  | REAL     | Amount refunded so far                      |
 | status           | TEXT     | pending, paid, cancelled, refunded, expired |
 | payment_id       | TEXT     | Payment provider ID                         |
 | payment_method   | TEXT     | Payment method                              |
@@ -990,6 +994,7 @@ Invoice generation for orders.
 | total              | REAL     | Total                        |
 | service_fee        | REAL     | Service fee                  |
 | pdf_path           | TEXT     | Invoice PDF path             |
+| sent_at            | TEXT     | When it was emailed          |
 | created_at         | DATETIME | Creation timestamp           |
 
 **Foreign Keys:**
@@ -997,6 +1002,37 @@ Invoice generation for orders.
 - `order_id` -> `ticket_orders(id)` ON DELETE CASCADE
 
 **Indexes:** `idx_invoices_order`, `idx_invoices_number`, `idx_ticket_invoices_created_at`
+
+---
+
+#### ticket_refunds
+
+Full and partial refunds of an order.
+
+| Column             | Type     | Description                           |
+| ------------------ | -------- | ------------------------------------- |
+| id                 | TEXT     | Primary key (UUID)                    |
+| association_id     | TEXT     | FK to associations                    |
+| order_id           | TEXT     | FK to ticket_orders                   |
+| amount             | REAL     | Refunded amount                       |
+| status             | TEXT     | pending, succeeded, failed, unknown   |
+| ticket_count       | INTEGER  | Number of tickets that became invalid |
+| reason             | TEXT     | Reason given by the administrator     |
+| provider_refund_id | TEXT     | Refund ID at Mollie or Stripe         |
+| created_by         | TEXT     | FK to users                           |
+| created_at         | DATETIME | Creation timestamp                    |
+| updated_at         | DATETIME | Last update                           |
+
+`unknown` means the payment provider did not answer; the amount counts as
+refunded until someone has checked.
+
+**Foreign Keys:**
+
+- `association_id` -> `associations(id)` ON DELETE CASCADE
+- `order_id` -> `ticket_orders(id)` ON DELETE CASCADE
+- `created_by` -> `users(id)` ON DELETE SET NULL
+
+**Indexes:** `idx_ticket_refunds_order`, `idx_ticket_refunds_association`
 
 ---
 
@@ -1635,32 +1671,56 @@ Password reset requests.
 
 Payment provider configuration.
 
-| Column                        | Type     | Description                 |
-| ----------------------------- | -------- | --------------------------- |
-| id                            | TEXT     | Primary key (UUID)          |
-| association_id                | TEXT     | FK to associations (unique) |
-| provider                      | TEXT     | mollie or stripe            |
-| mollie_profile_id             | TEXT     | Mollie profile ID (live)    |
-| mollie_api_key_encrypted      | TEXT     | Encrypted live API key      |
-| mollie_test_profile_id        | TEXT     | Mollie test profile ID      |
-| mollie_test_api_key_encrypted | TEXT     | Encrypted test API key      |
-| mollie_mode                   | TEXT     | live or test                |
-| stripe_account_id             | TEXT     | Stripe Connect ID           |
-| stripe_publishable_key        | TEXT     | Stripe public key           |
-| pass_fees_to_customer         | BOOLEAN  | Pass fees to customer       |
-| is_connected                  | BOOLEAN  | Provider connected          |
-| can_receive_payments          | BOOLEAN  | Can receive payments        |
-| can_receive_payouts           | BOOLEAN  | Can receive payouts         |
-| connected_at                  | DATETIME | Connection date             |
-| last_status_check             | DATETIME | Last status check           |
-| created_at                    | DATETIME | Creation timestamp          |
-| updated_at                    | DATETIME | Last update                 |
+| Column                          | Type     | Description                    |
+| ------------------------------- | -------- | ------------------------------ |
+| id                              | TEXT     | Primary key (UUID)             |
+| association_id                  | TEXT     | FK to associations (unique)    |
+| provider                        | TEXT     | mollie or stripe               |
+| mollie_profile_id               | TEXT     | Mollie profile ID (live)       |
+| mollie_api_key_encrypted        | TEXT     | Encrypted live API key         |
+| mollie_test_profile_id          | TEXT     | Mollie test profile ID         |
+| mollie_test_api_key_encrypted   | TEXT     | Encrypted test API key         |
+| mollie_mode                     | TEXT     | live or test                   |
+| stripe_account_id               | TEXT     | Stripe account of that key     |
+| stripe_secret_key_encrypted     | TEXT     | Encrypted secret key           |
+| stripe_webhook_secret_encrypted | TEXT     | Encrypted webhook secret       |
+| stripe_connected_at             | TEXT     | When Stripe was connected      |
+| stripe_publishable_key          | TEXT     | Stripe public key              |
+| pass_fees_to_customer           | BOOLEAN  | Pass fees to customer          |
+| send_ticket_invoices            | BOOLEAN  | Email an invoice after payment |
+| is_connected                    | BOOLEAN  | Provider connected             |
+| can_receive_payments            | BOOLEAN  | Can receive payments           |
+| can_receive_payouts             | BOOLEAN  | Can receive payouts            |
+| connected_at                    | DATETIME | Connection date                |
+| last_status_check               | DATETIME | Last status check              |
+| created_at                      | DATETIME | Creation timestamp             |
+| updated_at                      | DATETIME | Last update                    |
 
 **Foreign Keys:**
 
 - `association_id` -> `associations(id)` ON DELETE CASCADE
 
 **Indexes:** `idx_payment_settings_association`
+
+#### undeliverable_addresses
+
+Email addresses that the receiving mail server permanently rejected (SMTP 5xx on
+the recipient, `services/onbezorgbaar.ts`). Shown to administrators; it never
+stops Tutti from sending. A successful delivery or the administrator removes the
+row, and rows not confirmed for a year are removed.
+
+| Column         | Type    | Description            |
+| -------------- | ------- | ---------------------- |
+| id             | TEXT    | Primary key (UUID)     |
+| association_id | TEXT    | FK to associations     |
+| email          | TEXT    | Address, in lower case |
+| smtp_code      | INTEGER | Reply code, e.g. 550   |
+| smtp_message   | TEXT    | Reply text             |
+| attempts       | INTEGER | Number of rejections   |
+| first_seen_at  | TEXT    | First rejection        |
+| last_seen_at   | TEXT    | Latest rejection       |
+
+**Unique:** `(association_id, email)`
 
 #### achtergrondtaken
 

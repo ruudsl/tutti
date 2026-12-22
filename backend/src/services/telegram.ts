@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import logger from '../utils/logger';
-import { ontsleutelGeheim } from '../utils/encryption';
+import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
 import { beschermd, BeschermdOpties } from '../utils/veerkracht';
 
 // Telegram Bot API configuration (env var fallback)
@@ -62,14 +62,51 @@ export function getWebhookSecret(): string | undefined {
  * op buffers van ongelijke lengte - en die lengte zou dan zelf al iets over het
  * geheim verraden.
  */
-export function webhookGeheimKlopt(aangeleverd: string | undefined): boolean {
-  const verwacht = getWebhookSecret();
+export function webhookGeheimKlopt(
+  aangeleverd: string | undefined,
+  verwacht: string | null | undefined = getWebhookSecret(),
+): boolean {
   if (!verwacht) return false;
   if (!aangeleverd) return false;
 
   const a = crypto.createHash('sha256').update(aangeleverd).digest();
   const b = crypto.createHash('sha256').update(verwacht).digest();
   return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Voor wie een bot spreekt.
+ *
+ * Een bericht aan een bot bevat een chat-id, en dat is het nummer van de
+ * persoon bij Telegram: hetzelfde bij elke bot. Zoeken op chat-id alleen vindt
+ * dus ook de koppeling bij een andere vereniging. Elke opdracht kijkt daarom
+ * alleen naar leden binnen dit bereik:
+ *
+ * - de bot van een vereniging: haar eigen leden;
+ * - de bot van de installatie (TELEGRAM_BOT_TOKEN): leden van verenigingen
+ *   zonder eigen bot. De andere hebben hun eigen webhook.
+ *
+ * Een voorwaarde op `u` (users); de aanroeper zorgt voor de JOIN.
+ */
+function binnenBereik(associationId?: string): { sql: string; waarden: string[] } {
+  if (associationId) return { sql: 'u.association_id = ?', waarden: [associationId] };
+  return {
+    sql: `NOT EXISTS (SELECT 1 FROM associations a
+                      WHERE a.id = u.association_id AND a.telegram_enabled = 1 AND a.telegram_bot_token IS NOT NULL)`,
+    waarden: [],
+  };
+}
+
+/** De koppeling van deze chat binnen het bereik van de bot. */
+function koppelingVanChat(chatId: number, associationId?: string): { id: string; user_id: string } | undefined {
+  const bereik = binnenBereik(associationId);
+  return db
+    .prepare(
+      `SELECT unc.id, unc.user_id FROM user_notification_channels unc
+       JOIN users u ON u.id = unc.user_id
+       WHERE unc.channel_type = 'telegram' AND unc.channel_id = ? AND ${bereik.sql}`,
+    )
+    .get(chatId.toString(), ...bereik.waarden) as { id: string; user_id: string } | undefined;
 }
 
 export interface TelegramMessage {
@@ -392,39 +429,32 @@ Beschikbare commando's:
 /status - Toon je huidige koppeling status`;
   }
 
-  // Verify link code and link account
+  // Verify link code and link account. Een code van een lid van een andere
+  // vereniging bestaat voor deze bot niet.
+  const bereik = binnenBereik(associationId);
   const linkData = db
     .prepare(
       `
-        SELECT user_id FROM telegram_link_codes
-        WHERE code = ? AND expires_at > datetime('now')
+        SELECT lc.user_id FROM telegram_link_codes lc
+        JOIN users u ON u.id = lc.user_id
+        WHERE lc.code = ? AND lc.expires_at > datetime('now') AND ${bereik.sql}
     `,
     )
-    .get(linkCode) as { user_id: string } | undefined;
+    .get(linkCode, ...bereik.waarden) as { user_id: string } | undefined;
 
   if (!linkData) {
     return 'Deze link is ongeldig of verlopen. Ga naar je profiel in de Harmonie app om een nieuwe link te genereren.';
   }
 
-  // Check if this chat is already linked to another user
-  const existingChannel = db
-    .prepare(
-      `
-        SELECT user_id FROM user_notification_channels
-        WHERE channel_type = 'telegram' AND channel_id = ?
+  // Zat deze chat aan een ander lid vast, dan verhuist hij. Alleen binnen het
+  // bereik van deze bot: wie bij twee verenigingen zit, houdt ze allebei.
+  db.prepare(
+    `
+        DELETE FROM user_notification_channels
+        WHERE channel_type = 'telegram' AND channel_id = ? AND user_id != ?
+          AND user_id IN (SELECT u.id FROM users u WHERE ${bereik.sql})
     `,
-    )
-    .get(chatId.toString()) as { user_id: string } | undefined;
-
-  if (existingChannel && existingChannel.user_id !== linkData.user_id) {
-    // Update the existing link to the new user
-    db.prepare(
-      `
-            DELETE FROM user_notification_channels
-            WHERE channel_type = 'telegram' AND channel_id = ?
-        `,
-    ).run(chatId.toString());
-  }
+  ).run(chatId.toString(), linkData.user_id, ...bereik.waarden);
 
   // Delete any existing Telegram channel for this user
   db.prepare(
@@ -464,15 +494,8 @@ Gebruik /settings om je voorkeuren aan te passen of /stop om notificaties uit te
 /**
  * Handle /stop command
  */
-export async function handleStopCommand(chatId: number): Promise<string> {
-  const channel = db
-    .prepare(
-      `
-        SELECT id, user_id FROM user_notification_channels
-        WHERE channel_type = 'telegram' AND channel_id = ?
-    `,
-    )
-    .get(chatId.toString()) as { id: string; user_id: string } | undefined;
+export async function handleStopCommand(chatId: number, associationId?: string): Promise<string> {
+  const channel = koppelingVanChat(chatId, associationId);
 
   if (!channel) {
     return 'Je Telegram account is niet gekoppeld aan een Harmonie account.';
@@ -489,15 +512,9 @@ export async function handleStopCommand(chatId: number): Promise<string> {
  */
 export async function handleSettingsCommand(
   chatId: number,
+  associationId?: string,
 ): Promise<{ text: string; replyMarkup?: TelegramReplyMarkup }> {
-  const channel = db
-    .prepare(
-      `
-        SELECT user_id FROM user_notification_channels
-        WHERE channel_type = 'telegram' AND channel_id = ?
-    `,
-    )
-    .get(chatId.toString()) as { user_id: string } | undefined;
+  const channel = koppelingVanChat(chatId, associationId);
 
   if (!channel) {
     return {
@@ -534,17 +551,19 @@ Ga naar je profiel in de Harmonie app om je voorkeuren aan te passen.`;
 /**
  * Handle /status command
  */
-export async function handleStatusCommand(chatId: number): Promise<string> {
+export async function handleStatusCommand(chatId: number, associationId?: string): Promise<string> {
+  const bereik = binnenBereik(associationId);
   const channel = db
     .prepare(
       `
         SELECT unc.user_id, u.first_name, u.last_name, u.email
         FROM user_notification_channels unc
         JOIN users u ON u.id = unc.user_id
-        WHERE unc.channel_type = 'telegram' AND unc.channel_id = ?
+        WHERE unc.channel_type = 'telegram' AND unc.channel_id = ? AND ${bereik.sql}
     `,
     )
-    .get(chatId.toString()) as { user_id: string; first_name: string; last_name: string; email: string } | undefined;
+    .get(chatId.toString(), ...bereik.waarden) as
+    { user_id: string; first_name: string; last_name: string; email: string } | undefined;
 
   if (!channel) {
     return 'Je Telegram account is niet gekoppeld aan een Harmonie account.';
@@ -574,11 +593,11 @@ export async function processUpdate(update: TelegramUpdate, associationId?: stri
       const linkCode = text.split(' ')[1]; // /start <code>
       response = await handleStartCommand(chatId, linkCode, associationId);
     } else if (text === '/stop') {
-      response = await handleStopCommand(chatId);
+      response = await handleStopCommand(chatId, associationId);
     } else if (text === '/settings') {
-      response = await handleSettingsCommand(chatId);
+      response = await handleSettingsCommand(chatId, associationId);
     } else if (text === '/status') {
-      response = await handleStatusCommand(chatId);
+      response = await handleStatusCommand(chatId, associationId);
     } else {
       response = "Onbekend commando. Gebruik /start om de beschikbare commando's te zien.";
     }
@@ -612,7 +631,11 @@ export async function processUpdate(update: TelegramUpdate, associationId?: stri
 /**
  * Set up webhook for Telegram bot
  */
-export async function setWebhook(webhookUrl: string, associationId?: string): Promise<boolean> {
+export async function setWebhook(
+  webhookUrl: string,
+  associationId?: string,
+  geheim: string | undefined = getWebhookSecret(),
+): Promise<boolean> {
   const config = getTelegramConfig(associationId);
   if (!config) {
     logger.warn('Telegram Bot not configured');
@@ -620,7 +643,6 @@ export async function setWebhook(webhookUrl: string, associationId?: string): Pr
   }
 
   try {
-    const geheim = getWebhookSecret();
     if (!geheim) {
       logger.warn('TELEGRAM_WEBHOOK_SECRET is niet gezet; de webhook zou dan voor iedereen openstaan.');
       return false;
@@ -675,6 +697,86 @@ export async function deleteWebhook(associationId?: string): Promise<boolean> {
     logger.error('Failed to delete Telegram webhook:', error.response?.data || error.message);
     return false;
   }
+}
+
+// ==================== WEBHOOK PER VERENIGING ====================
+
+interface EigenBotRij {
+  telegram_bot_token: string | null;
+  telegram_enabled: number;
+  telegram_webhook_secret: string | null;
+}
+
+function eigenBot(associationId: string): EigenBotRij | undefined {
+  return db
+    .prepare(
+      `SELECT telegram_bot_token, telegram_enabled, telegram_webhook_secret FROM associations
+       WHERE id = ? AND telegram_enabled = 1 AND telegram_bot_token IS NOT NULL`,
+    )
+    .get(associationId) as EigenBotRij | undefined;
+}
+
+/**
+ * Het geheim waarmee Telegram de berichten aan de bot van deze vereniging
+ * ondertekent, of null als zij geen werkende eigen bot heeft.
+ */
+export function webhookGeheimVan(associationId: string): string | null {
+  return ontsleutelGeheim(eigenBot(associationId)?.telegram_webhook_secret, 'Telegram-webhookgeheim');
+}
+
+/** Het adres waarop Telegram de berichten aan deze bot aflevert. */
+export function webhookAdresVan(associationId: string): string {
+  return `${process.env.API_URL || 'http://localhost:3000'}/api/notification-channels/telegram/webhook/${associationId}`;
+}
+
+/**
+ * Vertel Telegram waar de berichten aan de bot van deze vereniging heen
+ * moeten, met een vers geheim. Het geheim staat vast voordat Telegram het
+ * krijgt, want het eerste bericht kan meteen volgen.
+ *
+ * Telegram levert alleen af op https. Zonder zo'n adres (een
+ * ontwikkelomgeving) wordt er niets gevraagd.
+ *
+ * @returns of Telegram het adres heeft aangenomen.
+ */
+export async function koppelVerenigingsWebhook(associationId: string): Promise<boolean> {
+  if (!eigenBot(associationId)) return false;
+
+  const geheim = crypto.randomBytes(32).toString('hex');
+  db.prepare('UPDATE associations SET telegram_webhook_secret = ?, telegram_webhook_set_at = NULL WHERE id = ?').run(
+    versleutelGeheim(geheim),
+    associationId,
+  );
+
+  const adres = webhookAdresVan(associationId);
+  if (!adres.startsWith('https://')) {
+    logger.warn('Telegram-webhook niet ingesteld: API_URL is geen https-adres.');
+    return false;
+  }
+
+  const gelukt = await setWebhook(adres, associationId, geheim);
+  if (gelukt) {
+    db.prepare('UPDATE associations SET telegram_webhook_set_at = ? WHERE id = ?').run(
+      new Date().toISOString(),
+      associationId,
+    );
+  }
+  return gelukt;
+}
+
+/**
+ * Zeg de webhook van de eigen bot op, vóór het token wordt vervangen of
+ * weggehaald. Alleen een eigen bot: deleteWebhook valt terug op de bot van de
+ * installatie, en die is niet van deze vereniging. Mislukt het, dan is dat geen
+ * probleem - het geheim gaat weg en de route weigert.
+ */
+export async function ontkoppelVerenigingsWebhook(associationId: string): Promise<void> {
+  if (eigenBot(associationId)?.telegram_webhook_secret && webhookAdresVan(associationId).startsWith('https://')) {
+    await deleteWebhook(associationId);
+  }
+  db.prepare('UPDATE associations SET telegram_webhook_secret = NULL, telegram_webhook_set_at = NULL WHERE id = ?').run(
+    associationId,
+  );
 }
 
 export default {

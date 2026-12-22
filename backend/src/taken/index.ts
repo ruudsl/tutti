@@ -24,6 +24,14 @@ import { cleanupOldThumbnails } from '../routes/thumbnails';
 import { cleanupTempFiles } from '../routes/pdf-tools';
 import { WACHTWOORDHERSTEL_TAAK, verstuurWachtwoordHerstel } from '../routes/auth';
 import { ruimInlogvertragingenOp } from '../utils/inlogvertraging';
+import {
+  WORKFLOWS_PLANNEN_TAAK,
+  WORKFLOW_UITVOEREN_TAAK,
+  planWorkflows,
+  voerGeplandeWorkflowUit,
+  type UitvoerGegevens,
+} from '../services/workflowPlanner';
+import { KAARTFACTUUR_TAAK, verstuurKaartfactuur } from '../services/kaartfacturen';
 
 const MINUUT = 60 * 1000;
 
@@ -41,6 +49,31 @@ export function registreerStandaardTaken(): void {
     herhaalbaar: false,
     looptijdMs: 5 * MINUUT,
     uitvoeren: (gegevens) => verstuurWachtwoordHerstel(gegevens),
+  });
+
+  // De factuur van een betaalde kaartbestelling (services/kaartfacturen.ts).
+  // Versturen, dus niet herhaalbaar.
+  registreerTaak<{ orderId: string }>(KAARTFACTUUR_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 5 * MINUUT,
+    uitvoeren: (gegevens) => verstuurKaartfactuur(gegevens),
+  });
+
+  // Workflows op een schema of rond een datum (services/workflowPlanner.ts).
+  // Het plannen zet alleen taken klaar, elk met een eigen sleutel: herhaalbaar.
+  // Het uitvoeren mailt en maakt taken aan: niet herhaalbaar.
+  registreerTaak(WORKFLOWS_PLANNEN_TAAK, {
+    herhaalbaar: true,
+    maxPogingen: 3,
+    uitvoeren: () => {
+      planWorkflows();
+    },
+  });
+  registreerPeriodiek(WORKFLOWS_PLANNEN_TAAK, { sleutelVoor: tijdvak(WORKFLOWS_PLANNEN_TAAK, MINUUT) });
+  registreerTaak<UitvoerGegevens>(WORKFLOW_UITVOEREN_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 30 * MINUUT,
+    uitvoeren: (gegevens, context) => voerGeplandeWorkflowUit(gegevens, context),
   });
 
   // Opstellingsmeldingen voor repetities: WhatsApp of webhook, vlak voor de

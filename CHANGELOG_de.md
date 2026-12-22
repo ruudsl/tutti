@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Hinzugefügt
 
+- **Zuschlag je Zahlungsart.** Gibt der Verein die Transaktionskosten weiter, sieht der Käufer, was jede Zahlungsart kostet; der Betrag zählt im Gesamtbetrag, auf der Rechnung und in der Verkaufsübersicht mit. Vorher prüfen, welche Zuschläge gesetzlich erlaubt sind.
+- **Rechnung nach der Zahlung per E-Mail.** Einzuschalten unter **Zahlungseinstellungen**; standardmäßig aus.
+- **Einzelne Karten oder einen Betrag erstatten**, nicht mehr nur die ganze Bestellung. Nie mehr, als bezahlt wurde.
+- **Ein eigenes Stripe-Konto je Verein**, neben Mollie, und **ein eigener Webhook für den Telegram-Bot**. Einen vorhandenen Telegram-Bot einmal neu speichern.
+- **Unzustellbare E-Mail-Adressen** stehen unter **Einstellungen**, sobald der Mailserver eine dauerhaft ablehnt.
+- **Workflows nach Zeitplan oder rund um ein Datum laufen von selbst.** Einen vorhandenen Workflow neu speichern, damit er startet.
 - **Erinnerungen.** Unter **Einstellungen → Erinnerungen** legt der Administrator fest, wie viele Tage vorher Mitglieder ohne Rückmeldung zu einer Probe oder Umfrage erinnert werden. Standardmäßig ist das aus. Jeder bekommt höchstens eine Erinnerung, tagsüber, so wie im Profil gewählt.
 - **Suche in Konzerten, Aufgaben, Wiki und Beiträgen**, neben Noten, Mitgliedern, Orchestern, Listen und Proben. Gefunden wird nur, was man auch öffnen darf.
 - **Die Sprachwahl gehört zum Konto.** Sie gilt auf jedem Gerät, und Benachrichtigungen und E-Mails richten sich danach.

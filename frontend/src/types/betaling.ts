@@ -44,6 +44,17 @@ export interface PaymentSettings {
   liveProfileId: string | null;
   testProfileId: string | null;
   passFeesToCustomer: boolean;
+  /** Stuur de koper na betaling een factuur. */
+  sendTicketInvoices?: boolean;
+  /** Waar een betaling nu heen gaat, ook als de installatie de sleutel levert. */
+  activeProvider?: 'mollie' | 'stripe' | null;
+  /** Het eigen Stripe-account; de sleutels zelf komen nooit terug. */
+  stripe?: {
+    connected: boolean;
+    accountId: string | null;
+    connectedAt: string | null;
+    webhookUrl: string;
+  };
   connectedAt: string | null;
   fees: PaymentMethodFee[];
 }

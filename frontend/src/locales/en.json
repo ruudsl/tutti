@@ -1814,7 +1814,9 @@
       "saved": "Telegram settings saved",
       "deleted": "Telegram settings removed",
       "errorSaving": "Error saving Telegram settings",
-      "errorRemoving": "Error removing Telegram settings"
+      "errorRemoving": "Error removing Telegram settings",
+      "webhookAan": "Members can message the bot, for example to link their account.",
+      "webhookUit": "Sending notifications works, but Telegram does not forward messages to the bot yet. Members cannot link their account until it does. Save this setting again to retry."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1909,6 +1911,18 @@
       "dagen_one": "{{count}} day before",
       "dagen_other": "{{count}} days before",
       "laadFout": "The reminder setting could not be loaded."
+    },
+    "onbezorgbaar": {
+      "titel": "Undeliverable email addresses",
+      "uitleg": "The recipient's mail server rejects these addresses. They probably contain a typo or no longer exist. Tutti keeps trying; once a message is accepted, the address disappears from this list by itself.",
+      "adres": "Address",
+      "reden": "Reason",
+      "laatst": "Last rejected",
+      "wis": "Clear",
+      "wisAdres": "Clear the mark on {{adres}}",
+      "gewist": "Mark cleared",
+      "wissenMislukt": "The mark could not be cleared",
+      "meer": "Show more"
     }
   },
   "theme": {
@@ -2959,7 +2973,21 @@
       "opnieuwBestellen": "Order again",
       "nietGevonden": "Order not found",
       "nietGevondenUitleg": "Check the address, or look for the confirmation in your email. If you ordered with an account, log in with that account.",
-      "kaarten": "Your tickets"
+      "kaarten": "Your tickets",
+      "deelsTerugbetaald": "Refunded",
+      "korting": "Discount"
+    },
+    "betaaltoeslag": "Payment method surcharge",
+    "terugbetaling": {
+      "wat": "What would you like to refund?",
+      "alles": "Everything that remains",
+      "kaarten": "Individual tickets",
+      "bedrag": "An amount",
+      "stand": "Already refunded: {{terug}}. Left to refund: {{over}}.",
+      "kaartenUitleg": "The selected tickets are no longer valid afterwards and go back on sale. A ticket that has already been scanned cannot be refunded here; refund an amount instead.",
+      "bedragVeld": "Amount in euros (at most {{over}})",
+      "bedragUitleg": "The tickets remain valid, unless you refund the full amount.",
+      "onbekend": "It is not known whether an earlier refund succeeded. Check with your payment provider before refunding again; the amount is already counted here."
     }
   },
   "offlineScanner": {
@@ -3184,7 +3212,23 @@
     "noTestKey": "No test key configured",
     "switchedToLive": "Switched to live mode",
     "switchedToTest": "Switched to test mode",
-    "keyDeleted": "API key deleted"
+    "keyDeleted": "API key deleted",
+    "facturen": "Email an invoice after payment",
+    "facturenUitleg": "When enabled, buyers of concert tickets receive an invoice as a PDF after payment. This applies to orders paid from then on.",
+    "stripe": {
+      "uitleg": "Connect your own Stripe account if you do not use Mollie. Once connected, new payments go through Stripe.",
+      "webhookAdres": "Webhook address",
+      "webhookUitleg": "Create a webhook to this address in Stripe, with the events checkout.session.completed and checkout.session.expired. You then receive the webhook secret to enter below.",
+      "sleutel": "Secret key",
+      "geheim": "Webhook secret",
+      "koppel": "Connect Stripe",
+      "gekoppeld": "Stripe is connected",
+      "ontkoppeld": "Stripe is disconnected",
+      "actief": "Connected to account {{account}}.",
+      "ontkoppelVraag": "Are you sure you want to disconnect Stripe? Payments in progress will no longer be processed, and earlier payments can no longer be refunded from Tutti.",
+      "onbereikbaar": "Stripe cannot be reached right now. Please try again later.",
+      "sleutelOngeldig": "Stripe does not accept this secret key. Check that you copied it completely."
+    }
   },
   "sessions": {
     "title": "Active Sessions",
@@ -5373,7 +5417,8 @@
     "triggeredBy": {
       "manual": "Manual",
       "schedule": "Schedule",
-      "event": "Event"
+      "event": "Event",
+      "date_field": "Date field"
     },
     "created": "Workflow created",
     "updated": "Workflow updated",
@@ -5416,8 +5461,11 @@
     "triggerUpdated": "Trigger updated",
     "webhookMethod": "HTTP method",
     "webhookUrl": "Webhook URL",
-    "nietAutomatisch": "Does not run automatically",
-    "nietAutomatischUitleg": "This trigger does not run automatically. Run the workflow manually, or choose an event trigger."
+    "nietAutomatisch": "Not running automatically yet",
+    "nietAutomatischUitleg": "This trigger dates from before workflows could run automatically. Save it again to let it run from that moment on. Missed runs are not made up.",
+    "cronUitleg": "Five fields: minute, hour, day, month and weekday, in Dutch time. 0 9 * * 1 is every Monday at 9:00. The minute is a single fixed number, so a workflow runs at most once an hour.",
+    "tijdstip": "Time",
+    "datumveldUitleg": "Runs once a day for every row whose date matches, at 9:00 or at the chosen time. The entity is for example task, concert, rehearsal or member; the date field is the column name, such as due_date or date."
   },
   "gdprAdmin": {
     "title": "GDPR Administration",

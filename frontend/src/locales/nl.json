@@ -1786,7 +1786,9 @@
       "saved": "Telegram-instellingen opgeslagen",
       "deleted": "Telegram-instellingen verwijderd",
       "errorSaving": "Fout bij opslaan Telegram-instellingen",
-      "errorRemoving": "Fout bij verwijderen Telegram-instellingen"
+      "errorRemoving": "Fout bij verwijderen Telegram-instellingen",
+      "webhookAan": "Leden kunnen de bot berichten sturen, bijvoorbeeld om hun account te koppelen.",
+      "webhookUit": "Meldingen versturen werkt, maar Telegram stuurt berichten aan de bot nog niet door. Leden kunnen hun account dan niet koppelen. Sla deze instelling opnieuw op om het nog eens te proberen."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1881,6 +1883,18 @@
       "dagen_one": "{{count}} dag vooraf",
       "dagen_other": "{{count}} dagen vooraf",
       "laadFout": "De instelling voor herinneringen kon niet worden opgehaald."
+    },
+    "onbezorgbaar": {
+      "titel": "Onbezorgbare e-mailadressen",
+      "uitleg": "De mailserver van de ontvanger weigert deze adressen. Er zit waarschijnlijk een typfout in, of het adres bestaat niet meer. Tutti blijft het proberen; lukt een verzending, dan verdwijnt het adres vanzelf uit deze lijst.",
+      "adres": "Adres",
+      "reden": "Reden",
+      "laatst": "Laatst geweigerd",
+      "wis": "Wissen",
+      "wisAdres": "Markering van {{adres}} wissen",
+      "gewist": "Markering gewist",
+      "wissenMislukt": "De markering kon niet worden gewist",
+      "meer": "Meer tonen"
     }
   },
   "theme": {
@@ -2800,7 +2814,21 @@
       "opnieuwBestellen": "Opnieuw bestellen",
       "nietGevonden": "Bestelling niet gevonden",
       "nietGevondenUitleg": "Controleer het adres, of zoek de bevestiging in je e-mail. Bestelde je met een account, log dan met dat account in.",
-      "kaarten": "Je kaarten"
+      "kaarten": "Je kaarten",
+      "deelsTerugbetaald": "Terugbetaald",
+      "korting": "Korting"
+    },
+    "betaaltoeslag": "Toeslag betaalmethode",
+    "terugbetaling": {
+      "wat": "Wat wil je terugbetalen?",
+      "alles": "Alles wat er nog staat",
+      "kaarten": "Losse kaarten",
+      "bedrag": "Een bedrag",
+      "stand": "Al terugbetaald: {{terug}}. Nog terug te betalen: {{over}}.",
+      "kaartenUitleg": "De gekozen kaarten zijn daarna niet meer geldig en komen weer in de verkoop. Een kaart die al gescand is kan hier niet; betaal dan een bedrag terug.",
+      "bedragVeld": "Bedrag in euro (hoogstens {{over}})",
+      "bedragUitleg": "De kaarten blijven geldig, tenzij je het hele bedrag terugbetaalt.",
+      "onbekend": "Van een eerdere terugbetaling is niet bekend of die gelukt is. Kijk dat na bij je betaaldienst voordat je nog eens terugbetaalt; het bedrag telt hier al mee."
     }
   },
   "ticketDashboard": {
@@ -2948,7 +2976,23 @@
     "noTestKey": "Geen test sleutel geconfigureerd",
     "switchedToLive": "Gewijzigd naar live modus",
     "switchedToTest": "Gewijzigd naar test modus",
-    "keyDeleted": "API-sleutel verwijderd"
+    "keyDeleted": "API-sleutel verwijderd",
+    "facturen": "Factuur mailen na betaling",
+    "facturenUitleg": "Wanneer ingeschakeld krijgt de koper van concertkaarten na betaling een factuur als pdf. Dit geldt voor bestellingen die vanaf dan betaald worden.",
+    "stripe": {
+      "uitleg": "Koppel een eigen Stripe-account als je geen Mollie gebruikt. Zodra je koppelt, gaan nieuwe betalingen via Stripe.",
+      "webhookAdres": "Webhook-adres",
+      "webhookUitleg": "Maak in Stripe een webhook naar dit adres, met de gebeurtenissen checkout.session.completed en checkout.session.expired. Je krijgt dan het webhookgeheim dat je hieronder invult.",
+      "sleutel": "Geheime sleutel",
+      "geheim": "Webhookgeheim",
+      "koppel": "Stripe koppelen",
+      "gekoppeld": "Stripe is gekoppeld",
+      "ontkoppeld": "Stripe is ontkoppeld",
+      "actief": "Gekoppeld met account {{account}}.",
+      "ontkoppelVraag": "Weet je zeker dat je Stripe wilt ontkoppelen? Betalingen die nu lopen worden dan niet meer verwerkt, en eerdere betalingen kun je niet meer vanuit Tutti terugbetalen.",
+      "onbereikbaar": "Stripe is nu niet bereikbaar. Probeer het later opnieuw.",
+      "sleutelOngeldig": "Stripe accepteert deze geheime sleutel niet. Controleer of je hem helemaal hebt overgenomen."
+    }
   },
   "dataExport": {
     "title": "Jouw gegevens",
@@ -5373,7 +5417,8 @@
     "triggeredBy": {
       "manual": "Handmatig",
       "schedule": "Schema",
-      "event": "Event"
+      "event": "Event",
+      "date_field": "Datumveld"
     },
     "created": "Workflow aangemaakt",
     "updated": "Workflow bijgewerkt",
@@ -5416,8 +5461,11 @@
     "triggerUpdated": "Trigger bijgewerkt",
     "webhookMethod": "HTTP methode",
     "webhookUrl": "Webhook URL",
-    "nietAutomatisch": "Gaat niet vanzelf af",
-    "nietAutomatischUitleg": "Deze trigger gaat niet vanzelf af. Voer de workflow met de hand uit, of kies een trigger bij een event."
+    "nietAutomatisch": "Loopt nog niet vanzelf",
+    "nietAutomatischUitleg": "Deze trigger is van vóór workflows vanzelf konden lopen. Sla hem opnieuw op om hem te laten lopen, vanaf dat moment. Gemiste keren worden niet ingehaald.",
+    "cronUitleg": "Vijf velden: minuut, uur, dag, maand en weekdag, in Nederlandse tijd. 0 9 * * 1 is elke maandag om 9 uur. De minuut is één vast getal, dus een workflow loopt hoogstens één keer per uur.",
+    "tijdstip": "Tijdstip",
+    "datumveldUitleg": "Loopt één keer per dag voor elke rij waarvan de datum past, om 9 uur of op het gekozen tijdstip. Entiteit is bijvoorbeeld task, concert, rehearsal of member; het datumveld is de naam van de kolom, zoals due_date of date."
   },
   "gdprAdmin": {
     "title": "AVG-beheer",

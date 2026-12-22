@@ -21,6 +21,8 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import { TWEESTAP_STANDEN, tweestapStand } from '../services/tweestapVerplicht';
 import { startlijst } from '../services/startlijst';
+import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
+import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
 
 const router = Router();
 
@@ -833,6 +835,47 @@ async function controleerSmtpHost(ruw: string): Promise<SmtpVerbinding> {
   }
 }
 
+const paginaSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+/**
+ * GET /settings/undeliverable-addresses - adressen die de ontvangende
+ * mailserver weigert (services/onbezorgbaar.ts)
+ */
+router.get(
+  '/undeliverable-addresses',
+  authenticateToken,
+  requireRole('admin'),
+  validate(paginaSchema, 'query'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    res.json(onbezorgbareAdressen(req.user!.associationId!, paginaSchema.parse(req.query)));
+  }),
+);
+
+/** DELETE /settings/undeliverable-addresses/:id - de markering wissen */
+router.delete(
+  '/undeliverable-addresses/:id',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const adres = wisOnbezorgbaar(req.user!.associationId!, req.params.id);
+    if (!adres) throw new ApiError(404, 'Adres niet gevonden.');
+    logAuditEvent(
+      req.user!.id,
+      'delete',
+      'settings',
+      req.params.id,
+      'Onbezorgbaar adres',
+      {},
+      req.ip,
+      req.get('user-agent'),
+    );
+    res.json({ success: true });
+  }),
+);
+
 /**
  * POST /settings/smtp/test - Send a test email (admin only)
  */
@@ -935,11 +978,13 @@ router.get(
     const association = db
       .prepare(
         `
-        SELECT telegram_bot_token, telegram_enabled
+        SELECT telegram_bot_token, telegram_enabled, telegram_webhook_set_at
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as { telegram_bot_token: string | null; telegram_enabled: number } | undefined;
+      .get(req.user!.associationId) as
+      | { telegram_bot_token: string | null; telegram_enabled: number; telegram_webhook_set_at: string | null }
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -951,6 +996,8 @@ router.get(
       tokenPreview: ingesteld ? GEHEIM_MASKER : '',
       configured: ingesteld,
       enabled: !!association.telegram_enabled,
+      // Of Telegram berichten van leden (/start, /stop) bij Tutti aflevert.
+      webhookActive: !!association.telegram_enabled && !!association.telegram_webhook_set_at,
     });
   }),
 );
@@ -979,6 +1026,9 @@ router.put(
       throw new ApiError(400, 'Een bot token is vereist om Telegram in te schakelen.');
     }
 
+    // De oude bot eerst afmelden: na het vervangen kennen we zijn token niet
+    // meer.
+    await ontkoppelVerenigingsWebhook(req.user!.associationId!);
     db.prepare(
       `
         UPDATE associations
@@ -986,6 +1036,7 @@ router.put(
         WHERE id = ?
     `,
     ).run(finalToken, enabled ? 1 : 0, req.user!.associationId);
+    const webhookActive = enabled ? await koppelVerenigingsWebhook(req.user!.associationId!) : false;
 
     logger.info('Telegram config updated', { associationId: req.user!.associationId, updatedBy: req.user!.id });
     logAuditEvent(
@@ -999,7 +1050,7 @@ router.put(
       req.get('user-agent'),
     );
 
-    res.json({ message: 'Telegram-instellingen opgeslagen.' });
+    res.json({ message: 'Telegram-instellingen opgeslagen.', webhookActive });
   }),
 );
 
@@ -1012,6 +1063,7 @@ router.delete(
   requireRole('admin'),
   ipWhitelistMiddleware,
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    await ontkoppelVerenigingsWebhook(req.user!.associationId!);
     db.prepare(
       `
         UPDATE associations

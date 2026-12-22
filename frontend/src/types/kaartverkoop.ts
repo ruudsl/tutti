@@ -51,6 +51,8 @@ export interface ConcertTicketInfo {
   };
   ticketTypes: TicketType[];
   paymentMethods: string[];
+  /** De toeslag in euro per methode; leeg als de vereniging die niet doorberekent. */
+  paymentMethodFees?: Record<string, number>;
   captcha?: {
     enabled: boolean;
     siteKey: string | null;
@@ -98,7 +100,16 @@ export interface TicketOrder {
   concertName: string;
   concertDate: string;
   concertLocation: string | null;
+  /** Wat er te betalen is of was, met korting en toeslag erin. */
   total: number;
+  /** De toeslag voor de betaalmethode, al in `total` begrepen. */
+  paymentFee?: number;
+  /** De korting, al van `total` af. */
+  discount?: number;
+  refundedAmount?: number;
+  /** Alleen zolang er nog betaald moet worden. */
+  paymentMethods?: string[];
+  paymentMethodFees?: Record<string, number>;
   status: 'pending' | 'paid' | 'cancelled' | 'refunded' | 'expired';
   buyerName: string;
   buyerEmail: string;
@@ -245,6 +256,8 @@ export interface TicketSaleOrder {
   concertDate: string;
   concertLocation: string | null;
   total: number;
+  paymentFee?: number;
+  refundedAmount?: number;
   status: 'pending' | 'paid' | 'cancelled' | 'refunded' | 'expired';
   paymentId: string | null;
   paymentMethod: string | null;
@@ -261,6 +274,34 @@ export interface TicketSaleOrder {
     name: string;
     quantity: number;
     unitPrice: number;
+  }[];
+}
+
+/** Wat een beheerder van een bestelling kan terugbetalen. */
+export interface RefundOptions {
+  orderId: string;
+  status: string;
+  total: number;
+  paymentFee: number;
+  refundedAmount: number;
+  remaining: number;
+  /** `amount` is wat de koper voor die kaart betaalde, met korting en servicekosten. */
+  tickets: {
+    id: string;
+    name: string;
+    buyerName: string;
+    status: string;
+    amount: number;
+    refundable: boolean;
+  }[];
+  /** `unknown`: de betaaldienst gaf geen antwoord, dus het geld kan terug zijn. */
+  refunds: {
+    id: string;
+    amount: number;
+    status: 'succeeded' | 'unknown';
+    ticketCount: number;
+    reason: string | null;
+    createdAt: string;
   }[];
 }
 

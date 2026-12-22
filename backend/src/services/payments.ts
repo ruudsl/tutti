@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import db from '../database/connection';
 import logger from '../utils/logger';
 import { beschermdeFetch } from '../utils/veerkracht';
-import { decrypt, isEncrypted } from '../utils/encryption';
+import { decrypt, isEncrypted, ontsleutelGeheim } from '../utils/encryption';
+import { inCenten } from './betaaltoeslag';
 
 // Payment provider configuration
 const MOLLIE_API_KEY = process.env.MOLLIE_API_KEY || '';
@@ -41,6 +42,12 @@ export interface PaymentRequest {
   redirectUrl: string;
   webhookUrl: string;
   method?: PaymentMethod;
+  /**
+   * Alleen de gekozen methode aanbieden op de betaalpagina. Nodig zodra het
+   * bedrag een toeslag voor die methode bevat: anders betaalt de koper de
+   * toeslag van de een en gebruikt hij de ander.
+   */
+  alleenDezeMethode?: boolean;
   metadata?: Record<string, string>;
   customerEmail?: string;
   customerName?: string;
@@ -113,6 +120,55 @@ export function mollieSleutel(associationId?: string | null): string {
     }
   }
   return MOLLIE_API_KEY;
+}
+
+interface StripeRij {
+  provider: string;
+  stripe_secret_key_encrypted: string | null;
+  stripe_webhook_secret_encrypted: string | null;
+}
+
+function stripeRij(associationId: string): StripeRij | undefined {
+  return db
+    .prepare(
+      `SELECT provider, stripe_secret_key_encrypted, stripe_webhook_secret_encrypted
+       FROM payment_settings WHERE association_id = ?`,
+    )
+    .get(associationId) as StripeRij | undefined;
+}
+
+/**
+ * De Stripe-sleutel waarmee voor deze vereniging betaald wordt: haar eigen,
+ * en anders STRIPE_SECRET_KEY uit de omgeving. Dezelfde regel als bij Mollie
+ * hierboven, ook voor een eigen sleutel die niet te ontsleutelen is: dan geen
+ * sleutel, en niet die van de installatie.
+ */
+export function stripeSleutel(associationId?: string | null): string {
+  const eigen = associationId ? stripeRij(associationId)?.stripe_secret_key_encrypted : null;
+  if (eigen) return ontsleutelGeheim(eigen, 'Stripe-sleutel') || '';
+  return STRIPE_SECRET_KEY;
+}
+
+/** Heeft deze vereniging een eigen sleutel opgeslagen, leesbaar of niet? */
+function heeftEigenSleutel(associationId: string): { mollie: boolean; stripe: boolean; voorkeur: string } {
+  const rij = db
+    .prepare(
+      `SELECT provider, is_connected, stripe_secret_key_encrypted,
+              CASE WHEN mollie_mode = 'test' THEN mollie_test_api_key_encrypted ELSE mollie_api_key_encrypted END AS mollie
+       FROM payment_settings WHERE association_id = ?`,
+    )
+    .get(associationId) as
+    | { provider: string; is_connected: number; stripe_secret_key_encrypted: string | null; mollie: string | null }
+    | undefined;
+  return {
+    mollie: !!rij?.is_connected && !!rij.mollie,
+    stripe: !!rij?.stripe_secret_key_encrypted,
+    voorkeur: rij?.provider ?? 'mollie',
+  };
+}
+
+function stripeKop(associationId?: string | null): Record<string, string> {
+  return { Authorization: `Basic ${Buffer.from(`${stripeSleutel(associationId)}:`).toString('base64')}` };
 }
 
 /**
@@ -274,8 +330,18 @@ async function getMolliePaymentStatus(paymentId: string, sleutel: string): Promi
 // Stripe Payment Provider
 // ========================================
 
+/** Hoe Stripe onze betaalmethoden noemt. Apple Pay en Google Pay lopen daar via de kaart. */
+const STRIPE_METHODEN: Record<PaymentMethod, string> = {
+  ideal: 'ideal',
+  creditcard: 'card',
+  bancontact: 'bancontact',
+  paypal: 'paypal',
+  applepay: 'card',
+  googlepay: 'card',
+};
+
 async function createStripePayment(request: PaymentRequest): Promise<PaymentResponse> {
-  if (!STRIPE_SECRET_KEY) {
+  if (!stripeSleutel(request.associationId)) {
     logger.error('Stripe secret key not configured');
     return { success: false, error: 'Payment provider not configured' };
   }
@@ -283,9 +349,9 @@ async function createStripePayment(request: PaymentRequest): Promise<PaymentResp
   try {
     // Create Stripe Checkout Session
     const params = new URLSearchParams();
-    params.append('payment_method_types[]', 'card');
-    params.append('payment_method_types[]', 'ideal');
-    params.append('payment_method_types[]', 'bancontact');
+    const methoden =
+      request.alleenDezeMethode && request.method ? [STRIPE_METHODEN[request.method]] : ['card', 'ideal', 'bancontact'];
+    for (const methode of methoden) params.append('payment_method_types[]', methode);
     params.append('line_items[0][price_data][currency]', 'eur');
     params.append('line_items[0][price_data][unit_amount]', Math.round(request.amount * 100).toString());
     params.append('line_items[0][price_data][product_data][name]', request.description);
@@ -308,7 +374,7 @@ async function createStripePayment(request: PaymentRequest): Promise<PaymentResp
     const response = await betaaldienst('stripe', 'https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(STRIPE_SECRET_KEY + ':').toString('base64')}`,
+        ...stripeKop(request.associationId),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: params.toString(),
@@ -336,8 +402,8 @@ async function createStripePayment(request: PaymentRequest): Promise<PaymentResp
   }
 }
 
-async function getStripePaymentStatus(sessionId: string): Promise<PaymentStatus | null> {
-  if (!STRIPE_SECRET_KEY) {
+async function getStripePaymentStatus(sessionId: string, associationId?: string | null): Promise<PaymentStatus | null> {
+  if (!stripeSleutel(associationId)) {
     return null;
   }
 
@@ -346,9 +412,7 @@ async function getStripePaymentStatus(sessionId: string): Promise<PaymentStatus 
       'stripe',
       `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(controleerBetaalId(sessionId))}`,
       {
-        headers: {
-          Authorization: `Basic ${Buffer.from(STRIPE_SECRET_KEY + ':').toString('base64')}`,
-        },
+        headers: stripeKop(associationId),
       },
     );
 
@@ -409,13 +473,51 @@ function nepbetalingenToegestaan(): boolean {
 }
 
 /**
- * De betaaldienst voor deze vereniging: Mollie als zij of de installatie een
- * Mollie-sleutel heeft, anders Stripe uit de omgeving, anders geen.
+ * De betaaldienst voor deze vereniging.
+ *
+ * 1. Heeft zij zelf een account gekoppeld, dan dat; bij allebei telt de dienst
+ *    die ze het laatst koos (`payment_settings.provider`).
+ * 2. Anders de installatie: Mollie, en anders Stripe uit de omgeving.
+ *
+ * Is haar eigen sleutel niet te lezen, dan is er geen betaaldienst. Doorvallen
+ * naar de installatie zou haar kaartgeld op een andere rekening zetten.
  */
 export function getPaymentProvider(associationId?: string | null): PaymentProvider | null {
-  if (mollieSleutel(associationId)) return 'mollie';
+  if (associationId) {
+    const eigen = heeftEigenSleutel(associationId);
+    if (eigen.mollie || eigen.stripe) {
+      const dienst: PaymentProvider =
+        eigen.stripe && (eigen.voorkeur === 'stripe' || !eigen.mollie) ? 'stripe' : 'mollie';
+      const sleutel = dienst === 'stripe' ? stripeSleutel(associationId) : mollieSleutel(associationId);
+      return sleutel ? dienst : null;
+    }
+  }
+  if (MOLLIE_API_KEY) return 'mollie';
   if (STRIPE_SECRET_KEY) return 'stripe';
   return null;
+}
+
+/**
+ * De dienst die dit kenmerk uitdeelde: Mollie geeft tr_... uit en Stripe
+ * cs_.... Null voor elk ander kenmerk.
+ */
+export function dienstUitKenmerk(paymentId: string): PaymentProvider | null {
+  if (paymentId.startsWith('tr_')) return 'mollie';
+  if (paymentId.startsWith('cs_')) return 'stripe';
+  return null;
+}
+
+/**
+ * De dienst waar een bestaande betaling bij hoort. Het kenmerk gaat voor de
+ * dienst van nu, want een vereniging kan tussen de betaling en de
+ * terugbetaling overgestapt zijn. Is er voor die dienst geen sleutel, dan de
+ * dienst van nu; die kent de betaling niet en weigert.
+ */
+function dienstVanBetaling(paymentId: string, associationId?: string | null): PaymentProvider | null {
+  const dienst = dienstUitKenmerk(paymentId);
+  if (dienst === 'stripe' && stripeSleutel(associationId)) return 'stripe';
+  if (dienst === 'mollie' && mollieSleutel(associationId)) return 'mollie';
+  return getPaymentProvider(associationId);
 }
 
 /**
@@ -470,7 +572,7 @@ export async function getPaymentStatus(
   paymentId: string,
   associationId?: string | null,
 ): Promise<PaymentStatus | null> {
-  const provider = getPaymentProvider(associationId);
+  const provider = dienstVanBetaling(paymentId, associationId);
 
   if (!provider) {
     if (!nepbetalingenToegestaan()) {
@@ -492,7 +594,7 @@ export async function getPaymentStatus(
     return getMolliePaymentStatus(paymentId, mollieSleutel(associationId));
   }
 
-  return getStripePaymentStatus(paymentId);
+  return getStripePaymentStatus(paymentId, associationId);
 }
 
 // ========================================
@@ -569,8 +671,22 @@ export async function handleMollieWebhook(paymentId: string): Promise<WebhookRes
 // Matches Stripe's default tolerance of 5 minutes.
 const STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300;
 
-export function verifyStripeWebhook(payload: Buffer | string, signature: string): { valid: boolean; event?: unknown } {
-  if (!STRIPE_WEBHOOK_SECRET) {
+/**
+ * Het webhookgeheim van deze vereniging, of leeg als zij geen eigen
+ * Stripe-account heeft. Nooit het geheim van de installatie: op het adres van
+ * een vereniging telt alleen haar eigen handtekening.
+ */
+export function stripeWebhookGeheim(associationId: string): string {
+  const eigen = stripeRij(associationId)?.stripe_webhook_secret_encrypted;
+  return eigen ? ontsleutelGeheim(eigen, 'Stripe-webhookgeheim') || '' : '';
+}
+
+export function verifyStripeWebhook(
+  payload: Buffer | string,
+  signature: string,
+  geheim: string = STRIPE_WEBHOOK_SECRET,
+): { valid: boolean; event?: unknown } {
+  if (!geheim) {
     logger.warn('Stripe webhook secret not configured');
     return { valid: false };
   }
@@ -598,11 +714,7 @@ export function verifyStripeWebhook(payload: Buffer | string, signature: string)
       return { valid: false };
     }
 
-    const expectedSig = crypto
-      .createHmac('sha256', STRIPE_WEBHOOK_SECRET)
-      .update(`${timestamp}.`)
-      .update(payloadBuffer)
-      .digest('hex');
+    const expectedSig = crypto.createHmac('sha256', geheim).update(`${timestamp}.`).update(payloadBuffer).digest('hex');
 
     // Constant-time comparison to prevent timing attacks
     const expectedBuffer = Buffer.from(expectedSig, 'hex');
@@ -620,7 +732,44 @@ export function verifyStripeWebhook(payload: Buffer | string, signature: string)
   }
 }
 
-export async function handleStripeWebhook(event: Record<string, unknown>): Promise<WebhookResult> {
+/**
+ * Hoort deze sessie bij de bestelling die erin staat?
+ *
+ * `metadata.order_id` komt uit het Stripe-account dat de betaling aanmaakte.
+ * Bij het account van de installatie is dat het onze. Bij een account van een
+ * vereniging bepaalt haar beheerder wat erin staat, en mag het dus nooit een
+ * bestelling van een andere vereniging op betaald zetten: daar telt alleen een
+ * bestelling van haarzelf, met precies deze sessie als betaling.
+ *
+ * Het bedrag moet in beide gevallen kloppen, net als bij Mollie: met een
+ * toeslag per betaalmethode kan er een oudere sessie met een ander bedrag open
+ * staan.
+ */
+function sessiePastBijBestelling(
+  orderId: string,
+  sessie: { id?: string; amount_total?: number | null },
+  associationId: string | null,
+): boolean {
+  const bestelling = db
+    .prepare(
+      `SELECT o.payment_id, o.total, c.association_id FROM ticket_orders o
+       JOIN concerts c ON c.id = o.concert_id WHERE o.id = ?`,
+    )
+    .get(orderId) as { payment_id: string | null; total: number; association_id: string } | undefined;
+
+  if (associationId) {
+    if (!bestelling || bestelling.association_id !== associationId || bestelling.payment_id !== sessie.id) return false;
+  }
+  if (bestelling && typeof sessie.amount_total === 'number') {
+    return sessie.amount_total === inCenten(bestelling.total);
+  }
+  return true;
+}
+
+export async function handleStripeWebhook(
+  event: Record<string, unknown>,
+  associationId: string | null = null,
+): Promise<WebhookResult> {
   const eventType = event.type as string;
   const data = event.data as { object: Record<string, unknown> };
 
@@ -636,12 +785,17 @@ export async function handleStripeWebhook(event: Record<string, unknown>): Promi
     const session = data.object as {
       id: string;
       payment_status: string;
+      amount_total?: number | null;
       metadata?: { order_id?: string };
     };
 
     const orderId = session.metadata?.order_id;
     if (!orderId) {
       return { success: false, error: 'Order ID not found' };
+    }
+    if (!sessiePastBijBestelling(orderId, session, associationId)) {
+      logger.warn('Stripe-betaling past niet bij de bestelling die erin staat', { associationId });
+      return { success: false, error: 'Payment does not match order' };
     }
 
     // Update webhook as processed
@@ -659,10 +813,10 @@ export async function handleStripeWebhook(event: Record<string, unknown>): Promi
   }
 
   if (eventType === 'checkout.session.expired') {
-    const session = data.object as { metadata?: { order_id?: string } };
+    const session = data.object as { id?: string; metadata?: { order_id?: string } };
     const orderId = session.metadata?.order_id;
 
-    if (orderId) {
+    if (orderId && sessiePastBijBestelling(orderId, { id: session.id }, associationId)) {
       return {
         success: true,
         orderId,
@@ -685,6 +839,12 @@ export interface RefundRequest {
   associationId?: string | null;
   amount?: number; // Optional: partial refund amount
   reason?: string;
+  /**
+   * Dezelfde sleutel levert bij Mollie en Stripe dezelfde terugbetaling op.
+   * Daarmee is een nieuwe poging na een onbekende uitkomst (een time-out) geen
+   * tweede terugbetaling.
+   */
+  idempotentieSleutel?: string;
 }
 
 export interface RefundResponse {
@@ -694,10 +854,17 @@ export interface RefundResponse {
 }
 
 /**
+ * De fout van createRefund als er geen bruikbaar antwoord kwam: een time-out,
+ * een verbroken verbinding of een storing bij de dienst. Of het geld terug is,
+ * weten we dan niet. Bij elke andere fout heeft de dienst het geweigerd.
+ */
+export const TERUGBETALING_ONBEKEND = 'Refund service unavailable';
+
+/**
  * Create a refund for a payment
  */
 export async function createRefund(request: RefundRequest): Promise<RefundResponse> {
-  const provider = getPaymentProvider(request.associationId);
+  const provider = dienstVanBetaling(request.paymentId, request.associationId);
 
   if (!provider) {
     if (!nepbetalingenToegestaan()) {
@@ -743,6 +910,7 @@ async function createMollieRefund(request: RefundRequest): Promise<RefundRespons
         headers: {
           Authorization: `Bearer ${sleutel}`,
           'Content-Type': 'application/json',
+          ...(request.idempotentieSleutel ? { 'Idempotency-Key': request.idempotentieSleutel } : {}),
         },
         body: JSON.stringify(payload),
       },
@@ -751,14 +919,14 @@ async function createMollieRefund(request: RefundRequest): Promise<RefundRespons
     if (!response.ok) {
       const error = await response.text();
       logger.error('Mollie refund failed', { error });
-      return { success: false, error: 'Failed to create refund' };
+      return { success: false, error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'Failed to create refund' };
     }
 
     const data = (await response.json()) as { id: string };
     return { success: true, refundId: data.id };
   } catch (error) {
     logger.error('Mollie refund error:', error);
-    return { success: false, error: 'Refund service unavailable' };
+    return { success: false, error: TERUGBETALING_ONBEKEND };
   }
 }
 
@@ -769,9 +937,7 @@ async function createStripeRefund(request: RefundRequest): Promise<RefundRespons
       'stripe',
       `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(controleerBetaalId(request.paymentId))}`,
       {
-        headers: {
-          Authorization: `Basic ${Buffer.from(STRIPE_SECRET_KEY + ':').toString('base64')}`,
-        },
+        headers: stripeKop(request.associationId),
       },
     );
 
@@ -796,8 +962,9 @@ async function createStripeRefund(request: RefundRequest): Promise<RefundRespons
     const response = await betaaldienst('stripe', 'https://api.stripe.com/v1/refunds', {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(STRIPE_SECRET_KEY + ':').toString('base64')}`,
+        ...stripeKop(request.associationId),
         'Content-Type': 'application/x-www-form-urlencoded',
+        ...(request.idempotentieSleutel ? { 'Idempotency-Key': request.idempotentieSleutel } : {}),
       },
       body: params.toString(),
     });
@@ -805,13 +972,13 @@ async function createStripeRefund(request: RefundRequest): Promise<RefundRespons
     if (!response.ok) {
       const error = await response.text();
       logger.error('Stripe refund failed', { error });
-      return { success: false, error: 'Failed to create refund' };
+      return { success: false, error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'Failed to create refund' };
     }
 
     const data = (await response.json()) as { id: string };
     return { success: true, refundId: data.id };
   } catch (error) {
     logger.error('Stripe refund error:', error);
-    return { success: false, error: 'Refund service unavailable' };
+    return { success: false, error: TERUGBETALING_ONBEKEND };
   }
 }

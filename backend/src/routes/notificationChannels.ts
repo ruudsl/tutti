@@ -17,6 +17,7 @@ import {
   processUpdate as processTelegramUpdate,
   getWebhookSecret,
   webhookGeheimKlopt,
+  webhookGeheimVan,
   isTelegramConfigured,
   TelegramUpdate,
 } from '../services/telegram';
@@ -279,6 +280,34 @@ router.post(
     });
 
     // Always respond quickly to Telegram
+    res.sendStatus(200);
+  }),
+);
+
+/**
+ * @swagger
+ * /notifications/telegram/webhook/{associationId}:
+ *   post:
+ *     summary: Telegram webhook endpoint for the bot of one association
+ *     tags: [Notification Channels]
+ */
+router.post(
+  '/telegram/webhook/:associationId',
+  asyncHandler(async (req: Request, res: Response) => {
+    // De vereniging staat in het adres, en alleen haar eigen geheim telt. Het
+    // geheim van de installatie of van een andere vereniging opent dit adres
+    // niet. Geen onderscheid tussen "bestaat niet" en "geheim klopt niet".
+    const { associationId } = req.params;
+    const geheim = webhookGeheimVan(associationId);
+    if (!geheim || !webhookGeheimKlopt(req.get('x-telegram-bot-api-secret-token'), geheim)) {
+      logger.warn('Telegram-webhook van een vereniging geweigerd: het meegestuurde geheim klopt niet.');
+      res.sendStatus(401);
+      return;
+    }
+
+    processTelegramUpdate(req.body as TelegramUpdate, associationId).catch((error) => {
+      logger.error('Error processing Telegram update:', error);
+    });
     res.sendStatus(200);
   }),
 );

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getTicketOrder, payTicketOrder } from '../api';
+import { BetaalmethodeKeuze } from '../components/BetaalmethodeKeuze';
 import TicketDisplay from '../components/TicketDisplay';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { currentLocale } from '../utils/locale';
@@ -45,8 +46,15 @@ export default function TicketBestelling() {
     return () => clearTimeout(klok);
   }, [open]);
 
+  // De methode van de vorige poging staat voorgeselecteerd; wisselen mag, want
+  // de toeslag kan per methode verschillen.
+  const methoden = bestelling?.paymentMethods ?? [];
+  const [gekozenMethode, setGekozenMethode] = useState<string | null>(null);
+  const vorige = gekozenMethode ?? bestelling?.paymentMethod ?? '';
+  const methode = methoden.length === 0 || methoden.includes(vorige) ? vorige : methoden[0];
+
   const opnieuwBetalen = useMutation({
-    mutationFn: () => payTicketOrder(orderId, { method: bestelling?.paymentMethod ?? undefined }),
+    mutationFn: () => payTicketOrder(orderId, { method: methode || undefined }),
     onSuccess: ({ checkoutUrl }) => {
       if (checkoutUrl) window.location.href = checkoutUrl;
     },
@@ -70,6 +78,9 @@ export default function TicketBestelling() {
     );
   } else {
     const { status } = bestelling;
+    const toeslag = bestelling.paymentFee ?? 0;
+    const korting = bestelling.discount ?? 0;
+    const terugbetaald = bestelling.refundedAmount ?? 0;
     inhoud = (
       <>
         <div className="concert-header">
@@ -94,13 +105,26 @@ export default function TicketBestelling() {
               <>
                 <p>{t(wachtLang ? 'tickets.bestelling.wachtLang' : 'tickets.bestelling.wacht')}</p>
                 {wachtLang && (
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => opnieuwBetalen.mutate()}
-                    disabled={opnieuwBetalen.isPending}
-                  >
-                    {t('tickets.bestelling.opnieuw')}
-                  </button>
+                  <>
+                    {methoden.length > 0 && (
+                      <div style={{ textAlign: 'left' }}>
+                        <BetaalmethodeKeuze
+                          methoden={methoden}
+                          toeslagen={bestelling.paymentMethodFees ?? {}}
+                          gekozen={methode}
+                          onKies={setGekozenMethode}
+                          bedrag={bestelling.total - toeslag}
+                        />
+                      </div>
+                    )}
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => opnieuwBetalen.mutate()}
+                      disabled={opnieuwBetalen.isPending}
+                    >
+                      {t('tickets.bestelling.opnieuw')}
+                    </button>
+                  </>
                 )}
               </>
             )}
@@ -128,9 +152,24 @@ export default function TicketBestelling() {
               </li>
             ))}
           </ul>
+          {korting > 0 && (
+            <p>
+              {t('tickets.bestelling.korting')}: - EUR {korting.toFixed(2)}
+            </p>
+          )}
+          {toeslag > 0 && (
+            <p>
+              {t('tickets.betaaltoeslag')}: EUR {toeslag.toFixed(2)}
+            </p>
+          )}
           <p>
             <strong>{t('tickets.total')}:</strong> EUR {bestelling.total.toFixed(2)}
           </p>
+          {status === 'paid' && terugbetaald > 0 && (
+            <p>
+              {t('tickets.bestelling.deelsTerugbetaald')}: EUR {terugbetaald.toFixed(2)}
+            </p>
+          )}
           <p>
             <strong>{t('tickets.orderNumber')}:</strong> {bestelling.id}
           </p>

@@ -251,7 +251,7 @@ describe('instellingenpagina - vastgelegd gedrag', () => {
     render(<Settings />, { wrapper: wikkel });
 
     expect(await screen.findByText('settings.title')).toBeInTheDocument();
-    expect(sectiekoppen()).toHaveLength(10);
+    expect(sectiekoppen()).toHaveLength(11);
   });
 
   it('vult de organisatienaam met wat er opgehaald is', async () => {

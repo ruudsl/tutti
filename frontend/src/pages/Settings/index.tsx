@@ -10,6 +10,7 @@ import { MicrosoftSectie } from './MicrosoftSectie';
 import { M365GroepenSectie } from './M365GroepenSectie';
 import { TweestapSectie } from './TweestapSectie';
 import { HerinneringenSectie } from './HerinneringenSectie';
+import { OnbezorgbaarSectie } from './OnbezorgbaarSectie';
 import { SmtpSectie } from './SmtpSectie';
 import { TelegramSectie } from './TelegramSectie';
 import { WhatsAppSectie } from './WhatsAppSectie';
@@ -100,6 +101,7 @@ export default function Settings() {
       <MicrosoftSectie config={msConfig} />
       <M365GroepenSectie microsoftIngesteld={Boolean(msConfig?.configured)} />
       <SmtpSectie />
+      <OnbezorgbaarSectie />
       <TweestapSectie />
       <HerinneringenSectie />
       <TelegramSectie />
