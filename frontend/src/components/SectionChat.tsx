@@ -4,6 +4,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { nl, enUS } from 'date-fns/locale';
 import { Icon } from './Icon';
 import { ConfirmDialog } from './ConfirmDialog';
+import { showError } from '../utils/toast';
+import { getErrorMessage } from '../utils/errors';
 import {
   useChatChannels,
   useChatMessages,
@@ -76,9 +78,14 @@ export function SectionChat({ orchestraId }: SectionChatProps) {
 
   const handleEdit = async (messageId: string) => {
     if (!editContent.trim()) return;
-    await editMessage.mutateAsync({ messageId, content: editContent.trim() });
-    setEditingMessage(null);
-    setEditContent('');
+    try {
+      await editMessage.mutateAsync({ messageId, content: editContent.trim() });
+      setEditingMessage(null);
+      setEditContent('');
+    } catch (fout) {
+      // Het bewerkveld blijft open, zodat de tekst niet weg is.
+      showError(getErrorMessage(fout));
+    }
   };
 
   const handleDelete = async () => {
@@ -212,7 +219,7 @@ export function SectionChat({ orchestraId }: SectionChatProps) {
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleEdit(msg.id);
+                          if (e.key === 'Enter') void handleEdit(msg.id);
                           if (e.key === 'Escape') setEditingMessage(null);
                         }}
                         autoFocus

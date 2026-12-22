@@ -109,7 +109,7 @@ export function useOfflineMutation<TData, TVariables>(
 
     // Try to sync on mount if online
     if (navigator.onLine) {
-      syncQueue();
+      void syncQueue();
     }
 
     return () => window.removeEventListener('online', syncQueue);

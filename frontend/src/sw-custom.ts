@@ -24,7 +24,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // Skip waiting and claim clients immediately
-self.skipWaiting();
+void self.skipWaiting();
 clientsClaim();
 
 // Deel-actie van het besturingssysteem (share_target in manifest.webmanifest).
@@ -362,7 +362,7 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(targetUrl);
+          void client.navigate(targetUrl);
           return client.focus();
         }
       }

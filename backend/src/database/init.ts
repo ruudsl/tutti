@@ -1129,7 +1129,7 @@ export { initializeDatabase };
 
 // Run when executed directly (npm run db:init)
 if (require.main === module) {
-  (async () => {
+  void (async () => {
     try {
       await db.init();
       await initializeDatabase();

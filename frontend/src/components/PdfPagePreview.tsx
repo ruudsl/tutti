@@ -85,7 +85,7 @@ export default function PdfPagePreview({
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
         if (cancelled) {
-          pdf.loadingTask.destroy();
+          void pdf.loadingTask.destroy();
           return;
         }
 
@@ -107,12 +107,12 @@ export default function PdfPagePreview({
       }
     };
 
-    loadPdf();
+    void loadPdf();
 
     return () => {
       cancelled = true;
       if (pdfRef.current) {
-        pdfRef.current.loadingTask.destroy();
+        void pdfRef.current.loadingTask.destroy();
         pdfRef.current = null;
       }
     };
@@ -149,7 +149,7 @@ export default function PdfPagePreview({
       }
     };
 
-    renderVisibleThumbnails();
+    void renderVisibleThumbnails();
   }, [visibilityStates, thumbnails, loading, renderPage, thumbnailWidth]);
 
   const getPageRangeInfo = (pageNumber: number) => {

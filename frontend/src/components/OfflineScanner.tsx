@@ -414,7 +414,7 @@ export function OfflineScanner({ concertId, onScanComplete }: OfflineScannerProp
 
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    handleScan(scanInput);
+    void handleScan(scanInput);
   };
 
   const validTickets = tickets.filter((t) => t.status === 'valid').length;

@@ -62,7 +62,7 @@ export function PitchPipe({ compact = false, className = '' }: PitchPipeProps) {
     return () => {
       stopTone();
       if (audioContextRef.current) {
-        audioContextRef.current.close();
+        void audioContextRef.current.close();
       }
     };
   }, []);
@@ -79,7 +79,7 @@ export function PitchPipe({ compact = false, className = '' }: PitchPipeProps) {
       const ctx = getAudioContext();
 
       if (ctx.state === 'suspended') {
-        ctx.resume();
+        void ctx.resume();
       }
 
       // Stop existing tone

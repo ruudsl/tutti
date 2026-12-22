@@ -258,7 +258,7 @@ export function ImslpSearch({ onClose, initialQuery = '', initialComposer = '', 
                         disabled={loadingWorkId === work.id}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectWork(work);
+                          void handleSelectWork(work);
                         }}
                       >
                         {loadingWorkId === work.id ? '...' : t('imslp.viewScores')}

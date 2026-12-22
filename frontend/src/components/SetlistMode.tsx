@@ -89,15 +89,16 @@ export function SetlistMode({
 
   const exitFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
-      document.exitFullscreen();
+      document.exitFullscreen().catch(() => undefined);
     }
     setIsFullscreen(false);
   }, []);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
       setIsFullscreen(true);
+      // De browser kan weigeren; dan staat het scherm niet vol en de knop ook niet.
+      document.documentElement.requestFullscreen().catch(() => setIsFullscreen(false));
     } else {
       exitFullscreen();
     }

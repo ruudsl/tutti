@@ -177,7 +177,7 @@ export function NotificationPreferencesForm() {
     if ('PushManager' in window && 'serviceWorker' in navigator) {
       setPushSupported(true);
       // Check if already subscribed
-      navigator.serviceWorker.ready.then(async (registration) => {
+      void navigator.serviceWorker.ready.then(async (registration) => {
         const subscription = await registration.pushManager.getSubscription();
         setPushSubscribed(!!subscription);
       });

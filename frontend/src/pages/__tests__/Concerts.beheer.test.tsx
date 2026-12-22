@@ -777,6 +777,21 @@ describe('het detailvenster - de kaartsoorten', () => {
     expect(showSuccess).toHaveBeenCalledWith('tickets.urlCopied');
   });
 
+  it('meldt het als het klembord de verkooplink weigert', async () => {
+    const gebruiker = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) },
+      configurable: true,
+    });
+    await toon();
+    const detail = await openDetail(gebruiker);
+
+    await gebruiker.click(await within(detail).findByRole('button', { name: 'tickets.copyUrl' }));
+
+    expect(showError).toHaveBeenCalledWith('common.kopierenMislukt');
+    expect(showSuccess).not.toHaveBeenCalledWith('tickets.urlCopied');
+  });
+
   it('biedt geen kopieerknop en geen link aan als er nog geen kaartsoorten zijn', async () => {
     const gebruiker = userEvent.setup();
     vi.mocked(api.getConcertTickets).mockResolvedValue({

@@ -83,7 +83,7 @@ export default function ResetPassword() {
       }
     };
 
-    validate();
+    void validate();
   }, [token]);
 
   const onSubmit = async (data: ResetPasswordFormData) => {

@@ -208,7 +208,7 @@ function OneDrivePickerModal({ clientId, tenantId, onClose, onPick }: OneDrivePi
         }
       }
     }
-    authenticate();
+    void authenticate();
     return () => {
       cancelled = true;
     };
@@ -245,7 +245,7 @@ function OneDrivePickerModal({ clientId, tenantId, onClose, onPick }: OneDrivePi
   const searchItems = useCallback(
     async (query: string) => {
       if (!accessToken || !query.trim()) {
-        loadItems(currentFolderId);
+        void loadItems(currentFolderId);
         return;
       }
       setLoading(true);
@@ -272,7 +272,7 @@ function OneDrivePickerModal({ clientId, tenantId, onClose, onPick }: OneDrivePi
 
   useEffect(() => {
     if (accessToken) {
-      loadItems(currentFolderId);
+      void loadItems(currentFolderId);
     }
   }, [accessToken, currentFolderId, loadItems]);
 
@@ -328,10 +328,10 @@ function OneDrivePickerModal({ clientId, tenantId, onClose, onPick }: OneDrivePi
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
-                    if (!e.target.value) loadItems(currentFolderId);
+                    if (!e.target.value) void loadItems(currentFolderId);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') searchItems(searchQuery);
+                    if (e.key === 'Enter') void searchItems(searchQuery);
                   }}
                 />
               </div>

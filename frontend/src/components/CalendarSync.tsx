@@ -33,7 +33,7 @@ export function CalendarSync() {
   const [confirmAction, setConfirmAction] = useState<null | 'regenerate' | 'disconnect'>(null);
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings();
 
     // Handle OAuth callback results
     const calendarConnected = searchParams.get('calendar_connected');
@@ -43,7 +43,7 @@ export function CalendarSync() {
       showSuccess(t('calendar.googleConnected'));
       searchParams.delete('calendar_connected');
       setSearchParams(searchParams);
-      loadSettings();
+      void loadSettings();
     }
 
     if (calendarError) {
@@ -142,7 +142,7 @@ export function CalendarSync() {
     try {
       const result = await syncGoogleCalendar();
       showSuccess(result.message);
-      loadSettings();
+      void loadSettings();
     } catch (error: any) {
       showError(error.response?.data?.error || t('common.error'));
     } finally {

@@ -66,9 +66,9 @@ export default function EntraSync() {
   useEffect(() => {
     if (msConfig?.configured) {
       if (activeTab === 'users') {
-        loadEntraUsers();
+        void loadEntraUsers();
       } else {
-        loadMappings();
+        void loadMappings();
       }
     }
   }, [activeTab, msConfig?.configured]);

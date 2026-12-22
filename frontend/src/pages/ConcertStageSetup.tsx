@@ -147,7 +147,7 @@ export default function ConcertStageSetup() {
       });
       setHasChanges(false);
       // Refetch print data
-      refetchPrint();
+      void refetchPrint();
     } catch (error) {
       // Error handled by mutation
     }

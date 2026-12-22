@@ -278,7 +278,7 @@ export function PdfViewer({
       }
     };
 
-    loadPdf();
+    void loadPdf();
 
     return () => {
       cancelled = true;
@@ -384,7 +384,7 @@ export function PdfViewer({
   // Re-render on page or zoom change
   useEffect(() => {
     if (pdfDoc) {
-      renderPage(currentPage);
+      void renderPage(currentPage);
     }
   }, [pdfDoc, currentPage, renderPage]);
 
@@ -906,7 +906,7 @@ export function PdfViewer({
               rows={3}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                  handleAddAnnotation();
+                  void handleAddAnnotation();
                 }
               }}
             />

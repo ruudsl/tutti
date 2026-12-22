@@ -209,7 +209,7 @@ export default function VoiceParts() {
                                   style={{ maxWidth: '150px' }}
                                   autoFocus
                                   onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleSaveEdit(assignment.id);
+                                    if (e.key === 'Enter') void handleSaveEdit(assignment.id);
                                     if (e.key === 'Escape') handleCancelEdit();
                                   }}
                                 />

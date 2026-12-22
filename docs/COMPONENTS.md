@@ -16,23 +16,21 @@ frontend/src/components/
 
 ### Layout Components
 
-| Component      | File                 | Description                                     |
-| -------------- | -------------------- | ----------------------------------------------- |
-| Layout         | `Layout.tsx`         | Main application layout wrapper with navigation |
-| ContextSidebar | `ContextSidebar.tsx` | Contextual sidebar for additional information   |
-| BottomSheet    | `BottomSheet.tsx`    | Mobile-friendly bottom sheet modal              |
-| Modal          | `Modal.tsx`          | Standard modal dialog container                 |
-| AdaptiveModal  | `AdaptiveModal.tsx`  | Responsive modal that adapts to screen size     |
-| FormModal      | `FormModal.tsx`      | Modal with form handling built-in               |
-| ConfirmDialog  | `ConfirmDialog.tsx`  | Confirmation dialog for destructive actions     |
-| Breadcrumbs    | `Breadcrumbs.tsx`    | Navigation breadcrumb trail                     |
+| Component     | File                | Description                                     |
+| ------------- | ------------------- | ----------------------------------------------- |
+| Layout        | `Layout.tsx`        | Main application layout wrapper with navigation |
+| BottomSheet   | `BottomSheet.tsx`   | Mobile-friendly bottom sheet modal              |
+| Modal         | `Modal.tsx`         | Standard modal dialog container                 |
+| AdaptiveModal | `AdaptiveModal.tsx` | Responsive modal that adapts to screen size     |
+| FormModal     | `FormModal.tsx`     | Modal with form handling built-in               |
+| ConfirmDialog | `ConfirmDialog.tsx` | Confirmation dialog for destructive actions     |
+| Breadcrumbs   | `Breadcrumbs.tsx`   | Navigation breadcrumb trail                     |
 
 ### Navigation Components
 
 | Component            | File                       | Description                           |
 | -------------------- | -------------------------- | ------------------------------------- |
 | GlobalSearch         | `GlobalSearch.tsx`         | Application-wide search functionality |
-| QuickActions         | `QuickActions.tsx`         | Quick action buttons for common tasks |
 | QuickActionsMenu     | `QuickActionsMenu.tsx`     | Dropdown menu for quick actions       |
 | FloatingActionButton | `FloatingActionButton.tsx` | Mobile FAB for primary actions        |
 | AssociationSwitcher  | `AssociationSwitcher.tsx`  | Switch between different associations |
@@ -246,7 +244,6 @@ These components are tied to specific features:
 Used for page structure:
 
 - `Layout` - Main app shell
-- `ContextSidebar` - Supplementary content
 - `Breadcrumbs` - Navigation aid
 
 ## Testing

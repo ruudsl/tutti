@@ -176,7 +176,7 @@ export function Tuner({ compact = false }: TunerProps) {
       streamRef.current = null;
 
       if (audioContextRef.current) {
-        audioContextRef.current.close();
+        void audioContextRef.current.close();
         audioContextRef.current = null;
       }
       analyserRef.current = null;
@@ -199,7 +199,7 @@ export function Tuner({ compact = false }: TunerProps) {
     streamRef.current = null;
 
     if (audioContextRef.current) {
-      audioContextRef.current.close();
+      void audioContextRef.current.close();
       audioContextRef.current = null;
     }
 
@@ -214,7 +214,7 @@ export function Tuner({ compact = false }: TunerProps) {
     if (isListening) {
       stopListening();
     } else {
-      startListening();
+      void startListening();
     }
   };
 

@@ -90,12 +90,12 @@ export function initWebSocket(httpServer: HttpServer): Server {
 
     // Join user-specific room
     if (socket.userId) {
-      socket.join(`user:${socket.userId}`);
+      void socket.join(`user:${socket.userId}`);
     }
 
     // Join association room
     if (socket.associationId) {
-      socket.join(`association:${socket.associationId}`);
+      void socket.join(`association:${socket.associationId}`);
     }
 
     // Join orchestra rooms

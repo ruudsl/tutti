@@ -41,7 +41,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
   });
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings();
   }, [orchestraId]);
 
   const loadSettings = async () => {

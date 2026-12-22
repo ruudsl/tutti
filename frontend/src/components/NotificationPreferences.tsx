@@ -44,7 +44,7 @@ export default function NotificationPreferences({ onClose }: Props) {
   const [confirmAction, setConfirmAction] = useState<null | 'telegram' | 'whatsapp'>(null);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const loadData = async () => {

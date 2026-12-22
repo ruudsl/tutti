@@ -47,7 +47,7 @@ export default function ShareTarget() {
       navigate('/login', { replace: true, state: { terug: '/share-target' } });
       return;
     }
-    verwerk();
+    void verwerk();
     return () => {
       verlatenRef.current = true;
       if (timerRef.current) clearTimeout(timerRef.current);

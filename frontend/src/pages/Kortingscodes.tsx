@@ -80,7 +80,7 @@ export default function Kortingscodes() {
     onSuccess: () => {
       showSuccess(t('discountCodes.aangemaakt'));
       setFormulier(null);
-      ververs();
+      void ververs();
     },
     onError: (fout) => showError(getErrorMessage(fout)),
   });
@@ -96,7 +96,7 @@ export default function Kortingscodes() {
     mutationFn: (code: Kortingscode) => verwijderKortingscode(code.id),
     onSuccess: () => {
       setTeVerwijderen(null);
-      ververs();
+      void ververs();
     },
     onError: (fout) => showError(getErrorMessage(fout)),
   });

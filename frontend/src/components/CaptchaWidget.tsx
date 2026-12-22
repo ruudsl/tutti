@@ -211,7 +211,7 @@ export default function CaptchaWidget({
       }
     };
 
-    initializeCaptcha();
+    void initializeCaptcha();
 
     return () => {
       mounted = false;

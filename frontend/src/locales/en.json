@@ -101,7 +101,8 @@
     "deselectAll": "Deselect all",
     "dismiss": "Dismiss",
     "showingOf": "Showing {{from}}-{{to}} of {{total}}",
-    "user": "User"
+    "user": "User",
+    "kopierenMislukt": "Copying failed. Select the text and copy it yourself."
   },
   "lazyImage": {
     "notLoaded": "Not loaded"

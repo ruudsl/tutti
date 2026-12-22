@@ -80,4 +80,31 @@ export default tseslint.config(
       'react-hooks/static-components': 'warn',
     },
   },
+
+  // Een promise zonder await, catch of void slikt zijn fout in: de gebruiker
+  // ziet niets gebeuren en het logboek ook niets. Deze regel heeft typen nodig
+  // en geldt daarom alleen voor de broncode, niet voor de tests.
+  {
+    files: ['backend/src/**/*.ts', 'frontend/src/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        project: ['backend/tsconfig.json', 'frontend/tsconfig.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          // Deze vangen hun fouten zelf af: React Query zet ze op de query, de
+          // router op de route.
+          allowForKnownSafeCalls: [
+            { from: 'package', package: '@tanstack/query-core', name: ['invalidateQueries', 'refetch'] },
+            { from: 'package', package: 'react-router', name: ['NavigateFunction'] },
+          ],
+        },
+      ],
+    },
+  },
 );

@@ -187,7 +187,7 @@ export default function Concerts() {
     }) => createTicketType(viewingConcert!, data),
     onSuccess: () => {
       showSuccess(t('tickets.ticketTypeCreated'));
-      refetchTickets();
+      void refetchTickets();
       setShowAddTicketTypeModal(false);
       resetTicketTypeForm();
     },
@@ -214,7 +214,7 @@ export default function Concerts() {
     }) => updateTicketType(id, data),
     onSuccess: () => {
       showSuccess(t('tickets.ticketTypeUpdated'));
-      refetchTickets();
+      void refetchTickets();
       setEditingTicketType(null);
       resetTicketTypeForm();
     },
@@ -225,7 +225,7 @@ export default function Concerts() {
     mutationFn: (id: string) => deleteTicketType(id),
     onSuccess: () => {
       showSuccess(t('tickets.ticketTypeDeleted'));
-      refetchTickets();
+      void refetchTickets();
       setDeletingTicketType(null);
     },
     onError: (error) => showError(getErrorMessage(error)),
@@ -328,9 +328,13 @@ export default function Concerts() {
     return `${baseUrl}/tickets/${concertId}`;
   };
 
-  const copyTicketUrl = (concertId: string) => {
-    navigator.clipboard.writeText(getTicketSaleUrl(concertId));
-    showSuccess(t('tickets.urlCopied'));
+  const copyTicketUrl = async (concertId: string) => {
+    try {
+      await navigator.clipboard.writeText(getTicketSaleUrl(concertId));
+      showSuccess(t('tickets.urlCopied'));
+    } catch {
+      showError(t('common.kopierenMislukt'));
+    }
   };
 
   /**

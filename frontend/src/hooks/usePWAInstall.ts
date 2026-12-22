@@ -59,7 +59,7 @@ export function usePWAInstall() {
   const promptInstall = useCallback(async () => {
     if (!installPrompt) return false;
 
-    installPrompt.prompt();
+    void installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
 
     if (outcome === 'accepted') {

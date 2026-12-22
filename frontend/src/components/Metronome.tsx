@@ -81,7 +81,7 @@ export function Metronome({ compact = false }: MetronomeProps) {
     }
 
     if (audioContextRef.current.state === 'suspended') {
-      audioContextRef.current.resume();
+      void audioContextRef.current.resume();
     }
 
     isPlayingRef.current = true;
@@ -122,7 +122,7 @@ export function Metronome({ compact = false }: MetronomeProps) {
     return () => {
       stopMetronome();
       if (audioContextRef.current) {
-        audioContextRef.current.close();
+        void audioContextRef.current.close();
       }
     };
   }, [stopMetronome]);

@@ -15,7 +15,7 @@ export default function BackupSettings() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadInfo();
+    void loadInfo();
   }, []);
 
   const loadInfo = async () => {

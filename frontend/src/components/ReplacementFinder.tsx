@@ -261,7 +261,8 @@ export function ReplacementFinder({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleInvite(invitingMusician);
+              // De melding komt uit de mutatie zelf; het venster blijft open.
+              handleInvite(invitingMusician).catch(() => undefined);
             }}
           >
             <div className="space-y-3">

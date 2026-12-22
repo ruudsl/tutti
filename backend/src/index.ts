@@ -570,7 +570,7 @@ async function shutdown(signal: string): Promise<void> {
     await new Promise<void>((resolve) => {
       // The callback also fires when the underlying HTTP server is
       // already closed; shutdown proceeds regardless
-      io.close(() => resolve());
+      void io.close(() => resolve());
     });
   }
 
@@ -595,6 +595,6 @@ process.on('SIGINT', () => {
   void shutdown('SIGINT');
 });
 
-startServer();
+void startServer();
 
 export default app;

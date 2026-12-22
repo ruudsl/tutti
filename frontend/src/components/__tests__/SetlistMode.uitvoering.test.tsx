@@ -230,6 +230,15 @@ describe('SetlistMode: verlaten en volledig scherm', () => {
     expect(screen.getByTestId('icon-maximize')).toBeInTheDocument();
   });
 
+  it('doet niet alsof het volledige scherm aan staat als de browser weigert', async () => {
+    document.documentElement.requestFullscreen = vi.fn(() => Promise.reject(new Error('geweigerd')));
+    render(<SetlistMode pieces={STUKKEN} />);
+
+    toets('f');
+
+    expect(await screen.findByTestId('icon-maximize')).toBeInTheDocument();
+  });
+
   it('sluit met Escape eerst het volledige scherm en verlaat pas daarna', () => {
     const verlaten = vi.fn();
     render(<SetlistMode pieces={STUKKEN} onExit={verlaten} />);

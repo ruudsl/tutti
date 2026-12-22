@@ -51,7 +51,8 @@ export function StreamingLinks({ links, compact = false, showPreview = true }: S
       audio.volume = 0.5;
       audio.onended = () => setPlayingPreview(null);
       audio.onerror = () => setPlayingPreview(null);
-      audio.play();
+      // De browser of de bron kan afspelen weigeren; dan speelt er niets.
+      audio.play().catch(() => setPlayingPreview(null));
       audioRef.current = audio;
       setPlayingPreview(platform);
     }

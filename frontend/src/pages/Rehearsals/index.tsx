@@ -245,7 +245,7 @@ export default function Rehearsals() {
 
   useEffect(() => {
     if (activeTab === 'attendance') {
-      loadAttendance();
+      void loadAttendance();
     }
   }, [activeTab, attendanceFrom, attendanceTo, attendanceOrchestraId]);
 
@@ -458,7 +458,7 @@ export default function Rehearsals() {
         pieces.filter((p) => p.title.trim()),
       );
       showSuccess(t('rehearsals.piecesSaved'));
-      handleOpenDetail(selectedRehearsal.id);
+      void handleOpenDetail(selectedRehearsal.id);
     } catch (e: unknown) {
       showError(getErrorMessage(e, t('rehearsals.errorSaving')));
     }
@@ -578,7 +578,7 @@ export default function Rehearsals() {
       await syncSpondRehearsal(rehearsalId);
       showSuccess(t('rehearsals.spond.syncRehearsalSuccess'));
       if (selectedRehearsal?.id === rehearsalId) {
-        handleOpenDetail(rehearsalId);
+        void handleOpenDetail(rehearsalId);
       }
       refreshRehearsals();
     } catch (e: unknown) {

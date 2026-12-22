@@ -65,6 +65,9 @@ vi.mock('react-i18next', async () => {
   };
 });
 
+const { toonFout } = vi.hoisted(() => ({ toonFout: vi.fn() }));
+vi.mock('../../utils/toast', () => ({ showError: toonFout, showSuccess: vi.fn() }));
+
 import { SectionChat } from '../SectionChat';
 
 function kanaal(id: string, naam: string, vereniging: string, extra: Record<string, unknown> = {}) {
@@ -442,6 +445,22 @@ describe('bewerken en verwijderen', () => {
     await gebruiker.type(veld, 'Tot maandag{Enter}');
 
     expect(chat.bewerk).toHaveBeenCalledWith({ messageId: 'b1', content: 'Tot maandag' });
+  });
+
+  it('meldt een mislukte bewerking en laat de tekst staan', async () => {
+    const gebruiker = userEvent.setup();
+    chat.kanalen = [kanaal('k1', 'Klarinet', 'Concordia')];
+    chat.berichten = [bericht('b1', 'k1', 'Tot zondag', { user: { id: 'lid-1', name: 'Aad Alt' } })];
+    chat.bewerk.mockRejectedValue(new Error('Geen verbinding'));
+    render(<SectionChat />);
+
+    await gebruiker.click(screen.getByRole('button', { name: 'Bewerken' }));
+    const veld = screen.getByDisplayValue('Tot zondag');
+    await gebruiker.clear(veld);
+    await gebruiker.type(veld, 'Tot maandag{Enter}');
+
+    await waitFor(() => expect(toonFout).toHaveBeenCalled());
+    expect(screen.getByDisplayValue('Tot maandag')).toBeInTheDocument();
   });
 
   it('laat het bewerken los met Escape, zonder op te slaan', async () => {

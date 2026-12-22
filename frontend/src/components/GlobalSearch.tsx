@@ -80,7 +80,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   // Handle result selection
   const handleSelect = useCallback(
     (result: SearchResult) => {
-      saveRecentSearch(query);
+      void saveRecentSearch(query);
       navigate(result.path);
       onClose();
     },

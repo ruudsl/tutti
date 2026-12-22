@@ -271,11 +271,16 @@ export default function Onboarding() {
     }
   };
 
-  const copyPassword = () => {
-    if (onboardingResult?.tempPassword) {
-      navigator.clipboard.writeText(onboardingResult.tempPassword);
+  const copyPassword = async () => {
+    if (!onboardingResult?.tempPassword) return;
+    try {
+      await navigator.clipboard.writeText(onboardingResult.tempPassword);
       setPasswordCopied(true);
       showSuccess(t('memberOnboarding.passwordCopied'));
+    } catch {
+      // Het wachtwoord staat maar één keer in beeld: wie denkt dat het
+      // gekopieerd is en het venster sluit, is het kwijt.
+      showError(t('common.kopierenMislukt'));
     }
   };
 

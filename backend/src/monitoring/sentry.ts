@@ -218,7 +218,7 @@ export function setupGlobalErrorHandlers(): void {
     });
 
     // Flush events before exit
-    Sentry.close(2000).then(() => {
+    void Sentry.close(2000).then(() => {
       process.exit(1);
     });
   });

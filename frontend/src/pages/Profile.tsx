@@ -88,7 +88,7 @@ export default function Profile() {
       setMfaSuccess(t('profile.mfa.enableSuccess'));
       setMfaSetup(null);
       setMfaCode('');
-      refreshProfile();
+      void refreshProfile();
     } catch (error: any) {
       setMfaError(error.response?.data?.error || t('mfa.errorEnable'));
     }
@@ -102,7 +102,7 @@ export default function Profile() {
       await disableMfa(disablePassword);
       setMfaSuccess(t('profile.mfa.disableSuccess'));
       setDisablePassword('');
-      refreshProfile();
+      void refreshProfile();
     } catch (error: any) {
       setMfaError(error.response?.data?.error || t('mfa.errorDisable'));
     } finally {

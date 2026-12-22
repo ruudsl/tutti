@@ -175,7 +175,7 @@ export function useSearch(initialQuery = '', filters: SearchFilters = {}) {
 
       try {
         await bewaarZoekopdracht(searchQuery);
-        fetchRecentSearches();
+        void fetchRecentSearches();
       } catch {
         // Ignore errors when saving recent search
       }
@@ -240,13 +240,13 @@ export function useSearch(initialQuery = '', filters: SearchFilters = {}) {
 
   // Search when debounced query changes
   useEffect(() => {
-    search(debouncedQuery, stableFilters);
-    fetchSuggestions(debouncedQuery);
+    void search(debouncedQuery, stableFilters);
+    void fetchSuggestions(debouncedQuery);
   }, [debouncedQuery, stableFilters, search, fetchSuggestions]);
 
   // Load recent searches on mount
   useEffect(() => {
-    fetchRecentSearches();
+    void fetchRecentSearches();
   }, [fetchRecentSearches]);
 
   // Cleanup on unmount

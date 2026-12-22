@@ -67,7 +67,7 @@ export function usePrefetch(path: string, prefetch: () => void | Promise<void>, 
     timeoutRef.current = setTimeout(() => {
       timeoutRef.current = null;
       prefetchedRef.current = true;
-      prefetch();
+      void prefetch();
     }, delay);
   }, [prefetch, delay]);
 
@@ -85,7 +85,7 @@ export function usePrefetch(path: string, prefetch: () => void | Promise<void>, 
 
       // Trigger prefetch immediately if not already done
       if (!prefetchedRef.current) {
-        prefetch();
+        void prefetch();
         prefetchedRef.current = true;
       }
 
@@ -98,7 +98,7 @@ export function usePrefetch(path: string, prefetch: () => void | Promise<void>, 
     stopWachttijd();
     if (prefetchedRef.current) return;
     prefetchedRef.current = true;
-    prefetch();
+    void prefetch();
   }, [prefetch, stopWachttijd]);
 
   return {
@@ -134,7 +134,7 @@ export function getPrefetchLinkProps(
       if (prefetched) return;
       timeoutId = setTimeout(() => {
         prefetched = true;
-        prefetch();
+        void prefetch();
       }, delay);
     },
     onMouseLeave: () => {
@@ -146,7 +146,7 @@ export function getPrefetchLinkProps(
     onClick: (e: React.MouseEvent) => {
       e.preventDefault();
       if (!prefetched) {
-        prefetch();
+        void prefetch();
       }
       navigate(path);
     },

@@ -101,7 +101,8 @@
     "deselectAll": "Alles deselecteren",
     "dismiss": "Sluiten",
     "showingOf": "Toont {{from}}-{{to}} van {{total}}",
-    "user": "Gebruiker"
+    "user": "Gebruiker",
+    "kopierenMislukt": "Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf."
   },
   "lazyImage": {
     "notLoaded": "Niet geladen"
