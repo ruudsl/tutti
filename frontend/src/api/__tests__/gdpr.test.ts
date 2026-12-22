@@ -24,6 +24,7 @@ import {
   getDeletionRequests,
   processDeletionRequest,
   getRetentionSettings,
+  previewRetentionSettings,
   updateRetentionSettings,
   runCleanup,
   getDataSummary,
@@ -130,6 +131,19 @@ describe('bewaarbeleid', () => {
         { data_type: 'sessions', retention_days: 0, auto_delete: false },
       ],
     });
+  });
+
+  it('vraagt het voorbeeld op met dezelfde body als het opslaan', async () => {
+    antwoordMet({ preview: [{ data_type: 'berichten', count: 12, tables: { chat_messages: 12 } }] });
+
+    const voorbeeld = await previewRetentionSettings([{ dataType: 'berichten', retentionDays: 365, description: '' }]);
+
+    expect(laatsteVerzoek().methode).toBe('post');
+    expect(laatsteVerzoek().pad).toBe('/gdpr/retention-preview');
+    expect(laatsteVerzoek().body).toEqual({
+      settings: [{ data_type: 'berichten', retention_days: 365, auto_delete: true }],
+    });
+    expect(voorbeeld).toEqual([{ dataType: 'berichten', count: 12 }]);
   });
 
   it('geeft de opruiming terug, ook als de server geen aantallen meldt', async () => {

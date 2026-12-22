@@ -7,8 +7,19 @@ import logger from '../utils/logger';
 import { ApiError } from '../middleware/errorHandler';
 import { logAuditEvent } from './audit-logs';
 import { withTransaction } from '../utils/database';
-import { wisLeden } from '../scheduler/gdpr-cleanup';
-import { pseudonimiseerAuditlog, trekGoogleKoppelingIn, verwijderProfielfoto } from '../services/avgWissen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { ruimVerenigingOp } from '../scheduler/gdpr-cleanup';
+import {
+  opnamesVan,
+  pseudonimiseerAuditlog,
+  trekGoogleKoppelingIn,
+  verwijderOpname,
+  verwijderProfielfoto,
+  wisSporenInBlijvendeRijen,
+} from '../services/avgWissen';
+import { CATEGORIEEN, MAXIMUM_DAGEN, categorieVoor, telCategorie, totaal } from '../services/bewaartermijnen';
+import { LEESMIJ, bestandenVanLid, telPersoonsgegevens, verzamelPersoonsgegevens } from '../services/avgExport';
 
 const router = Router();
 
@@ -36,62 +47,8 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
 
-    const categories: DataCategory[] = [
-      {
-        name: 'profile',
-        count: 1,
-        description: 'Your profile information including name, email, and preferences',
-      },
-      {
-        name: 'sessions',
-        count: db.prepare('SELECT COUNT(*) as count FROM user_sessions WHERE user_id = ?').get(userId)?.count || 0,
-        description: 'Login sessions and device information',
-      },
-      {
-        name: 'favorites',
-        count: db.prepare('SELECT COUNT(*) as count FROM user_favorites WHERE user_id = ?').get(userId)?.count || 0,
-        description: 'Your favorited music pieces',
-      },
-      {
-        name: 'practiceHistory',
-        count: db.prepare('SELECT COUNT(*) as count FROM practice_logs WHERE user_id = ?').get(userId)?.count || 0,
-        description: 'Your practice session history',
-      },
-      {
-        name: 'activityLog',
-        count: db.prepare('SELECT COUNT(*) as count FROM activity_log WHERE user_id = ?').get(userId)?.count || 0,
-        description: 'Your activity log (views, downloads)',
-      },
-      {
-        name: 'annotations',
-        count: db.prepare('SELECT COUNT(*) as count FROM pdf_annotations WHERE user_id = ?').get(userId)?.count || 0,
-        description: 'Your PDF annotations',
-      },
-      {
-        name: 'audioRecordings',
-        // audio_recordings heeft geen user_id maar recorded_by. Omdat sql.js
-        // al bij prepare() struikelt over een onbekende kolom, en deze hele
-        // lijst een array-literal is die van boven naar beneden wordt
-        // uitgerekend, gaf dit overzicht altijd een 500 - het AVG-inzagerecht
-        // was daarmee volledig onbereikbaar.
-        count:
-          db.prepare('SELECT COUNT(*) as count FROM audio_recordings WHERE recorded_by = ?').get(userId)?.count || 0,
-        description: 'Your audio recordings',
-      },
-      {
-        name: 'issues',
-        // De tabel heet piece_issues en de kolom reported_by.
-        count: db.prepare('SELECT COUNT(*) as count FROM piece_issues WHERE reported_by = ?').get(userId)?.count || 0,
-        description: 'Issues you have reported',
-      },
-      {
-        name: 'notificationPreferences',
-        count:
-          db.prepare('SELECT COUNT(*) as count FROM notification_preferences WHERE user_id = ?').get(userId)?.count ||
-          0,
-        description: 'Your notification preferences',
-      },
-    ];
+    // Dezelfde lijst als de export: wat hier wordt geteld, zit in de download.
+    const categories: DataCategory[] = telPersoonsgegevens(req.user!);
 
     res.json({
       userId,
@@ -123,152 +80,7 @@ router.get(
 
     logger.info(`GDPR data export requested by user ${userId}`);
 
-    // Gather all user data
-    const userData = {
-      exportInfo: {
-        exportDate: new Date().toISOString(),
-        userId,
-        format: 'GDPR Data Export',
-        version: '1.0',
-      },
-
-      profile: db
-        .prepare(
-          `
-      SELECT
-        id, email, first_name, last_name, role, status,
-        mfa_enabled, last_login, created_at,
-        private_email
-      FROM users WHERE id = ?
-    `,
-        )
-        .get(userId),
-
-      instruments: db
-        .prepare(
-          `
-      SELECT i.id, i.name, i.tuning, i.clef
-      FROM instruments i
-      JOIN user_instruments ui ON ui.instrument_id = i.id
-      WHERE ui.user_id = ?
-    `,
-        )
-        .all(userId),
-
-      orchestras: db
-        .prepare(
-          `
-      SELECT o.id, o.name
-      FROM orchestras o
-      JOIN user_orchestras uo ON uo.orchestra_id = o.id
-      WHERE uo.user_id = ?
-    `,
-        )
-        .all(userId),
-
-      sessions: db
-        .prepare(
-          `
-      SELECT id, ip_address, user_agent, last_active, created_at, expires_at
-      FROM user_sessions WHERE user_id = ?
-      ORDER BY created_at DESC
-    `,
-        )
-        .all(userId),
-
-      favorites: db
-        .prepare(
-          `
-      SELECT uf.created_at, mt.title, mt.composer, mt.arranger
-      FROM user_favorites uf
-      JOIN music_titles mt ON mt.id = uf.music_title_id
-      WHERE uf.user_id = ?
-      ORDER BY uf.created_at DESC
-    `,
-        )
-        .all(userId),
-
-      recentViews: db
-        .prepare(
-          `
-      SELECT urv.id, urv.viewed_at, urv.item_type, urv.item_title
-      FROM user_recent_views urv
-      WHERE urv.user_id = ?
-      ORDER BY urv.viewed_at DESC
-    `,
-        )
-        .all(userId),
-
-      practiceHistory: db
-        .prepare(
-          `
-      SELECT pl.id, pl.duration_minutes, pl.notes, pl.practiced_at,
-             mt.title as music_title
-      FROM practice_logs pl
-      LEFT JOIN music_titles mt ON mt.id = pl.music_title_id
-      WHERE pl.user_id = ?
-      ORDER BY pl.practiced_at DESC
-    `,
-        )
-        .all(userId),
-
-      activityLog: db
-        .prepare(
-          `
-      SELECT id, action_type, entity_type, entity_id, created_at
-      FROM activity_log WHERE user_id = ?
-      ORDER BY created_at DESC
-      LIMIT 1000
-    `,
-        )
-        .all(userId),
-
-      annotations: db
-        .prepare(
-          `
-      SELECT pa.id, pa.page_number, pa.annotation_type, pa.content,
-             pa.x_position, pa.y_position, pa.created_at, pa.updated_at,
-             mp.title as music_piece_title
-      FROM pdf_annotations pa
-      LEFT JOIN music_pieces mp ON mp.id = pa.music_piece_id
-      WHERE pa.user_id = ?
-      ORDER BY pa.created_at DESC
-    `,
-        )
-        .all(userId),
-
-      audioRecordings: db
-        .prepare(
-          `
-      SELECT ar.id, ar.title, ar.duration_seconds, ar.created_at,
-             mt.title as music_title
-      FROM audio_recordings ar
-      LEFT JOIN music_titles mt ON mt.id = ar.music_title_id
-      WHERE ar.recorded_by = ?
-      ORDER BY ar.created_at DESC
-    `,
-        )
-        .all(userId),
-
-      // Gemelde fouten in bladmuziek en zitplaatsvoorkeuren horen hier ook
-      // thuis, maar er is geen tabel waarin ze worden bewaard; zodra die er
-      // is, komen ze hier terug.
-
-      notificationPreferences: db
-        .prepare(
-          `
-      SELECT * FROM notification_preferences WHERE user_id = ?
-    `,
-        )
-        .get(userId),
-    };
-
-    // Remove sensitive data
-    if (userData.profile) {
-      delete (userData.profile as any).password_hash;
-      delete (userData.profile as any).mfa_secret;
-      delete (userData.profile as any).microsoft_id;
-    }
+    const userData = verzamelPersoonsgegevens(req.user!);
 
     if (format === 'zip') {
       // Create ZIP archive
@@ -283,36 +95,10 @@ router.get(
       // Add main data file
       archive.append(JSON.stringify(userData, null, 2), { name: 'data.json' });
 
-      // Add README
-      archive.append(
-        `
-GDPR Data Export
-================
+      // De bestanden van het lid zelf: profielfoto en eigen opnames.
+      for (const bestand of bestandenVanLid(userId)) archive.file(bestand.bron, { name: bestand.naam });
 
-This archive contains all personal data stored about you in the Harmonie Music App.
-
-Files included:
-- data.json: All your personal data in JSON format
-
-Data categories:
-- Profile: Your account information
-- Instruments: Instruments you play
-- Orchestras: Orchestras you belong to
-- Sessions: Your login sessions
-- Favorites: Music you've favorited
-- Practice History: Your practice sessions
-- Activity Log: Your viewing/download activity
-- Annotations: Your PDF annotations
-- Audio Recordings: Your recorded practice sessions
-- Reported Issues: Issues you've reported
-- Preferences: Your notification and seating preferences
-
-Export Date: ${new Date().toISOString()}
-
-For questions about your data, contact your association administrator.
-    `.trim(),
-        { name: 'README.txt' },
-      );
+      archive.append(LEESMIJ, { name: 'README.txt' });
 
       await archive.finalize();
     } else {
@@ -549,7 +335,22 @@ router.post(
         'DELETE FROM user_calendar_settings WHERE user_id = ?',
         'DELETE FROM oauth_states WHERE user_id = ?',
         'DELETE FROM deletion_requests WHERE user_id = ?',
+        // Alleen van en voor het lid zelf. Deze rijen verdwenen pas met de rij
+        // van het lid, en die verdwijnt niet altijd (docs/PIA.md §6). Er staat
+        // vrije tekst in, of een naam met e-mailadres.
+        'DELETE FROM user_recent_searches WHERE user_id = ?',
+        'DELETE FROM practice_goals WHERE user_id = ?',
+        'DELETE FROM practice_streaks WHERE user_id = ?',
+        'DELETE FROM member_availability WHERE user_id = ?',
+        'DELETE FROM notifications WHERE user_id = ?',
+        'DELETE FROM notification_channel_preferences WHERE user_id = ?',
+        'DELETE FROM notification_type_channels WHERE user_id = ?',
+        'DELETE FROM pending_spond_links WHERE user_id = ?',
+        'DELETE FROM spond_member_links WHERE user_id = ?',
+        'DELETE FROM onboarding_tasks WHERE user_id = ?',
       ];
+      // De bestanden zelf; na de transactie zijn de rijen met de paden weg.
+      const opnames = opnamesVan(userId);
 
       const deletedCounts: Record<string, number> = {};
 
@@ -580,11 +381,19 @@ router.post(
         // waar het lid aan meedoet. De deelname blijft (reis, vervoer), het
         // nummer niet. Het noodcontact is een ander persoon: ook weg.
         deletedCounts.tour_participants_telefoon = db
-          .prepare('UPDATE tour_participants SET emergency_phone = NULL, emergency_contact = NULL WHERE user_id = ?')
+          .prepare(
+            `UPDATE tour_participants SET emergency_phone = NULL, emergency_contact = NULL,
+                    dietary_requirements = NULL, room_preference = NULL, notes = NULL
+             WHERE user_id = ?`,
+          )
           .run(userId).changes;
-        deletedCounts.event_transport_telefoon = db
-          .prepare('UPDATE event_transport SET driver_phone = NULL WHERE driver_user_id = ?')
+        // Dieetwensen kunnen iets over gezondheid of geloof zeggen.
+        deletedCounts.event_attendance_dieet = db
+          .prepare('UPDATE event_attendance SET dietary_requirements = NULL, notes = NULL WHERE user_id = ?')
           .run(userId).changes;
+        // De naam van het lid in rijen die blijven: aanwezigheid, vervoer en
+        // de historie van instrumenten.
+        Object.assign(deletedCounts, wisSporenInBlijvendeRijen(userId));
         // Eigen velden (telefoon, adres, ...) van het lid. custom_field_values
         // heeft geen verwijzing naar users, dus deze bleven ook na het
         // definitief wissen staan.
@@ -640,6 +449,7 @@ router.post(
       // toestemming bij Google niet terugdraaien. Mislukt een van beide, dan
       // staat dat in het logboek; de gegevens bij ons zijn hoe dan ook weg.
       const fotoVerwijderd = verwijderProfielfoto(lidVooraf?.profile_photo_path);
+      const opnamesVerwijderd = opnames.filter(verwijderOpname).length;
       const googleIngetrokken = await trekGoogleKoppelingIn(
         userId,
         agenda?.google_refresh_token || agenda?.google_access_token,
@@ -649,6 +459,7 @@ router.post(
         adminId,
         deletedCounts,
         fotoVerwijderd,
+        opnamesVerwijderd,
         googleIngetrokken,
       });
 
@@ -701,10 +512,42 @@ router.post(
 );
 
 /**
+ * Eén instelling. Nul dagen of `auto_delete: false` betekent: niet opruimen.
+ * Anders geldt het minimum van de categorie; voor financiële gegevens is dat
+ * de wettelijke zeven jaar.
+ */
+const instellingSchema = z
+  .object({
+    data_type: z.string().refine((s) => categorieVoor(s) !== undefined, 'Onbekende categorie'),
+    retention_days: z.number().int().min(0).max(MAXIMUM_DAGEN),
+    auto_delete: z.boolean().default(false),
+  })
+  .superRefine((instelling, ctx) => {
+    const categorie = categorieVoor(instelling.data_type);
+    if (!categorie || instelling.retention_days === 0) return;
+    if (instelling.retention_days < categorie.minimumDagen) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['retention_days'],
+        message: categorie.financieel
+          ? `Financiële gegevens moeten minstens zeven jaar (${categorie.minimumDagen} dagen) bewaard blijven.`
+          : `Kies minstens ${categorie.minimumDagen} dagen, of 0 om niet op te ruimen.`,
+      });
+    }
+  });
+
+const instellingenSchema = z.object({ settings: z.array(instellingSchema).max(CATEGORIEEN.length) });
+type Instelling = z.infer<typeof instellingSchema>;
+
+/**
  * @swagger
  * /gdpr/retention-settings:
  *   get:
  *     summary: Get data retention settings (admin only)
+ *     description: >
+ *       Alle categorieën, ook die nog niet zijn ingesteld. Staat `auto_delete`
+ *       uit, dan wordt er in die categorie niets gewist;
+ *       `recommended_days` is dan alleen een voorstel.
  *     tags: [GDPR]
  *     security:
  *       - bearerAuth: []
@@ -714,31 +557,64 @@ router.get(
   authenticateToken,
   requireRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const associationId = req.user!.associationId;
+    const opgeslagen = new Map(
+      (
+        db
+          .prepare(
+            'SELECT data_type, retention_days, auto_delete FROM data_retention_settings WHERE association_id = ?',
+          )
+          .all(req.user!.associationId) as { data_type: string; retention_days: number; auto_delete: number }[]
+      ).map((r) => [r.data_type, r]),
+    );
 
-    const settings = db
-      .prepare(
-        `
-    SELECT * FROM data_retention_settings WHERE association_id = ?
-  `,
-      )
-      .all(associationId);
-
-    // Return with defaults
-    const defaults = [
-      { data_type: 'sessions', retention_days: 90, auto_delete: true, description: 'Login sessions' },
-      { data_type: 'activity_log', retention_days: 365, auto_delete: true, description: 'Activity logs' },
-      { data_type: 'practice_logs', retention_days: 730, auto_delete: false, description: 'Practice history' },
-      { data_type: 'audio_recordings', retention_days: 365, auto_delete: false, description: 'Audio recordings' },
-      { data_type: 'deleted_users', retention_days: 90, auto_delete: true, description: 'Deleted user records' },
-    ];
-
-    const merged = defaults.map((d) => {
-      const existing = settings.find((s: any) => s.data_type === d.data_type);
-      return existing || { ...d, association_id: associationId };
+    res.json({
+      settings: CATEGORIEEN.filter((c) => !c.verborgen).map((c) => {
+        const rij = opgeslagen.get(c.sleutel);
+        const actief = !!rij && Number(rij.auto_delete) === 1 && rij.retention_days > 0;
+        return {
+          data_type: c.sleutel,
+          group: c.groep,
+          // Een termijn die niets doet, wordt ook niet als termijn getoond.
+          retention_days: actief ? rij.retention_days : 0,
+          auto_delete: actief,
+          configured: !!rij,
+          recommended_days: c.aanbevolenDagen,
+          minimum_days: c.minimumDagen,
+        };
+      }),
     });
+  }),
+);
 
-    res.json({ settings: merged });
+/**
+ * @swagger
+ * /gdpr/retention-preview:
+ *   post:
+ *     summary: Count the rows the given retention settings would remove now (admin only)
+ *     description: Telt alleen; er wordt niets opgeslagen en niets gewist.
+ *     tags: [GDPR]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post(
+  '/retention-preview',
+  authenticateToken,
+  requireRole('admin'),
+  validate(instellingenSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const associationId = req.user!.associationId;
+    if (!associationId) throw new ApiError(400, 'Geen vereniging gekozen.');
+    const { settings } = req.body as { settings: Instelling[] };
+
+    res.json({
+      preview: settings.map(({ data_type, retention_days, auto_delete }) => {
+        const perTabel =
+          auto_delete && retention_days > 0
+            ? telCategorie(categorieVoor(data_type)!, associationId, retention_days)
+            : {};
+        return { data_type, count: totaal(perTabel), tables: perTabel };
+      }),
+    });
   }),
 );
 
@@ -755,13 +631,11 @@ router.put(
   '/retention-settings',
   authenticateToken,
   requireRole('admin'),
+  validate(instellingenSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const { settings } = req.body;
-
-    if (!Array.isArray(settings)) {
-      throw new ApiError(400, 'Settings must be an array');
-    }
+    if (!associationId) throw new ApiError(400, 'Geen vereniging gekozen.');
+    const { settings } = req.body as { settings: Instelling[] };
 
     const upsert = db.prepare(`
     INSERT INTO data_retention_settings (id, association_id, data_type, retention_days, auto_delete, updated_at)
@@ -772,16 +646,17 @@ router.put(
       updated_at = datetime('now')
   `);
 
-    for (const setting of settings) {
-      if (!setting.data_type || typeof setting.retention_days !== 'number') continue;
-      upsert.run(
-        crypto.randomUUID(),
-        associationId,
-        setting.data_type,
-        setting.retention_days,
-        setting.auto_delete ? 1 : 0,
-      );
-    }
+    withTransaction(() => {
+      for (const { data_type, retention_days, auto_delete } of settings) {
+        upsert.run(
+          crypto.randomUUID(),
+          associationId,
+          data_type,
+          retention_days,
+          auto_delete && retention_days > 0 ? 1 : 0,
+        );
+      }
+    });
 
     logger.info(`Data retention settings updated`, { associationId, adminId: req.user!.id });
 
@@ -789,7 +664,7 @@ router.put(
       req.user!.id,
       'gdpr_retention_updated',
       'association',
-      associationId ?? 'unknown',
+      associationId,
       'Data retentie-instellingen gewijzigd',
       { settings },
       req.ip,
@@ -815,52 +690,9 @@ router.post(
   requireRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
+    if (!associationId) throw new ApiError(400, 'Geen vereniging gekozen.');
 
-    const settings = db
-      .prepare(
-        `
-    SELECT * FROM data_retention_settings
-    WHERE association_id = ? AND auto_delete = 1
-  `,
-      )
-      .all(associationId) as Array<{ data_type: string; retention_days: number }>;
-
-    const results: Record<string, number> = {};
-
-    for (const setting of settings) {
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - setting.retention_days);
-      const cutoff = cutoffDate.toISOString();
-
-      let sql = '';
-      switch (setting.data_type) {
-        case 'sessions':
-          sql = `DELETE FROM user_sessions WHERE expires_at < ? AND user_id IN (SELECT id FROM users WHERE association_id = ?)`;
-          break;
-        case 'activity_log':
-          sql = `DELETE FROM activity_log WHERE created_at < ? AND user_id IN (SELECT id FROM users WHERE association_id = ?)`;
-          break;
-        case 'deleted_users': {
-          // Eén voor één: zie wisLeden in scheduler/gdpr-cleanup.ts.
-          const ids = (
-            db
-              .prepare("SELECT id FROM users WHERE status = 'deleted' AND deleted_at < ? AND association_id = ?")
-              .all(cutoff, associationId) as { id: string }[]
-          ).map(({ id }) => id);
-          results[setting.data_type] = wisLeden(ids).gewist.length;
-          break;
-        }
-      }
-
-      if (sql) {
-        try {
-          const result = db.prepare(sql).run(cutoff, associationId);
-          results[setting.data_type] = result.changes;
-        } catch (error) {
-          logger.error(`Cleanup failed for ${setting.data_type}`, { error: (error as Error).message });
-        }
-      }
-    }
+    const results = ruimVerenigingOp(associationId);
 
     logger.info(`Data cleanup completed`, { associationId, results });
 
@@ -868,7 +700,7 @@ router.post(
       req.user!.id,
       'gdpr_cleanup',
       'association',
-      associationId ?? 'unknown',
+      associationId,
       'Data cleanup uitgevoerd op basis van retentie-instellingen',
       { deletedCounts: results },
       req.ip,

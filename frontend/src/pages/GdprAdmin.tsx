@@ -11,11 +11,22 @@ import {
   getDeletionRequests,
   processDeletionRequest,
   getRetentionSettings,
+  previewRetentionSettings,
   updateRetentionSettings,
   runCleanup,
   type DeletionRequest,
+  type RetentionPreview,
   type RetentionSetting,
 } from '../api/gdpr';
+
+const isTeKort = (s: RetentionSetting) => s.retentionDays > 0 && s.retentionDays < (s.minimumDays ?? 0);
+
+/** De categorieën per kopje, in de volgorde waarin de server ze geeft. */
+function perGroep(settings: RetentionSetting[]): [string, RetentionSetting[]][] {
+  const groepen = new Map<string, RetentionSetting[]>();
+  for (const s of settings) groepen.set(s.group ?? '', [...(groepen.get(s.group ?? '') ?? []), s]);
+  return [...groepen];
+}
 
 export default function GdprAdmin() {
   const { t } = useTranslation();
@@ -27,6 +38,8 @@ export default function GdprAdmin() {
   const [processAction, setProcessAction] = useState<'approve' | 'reject' | null>(null);
   const [processNotes, setProcessNotes] = useState('');
   const [editingSettings, setEditingSettings] = useState<RetentionSetting[] | null>(null);
+  // Wat de gekozen termijnen nu zouden wissen; staat dit er, dan is het venster open.
+  const [preview, setPreview] = useState<RetentionPreview[] | null>(null);
 
   const { data: requests, isLoading: loadingRequests } = useQuery({
     queryKey: ['gdpr-deletion-requests'],
@@ -64,11 +77,36 @@ export default function GdprAdmin() {
       showSuccess(t('gdprAdmin.settingsSaved'));
       queryClient.invalidateQueries({ queryKey: ['gdpr-retention-settings'] });
       setEditingSettings(null);
+      setPreview(null);
     },
     onError: () => {
       showError(t('errors.generic'));
     },
   });
+
+  // Eerst tellen, dan vragen, dan pas opslaan: na het opslaan wist de
+  // dagelijkse taak, en dat is niet terug te draaien.
+  const previewMutation = useMutation({
+    mutationFn: previewRetentionSettings,
+    onSuccess: setPreview,
+    onError: () => {
+      showError(t('errors.generic'));
+    },
+  });
+
+  const saveSettings = () => {
+    if (!editingSettings) return;
+    const teKort = editingSettings.find(isTeKort);
+    if (teKort) {
+      document.getElementById(`bewaartermijn-${teKort.dataType}`)?.focus();
+      return;
+    }
+    const actief = editingSettings.filter((s) => s.retentionDays > 0);
+    if (actief.length === 0) updateSettingsMutation.mutate();
+    else previewMutation.mutate(actief);
+  };
+
+  const typeLabel = (dataType: string) => t(`gdprAdmin.dataTypes.${dataType}`, dataType);
 
   const cleanupMutation = useMutation({
     mutationFn: runCleanup,
@@ -255,48 +293,65 @@ export default function GdprAdmin() {
                 <div className="card-body">
                   {editingSettings ? (
                     <div>
-                      {editingSettings.map((setting, index) => (
-                        // Met de hand gekoppeld: tussen label en veld staat de
-                        // uitleg, en het veld zit met de eenheid in een eigen
-                        // omhulsel. FormField kloont maar één kind. De uitleg
-                        // hangt via aria-describedby aan het veld.
-                        <div key={setting.dataType} className="form-group">
-                          <label className="form-label" htmlFor={`bewaartermijn-${setting.dataType}`}>
-                            {t(`gdprAdmin.dataTypes.${setting.dataType}`, setting.dataType)}
-                          </label>
-                          <p id={`bewaartermijn-${setting.dataType}-uitleg`} className="text-muted text-sm mb-2">
-                            {setting.description}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <input
-                              id={`bewaartermijn-${setting.dataType}`}
-                              aria-describedby={`bewaartermijn-${setting.dataType}-uitleg`}
-                              type="number"
-                              className="form-control"
-                              style={{ width: '120px' }}
-                              value={setting.retentionDays}
-                              min={0}
-                              onChange={(e) => {
-                                const newSettings = [...editingSettings];
-                                newSettings[index] = {
-                                  ...setting,
-                                  retentionDays: parseInt(e.target.value) || 0,
-                                };
-                                setEditingSettings(newSettings);
-                              }}
-                            />
-                            <span>{t('gdprAdmin.days', 'dagen')}</span>
-                            <span className="text-muted text-sm">
-                              (0 = {t('gdprAdmin.noExpiration', 'geen vervaldatum')})
-                            </span>
-                          </div>
-                        </div>
+                      <p>{t('gdprAdmin.retentionIntro')}</p>
+                      {perGroep(editingSettings).map(([groep, settings]) => (
+                        <section key={groep} className="mb-4">
+                          {groep && <h3>{t(`gdprAdmin.groups.${groep}`)}</h3>}
+                          {settings.map((setting) => {
+                            const id = `bewaartermijn-${setting.dataType}`;
+                            const teKort = isTeKort(setting);
+                            return (
+                              // Met de hand gekoppeld: tussen label en veld staat de
+                              // uitleg, en het veld zit met de eenheid in een eigen
+                              // omhulsel. FormField kloont maar één kind. De uitleg
+                              // hangt via aria-describedby aan het veld.
+                              <div key={setting.dataType} className="form-group">
+                                <label className="form-label" htmlFor={id}>
+                                  {typeLabel(setting.dataType)}
+                                </label>
+                                <div id={`${id}-uitleg`} className="text-sm mb-2">
+                                  <p className="text-muted mb-0">
+                                    {t(`gdprAdmin.dataTypeInfo.${setting.dataType}`, setting.description)}
+                                  </p>
+                                  <p className={teKort ? 'text-danger mb-0' : 'text-muted mb-0'}>
+                                    {teKort
+                                      ? t('gdprAdmin.tooShort', { days: setting.minimumDays })
+                                      : setting.recommendedDays
+                                        ? t('gdprAdmin.suggestion', { days: setting.recommendedDays })
+                                        : `0 = ${t('gdprAdmin.noExpiration', 'niet opruimen')}`}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    id={id}
+                                    aria-describedby={`${id}-uitleg`}
+                                    aria-invalid={teKort}
+                                    type="number"
+                                    className="form-control"
+                                    style={{ width: '120px' }}
+                                    value={setting.retentionDays}
+                                    min={0}
+                                    onChange={(e) => {
+                                      const retentionDays = parseInt(e.target.value) || 0;
+                                      setEditingSettings(
+                                        editingSettings.map((s) =>
+                                          s.dataType === setting.dataType ? { ...s, retentionDays } : s,
+                                        ),
+                                      );
+                                    }}
+                                  />
+                                  <span>{t('gdprAdmin.days', 'dagen')}</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </section>
                       ))}
                       <div className="flex gap-2 mt-4">
                         <button
                           className="btn btn-primary"
-                          onClick={() => updateSettingsMutation.mutate()}
-                          disabled={updateSettingsMutation.isPending}
+                          onClick={saveSettings}
+                          disabled={previewMutation.isPending || updateSettingsMutation.isPending}
                         >
                           {updateSettingsMutation.isPending ? t('common.saving') : t('common.save')}
                         </button>
@@ -318,13 +373,15 @@ export default function GdprAdmin() {
                           <tr key={setting.dataType}>
                             <td>
                               <div>
-                                <strong>{t(`gdprAdmin.dataTypes.${setting.dataType}`, setting.dataType)}</strong>
-                                <p className="text-muted text-sm mb-0">{setting.description}</p>
+                                <strong>{typeLabel(setting.dataType)}</strong>
+                                <p className="text-muted text-sm mb-0">
+                                  {t(`gdprAdmin.dataTypeInfo.${setting.dataType}`, setting.description)}
+                                </p>
                               </div>
                             </td>
                             <td>
                               {setting.retentionDays === 0
-                                ? t('gdprAdmin.noExpiration', 'Geen vervaldatum')
+                                ? t('gdprAdmin.noExpiration', 'Niet opruimen')
                                 : `${setting.retentionDays} ${t('gdprAdmin.days', 'dagen')}`}
                             </td>
                           </tr>
@@ -366,6 +423,30 @@ export default function GdprAdmin() {
             </>
           )}
         </div>
+      )}
+
+      {preview && (
+        <ConfirmDialog
+          title={t('gdprAdmin.previewTitle')}
+          message={
+            <div>
+              <p className="mb-3">{t('gdprAdmin.previewIntro')}</p>
+              <ul>
+                {preview.map(({ dataType, count }) => (
+                  <li key={dataType}>
+                    {typeLabel(dataType)}: <strong>{t('gdprAdmin.previewRows', { count })}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          }
+          confirmLabel={t('gdprAdmin.previewConfirm')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => updateSettingsMutation.mutate()}
+          onCancel={() => setPreview(null)}
+          isLoading={updateSettingsMutation.isPending}
+          variant={preview.some((p) => p.count > 0) ? 'danger' : 'warning'}
+        />
       )}
 
       {selectedRequest && processAction && (

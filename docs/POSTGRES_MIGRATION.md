@@ -78,7 +78,7 @@ De aannames in die wrapper die bij een serverdatabase niet meer gelden:
 | Migratiebestanden                     |          46 | `backend/src/migrations/*.ts`                   |
 | Genummerde migraties (tweede systeem) | 15 tabellen | `backend/src/database/migrations.ts`            |
 | Tabellen in `init.ts`                 |          10 | `backend/src/database/init.ts`                  |
-| Tabel aangemaakt door een scheduler   |           1 | `backend/src/scheduler/gdpr-cleanup.ts:369`     |
+| Tabel aangemaakt door een scheduler   |           1 | `backend/src/scheduler/gdpr-cleanup.ts:262`     |
 
 Er zijn dus **vier plaatsen** waar tabellen ontstaan, plus twee onafhankelijke
 migratiesystemen: een genummerd systeem met SQL-strings dat vanuit

@@ -22,6 +22,7 @@ import db from '../database/connection';
 import config from '../config';
 import logger from '../utils/logger';
 import { bestandInMap } from '../utils/bestandInMap';
+import { withTransaction } from '../utils/database';
 import { trekGoogleToestemmingIn } from './calendarSync';
 
 /** Waar profielfoto's staan; zie saveProfilePhoto in onboarding.ts en entra-sync.ts. */
@@ -38,16 +39,123 @@ export function profielfotoMap(): string {
  * @returns true als er een bestand is verwijderd.
  */
 export function verwijderProfielfoto(opgeslagenPad: string | null | undefined): boolean {
+  return verwijderUitMap(profielfotoMap(), opgeslagenPad, 'Profielfoto kon niet worden verwijderd');
+}
+
+/** Waar audio-opnames staan; zie routes/audio-recordings.ts. */
+export function opnameMap(): string {
+  return path.join(process.cwd(), 'uploads', 'recordings');
+}
+
+/**
+ * Verwijder een audio-opname van schijf, met dezelfde grens als bij de foto.
+ *
+ * @returns true als er een bestand is verwijderd.
+ */
+export function verwijderOpname(opgeslagenPad: string | null | undefined): boolean {
+  return verwijderUitMap(opnameMap(), opgeslagenPad, 'Audio-opname kon niet worden verwijderd');
+}
+
+function verwijderUitMap(map: string, opgeslagenPad: string | null | undefined, melding: string): boolean {
   if (!opgeslagenPad) return false;
   try {
-    const pad = bestandInMap(profielfotoMap(), opgeslagenPad);
+    const pad = bestandInMap(map, opgeslagenPad);
     if (!fs.existsSync(pad)) return false;
     fs.unlinkSync(pad);
     return true;
   } catch (fout) {
-    logger.warn('Profielfoto kon niet worden verwijderd', { error: (fout as Error).message });
+    logger.warn(melding, { error: (fout as Error).message });
     return false;
   }
+}
+
+/** De paden van alle opnames die dit lid maakte; opvragen vóór de rijen weg zijn. */
+export function opnamesVan(userId: string): string[] {
+  return (
+    db.prepare('SELECT file_path FROM audio_recordings WHERE recorded_by = ?').all(userId) as { file_path: string }[]
+  ).map((r) => r.file_path);
+}
+
+/** De naam die overblijft waar een rij zonder het lid blijft bestaan. */
+const PSEUDONIEM = 'Deleted User';
+
+/**
+ * Haal naam, telefoonnummer en ip-adres weg uit rijen die blijven staan als
+ * het lid verdwijnt.
+ *
+ * Zulke rijen verwijzen met ON DELETE SET NULL naar het lid, of zonder foreign
+ * key, en bewaren daarnaast de naam als tekst: een repetitie telt nog steeds
+ * twaalf aanwezigen, maar wie dat waren hoort er niet meer in te staan. Moet
+ * vóór het wissen van de gebruiker: daarna is niet meer te zien welke rijen
+ * van hem waren.
+ *
+ * @returns het aantal aangepaste rijen per tabel.
+ */
+export function wisSporenInBlijvendeRijen(userId: string): Record<string, number> {
+  const naamWeg = (sql: string) => db.prepare(sql).run(PSEUDONIEM, userId).changes;
+  return {
+    rehearsal_attendance_naam: naamWeg('UPDATE rehearsal_attendance SET member_name = ? WHERE user_id = ?'),
+    concert_attendance_naam: naamWeg('UPDATE concert_attendance SET member_name = ?, notes = NULL WHERE user_id = ?'),
+    rehearsal_seating_naam: naamWeg('UPDATE rehearsal_seating SET member_name = ? WHERE user_id = ?'),
+    event_transport_naam: naamWeg(
+      'UPDATE event_transport SET driver_name = ?, driver_phone = NULL, license_plate = NULL WHERE driver_user_id = ?',
+    ),
+    event_transport_passengers_naam: naamWeg(
+      'UPDATE event_transport_passengers SET passenger_name = ?, pickup_address = NULL, notes = NULL WHERE user_id = ?',
+    ),
+    // Geen foreign key: de enige plek waar na het wissen nog een ip-adres van
+    // het lid stond (docs/PIA.md §6, bevinding 2).
+    instrument_history_naam: naamWeg(
+      'UPDATE instrument_history SET user_name = ?, ip_address = NULL WHERE user_id = ?',
+    ),
+  };
+}
+
+/**
+ * Wis leden definitief, één voor één.
+ *
+ * Een lid dat ergens nog naar verwezen wordt zonder ON DELETE (een
+ * chatbericht, een factuur die hij aanmaakte; zie docs/PIA.md §6) laat zich
+ * niet wissen. Met één DELETE voor alle leden tegelijk hield zo'n lid ook het
+ * wissen van alle anderen tegen, op de hele installatie, en stond dat alleen
+ * in het logboek. Nu blijft alleen dat ene lid staan, en zegt het logboek
+ * welk lid.
+ *
+ * De profielfoto gaat in beide gevallen van schijf. Alleen het pad stond in de
+ * database; de opruimtaak via `deleted_users` wiste de rij en liet het bestand
+ * staan, en bij een lid dat niet te wissen is bleef de foto voorgoed. De
+ * audio-opnames gaan alleen van schijf als het wissen lukt: anders staan hun
+ * rijen er nog.
+ */
+export function wisLeden(ids: string[]): { gewist: string[]; geblokkeerd: string[] } {
+  const gewist: string[] = [];
+  const geblokkeerd: string[] = [];
+  const foto = db.prepare('SELECT profile_photo_path FROM users WHERE id = ?');
+  const wis = db.prepare('DELETE FROM users WHERE id = ?');
+  const vergeetFoto = db.prepare('UPDATE users SET profile_photo_path = NULL WHERE id = ?');
+  // custom_field_values heeft geen verwijzing naar users en bleef daardoor staan.
+  const eigenVelden = db.prepare("DELETE FROM custom_field_values WHERE entity_type = 'user' AND entity_id = ?");
+  for (const id of ids) {
+    const fotoPad = (foto.get(id) as { profile_photo_path: string | null } | undefined)?.profile_photo_path;
+    const opnames = opnamesVan(id);
+    try {
+      withTransaction(() => {
+        wisSporenInBlijvendeRijen(id);
+        eigenVelden.run(id);
+        if (wis.run(id).changes > 0) gewist.push(id);
+      });
+      opnames.forEach(verwijderOpname);
+    } catch (error) {
+      geblokkeerd.push(id);
+      logger.warn('Lid kan niet definitief gewist worden: er wordt nog naar verwezen', {
+        userId: id,
+        error: (error as Error).message,
+      });
+      if (fotoPad) vergeetFoto.run(id);
+    }
+    if (fotoPad) verwijderProfielfoto(fotoPad);
+  }
+  return { gewist, geblokkeerd };
 }
 
 function escapeVoorRegex(tekst: string): string {
@@ -71,7 +179,7 @@ export function pseudonimiseerAuditlog(
   associationId: string | null,
   lid: { naam: string | null; emails: (string | null | undefined)[] },
 ): number {
-  const pseudoniemNaam = 'Deleted User';
+  const pseudoniemNaam = PSEUDONIEM;
   const pseudoniemEmail = `deleted_${userId}@deleted.local`;
 
   const vervangingen: [RegExp, string][] = [];

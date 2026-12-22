@@ -108,59 +108,55 @@ standaard om 03:00, in te stellen met `GDPR_CLEANUP_HOUR`). Bewaartermijnen zijn
 per vereniging in te stellen in `data_retention_settings`, en de opruimtaak leest
 die tabel uit — dat is aangesloten, niet alleen bedoeld.
 
-Acht soorten worden werkelijk opgeruimd, en dat zijn precies de acht die
-[GDPR.md](GDPR.md) noemt: `sessions`, `activity_log`, `audit_logs`,
-`practice_logs`, `audio_recordings`, `deleted_users`, `password_reset_tokens`,
-`recent_views`.
+Sinds 22-12-2026 zijn er vijftien categorieën in te stellen en heeft elke tabel
+met persoonsgegevens er een, of een genoteerde reden waarom niet. De lijst staat
+in [GDPR.md](GDPR.md), de tabellen en redenen in
+`backend/src/services/bewaartermijnen.ts`. Daarvóór waren het acht soorten.
 
-**Wat er niet in zit:** de overige 62 tabellen met een verwijzing naar een lid
-kennen geen bewaartermijn. Aanwezigheid, peilingantwoorden, chatberichten,
-kaartaankopen, beschikbaarheid en reacties blijven staan zolang de vereniging
-bestaat. Voor een deel is dat te rechtvaardigen (financiële administratie kent
-een wettelijke termijn), voor een deel is het gewoon nooit ingericht. Welke van
-de twee het per soort is, hoort in §9.
+**Zonder keuze gebeurt er niets.** Elke categorie staat op "niet opruimen" tot de
+vereniging een termijn opslaat, en het scherm toont vooraf hoeveel rijen dat
+raakt. Voor financiële gegevens is zeven jaar het minimum.
+
+**Wat bewust geen termijn heeft:** de boekingen zelf (saldi worden eruit
+opgeteld), het adresboek van de vereniging, de historie van instrumenten, en de
+instellingen van een actief lid — die verdwijnen met zijn account.
+
+**Wat los daarvan nog wringt:** de prullenbak wordt na dertig dagen geleegd
+zonder dat de vereniging iets koos, en met een verwijderd concert gaan de
+kaartbestellingen mee. Zie §8.
 
 ---
 
 ## 5. Artikel 15 en 20 — inzage en overdraagbaarheid
 
-De export zit op `GET /api/users/export-data`
-(`backend/src/routes/users.ts:408`) en levert één JSON-bestand.
+De export zit op `GET /api/gdpr/export` (ZIP of JSON) en
+`GET /api/users/export-data` (JSON). Beide gebruiken sinds 22-12-2026 dezelfde
+lijst: `backend/src/services/avgExport.ts`.
 
-> Deze route werkte tot 19-08-2026 niet. Hij stond ónder `/:id`, en Express
-> matcht op volgorde, dus `/users/export-data` kwam uit bij `/:id` en zocht een
-> lid met het id "export-data". De query eronder vroeg bovendien kolommen op die
-> niet bestaan. Beide zijn gerepareerd.
+Tot die datum gaf de export 10 van de 70 tabellen met een `user_id`.
+Aanwezigheid, kaartaankopen, stemmen, berichten en beschikbaarheid ontbraken, en
+van een PDF-aantekening ging alleen mee dát hij er was, niet de tekening. Nu is
+elke tabel met persoonsgegevens op één van drie manieren ingedeeld:
 
-De export bevat nu: profiel, instrumenten, orkesten, favorieten,
-oefenlogboek, recent bekeken, aantal annotaties, uitgeleende instrumenten,
-kledingtoewijzingen, activiteitenlogboek en buurvoorkeuren.
+- **in de export**, met per kolom de keuze of hij meegaat;
+- **als vermelding**: het lid staat er alleen als maker bij; de export noemt het
+  aantal;
+- **bewust niet**, met de reden. Dat zijn beveiligingsmiddelen
+  (`password_reset_tokens`, `mfa_recovery_codes`, `oauth_states` en dergelijke)
+  en gegevens die niet over een lid gaan.
 
-**Dat is 10 van de 70 tabellen die gegevens over dat lid bevatten.** De volgende
-staan er niet in terwijl een lid ze redelijkerwijs verwacht:
+`avg-export-waaktest.test.ts` vraagt de gemigreerde database welke tabellen en
+kolommen er zijn, en faalt als er een niet is ingedeeld.
 
-| Ontbreekt                                                        | Waarom dat opvalt                                          |
-| ---------------------------------------------------------------- | ---------------------------------------------------------- |
-| `rehearsal_attendance`, `concert_attendance`, `event_attendance` | Aanwezigheid staat in GDPR.md zelf als verwerkte categorie |
-| `tickets`, `ticket_orders`, `invoices`                           | Financiële geschiedenis, ook in GDPR.md genoemd            |
-| `poll_votes`, `poll_comments`, `post_comments`, `task_comments`  | Wat iemand heeft gestemd en geschreven                     |
-| `chat_messages`, `section_chat_messages`                         | Berichten van het lid zelf                                 |
-| `member_availability`                                            | Opgegeven beschikbaarheid, met vrije tekst                 |
-| `notification_preferences`, `user_notification_channels`         | Inclusief gekoppeld telefoonnummer of Telegram-id          |
-| `user_privacy_settings`, `user_calendar_settings`                | Eigen instellingen van het lid                             |
-| `practice_goals`, `practice_streaks`                             | Wél oefenlogboek in de export, niet de doelen erbij        |
-| `tour_participants`, `project_members`, `memberships`            | Deelnames                                                  |
+Keuzes die het bestuur kan willen kennen:
 
-Een aantal ontbrekende tabellen hoort er terecht níét in: `password_reset_tokens`,
-`mfa_recovery_codes`, `oauth_states`, `scanner_sync_tokens` en `user_sessions`
-zijn beveiligingsmiddelen, en die meesturen in een downloadbaar bestand maakt het
-probleem groter dan het oplost.
-
-**Beoordeling:** dit is de grootste technische afwijking die deze ronde heeft
-opgeleverd. GDPR.md beschrijft bovendien een ZIP met acht losse JSON-bestanden,
-waaronder `attendance.json`, `notifications.json` en `ticket-purchases.json`. Die
-ZIP bestaat niet en die drie bestanden bestaan niet; het is één JSON zonder die
-inhoud. Documentatie en code beschrijven hier twee verschillende functies.
+- De eigen stem in een **anonieme peiling** gaat mee. Anoniem betekent dat andere
+  leden hem niet zien; de stem staat wel bij het lid in de database.
+- Wat een ander **over** het lid noteerde (een opmerking bij een uitleen of
+  lidmaatschap) gaat mee, zonder de naam van wie dat deed. Interne notities bij
+  een reservering, en met wie iemand een kamer of lessenaar deelt, niet.
+- Een **bestelling zonder account** gaat mee als het e-mailadres gelijk is aan
+  het inlogadres, alleen binnen de eigen vereniging.
 
 ---
 
@@ -183,6 +179,12 @@ auditlogboek worden naam en e-mailadres van het lid vervangen door een
 pseudoniem (`Deleted User`, `deleted_<id>@deleted.local`); de regels zelf
 blijven. Het ip-adres in de regels waar het lid zelf de handelende persoon is,
 blijft staan tot de bewaartermijn van `audit_logs` ze opruimt.
+
+Sinds 22-12-2026 gaan ook mee: de audio-opnames op schijf, zoekopdrachten,
+oefendoelen, beschikbaarheid, meldingen, Spond-koppelingen en onboardingtaken.
+In rijen die blijven (aanwezigheid, zitplaatsen, vervoer, instrumenthistorie)
+wordt de naam `Deleted User` en verdwijnen telefoonnummer, kenteken, ophaaladres
+en ip-adres; dieetwensen bij reizen en evenementen worden leeggemaakt.
 
 `PRAGMA foreign_keys = ON` staat aan (`backend/src/database/connection.ts:67`),
 dus dat werkt. Van de 70 tabellen met een `user_id`, uit de draaiende database
@@ -228,7 +230,7 @@ Tot dezelfde datum was het gevolg groter dan één lid. De opruimtaak wiste alle
 te wissen leden met één `DELETE`; hield één lid die tegen, dan werd **niemand**
 op de installatie gewist, en dat stond alleen in het logboek. Dat is
 gerepareerd: leden worden nu één voor één gewist (`wisLeden` in
-`backend/src/scheduler/gdpr-cleanup.ts`). Wie niet te wissen is, blijft staan
+`backend/src/services/avgWissen.ts`). Wie niet te wissen is, blijft staan
 met een regel in het logboek. De vraag wat er met zijn chatberichten en
 boekingen moet gebeuren, blijft een keuze voor §9.
 
@@ -239,8 +241,8 @@ boekingen moet gebeuren, blijft een keuze voor §9.
 verwijdering van het lid blijft de rij staan, met `"Jan Jansen"` en
 `"10.0.0.9"` er nog in.
 
-Dat is een kleine tabel met een groot gevolg: het is de enige plek waar na een
-verwijdering nog een naam en een ip-adres van het lid staan.
+**Gerepareerd op 22-12-2026**, samen met dezelfde soort sporen in aanwezigheid
+en vervoer (`wisSporenInBlijvendeRijen` in `backend/src/services/avgWissen.ts`).
 
 ---
 
@@ -279,21 +281,27 @@ Twee dingen die het bestuur moet weten omdat ze een keuze vragen:
 
 ## 8. Bevindingen uit deze ronde, op volgorde van gewicht
 
-1. **De inzage-export dekt 10 van de 70 tabellen** (§5). Aanwezigheid,
-   kaartaankopen, stemmen, berichten en beschikbaarheid ontbreken.
-2. **GDPR.md beschrijft een andere export dan er bestaat** (§5): een ZIP met acht
-   bestanden tegenover één JSON.
+1. ~~De inzage-export dekt 10 van de 70 tabellen.~~ Opgelost op 22-12-2026 (§5).
+2. ~~GDPR.md beschrijft een andere export dan er bestaat.~~ Opgelost op
+   22-12-2026 (§5).
 3. **Een lid met een chatbericht, of dat ooit een factuur, boeking of project
    aanmaakte, is niet definitief te wissen** (§6, bevinding 1). Dat één zo'n lid
    ook het wissen van alle anderen tegenhield, is op 24-09-2026 gerepareerd.
-4. **`instrument_history` bewaart naam en ip-adres na verwijdering** (§6,
-   bevinding 2).
-5. **62 van de 70 tabellen kennen geen bewaartermijn** (§4).
+4. ~~`instrument_history` bewaart naam en ip-adres na verwijdering.~~ Opgelost op
+   22-12-2026 (§6, bevinding 2).
+5. ~~62 van de 70 tabellen kennen geen bewaartermijn.~~ In te stellen sinds
+   22-12-2026 (§4); welke termijn past, kiest de vereniging (§9).
+6. **De prullenbak wist kaartbestellingen binnen zeven jaar.** Een verwijderd
+   concert wordt na dertig dagen definitief gewist, en de bestellingen,
+   facturen en kaarten gaan door de foreign keys mee. Bij een verwijderde
+   muziektitel verdwijnen zo oefensessies en uitleningen.
+7. **Na het wissen van een lid blijven staan:** naam en adres in
+   `accounting_relations`, `contacts` en `ticket_orders` (deels bewaarplicht),
+   en het ip-adres in `privacy_consents` tot het account zelf weg is.
 
-Deze staan hier als bevinding, niet als reparatie. Ze raken de betekenis van een
-export en van een verwijdering, en dat zijn keuzes die het bestuur hoort te maken
-voordat de code ze vastlegt — hoort aanwezigheid in de export, of is dat een
-gegeven van de vereniging over het lid? Welke termijn geldt voor een chatbericht?
+Wat openstaat, staat hier als bevinding en niet als reparatie. Het raakt de
+betekenis van een verwijdering, en dat is een keuze die het bestuur hoort te
+maken voordat de code hem vastlegt.
 
 ---
 
@@ -313,7 +321,8 @@ De beoordelingshelft. Deze vragen zijn niet uit code te beantwoorden.
 
 - Is het bewaren van aanwezigheid per repetitie, jaren terug, nodig voor het doel
   waarvoor het is verzameld?
-- Wat is de termijn voor de 62 soorten die er nu geen hebben (§4)?
+- Welke termijn past bij elke categorie uit §4? Tot er een is gekozen, blijft
+  alles bewaard.
 - Wat betekent "verwijderen" voor deze vereniging: alles weg, of aanwezigheid
   geanonimiseerd bewaren zoals nu (§6)?
 
@@ -342,6 +351,7 @@ De beoordelingshelft. Deze vragen zijn niet uit code te beantwoorden.
 - [GDPR.md](GDPR.md) — hoe het bedoeld is, met de categorieën en termijnen
 - `docs/templates/` — DPA- en privacyverklaringsjablonen
 - `backend/src/routes/gdpr.ts` — verzoek, afhandeling, bewaartermijnen, opruimen
-- `backend/src/routes/users.ts:408` — de inzage-export
+- `backend/src/services/avgExport.ts` — wat er in de inzage-export staat
+- `backend/src/services/bewaartermijnen.ts` — de categorieën en hun tabellen
 - `backend/src/scheduler/gdpr-cleanup.ts` — de dagelijkse opruimtaak
 - `backend/src/database/connection.ts:67` — waar de foreign keys aan gaan

@@ -25,8 +25,20 @@ export interface DeletionRequest {
 
 export interface RetentionSetting {
   dataType: string;
+  /** 0 betekent: niet opruimen. */
   retentionDays: number;
   description: string;
+  /** Onder welk kopje de categorie staat. */
+  group?: string;
+  recommendedDays?: number;
+  /** Korter mag niet; voor financiële gegevens is dat zeven jaar. */
+  minimumDays?: number;
+}
+
+/** Hoeveel rijen een termijn nu zou raken. */
+export interface RetentionPreview {
+  dataType: string;
+  count: number;
 }
 
 export interface RetentionSettings {
@@ -66,6 +78,9 @@ interface RauweBewaarinstelling {
   data_type: string;
   retention_days: number;
   description?: string;
+  group?: string;
+  recommended_days?: number;
+  minimum_days?: number;
 }
 
 export const getDeletionRequests = async (): Promise<DeletionRequest[]> => {
@@ -98,18 +113,32 @@ export const getRetentionSettings = async (): Promise<RetentionSettings> => {
       dataType: s.data_type,
       retentionDays: s.retention_days,
       description: s.description || '',
+      group: s.group,
+      recommendedDays: s.recommended_days,
+      minimumDays: s.minimum_days,
     })),
   };
 };
 
+const naarServer = (settings: RetentionSetting[]) => ({
+  settings: settings.map((s) => ({
+    data_type: s.dataType,
+    retention_days: s.retentionDays,
+    auto_delete: s.retentionDays > 0,
+  })),
+});
+
 export const updateRetentionSettings = async (settings: RetentionSetting[]): Promise<void> => {
-  await api.put('/gdpr/retention-settings', {
-    settings: settings.map((s) => ({
-      data_type: s.dataType,
-      retention_days: s.retentionDays,
-      auto_delete: s.retentionDays > 0,
-    })),
-  });
+  await api.put('/gdpr/retention-settings', naarServer(settings));
+};
+
+/** Telt wat deze termijnen nu zouden wissen. Slaat niets op en wist niets. */
+export const previewRetentionSettings = async (settings: RetentionSetting[]): Promise<RetentionPreview[]> => {
+  const { data } = await api.post('/gdpr/retention-preview', naarServer(settings));
+  return (data.preview as { data_type: string; count: number }[]).map((p) => ({
+    dataType: p.data_type,
+    count: p.count,
+  }));
 };
 
 export const runCleanup = async (): Promise<{ deleted: Record<string, number> }> => {
