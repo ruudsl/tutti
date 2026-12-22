@@ -6,6 +6,9 @@ All notable changes to this application are documented here.
 
 ### Added
 
+- **The download of your own data is complete.** It now contains everything Tutti stores about you, including attendance, messages, orders and your sheet music annotations.
+- **Retention periods per kind of data.** Under GDPR administration, the administrator chooses how long something is kept and sees beforehand how much will be removed. Without a choice nothing extra is cleaned up; financial data is kept for at least seven years.
+- **Deleting a member goes further.** Recordings and the name in attendance and transport are removed as well.
 - **Surcharge per payment method.** If the association passes on transaction costs, the buyer sees what each method costs and the amount is included in the total, on the invoice and in the sales overview. Check beforehand which surcharges are legally allowed.
 - **Email an invoice after payment.** Switch it on under **Payment settings**; off by default.
 - **Refund individual tickets or an amount**, no longer only the whole order. Never more than was paid.

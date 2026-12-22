@@ -6,6 +6,9 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **De download van je eigen gegevens is volledig.** Er zit nu alles in wat Tutti over je bewaart, ook aanwezigheid, berichten, bestellingen en je aantekeningen op bladmuziek.
+- **Bewaartermijnen per soort gegevens.** Onder **AVG-beheer** kiest de beheerder hoe lang iets blijft staan en ziet vooraf hoeveel er verdwijnt. Zonder keuze wordt er niets extra opgeruimd; financiële gegevens blijven minstens zeven jaar.
+- **Een lid wissen gaat verder.** Ook opnames en de naam in aanwezigheid en vervoer verdwijnen.
 - **Toeslag per betaalmethode.** Berekent de vereniging de transactiekosten door, dan ziet de koper per methode wat die kost en telt het bedrag mee in het totaal, op de factuur en in het verkoopoverzicht. Kijk vooraf na welke toeslagen wettelijk mogen.
 - **Factuur mailen na betaling.** Aan te zetten onder **Betalingsinstellingen**; standaard uit.
 - **Losse kaarten of een bedrag terugbetalen**, niet meer alleen de hele bestelling. Nooit meer dan er betaald is.

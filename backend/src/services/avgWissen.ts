@@ -103,6 +103,22 @@ export function wisSporenInBlijvendeRijen(userId: string): Record<string, number
     event_transport_passengers_naam: naamWeg(
       'UPDATE event_transport_passengers SET passenger_name = ?, pickup_address = NULL, notes = NULL WHERE user_id = ?',
     ),
+    loans_naam: naamWeg(
+      'UPDATE loans SET borrower_name = ?, borrower_email = NULL, notes = NULL WHERE borrower_user_id = ?',
+    ),
+    // Alleen een adres, geen verwijzing. In een verwijderd account staat het
+    // echte adres in email_before_delete.
+    undeliverable_addresses: db
+      .prepare(
+        `DELETE FROM undeliverable_addresses WHERE EXISTS (
+           SELECT 1 FROM users u WHERE u.id = ?
+             AND (u.association_id = undeliverable_addresses.association_id
+               OR undeliverable_addresses.association_id IN
+                 (SELECT association_id FROM user_associations WHERE user_id = u.id))
+             AND undeliverable_addresses.email IN
+               (lower(u.email), lower(u.private_email), lower(u.email_before_delete)))`,
+      )
+      .run(userId).changes,
     // Geen foreign key: de enige plek waar na het wissen nog een ip-adres van
     // het lid stond (docs/PIA.md §6, bevinding 2).
     instrument_history_naam: naamWeg(

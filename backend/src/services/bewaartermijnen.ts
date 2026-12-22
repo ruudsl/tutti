@@ -290,6 +290,7 @@ export const CATEGORIEEN: Categorie[] = [
           AND date(COALESCE(sent_at, updated_at)) < ?2`,
         leeg: ['target_user_ids'],
       },
+      { tabel: 'undeliverable_addresses', waar: 'association_id = ?1 AND date(last_seen_at) < ?2' },
       { tabel: 'guest_list', waar: `concert_id IN (${VOORBIJ_CONCERT})` },
       {
         tabel: 'association_invitations',
@@ -384,6 +385,7 @@ export const CATEGORIEEN: Categorie[] = [
         mee: [
           { tabel: 'ticket_order_items', via: 'order_id' },
           { tabel: 'discount_code_usage', via: 'order_id' },
+          { tabel: 'ticket_refunds', via: 'order_id' },
           {
             tabel: 'ticket_invoices',
             via: 'order_id',

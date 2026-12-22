@@ -124,6 +124,8 @@ const RIJEN: Record<string, Maker> = {
     voegRijToe('email_campaign_recipients', { campaign_id: campagne(d, c), ...x }, c),
   'mailings_en_uitnodigingen.email_campaigns': (d, c, x) =>
     voegRijToe('email_campaigns', { status: 'sent', sent_at: d, updated_at: d, target_user_ids: '["x"]', ...x }, c),
+  'mailings_en_uitnodigingen.undeliverable_addresses': (d, c, x) =>
+    voegRijToe('undeliverable_addresses', { last_seen_at: d, ...x }, c),
   'mailings_en_uitnodigingen.guest_list': (d, c, x) => voegRijToe('guest_list', { ...concert(d, c), ...x }, c),
   'mailings_en_uitnodigingen.association_invitations': (d, c, x) =>
     voegRijToe('association_invitations', { expires_at: d, accepted_at: null, ...x }, c),

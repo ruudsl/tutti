@@ -6,6 +6,9 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Hinzugefügt
 
+- **Der Download Ihrer eigenen Daten ist vollständig.** Er enthält jetzt alles, was Tutti über Sie speichert, auch Anwesenheit, Nachrichten, Bestellungen und Ihre Notizen auf Notenblättern.
+- **Aufbewahrungsfristen je Datenart.** In der DSGVO-Verwaltung wählt der Administrator, wie lange etwas bleibt, und sieht vorab, wie viel gelöscht wird. Ohne Auswahl wird nichts zusätzlich gelöscht; Finanzdaten bleiben mindestens sieben Jahre.
+- **Das Löschen eines Mitglieds geht weiter.** Auch Aufnahmen und der Name in Anwesenheit und Transport verschwinden.
 - **Zuschlag je Zahlungsart.** Gibt der Verein die Transaktionskosten weiter, sieht der Käufer, was jede Zahlungsart kostet; der Betrag zählt im Gesamtbetrag, auf der Rechnung und in der Verkaufsübersicht mit. Vorher prüfen, welche Zuschläge gesetzlich erlaubt sind.
 - **Rechnung nach der Zahlung per E-Mail.** Einzuschalten unter **Zahlungseinstellungen**; standardmäßig aus.
 - **Einzelne Karten oder einen Betrag erstatten**, nicht mehr nur die ganze Bestellung. Nie mehr, als bezahlt wurde.

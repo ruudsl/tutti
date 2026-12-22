@@ -111,6 +111,7 @@ export const SECTIES: Sectie[] = [
       'role',
       'status',
       'private_email',
+      'taal',
       'mfa_enabled',
       'last_login',
       'password_changed_at',
@@ -130,6 +131,15 @@ export const SECTIES: Sectie[] = [
         'moet_wachtwoord_wijzigen',
       ],
     },
+  },
+  {
+    // De mailserver weigerde het adres van dit lid.
+    tabel: 'undeliverable_addresses',
+    sleutel: 'undeliverableAddresses',
+    rubriek: 'profile',
+    waar: 't.association_id = ?3 AND lower(t.email) = ?2',
+    kolommen: ['email', 'smtp_code', 'smtp_message', 'attempts', 'first_seen_at', 'last_seen_at'],
+    weg: { sleutel: ['id', 'association_id'] },
   },
   {
     tabel: 'user_associations',
@@ -811,7 +821,7 @@ export const SECTIES: Sectie[] = [
     weg: {
       sleutel: ['id', 'association_id', 'task_list_id', 'related_entity_type', 'related_entity_id'],
       ander: ['created_by'],
-      intern: ['sort_order'],
+      intern: ['sort_order', 'herinnering_verstuurd_op'],
     },
   },
   {
@@ -921,6 +931,28 @@ export const SECTIES: Sectie[] = [
       sleutel: ['id', 'equipment_id', 'related_concert_id', 'related_rehearsal_id', 'related_project_id'],
       ander: ['created_by', 'returned_to'],
     },
+  },
+  {
+    // Bladmuziek. Zonder gekozen lid staat er alleen een e-mailadres.
+    tabel: 'loans',
+    sleutel: 'musicLoans',
+    rubriek: 'loans',
+    zelf: ['borrower_user_id'],
+    waar: `(t.borrower_user_id = ?1 OR (t.borrower_user_id IS NULL AND lower(t.borrower_email) = ?2
+      AND t.music_title_id IN (SELECT id FROM music_titles WHERE association_id = ?3)))`,
+    kolommen: [
+      'borrower_name',
+      'borrower_email',
+      'borrower_organization',
+      'notes',
+      'date_out',
+      'expected_return',
+      'date_returned',
+      'status',
+      'created_at',
+    ],
+    erbij: [naamUit('music_titles', 'music_title_id', 'title', 'title')],
+    weg: { sleutel: ['id', 'music_title_id'], ander: ['created_by'] },
   },
   {
     tabel: 'instrument_loans',
@@ -1199,6 +1231,8 @@ export const SECTIES: Sectie[] = [
       'id',
       'total',
       'discount_amount',
+      'payment_fee',
+      'refunded_amount',
       'status',
       'payment_method',
       'buyer_name',
@@ -1227,6 +1261,15 @@ export const SECTIES: Sectie[] = [
     kolommen: ['order_id', 'quantity', 'unit_price'],
     erbij: [naamUit('ticket_types', 'ticket_type_id', 'ticket_type')],
     weg: { sleutel: ['id', 'ticket_type_id'] },
+  },
+  {
+    // De reden gaat mee, wie de terugbetaling deed niet.
+    tabel: 'ticket_refunds',
+    sleutel: 'ticketRefunds',
+    rubriek: 'finance',
+    waar: `t.order_id IN (${EIGEN_BESTELLINGEN})`,
+    kolommen: ['order_id', 'amount', 'status', 'ticket_count', 'reason', 'created_at', 'updated_at'],
+    weg: { sleutel: ['id', 'association_id'], ander: ['created_by'], intern: ['provider_refund_id'] },
   },
   {
     tabel: 'discount_code_usage',
@@ -1261,6 +1304,7 @@ export const SECTIES: Sectie[] = [
       'total',
       'status',
       'issued_at',
+      'sent_at',
       'due_date',
       'created_at',
       'updated_at',
@@ -1477,7 +1521,6 @@ export const VERMELDINGEN: Record<string, string[]> = {
   imported_titles: ['imported_by'],
   ip_whitelist: ['created_by'],
   library_access: ['granted_by'],
-  loans: ['created_by'],
   music_performance_reports: ['created_by'],
   music_pieces: ['uploaded_by'],
   music_share_exclusions: ['excluded_by'],

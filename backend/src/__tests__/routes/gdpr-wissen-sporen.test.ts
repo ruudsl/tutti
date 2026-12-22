@@ -65,6 +65,7 @@ const BLIJVEND: [string, string, string[]][] = [
   ['rehearsal_seating', 'user_id', ['member_name']],
   ['event_transport', 'driver_user_id', ['driver_name', 'driver_phone', 'license_plate']],
   ['event_transport_passengers', 'user_id', ['passenger_name', 'pickup_address', 'notes']],
+  ['loans', 'borrower_user_id', ['borrower_name', 'borrower_email', 'notes']],
   ['instrument_history', 'user_id', ['user_name', 'ip_address']],
 ];
 
@@ -85,6 +86,17 @@ describe('naam en telefoonnummer in rijen die blijven', () => {
     const rij = voegRijToe('rehearsal_attendance', { user_id: lidId }, context, () => 'SPOOR');
     expect(wisLeden([lidId]).gewist).toEqual([lidId]);
     expect(String(lees('rehearsal_attendance', rij)!.member_name)).not.toContain('SPOOR');
+  });
+});
+
+describe('het adres dat de mailserver weigerde', () => {
+  it('verdwijnt met het lid, dat van een ander blijft', async () => {
+    const adres = (email: string) => voegRijToe('undeliverable_addresses', { email }, context);
+    const eigen = adres(env.memberUser.email.toLowerCase());
+    const ander = adres(env.adminUser.email.toLowerCase());
+    await keurGoed();
+    expect(lees('undeliverable_addresses', eigen)).toBeUndefined();
+    expect(lees('undeliverable_addresses', ander)).toBeDefined();
   });
 });
 
