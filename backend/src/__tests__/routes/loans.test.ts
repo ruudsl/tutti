@@ -35,6 +35,9 @@ app.use(express.json());
 app.use('/api/loans', loansRoutes);
 app.use(errorHandler);
 
+/** Altijd in de toekomst: een vaste datum maakte van elke uitlening er na die dag een die te laat is. */
+const RETOURDATUM = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 describe('bladmuziek uitlenen', () => {
   let vereniging: TestAssociation;
   let beheerder: TestUser;
@@ -76,7 +79,7 @@ describe('bladmuziek uitlenen', () => {
       borrowerName: 'Harmonie Concordia',
       borrowerEmail: 'bibliotheek@concordia.nl',
       borrowerOrganization: 'Concordia',
-      expectedReturn: '2026-12-01',
+      expectedReturn: RETOURDATUM,
       ...overrides,
     });
     expect(antwoord.status, JSON.stringify(antwoord.body)).toBe(201);
@@ -186,7 +189,7 @@ describe('bladmuziek uitlenen', () => {
         borrower_name: 'Harmonie Concordia',
         borrower_email: 'bibliotheek@concordia.nl',
         borrower_organization: 'Concordia',
-        expected_return: '2026-12-01',
+        expected_return: RETOURDATUM,
       });
     });
 
