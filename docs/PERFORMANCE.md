@@ -188,7 +188,7 @@ rollupOptions: {
       'vendor-pdf': ['pdfjs-dist'],
 
       // Forms
-      'vendor-forms': ['react-hook-form', '@hookform/resolvers', 'zod'],
+      'vendor-forms': ['react-hook-form', 'zod'],
 
       // Drag and drop
       'vendor-dnd': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
