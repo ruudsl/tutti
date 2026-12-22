@@ -99,7 +99,7 @@ function wikkel({ children }: { children: ReactNode }) {
 const statistiek = vi.mocked(api.getPracticeStats);
 const doelen = vi.mocked(api.getPracticeGoals);
 const logs = vi.mocked(api.getPracticeLogs);
-const titels = vi.mocked(api.getMusicTitles);
+const titels = vi.mocked(api.getTitelkeuze);
 const logSessie = vi.mocked(api.logPractice);
 const verwijderLog = vi.mocked(api.deletePracticeLog);
 const stelDoelIn = vi.mocked(api.setPracticeGoal);
@@ -342,11 +342,11 @@ describe('Practice: een sessie loggen', () => {
 
     await openLogvenster(gebruiker);
 
-    await waitFor(() => expect(titels).toHaveBeenCalledWith({ search: '' }));
+    await waitFor(() => expect(titels).toHaveBeenCalledWith(''));
     expect(await screen.findByText('Ouverture 1812')).toBeInTheDocument();
 
     await gebruiker.type(screen.getByPlaceholderText('Zoek titel...'), 'bol');
-    await waitFor(() => expect(titels).toHaveBeenCalledWith({ search: 'bol' }));
+    await waitFor(() => expect(titels).toHaveBeenCalledWith('bol'));
   });
 
   it('wijst de weg als er niets te kiezen valt', async () => {

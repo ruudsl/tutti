@@ -26,6 +26,11 @@ import Concerts from '../Concerts';
 import * as api from '../../api';
 import type { Concert } from '../../types';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; hier staat alles aan.
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
+}));
+
 vi.mock('../../api');
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
 

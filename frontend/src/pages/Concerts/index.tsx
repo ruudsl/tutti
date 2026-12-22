@@ -22,7 +22,8 @@ import {
   useExportBumaStemra,
 } from '../../hooks/useConcerts';
 import { Icon } from '../../components/Icon';
-import { useMusicTitles } from '../../hooks/useMusicTitles';
+import { useModules } from '../../context/ModulesContext';
+import { useTitelkeuze } from '../../hooks/useMusicTitles';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Modal, FormModal } from '../../components/Modal';
 import { FormField } from '../../components/FormField';
@@ -158,18 +159,23 @@ export default function Concerts() {
   // Voor het toevoegen van leden aan de bezetting. GET /users is alleen voor de
   // beheerder; de muziekcommissie, die dit ook mag, kreeg een lege lijst.
   const { data: users = [] } = useQuery({ queryKey: ['bezettingsleden'], queryFn: getBezettingsLeden });
-  const { data: musicTitles = [] } = useMusicTitles();
+  const { data: musicTitles = [] } = useTitelkeuze();
   // De stukgeschiedenis hangt aan een invoerveld. Zonder ontdubbeling vuurt
   // elke toetsaanslag een eigen verzoek af - "Bolero" intypen kostte er zes.
   // Ontdubbeld blijft alleen de titel over waar de gebruiker bij stilvalt.
   const gedebouncedeZoektitel = useDebounce(searchTitle, 300);
   const { data: pieceHistoryData } = usePieceHistory(gedebouncedeZoektitel);
 
+  // Kaarten en podium zijn modules: staan ze uit, dan bestaan de knoppen en de
+  // verzoeken niet.
+  const { isEnabled } = useModules();
+  const kaartverkoopAan = isEnabled('ticketing');
+
   // Ticket data for the viewing concert
   const { data: ticketData, refetch: refetchTickets } = useQuery({
     queryKey: ['concert-tickets', viewingConcert],
     queryFn: () => getConcertTickets(viewingConcert!),
-    enabled: !!viewingConcert,
+    enabled: !!viewingConcert && kaartverkoopAan,
   });
 
   // Ticket mutations
@@ -732,13 +738,15 @@ export default function Concerts() {
                     <Icon name="play" size={16} /> {t('concerts.performanceMode', 'Uitvoeringsmodus')}
                   </button>
                 )}
-                <Link
-                  to={`/concerts/${viewingConcert}/stage`}
-                  className="btn btn-secondary btn-sm"
-                  title={t('concerts.stageSetup', 'Podiumindeling')}
-                >
-                  <Icon name="shapes" size={16} /> {t('concerts.stageSetup', 'Podiumindeling')}
-                </Link>
+                {isEnabled('stage') && (
+                  <Link
+                    to={`/concerts/${viewingConcert}/stage`}
+                    className="btn btn-secondary btn-sm"
+                    title={t('concerts.stageSetup', 'Podiumindeling')}
+                  >
+                    <Icon name="shapes" size={16} /> {t('concerts.stageSetup', 'Podiumindeling')}
+                  </Link>
+                )}
                 <AddToCalendarButton type="concert" id={concertDetail.id} />
               </div>
             </div>
@@ -848,83 +856,89 @@ export default function Concerts() {
           )}
 
           {/* Tickets Section */}
-          <div className="page-header">
-            <h4 style={{ margin: 0 }}>{t('tickets.title')}</h4>
-            <div className="flex gap-2">
-              <Link to={`/concerts/${viewingConcert}/guest-list`} className="btn btn-outline btn-sm">
-                {t('guestList.title')}
-              </Link>
-              {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 && (
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => copyTicketUrl(viewingConcert)}
-                  title={t('tickets.copyUrl')}
-                >
-                  {t('tickets.copyUrl')}
-                </button>
-              )}
-              <button className="btn btn-primary btn-sm" onClick={() => setShowAddTicketTypeModal(true)}>
-                + {t('tickets.addTicketType')}
-              </button>
-            </div>
-          </div>
-          {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 && (
-            <div className="card mb-3" style={{ backgroundColor: 'var(--bg-secondary)', padding: '0.75rem' }}>
-              <small style={{ color: 'var(--text-muted)' }}>{t('tickets.publicUrl')}:</small>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <code style={{ fontSize: '0.8rem', wordBreak: 'break-all' }}>{getTicketSaleUrl(viewingConcert)}</code>
+          {kaartverkoopAan && (
+            <>
+              <div className="page-header">
+                <h4 style={{ margin: 0 }}>{t('tickets.title')}</h4>
+                <div className="flex gap-2">
+                  <Link to={`/concerts/${viewingConcert}/guest-list`} className="btn btn-outline btn-sm">
+                    {t('guestList.title')}
+                  </Link>
+                  {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 && (
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => copyTicketUrl(viewingConcert)}
+                      title={t('tickets.copyUrl')}
+                    >
+                      {t('tickets.copyUrl')}
+                    </button>
+                  )}
+                  <button className="btn btn-primary btn-sm" onClick={() => setShowAddTicketTypeModal(true)}>
+                    + {t('tickets.addTicketType')}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-          {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 ? (
-            <table className="table mb-3">
-              <thead>
-                <tr>
-                  <th>{t('common.name')}</th>
-                  <th>{t('tickets.price')}</th>
-                  <th>{t('tickets.available')}</th>
-                  <th>{t('common.status')}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {ticketData.ticketTypes.map((tt) => (
-                  <tr key={tt.id}>
-                    <td>
-                      <strong>{tt.name}</strong>
-                      {tt.description && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{tt.description}</div>
-                      )}
-                    </td>
-                    <td>EUR {tt.price.toFixed(2)}</td>
-                    <td>
-                      {tt.available} / {tt.quantity}
-                    </td>
-                    <td>
-                      {tt.available === 0 ? (
-                        <span className="badge badge-danger">{t('tickets.soldOut')}</span>
-                      ) : tt.onSale ? (
-                        <span className="badge badge-success">{t('tickets.onSale')}</span>
-                      ) : (
-                        <span className="badge badge-warning">{t('tickets.notOnSale')}</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="flex gap-1">
-                        <button className="btn btn-outline btn-sm" onClick={() => openEditTicketTypeModal(tt)}>
-                          <Icon name="pencil" size={16} />
-                        </button>
-                        <button className="btn btn-danger btn-sm" onClick={() => setDeletingTicketType(tt)}>
-                          <Icon name="trash" size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t('tickets.noTicketTypes')}</p>
+              {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 && (
+                <div className="card mb-3" style={{ backgroundColor: 'var(--bg-secondary)', padding: '0.75rem' }}>
+                  <small style={{ color: 'var(--text-muted)' }}>{t('tickets.publicUrl')}:</small>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <code style={{ fontSize: '0.8rem', wordBreak: 'break-all' }}>
+                      {getTicketSaleUrl(viewingConcert)}
+                    </code>
+                  </div>
+                </div>
+              )}
+              {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 ? (
+                <table className="table mb-3">
+                  <thead>
+                    <tr>
+                      <th>{t('common.name')}</th>
+                      <th>{t('tickets.price')}</th>
+                      <th>{t('tickets.available')}</th>
+                      <th>{t('common.status')}</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ticketData.ticketTypes.map((tt) => (
+                      <tr key={tt.id}>
+                        <td>
+                          <strong>{tt.name}</strong>
+                          {tt.description && (
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{tt.description}</div>
+                          )}
+                        </td>
+                        <td>EUR {tt.price.toFixed(2)}</td>
+                        <td>
+                          {tt.available} / {tt.quantity}
+                        </td>
+                        <td>
+                          {tt.available === 0 ? (
+                            <span className="badge badge-danger">{t('tickets.soldOut')}</span>
+                          ) : tt.onSale ? (
+                            <span className="badge badge-success">{t('tickets.onSale')}</span>
+                          ) : (
+                            <span className="badge badge-warning">{t('tickets.notOnSale')}</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="flex gap-1">
+                            <button className="btn btn-outline btn-sm" onClick={() => openEditTicketTypeModal(tt)}>
+                              <Icon name="pencil" size={16} />
+                            </button>
+                            <button className="btn btn-danger btn-sm" onClick={() => setDeletingTicketType(tt)}>
+                              <Icon name="trash" size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t('tickets.noTicketTypes')}</p>
+              )}
+            </>
           )}
 
           {/* Attendance Section */}

@@ -371,18 +371,6 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
   );
 });
 
-self.addEventListener('notificationclose', (event: NotificationEvent) => {
-  const data = event.notification.data || {};
-  if (data.id) {
-    fetch('/api/notifications/' + data.id + '/dismiss', {
-      method: 'POST',
-      credentials: 'include',
-    }).catch(() => {
-      // Silent fail - user may be offline
-    });
-  }
-});
-
 // Handle subscription change (e.g., when browser updates the push subscription)
 self.addEventListener('pushsubscriptionchange', (event) => {
   const pushEvent = event as PushSubscriptionChangeEvent & ExtendableEvent;

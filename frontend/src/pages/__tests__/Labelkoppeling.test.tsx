@@ -42,6 +42,11 @@ import * as api from '../../api';
 import type { SeasonTemplate } from '../../api';
 import type { User } from '../../types';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; hier staat alles aan.
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
+}));
+
 vi.mock('../../api');
 
 // `t` geeft de sleutel terug, dus de labels heten hier
@@ -80,7 +85,7 @@ vi.mock('../../hooks/useOrchestras', () => ({
 }));
 
 vi.mock('../../hooks/useMusicTitles', () => ({
-  useMusicTitles: () => ({ data: [{ id: 'stuk-1', title: 'Ouverture' }] }),
+  useTitelkeuze: () => ({ data: [{ id: 'stuk-1', title: 'Ouverture' }] }),
 }));
 
 const leegMutatieObject = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
@@ -370,7 +375,7 @@ describe('PracticeSchedules', () => {
 
 describe('Practice', () => {
   beforeEach(() => {
-    vi.mocked(api.getMusicTitles).mockResolvedValue([]);
+    vi.mocked(api.getTitelkeuze).mockResolvedValue([]);
     vi.mocked(api.getPracticeLogs).mockResolvedValue([]);
     vi.mocked(api.getPracticeStats).mockResolvedValue({
       totalMinutes: 0,

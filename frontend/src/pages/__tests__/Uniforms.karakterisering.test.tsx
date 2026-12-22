@@ -138,7 +138,7 @@ function zetApiKlaar(): void {
   vi.mocked(api.getUniformItemTypes).mockResolvedValue(SOORTEN);
   vi.mocked(api.getUniformSets).mockResolvedValue(SETS);
   vi.mocked(api.getUniformAvailabilityBySize).mockResolvedValue(BESCHIKBAARHEID);
-  vi.mocked(api.getUsers).mockResolvedValue(GEBRUIKERS as never);
+  vi.mocked(api.getBezettingsLeden).mockResolvedValue(GEBRUIKERS as never);
   vi.mocked(api.getUniformItem).mockResolvedValue(maakDetail());
   vi.mocked(api.createUniformItem).mockResolvedValue({ id: 'nieuw' });
   vi.mocked(api.createUniformItemsBulk).mockResolvedValue({ ids: ['a', 'b'], count: 2 });

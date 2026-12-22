@@ -55,6 +55,12 @@ const MODULE_BY_PATH: Record<string, string> = {
   '/attendance-analytics': 'attendance',
 };
 
+/** Pagina's met een id in het midden; die zijn niet aan een voorvoegsel te herkennen. */
+const MODULE_BY_PATROON: [RegExp, string][] = [
+  [/^\/concerts\/[^/]+\/stage\/?$/, 'stage'],
+  [/^\/concerts\/[^/]+\/guest-list\/?$/, 'ticketing'],
+];
+
 /** De module waar dit pad bij hoort, of null als het pad altijd zichtbaar is. */
 export function moduleForPath(path: string): string | null {
   return MODULE_BY_PATH[path] ?? null;
@@ -77,6 +83,7 @@ export function isPathVisible(path: string, enabled: string[]): boolean {
  * Kijkt naar het voorvoegsel, zodat ook /accounting/facturen/123 meetelt.
  */
 export function isLocationHidden(pathname: string, enabled: string[]): boolean {
+  if (MODULE_BY_PATROON.some(([patroon, key]) => patroon.test(pathname) && !enabled.includes(key))) return true;
   return Object.entries(MODULE_BY_PATH).some(
     ([path, key]) => (pathname === path || pathname.startsWith(`${path}/`)) && !enabled.includes(key),
   );

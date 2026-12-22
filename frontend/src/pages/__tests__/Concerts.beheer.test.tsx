@@ -33,6 +33,18 @@ import * as api from '../../api';
 import { showError, showSuccess } from '../../utils/toast';
 import type { Concert, ConcertDetail, TicketType, User } from '../../types';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; standaard staat alles aan.
+const { modulesUit } = vi.hoisted(() => ({ modulesUit: [] as string[] }));
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({
+    enabled: [],
+    loading: false,
+    loaded: true,
+    isEnabled: (sleutel: string) => !modulesUit.includes(sleutel),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock('../../api');
 
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
@@ -153,6 +165,7 @@ function zetApiKlaar(): void {
       { value: 'video', label: 'Video' },
     ],
   } as never);
+  modulesUit.length = 0;
   vi.mocked(api.getConcertYears).mockResolvedValue(['2026']);
   vi.mocked(api.getConcertStatistics).mockResolvedValue({
     totalConcerts: 1,
@@ -162,7 +175,7 @@ function zetApiKlaar(): void {
   });
   vi.mocked(api.getConcert).mockResolvedValue(CONCERT_DETAIL);
   vi.mocked(api.getBezettingsLeden).mockResolvedValue(LEDEN);
-  vi.mocked(api.getMusicTitles).mockResolvedValue([{ id: 'mt1', title: 'Carmina Burana', arranger: 'Orff' }] as never);
+  vi.mocked(api.getTitelkeuze).mockResolvedValue([{ id: 'mt1', title: 'Carmina Burana', arranger: 'Orff' }] as never);
   vi.mocked(api.getConcertTickets).mockResolvedValue({
     concert: {
       id: 'c1',
@@ -642,6 +655,31 @@ describe('het detailvenster - de bezetting', () => {
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('te weinig geschiedenis'));
     expect(screen.queryByText('concerts.prediction.title', { selector: '.modal-title' })).not.toBeInTheDocument();
+  });
+});
+
+describe('het detailvenster - zonder de modules', () => {
+  it('toont en vraagt niets van de kaartverkoop als die uit staat', async () => {
+    modulesUit.push('ticketing');
+    const gebruiker = userEvent.setup();
+    await toon();
+    const detail = await openDetail(gebruiker);
+
+    expect(within(detail).queryByText('tickets.title')).not.toBeInTheDocument();
+    expect(within(detail).queryByText('guestList.title')).not.toBeInTheDocument();
+    expect(api.getConcertTickets).not.toHaveBeenCalled();
+    // Het podium is een andere module en blijft staan.
+    expect(detail.querySelector('a[href="/concerts/c1/stage"]')).not.toBeNull();
+  });
+
+  it('toont geen podiumindeling als die module uit staat', async () => {
+    modulesUit.push('stage');
+    const gebruiker = userEvent.setup();
+    await toon();
+    const detail = await openDetail(gebruiker);
+
+    expect(detail.querySelector('a[href="/concerts/c1/stage"]')).toBeNull();
+    expect(detail.querySelector('a[href="/concerts/c1/guest-list"]')).not.toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ import {
   useInitializeSections,
 } from '../hooks/usePracticeSchedules';
 import { useOrchestras } from '../hooks/useOrchestras';
-import { useMusicTitles } from '../hooks/useMusicTitles';
+import { useTitelkeuze } from '../hooks/useMusicTitles';
 import { useAuth } from '../context/AuthContext';
 import { FormModal, Modal } from '../components/Modal';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -139,7 +139,7 @@ function CreateScheduleModal({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState('');
 
   const { data: orchestras } = useOrchestras();
-  const { data: musicTitles } = useMusicTitles();
+  const { data: musicTitles } = useTitelkeuze();
   const createSchedule = useCreatePracticeSchedule();
 
   const handleSubmit = async (e: React.FormEvent) => {

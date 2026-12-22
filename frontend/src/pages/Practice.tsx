@@ -1,3 +1,4 @@
+import { useTitelkeuze } from '../hooks/useMusicTitles';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +13,6 @@ import {
   deletePracticeLog,
   setPracticeGoal,
   deletePracticeGoal,
-  getMusicTitles,
 } from '../api';
 import type { PracticeGoalsResponse, PracticeLog, PracticeGoal } from '../api/practice';
 import { SkeletonTable } from '../components/Skeleton';
@@ -83,12 +83,7 @@ export default function Practice() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: titles = [] } = useQuery({
-    queryKey: ['musicTitles', titleSearch],
-    queryFn: () => getMusicTitles({ search: titleSearch }),
-    enabled: showLogForm,
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: titles = [] } = useTitelkeuze(titleSearch, { enabled: showLogForm });
 
   // Calculated values
   const dailyGoal = goalsData?.goals.find((g) => g.goalType === 'daily');

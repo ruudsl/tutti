@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import multer from 'multer';
 import path from 'path';
@@ -560,6 +561,60 @@ router.get(
         instrumentName: p.instrument_name,
         listName: p.list_name,
         orchestraName: p.orchestra_name,
+      })),
+    );
+  }),
+);
+
+const titelkeuzeSchema = z.object({ search: z.string().trim().max(200).optional() });
+
+/**
+ * De titels van de vereniging om uit te kiezen: bij het vastleggen van een
+ * oefensessie, in een oefenschema, en voor de dirigent in een
+ * concertprogramma.
+ *
+ * GET /titles is het beheerscherm van de bibliotheek, met interne notities en
+ * lijsten, en alleen voor beheerder en muziekcommissie. De keuzelijsten
+ * vroegen daar ook aan; elke andere rol kreeg een 403 en een lege lijst. Hier
+ * staat alleen wat een keuzelijst toont, en wat iedereen al via het zoeken ziet.
+ *
+ * @swagger
+ * /music-pieces/titelkeuze:
+ *   get:
+ *     summary: Titels van de eigen vereniging voor een keuzelijst
+ *     tags: [Music]
+ */
+router.get(
+  '/titelkeuze',
+  authenticateToken,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { search } = titelkeuzeSchema.parse(req.query);
+    const zoek = search ? `%${search}%` : null;
+    const titels = db
+      .prepare(
+        `SELECT MAX(mt.id) as id, mp.title, mp.arranger, MAX(mt.duration_seconds) as duration_seconds
+         FROM music_pieces mp
+         LEFT JOIN music_titles mt ON mt.title = mp.title
+           AND COALESCE(mt.arranger, '') = COALESCE(mp.arranger, '')
+           AND mt.association_id = mp.association_id AND mt.deleted_at IS NULL
+         WHERE mp.association_id = ? AND mp.deleted_at IS NULL
+           AND (? IS NULL OR mp.title LIKE ? COLLATE NOCASE OR mp.arranger LIKE ? COLLATE NOCASE)
+         GROUP BY mp.title, COALESCE(mp.arranger, '')
+         ORDER BY mp.title COLLATE NOCASE`,
+      )
+      .all(req.user!.associationId, zoek, zoek, zoek) as {
+      id: string | null;
+      title: string;
+      arranger: string | null;
+      duration_seconds: number | null;
+    }[];
+
+    res.json(
+      titels.map((t) => ({
+        id: t.id ?? undefined,
+        title: t.title,
+        arranger: t.arranger,
+        durationSeconds: t.duration_seconds ?? 0,
       })),
     );
   }),

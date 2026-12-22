@@ -117,6 +117,15 @@ export const getMyMusicPieces = async (): Promise<MusicPiece[]> => {
   return data;
 };
 
+/** Wat een keuzelijst met titels nodig heeft; voor elke rol op te vragen. */
+export type Titelkeuze = Pick<MusicTitle, 'id' | 'title' | 'arranger' | 'durationSeconds'>;
+
+export const getTitelkeuze = async (search?: string): Promise<Titelkeuze[]> => {
+  const { data } = await api.get('/music-pieces/titelkeuze', { params: search ? { search } : undefined });
+  return data;
+};
+
+/** Het bibliotheekbeheer; alleen voor beheerder en muziekcommissie. */
 export const getMusicTitles = async (filters?: {
   search?: string;
   listId?: string;

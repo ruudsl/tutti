@@ -15,7 +15,8 @@ import {
   useDeleteUniformSet,
   useUniformAvailabilityBySize,
 } from '../hooks/useUniforms';
-import { useUsers } from '../hooks/useUsers';
+import { useQuery } from '@tanstack/react-query';
+import { getBezettingsLeden } from '../api';
 import { Icon } from '../components/Icon';
 import { FormField } from '../components/FormField';
 import { Modal, FormModal } from '../components/Modal';
@@ -93,7 +94,9 @@ export default function Uniforms() {
   const { data: itemTypes = [] } = useUniformItemTypes();
   const { data: sets = [] } = useUniformSets();
   const { data: availability = [] } = useUniformAvailabilityBySize();
-  const { data: users = [] } = useUsers();
+  // GET /users is alleen voor de beheerder; de uniformcommissie kreeg een lege
+  // lijst en kon dus niets uitgeven.
+  const { data: users = [] } = useQuery({ queryKey: ['bezettingsleden'], queryFn: getBezettingsLeden });
   const { data: itemDetail } = useUniformItem(viewingItem || '');
 
   // Mutations

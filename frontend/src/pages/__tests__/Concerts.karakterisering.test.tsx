@@ -45,6 +45,11 @@ import type { ReactNode } from 'react';
 import Concerts from '../Concerts';
 import * as api from '../../api';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; hier staat alles aan.
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
+}));
+
 vi.mock('../../api');
 
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
@@ -106,7 +111,7 @@ function zetApiKlaar(): void {
     mostPlayedPieces: [],
   });
   vi.mocked(api.getBezettingsLeden).mockResolvedValue([]);
-  vi.mocked(api.getMusicTitles).mockResolvedValue([]);
+  vi.mocked(api.getTitelkeuze).mockResolvedValue([]);
   vi.mocked(api.getPieceHistory).mockResolvedValue({
     title: '',
     playCount: 0,
@@ -207,7 +212,7 @@ describe('concertpagina - vastgelegd gedrag vóór het opknippen', () => {
       expect(api.getConcertYears).toHaveBeenCalled();
       expect(api.getConcertStatistics).toHaveBeenCalled();
       expect(api.getBezettingsLeden).toHaveBeenCalled();
-      expect(api.getMusicTitles).toHaveBeenCalled();
+      expect(api.getTitelkeuze).toHaveBeenCalled();
     });
   });
 

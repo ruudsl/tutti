@@ -476,8 +476,11 @@ router.get(
 router.get(
   '/bezetting',
   authenticateToken,
-  requireRole('admin', 'music_committee', 'conductor'),
+  requireRole('admin', 'music_committee', 'conductor', 'uniforms_committee'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    // De uniformcommissie kiest hier alleen aan wie zij iets uitgeeft. Wat
+    // iemand speelt kan een lid afschermen, en dat heeft zij niet nodig.
+    const alleenNamen = req.user!.role === 'uniforms_committee';
     const leden = db
       .prepare(
         `SELECT u.id, u.first_name, u.last_name FROM users u
@@ -521,8 +524,8 @@ router.get(
         id: lid.id,
         firstName: lid.first_name,
         lastName: lid.last_name,
-        instruments: instrumentenPerLid.get(lid.id) ?? [],
-        orchestras: orkestenPerLid.get(lid.id) ?? [],
+        instruments: alleenNamen ? [] : (instrumentenPerLid.get(lid.id) ?? []),
+        orchestras: alleenNamen ? [] : (orkestenPerLid.get(lid.id) ?? []),
       })),
     );
   }),
