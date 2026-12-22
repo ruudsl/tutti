@@ -6100,7 +6100,14 @@
     "pending_changes_one": "{{count}} Änderung wartet auf Synchronisierung",
     "pending_changes_other": "{{count}} Änderungen warten auf Synchronisierung",
     "clear_offline_data": "Offline-Daten löschen",
-    "confirm_clear": "Möchten Sie wirklich alle Offline-Daten löschen?"
+    "confirm_clear": "Möchten Sie wirklich alle Offline-Daten löschen?",
+    "afgekeurd_one": "Der Server hat {{count}} Anmerkung nicht angenommen. Sie ist nur noch auf diesem Gerät vorhanden.",
+    "afgekeurd_other": "Der Server hat {{count}} Anmerkungen nicht angenommen. Sie sind nur noch auf diesem Gerät vorhanden.",
+    "uitloggenTitel": "Es wurde noch nicht alles gesendet",
+    "uitloggenVraag_one": "Auf diesem Gerät gibt es {{count}} Änderung, die der Server noch nicht hat. Wenn Sie sich abmelden, geht sie verloren.",
+    "uitloggenVraag_other": "Auf diesem Gerät gibt es {{count}} Änderungen, die der Server noch nicht hat. Wenn Sie sich abmelden, gehen sie verloren.",
+    "uitloggenKnop": "Trotzdem abmelden",
+    "uitloggenBlijven": "Angemeldet bleiben"
   },
   "achtergrondtaken": {
     "titel": "Hintergrundaufgaben",

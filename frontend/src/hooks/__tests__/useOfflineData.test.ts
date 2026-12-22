@@ -1,9 +1,10 @@
 /**
  * Tests voor de synchronisatiehook tussen API en IndexedDB.
  *
- * De opslaglaag en de API worden allebei gemockt: hier gaat het om de vraag
- * wát er wordt bewaard, wanneer er wordt teruggevallen op offline gegevens en
- * wat er met een nog niet verstuurde wijziging gebeurt als de server nee zegt.
+ * De opslaglaag, de wachtrij en de API worden gemockt: hier gaat het om de vraag
+ * wát er wordt bewaard en of de teller klopt met de wachtrij. Wat er met een
+ * nog niet verstuurde wijziging gebeurt als de server nee zegt, staat in
+ * offlineDb.test.ts.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
@@ -12,9 +13,7 @@ import { createElement } from 'react';
 
 vi.mock('../../lib/offlineStorage', () => ({
   getAllSyncMetadata: vi.fn(),
-  getPendingMutations: vi.fn(),
-  removePendingMutation: vi.fn(),
-  updatePendingMutationRetry: vi.fn(),
+  bijWachtrijWijziging: vi.fn(),
   saveUserProfile: vi.fn(),
   saveOrchestras: vi.fn(),
   saveInstruments: vi.fn(),
@@ -24,16 +23,11 @@ vi.mock('../../lib/offlineStorage', () => ({
   saveFavorites: vi.fn(),
   saveRecentViews: vi.fn(),
   saveRehearsals: vi.fn(),
-  getUserProfile: vi.fn(),
-  getMusicPieces: vi.fn(),
-  getMusicTitles: vi.fn(),
-  getOrchestras: vi.fn(),
-  getInstruments: vi.fn(),
-  getGenres: vi.fn(),
-  getFavorites: vi.fn(),
-  getRecentViews: vi.fn(),
-  getRehearsals: vi.fn(),
   clearAllData: vi.fn(),
+}));
+
+vi.mock('../../lib/offlineDb', () => ({
+  syncManager: { getPendingChangesCount: vi.fn(), processSyncQueue: vi.fn() },
 }));
 
 vi.mock('../../api', () => ({
@@ -48,15 +42,19 @@ vi.mock('../../api', () => ({
   getRehearsals: vi.fn(),
 }));
 
-import { useOfflineData, useOnlineStatus, useSyncStatus, useAutoSync } from '../useOfflineData';
+import { useOfflineData, useSyncStatus } from '../useOfflineData';
+import { useOnlineStatus } from '../useOnlineStatus';
 import * as offlineStorage from '../../lib/offlineStorage';
+import { syncManager } from '../../lib/offlineDb';
 import * as api from '../../api';
 
 const opslag = vi.mocked(offlineStorage);
 const server = vi.mocked(api);
+const wachtrij = vi.mocked(syncManager);
 
 let queryClient: QueryClient;
-let fetchMock: ReturnType<typeof vi.fn>;
+/** Wie er op dit moment naar de wachtrij luistert. */
+let luisteraars: Set<() => void>;
 
 const wrapper = ({ children }: { children: React.ReactNode }) =>
   createElement(QueryClientProvider, { client: queryClient }, children);
@@ -65,20 +63,11 @@ function zetOnline(online: boolean) {
   Object.defineProperty(navigator, 'onLine', { value: online, configurable: true });
 }
 
-function antwoord(status: number) {
-  return { ok: status >= 200 && status < 300, status } as Response;
+/** Zet het aantal wachtende wijzigingen en laat dat weten, zoals de opslag doet. */
+function zetWachtend(aantal: number) {
+  wachtrij.getPendingChangesCount.mockResolvedValue(aantal);
+  luisteraars.forEach((luisteraar) => luisteraar());
 }
-
-const wachtendeWijziging = (overrides: Partial<offlineStorage.PendingMutation> = {}) => ({
-  id: 1,
-  type: 'favorite',
-  endpoint: '/api/favorites',
-  method: 'POST' as const,
-  data: { musicTitleId: 't1' },
-  createdAt: '2026-01-01T00:00:00.000Z',
-  retryCount: 0,
-  ...overrides,
-});
 
 /** Rendert de hook en wacht tot de opstart-effecten klaar zijn. */
 async function rendereerHook() {
@@ -94,7 +83,13 @@ beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 
   opslag.getAllSyncMetadata.mockResolvedValue([]);
-  opslag.getPendingMutations.mockResolvedValue([]);
+  luisteraars = new Set();
+  opslag.bijWachtrijWijziging.mockImplementation((luisteraar) => {
+    luisteraars.add(luisteraar);
+    return () => void luisteraars.delete(luisteraar);
+  });
+  wachtrij.getPendingChangesCount.mockResolvedValue(0);
+  wachtrij.processSyncQueue.mockResolvedValue(undefined);
   for (const bewaarFunctie of [
     opslag.saveUserProfile,
     opslag.saveOrchestras,
@@ -105,8 +100,6 @@ beforeEach(() => {
     opslag.saveFavorites,
     opslag.saveRecentViews,
     opslag.saveRehearsals,
-    opslag.removePendingMutation,
-    opslag.updatePendingMutationRetry,
     opslag.clearAllData,
   ]) {
     bewaarFunctie.mockResolvedValue(undefined as never);
@@ -122,13 +115,10 @@ beforeEach(() => {
   server.getRecentViews.mockResolvedValue([]);
   server.getRehearsals.mockResolvedValue([]);
 
-  fetchMock = vi.fn().mockResolvedValue(antwoord(200));
-  vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -170,12 +160,11 @@ describe('beginstatus', () => {
   it('houdt lastSyncAt op null wanneer er nog nooit is gesynchroniseerd', async () => {
     const { result } = await rendereerHook();
 
-    await waitFor(() => expect(opslag.getPendingMutations).toHaveBeenCalled());
     expect(result.current.syncState.lastSyncAt).toBeNull();
   });
 
   it('toont hoeveel wijzigingen er nog in de rij staan', async () => {
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging({ id: 1 }), wachtendeWijziging({ id: 2 })]);
+    wachtrij.getPendingChangesCount.mockResolvedValue(2);
 
     const { result } = await rendereerHook();
 
@@ -522,320 +511,57 @@ describe('syncAll', () => {
 // Wachtrij met wijzigingen
 // =============================================================================
 
-describe('processPendingMutations', () => {
-  it('raakt de wachtrij niet aan zolang de gebruiker offline is', async () => {
+describe('wachtrij', () => {
+  it('verstuurt bij het openen wat er nog wacht', async () => {
+    // Na een verlopen sessie is dit het moment waarop er weer is ingelogd.
+    await rendereerHook();
+
+    await waitFor(() => expect(wachtrij.processSyncQueue).toHaveBeenCalled());
+  });
+
+  it('raakt de wachtrij niet aan zolang de gebruiker offline is, en daarna wel', async () => {
     zetOnline(false);
     const { result } = await rendereerHook();
-    opslag.getPendingMutations.mockClear();
+    await waitFor(() => expect(result.current.syncState.status).toBe('offline'));
+    wachtrij.processSyncQueue.mockClear();
 
-    await act(async () => {
-      await result.current.processPendingMutations();
+    act(() => {
+      zetOnline(true);
+      window.dispatchEvent(new Event('online'));
     });
 
-    expect(opslag.getPendingMutations).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(wachtrij.processSyncQueue).toHaveBeenCalled());
   });
 
-  it('doet niets wanneer de rij leeg is', async () => {
+  it('laat de teller meegaan met de echte wachtrij', async () => {
     const { result } = await rendereerHook();
 
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
+    act(() => zetWachtend(3));
+    await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(3));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    act(() => zetWachtend(0));
+    await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(0));
   });
 
-  it('verstuurt de wijziging met token en gegevens en haalt hem daarna uit de rij', async () => {
-    localStorage.setItem('token', 'abc123');
-    opslag.getPendingMutations.mockResolvedValueOnce([wachtendeWijziging()]).mockResolvedValue([]);
+  it('houdt de laatste stand aan als er niet geteld kan worden', async () => {
+    wachtrij.getPendingChangesCount.mockResolvedValue(2);
     const { result } = await rendereerHook();
+    await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(2));
 
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
+    wachtrij.getPendingChangesCount.mockRejectedValue(new Error('IndexedDB stuk'));
+    act(() => luisteraars.forEach((luisteraar) => luisteraar()));
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/favorites', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer abc123' },
-      body: JSON.stringify({ musicTitleId: 't1' }),
-    });
-    expect(opslag.removePendingMutation).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(console.error).toHaveBeenCalled());
+    expect(result.current.syncState.pendingMutations).toBe(2);
   });
 
-  it('stuurt geen body mee als de wijziging geen gegevens heeft', async () => {
-    opslag.getPendingMutations.mockResolvedValueOnce([wachtendeWijziging({ data: undefined, method: 'DELETE' })]);
-    const { result } = await rendereerHook();
+  it('luistert niet meer na het opruimen van de component', async () => {
+    const { unmount } = await rendereerHook();
+    expect(luisteraars.size).toBe(1);
 
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
+    unmount();
 
-    expect(fetchMock.mock.calls[0][1].body).toBeUndefined();
-  });
-
-  it('houdt de wijziging in de rij en telt een poging op bij een serverfout', async () => {
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging()]);
-    fetchMock.mockResolvedValue(antwoord(503));
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.updatePendingMutationRetry).toHaveBeenCalledWith(1);
-    expect(opslag.removePendingMutation).not.toHaveBeenCalled();
-  });
-
-  it('houdt de wijziging in de rij bij een netwerkfout', async () => {
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging()]);
-    fetchMock.mockRejectedValue(new Error('Failed to fetch'));
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.updatePendingMutationRetry).toHaveBeenCalledWith(1);
-    expect(opslag.removePendingMutation).not.toHaveBeenCalled();
-  });
-
-  it('gooit een wijziging weg zodra de server hem afkeurt met een 4xx', async () => {
-    // VASTGELEGD GEDRAG: bij elke clientfout verdwijnt de wijziging definitief.
-    // Voor een 400 of 422 is dat verdedigbaar, maar het geldt ook voor 401
-    // (token verlopen), 409 (conflict) en 429 (te veel verzoeken): daar gaat
-    // werk van de gebruiker geruisloos verloren. Zie het rapport.
-    opslag.getPendingMutations.mockResolvedValueOnce([wachtendeWijziging()]).mockResolvedValue([]);
-    fetchMock.mockResolvedValue(antwoord(401));
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.removePendingMutation).toHaveBeenCalledWith(1);
-    expect(opslag.updatePendingMutationRetry).not.toHaveBeenCalled();
-  });
-
-  it('gooit ook een conflict (409) weg zonder de gebruiker iets te vragen', async () => {
-    opslag.getPendingMutations.mockResolvedValueOnce([wachtendeWijziging()]).mockResolvedValue([]);
-    fetchMock.mockResolvedValue(antwoord(409));
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.removePendingMutation).toHaveBeenCalledWith(1);
-  });
-
-  it('slaat een wijziging zonder id over in plaats van de verkeerde te verwijderen', async () => {
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging({ id: undefined })]);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.removePendingMutation).not.toHaveBeenCalled();
-  });
-
-  it('verwerkt elke wijziging in de rij afzonderlijk', async () => {
-    opslag.getPendingMutations
-      .mockResolvedValueOnce([wachtendeWijziging({ id: 1 }), wachtendeWijziging({ id: 2, endpoint: '/api/x' })])
-      .mockResolvedValue([]);
-    fetchMock.mockResolvedValueOnce(antwoord(200)).mockResolvedValueOnce(antwoord(500));
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    expect(opslag.removePendingMutation).toHaveBeenCalledWith(1);
-    expect(opslag.updatePendingMutationRetry).toHaveBeenCalledWith(2);
-  });
-
-  it('werkt de teller bij met wat er na afloop nog in de rij staat', async () => {
-    opslag.getPendingMutations
-      .mockResolvedValueOnce([wachtendeWijziging({ id: 1 }), wachtendeWijziging({ id: 2 })])
-      .mockResolvedValue([wachtendeWijziging({ id: 2 })]);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.processPendingMutations();
-    });
-
-    await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(1));
-  });
-});
-
-// =============================================================================
-// Gegevens ophalen met terugval
-// =============================================================================
-
-describe('gegevens ophalen', () => {
-  it('haalt het profiel online op en bewaart het meteen offline', async () => {
-    const profiel = { id: 'u1' } as never;
-    server.getProfile.mockResolvedValue(profiel);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      expect(await result.current.getUserProfile()).toBe(profiel);
-    });
-
-    expect(opslag.saveUserProfile).toHaveBeenCalledWith(profiel);
-    expect(opslag.getUserProfile).not.toHaveBeenCalled();
-  });
-
-  it('valt terug op de offline kopie wanneer de server niet reageert', async () => {
-    server.getProfile.mockRejectedValue(new Error('Netwerk weg'));
-    opslag.getUserProfile.mockResolvedValue({ id: 'offline-u1' } as never);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      expect(await result.current.getUserProfile()).toMatchObject({ id: 'offline-u1' });
-    });
-  });
-
-  it('vraagt de server niet eens wanneer de gebruiker offline is', async () => {
-    zetOnline(false);
-    opslag.getOrchestras.mockResolvedValue([{ id: 'o1', name: 'Harmonie A' }]);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      expect(await result.current.getOrchestras()).toHaveLength(1);
-    });
-
-    expect(server.getOrchestras).not.toHaveBeenCalled();
-  });
-
-  it('bewaart instrumenten en genres bij elke online oproep', async () => {
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getInstruments();
-      await result.current.getGenres();
-    });
-
-    expect(opslag.saveInstruments).toHaveBeenCalled();
-    expect(opslag.saveGenres).toHaveBeenCalled();
-  });
-
-  it('cachet muziekstukken alleen wanneer de volledige lijst is opgehaald', async () => {
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getMusicPieces();
-    });
-    expect(opslag.saveMusicPieces).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      await result.current.getMusicPieces({ search: 'bolero' });
-      await result.current.getMusicPieces({ instrumentId: 'i1' });
-      await result.current.getMusicPieces({ orchestraId: 'o1' });
-    });
-
-    expect(opslag.saveMusicPieces).toHaveBeenCalledTimes(1);
-  });
-
-  it('cachet muziektitels alleen zonder zoek- of genrefilter', async () => {
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getMusicTitles();
-      await result.current.getMusicTitles({ search: 'bolero' });
-      await result.current.getMusicTitles({ genreId: 'g1' });
-    });
-
-    expect(opslag.saveMusicTitles).toHaveBeenCalledTimes(1);
-  });
-
-  it('geeft het filter door aan de offline opslag bij een terugval', async () => {
-    server.getMusicPieces.mockRejectedValue(new Error('offline'));
-    opslag.getMusicPieces.mockResolvedValue([]);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getMusicPieces({ search: 'bolero' });
-    });
-
-    expect(opslag.getMusicPieces).toHaveBeenCalledWith({ search: 'bolero' });
-  });
-
-  it('bewaart favorieten met hun oorspronkelijke datum', async () => {
-    server.getFavorites.mockResolvedValue([
-      {
-        id: 't-bolero',
-        title: 'Bolero',
-        arranger: null,
-        youtubeUrl: null,
-        durationSeconds: 0,
-        grade: null,
-        pieceCount: 1,
-        favoritedAt: '2025-12-24T18:00:00.000Z',
-      },
-    ]);
-    const { result } = await rendereerHook();
-
-    let favorieten: offlineStorage.StoredFavorite[] = [];
-    await act(async () => {
-      favorieten = await result.current.getFavorites();
-    });
-
-    expect(favorieten).toEqual([
-      {
-        id: 't-bolero',
-        musicTitleId: 't-bolero',
-        title: 'Bolero',
-        arranger: null,
-        addedAt: '2025-12-24T18:00:00.000Z',
-      },
-    ]);
-    expect(opslag.saveFavorites).toHaveBeenCalledWith(favorieten);
-  });
-
-  it('cachet recent bekeken items alleen zonder type of limiet', async () => {
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getRecentViews();
-      await result.current.getRecentViews('rehearsal');
-      await result.current.getRecentViews(undefined, 5);
-    });
-
-    expect(opslag.saveRecentViews).toHaveBeenCalledTimes(1);
-  });
-
-  it('negeert het orkestfilter zolang er verbinding is', async () => {
-    // BEKEND MANKEMENT: online gaat alleen de periode naar de server en komt de
-    // volledige lijst ongefilterd terug, terwijl offline wél op orkest wordt
-    // gefilterd. Dezelfde aanroep geeft dus verschillende repetities,
-    // afhankelijk van of er verbinding is.
-    server.getRehearsals.mockResolvedValue([
-      { id: 'r1', orchestra_id: 'o1' } as never,
-      { id: 'r2', orchestra_id: 'o2' } as never,
-    ]);
-    const { result } = await rendereerHook();
-
-    let repetities: unknown[] = [];
-    await act(async () => {
-      repetities = await result.current.getRehearsals({ startDate: '2026-01-01', orchestraId: 'o1' });
-    });
-
-    expect(server.getRehearsals).toHaveBeenCalledWith('2026-01-01', undefined);
-    expect(repetities).toHaveLength(2);
-  });
-
-  it('filtert repetities offline wél op orkest', async () => {
-    zetOnline(false);
-    opslag.getRehearsals.mockResolvedValue([{ id: 'r1' } as never]);
-    const { result } = await rendereerHook();
-
-    await act(async () => {
-      await result.current.getRehearsals({ orchestraId: 'o1' });
-    });
-
-    expect(opslag.getRehearsals).toHaveBeenCalledWith({ orchestraId: 'o1' });
+    expect(luisteraars.size).toBe(0);
   });
 });
 
@@ -846,7 +572,8 @@ describe('gegevens ophalen', () => {
 describe('clearOfflineData', () => {
   it('wist de opslag en zet de teller en het synchronisatiemoment terug', async () => {
     opslag.getAllSyncMetadata.mockResolvedValue([{ key: 'genres', lastSyncAt: '2026-01-01', version: 1 }]);
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging()]);
+    wachtrij.getPendingChangesCount.mockResolvedValue(1);
+    opslag.clearAllData.mockImplementation(async () => zetWachtend(0));
     const { result } = await rendereerHook();
     await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(1));
 
@@ -856,7 +583,7 @@ describe('clearOfflineData', () => {
 
     expect(opslag.clearAllData).toHaveBeenCalled();
     expect(result.current.syncState.lastSyncAt).toBeNull();
-    expect(result.current.syncState.pendingMutations).toBe(0);
+    await waitFor(() => expect(result.current.syncState.pendingMutations).toBe(0));
   });
 });
 
@@ -898,7 +625,7 @@ describe('useSyncStatus', () => {
     opslag.getAllSyncMetadata.mockResolvedValue([
       { key: 'genres', lastSyncAt: '2026-02-02T10:00:00.000Z', version: 1 },
     ]);
-    opslag.getPendingMutations.mockResolvedValue([wachtendeWijziging()]);
+    wachtrij.getPendingChangesCount.mockResolvedValue(1);
     const { result } = renderHook(() => useSyncStatus(), { wrapper });
 
     await waitFor(() => expect(result.current.lastSyncAt).toBe('2026-02-02T10:00:00.000Z'));
@@ -913,42 +640,5 @@ describe('useSyncStatus', () => {
 
     expect(result.current.syncProgress).toBe(0);
     expect(result.current.currentEntity).toBeNull();
-  });
-});
-
-describe('useAutoSync', () => {
-  it('synchroniseert twee seconden na het opstarten', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-06-15T10:00:00.000Z'));
-    renderHook(() => useAutoSync(), { wrapper });
-
-    await act(async () => {
-      vi.advanceTimersByTime(2000);
-    });
-
-    await vi.waitFor(() => expect(server.getProfile).toHaveBeenCalled());
-  });
-
-  it('synchroniseert niet wanneer het uitgezet is', async () => {
-    vi.useFakeTimers();
-    renderHook(() => useAutoSync(false), { wrapper });
-
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
-
-    expect(server.getProfile).not.toHaveBeenCalled();
-  });
-
-  it('synchroniseert niet zonder verbinding', async () => {
-    zetOnline(false);
-    vi.useFakeTimers();
-    renderHook(() => useAutoSync(), { wrapper });
-
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
-
-    expect(server.getProfile).not.toHaveBeenCalled();
   });
 });

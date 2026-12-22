@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useUitloggen } from '../hooks/useUitloggen';
 import { useModules } from '../context/ModulesContext';
 import { isPathVisible } from '../utils/modules';
 import { ROLES } from '../utils/constants';
@@ -311,7 +312,8 @@ const mobileBottomTabs: { path: string; labelKey: string; icon: IconName; exact?
 ];
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const uitloggen = useUitloggen();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -386,9 +388,8 @@ export default function Layout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- opnieuw laden zodra de beperking eraf is
   }, [beperkt]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    if (await uitloggen()) navigate('/login');
   };
 
   const userRole = user?.role || '';

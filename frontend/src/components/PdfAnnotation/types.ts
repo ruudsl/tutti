@@ -54,6 +54,8 @@ export interface Annotation {
   strokeWidth: number;
   opacity: number;
   isShared: boolean;
+  /** False bij een gedeelde annotatie van een ander; die is alleen te bekijken. */
+  isOwn?: boolean;
   createdAt: string;
   updatedAt: string;
 }

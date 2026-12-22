@@ -19,7 +19,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import fs from 'fs';
@@ -61,6 +61,8 @@ vi.mock('../../context/AuthContext', () => ({
     logout: uitloggen,
   }),
 }));
+
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 vi.mock('../../context/ModulesContext', () => ({
   useModules: () => ({
@@ -355,7 +357,7 @@ describe('de kop en de zijbalk', () => {
 
     await gebruiker.click(screen.getAllByRole('button', { name: 'Uitloggen' })[0]);
 
-    expect(uitloggen).toHaveBeenCalled();
+    await waitFor(() => expect(uitloggen).toHaveBeenCalled());
   });
 
   it('onthoudt dat de zijbalk ingeklapt is', async () => {
@@ -413,7 +415,7 @@ describe('de kop en de zijbalk', () => {
 
     await gebruiker.click(within(paneel).getByRole('button', { name: 'Uitloggen' }));
 
-    expect(uitloggen).toHaveBeenCalled();
+    await waitFor(() => expect(uitloggen).toHaveBeenCalled());
   });
 
   it('zet de naam van de vereniging in de kop', async () => {

@@ -29,7 +29,6 @@ vi.mock('../../api/auth', () => ({
 const wisCache = vi.fn();
 vi.mock('../../lib/queryClient', () => ({ clearPersistedCache: () => wisCache() }));
 vi.mock('../../lib/offlineStorage', () => ({ clearAllData: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('../../lib/offlineDb', () => ({ wisAlleOfflineGegevens: vi.fn().mockResolvedValue(undefined) }));
 
 const wisDownloadToken = vi.fn();
 vi.mock('../../utils/downloadUrl', () => ({ clearDownloadTokenCache: () => wisDownloadToken() }));

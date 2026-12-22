@@ -166,6 +166,50 @@ export const updateAnnotationSchema = z.object({
   color: z.string().optional(),
 });
 
+/**
+ * De tekengegevens van een annotatie: een JSON-object, als tekst of als object.
+ * Wordt altijd tekst, want zo staat het in de database. Een haal kost ongeveer
+ * 45 tekens per punt, dus de grens ligt boven elf duizend punten - minuten
+ * achter elkaar tekenen zonder los te laten.
+ */
+const MAX_TEKENGEGEVENS = 500_000;
+const tekengegevensSchema = z
+  .union([z.string(), z.record(z.string(), z.unknown())])
+  .transform((waarde) => (typeof waarde === 'string' ? waarde : JSON.stringify(waarde)))
+  .refine((tekst) => tekst.length <= MAX_TEKENGEGEVENS, 'De tekening is te groot.')
+  .refine((tekst) => {
+    // Te groot is hierboven al afgekeurd; niet ook nog eens ontleden.
+    if (tekst.length > MAX_TEKENGEGEVENS) return true;
+    try {
+      const inhoud: unknown = JSON.parse(tekst);
+      return typeof inhoud === 'object' && inhoud !== null && !Array.isArray(inhoud);
+    } catch {
+      return false;
+    }
+  }, 'Ongeldige tekengegevens.');
+
+const tekenstijl = {
+  color: z.string().max(50).optional(),
+  strokeWidth: z.number().min(0).max(200).optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  isShared: z.boolean().optional(),
+};
+
+export const createDrawingSchema = z.object({
+  /** Van de client, zodat een herhaald verzoek te herkennen is. */
+  id: z.string().uuid('Ongeldig annotatie ID.').optional(),
+  musicPieceId: z.string().uuid('Ongeldig stuk ID.'),
+  pageNumber: z.number().int().min(1),
+  annotationType: z.enum(['freehand', 'highlight', 'text', 'stamp', 'shape']),
+  data: tekengegevensSchema,
+  ...tekenstijl,
+});
+
+export const updateDrawingSchema = z.object({
+  data: tekengegevensSchema.optional(),
+  ...tekenstijl,
+});
+
 // Bulk operations schemas
 export const bulkUpdatePiecesSchema = z.object({
   pieceIds: z.array(z.string().uuid()).max(MAX_ARRAY_SIZES.BULK, 'Te veel items voor bulk operatie.'),

@@ -32,7 +32,7 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
 
   useEffect(() => {
     if (isOpen) {
-      loadCachedItems();
+      void loadCachedItems();
     }
   }, [isOpen]);
 

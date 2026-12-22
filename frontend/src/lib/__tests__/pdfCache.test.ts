@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+// De Response van Node kan de Blob van jsdom niet lezen; in de browser is het er één.
+import { Blob } from 'node:buffer';
+import { installeerFetchAdapter, type NepAntwoord, type NepFetch } from '../../api/__tests__/fetchAlsAdapter';
 import {
   cachePdf,
   getCachedPdf,
@@ -43,9 +46,18 @@ function createMockCache() {
   } as Cache & { _store: Map<string, Response> };
 }
 
+/** Een antwoord van de server met deze inhoud als pdf. */
+const pdfAntwoord = (inhoud: string, status = 200): NepAntwoord => ({
+  ok: status < 400,
+  status,
+  statusText: '',
+  json: async () => new Blob([inhoud], { type: 'application/pdf' }),
+});
+
 describe('pdfCache', () => {
   let mockCache: ReturnType<typeof createMockCache>;
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: ReturnType<typeof vi.fn<NepFetch>>;
+  let herstelAdapter: () => void;
 
   beforeEach(() => {
     mockCache = createMockCache();
@@ -56,9 +68,9 @@ describe('pdfCache', () => {
       delete: vi.fn(async () => true),
     } as unknown as CacheStorage;
 
-    // Mock fetch
-    fetchMock = vi.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
+    // De server, onder de gedeelde api-client
+    fetchMock = vi.fn<NepFetch>();
+    herstelAdapter = installeerFetchAdapter(fetchMock);
 
     // Mock localStorage
     const localStorageMock: Record<string, string> = {};
@@ -78,16 +90,13 @@ describe('pdfCache', () => {
   });
 
   afterEach(() => {
+    herstelAdapter();
     vi.restoreAllMocks();
   });
 
   describe('cachePdf', () => {
     it('should cache a successful PDF response', async () => {
-      const mockResponse = new Response('pdf-content', {
-        status: 200,
-        headers: { 'Content-Type': 'application/pdf' },
-      });
-      fetchMock.mockResolvedValue(mockResponse);
+      fetchMock.mockResolvedValue(pdfAntwoord('pdf-content'));
 
       const result = await cachePdf('piece-1');
 
@@ -95,10 +104,12 @@ describe('pdfCache', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining('/music-pieces/piece-1/download'),
         expect.objectContaining({
-          headers: { Authorization: 'Bearer test-token' },
+          headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
         }),
       );
       expect(mockCache._store.size).toBe(1);
+      const [bewaard] = mockCache._store.values();
+      expect(bewaard.headers.get('Content-Type')).toBe('application/pdf');
     });
 
     it('should return false when no token is present', async () => {
@@ -111,7 +122,7 @@ describe('pdfCache', () => {
     });
 
     it('should return false when response is not ok', async () => {
-      fetchMock.mockResolvedValue(new Response('not found', { status: 404 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('not found', 404));
 
       const result = await cachePdf('piece-1');
 
@@ -130,8 +141,7 @@ describe('pdfCache', () => {
 
   describe('isPdfCached', () => {
     it('should return true when piece is cached', async () => {
-      const mockResponse = new Response('pdf-content', { status: 200 });
-      fetchMock.mockResolvedValue(mockResponse);
+      fetchMock.mockResolvedValue(pdfAntwoord('pdf-content'));
       await cachePdf('piece-1');
 
       const result = await isPdfCached('piece-1');
@@ -148,7 +158,7 @@ describe('pdfCache', () => {
 
   describe('getCachedPdf', () => {
     it('should return the cached response', async () => {
-      fetchMock.mockResolvedValue(new Response('content', { status: 200 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('content'));
       await cachePdf('piece-1');
 
       const cached = await getCachedPdf('piece-1');
@@ -165,7 +175,7 @@ describe('pdfCache', () => {
 
   describe('cacheListPdfs', () => {
     it('should cache all pieces in the list', async () => {
-      fetchMock.mockResolvedValue(new Response('content', { status: 200 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('content'));
 
       const count = await cacheListPdfs([{ id: 'piece-1' }, { id: 'piece-2' }, { id: 'piece-3' }]);
 
@@ -174,7 +184,7 @@ describe('pdfCache', () => {
     });
 
     it('should report progress as pieces are cached', async () => {
-      fetchMock.mockResolvedValue(new Response('content', { status: 200 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('content'));
       const onProgress = vi.fn();
 
       await cacheListPdfs([{ id: 'piece-1' }, { id: 'piece-2' }], onProgress);
@@ -186,9 +196,9 @@ describe('pdfCache', () => {
 
     it('should return only successful cache count', async () => {
       fetchMock
-        .mockResolvedValueOnce(new Response('content', { status: 200 }))
-        .mockResolvedValueOnce(new Response('not found', { status: 404 }))
-        .mockResolvedValueOnce(new Response('content', { status: 200 }));
+        .mockResolvedValueOnce(pdfAntwoord('content'))
+        .mockResolvedValueOnce(pdfAntwoord('not found', 404))
+        .mockResolvedValueOnce(pdfAntwoord('content'));
 
       const count = await cacheListPdfs([{ id: 'piece-1' }, { id: 'piece-2' }, { id: 'piece-3' }]);
 
@@ -205,7 +215,7 @@ describe('pdfCache', () => {
 
   describe('getCacheStats', () => {
     it('should return count and size of cached items', async () => {
-      fetchMock.mockResolvedValue(new Response('hello', { status: 200 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('hello'));
       await cachePdf('piece-1');
       await cachePdf('piece-2');
 
@@ -225,7 +235,7 @@ describe('pdfCache', () => {
 
   describe('removeCachedPdf', () => {
     it('should remove a cached piece', async () => {
-      fetchMock.mockResolvedValue(new Response('content', { status: 200 }));
+      fetchMock.mockResolvedValue(pdfAntwoord('content'));
       await cachePdf('piece-1');
       expect(await isPdfCached('piece-1')).toBe(true);
 

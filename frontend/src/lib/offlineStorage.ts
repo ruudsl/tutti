@@ -1,10 +1,14 @@
 /**
- * IndexedDB wrapper for offline data storage
- * Stores user data, music pieces, orchestras, instruments, and other app data
- * for offline access in the Harmonie music app.
+ * De offline opslag van de app, in één IndexedDB-database.
+ *
+ * Hier staan twee soorten gegevens: kopieën van wat de server ook heeft
+ * (stukken, orkesten, repetities), en werk van de gebruiker dat de server nog
+ * niet heeft (annotaties en de wachtrij, zie offlineDb.ts). Het tweede soort
+ * mag alleen verdwijnen als de gebruiker dat zelf wil of uitlogt.
  */
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
+import { wisOudeDatabase, zetOudeDatabaseOver } from './oudeOfflineDb';
 import type { User, Instrument, Orchestra, MusicPiece, MusicTitle, Rehearsal, Genre } from '../types';
 
 // Types for stored data
@@ -30,8 +34,50 @@ export interface SyncMetadata {
   version: number;
 }
 
+export interface OfflineAnnotation {
+  id: string;
+  musicPieceId: string;
+  pageNumber: number;
+  annotationType: 'freehand' | 'highlight' | 'text' | 'stamp' | 'shape';
+  data: string;
+  color: string;
+  strokeWidth: number;
+  opacity: number;
+  isShared: boolean;
+  version: number;
+  lastModified: string;
+  /** 'rejected': de server wil hem niet; hij bestaat alleen op dit apparaat. */
+  syncStatus: 'synced' | 'pending' | 'conflict' | 'rejected';
+  /** Van wie hij is. Ontbreekt bij annotaties uit de oude database. */
+  gebruikerId?: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  entityType: 'musicPiece' | 'annotation' | 'rehearsal' | 'practiceLog';
+  entityId: string;
+  action: 'create' | 'update' | 'delete';
+  data?: string;
+  createdAt: string;
+  retryCount: number;
+  /** Er is een poging gedaan, dus de server kan hem al hebben. */
+  verstuurd?: boolean;
+  /** Wie de wijziging maakte. Ontbreekt bij wijzigingen uit de oude database. */
+  gebruikerId?: string;
+}
+
+export interface ConflictRecord {
+  id: string;
+  entityType: string;
+  entityId: string;
+  localData: string;
+  serverData: string;
+  conflictedAt: string;
+  resolved: boolean;
+}
+
 // Database schema definition
-interface HarmonieDBSchema extends DBSchema {
+export interface HarmonieDBSchema extends DBSchema {
   userProfile: {
     key: string;
     value: User;
@@ -91,35 +137,54 @@ interface HarmonieDBSchema extends DBSchema {
     key: string;
     value: SyncMetadata;
   };
-  pendingMutations: {
-    key: number;
-    value: {
-      id?: number;
-      type: string;
-      endpoint: string;
-      method: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-      data?: unknown;
-      createdAt: string;
-      retryCount: number;
+  annotations: {
+    key: string;
+    value: OfflineAnnotation;
+    indexes: {
+      'by-musicPiece': string;
     };
-    autoIncrement: true;
+  };
+  syncQueue: {
+    key: string;
+    value: SyncQueueItem;
+    indexes: {
+      'by-createdAt': string;
+    };
+  };
+  conflicts: {
+    key: string;
+    value: ConflictRecord;
+  };
+  /** Ids uit de oude wachtrij die al zijn overgezet, zie oudeOfflineDb.ts. */
+  overgezet: {
+    key: string;
+    value: { id: string };
   };
 }
 
 const DB_NAME = 'harmonie-offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
-let dbInstance: IDBPDatabase<HarmonieDBSchema> | null = null;
+let dbBelofte: Promise<IDBPDatabase<HarmonieDBSchema>> | null = null;
 
 /**
- * Initialize and get the IndexedDB database instance
+ * De geopende database. Aanroepen die elkaar overlappen delen dezelfde
+ * verbinding, zodat ook het overzetten van de oude database maar één keer loopt.
  */
-export async function getDB(): Promise<IDBPDatabase<HarmonieDBSchema>> {
-  if (dbInstance) {
-    return dbInstance;
+export function getDB(): Promise<IDBPDatabase<HarmonieDBSchema>> {
+  if (!dbBelofte) {
+    const belofte = openEnZetOver();
+    dbBelofte = belofte;
+    belofte.catch(() => {
+      // Niet onthouden: de volgende aanroep mag het opnieuw proberen.
+      if (dbBelofte === belofte) dbBelofte = null;
+    });
   }
+  return dbBelofte;
+}
 
-  dbInstance = await openDB<HarmonieDBSchema>(DB_NAME, DB_VERSION, {
+async function openEnZetOver(): Promise<IDBPDatabase<HarmonieDBSchema>> {
+  const db = await openDB<HarmonieDBSchema>(DB_NAME, DB_VERSION, {
     upgrade(db, _oldVersion, _newVersion, _transaction) {
       // User profile store
       if (!db.objectStoreNames.contains('userProfile')) {
@@ -180,38 +245,70 @@ export async function getDB(): Promise<IDBPDatabase<HarmonieDBSchema>> {
         db.createObjectStore('syncMetadata', { keyPath: 'key' });
       }
 
-      // Pending mutations store (for offline writes)
-      if (!db.objectStoreNames.contains('pendingMutations')) {
-        db.createObjectStore('pendingMutations', {
-          keyPath: 'id',
-          autoIncrement: true,
-        });
+      // Vanaf versie 2. Apparaten met versie 1 houden daarnaast de lege store
+      // `pendingMutations`; niets gebruikt die nog.
+      if (!db.objectStoreNames.contains('annotations')) {
+        const annotaties = db.createObjectStore('annotations', { keyPath: 'id' });
+        annotaties.createIndex('by-musicPiece', 'musicPieceId');
+      }
+      if (!db.objectStoreNames.contains('syncQueue')) {
+        const wachtrij = db.createObjectStore('syncQueue', { keyPath: 'id' });
+        wachtrij.createIndex('by-createdAt', 'createdAt');
+      }
+      if (!db.objectStoreNames.contains('conflicts')) {
+        db.createObjectStore('conflicts', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('overgezet')) {
+        db.createObjectStore('overgezet', { keyPath: 'id' });
       }
     },
     blocked() {
       console.warn('IndexedDB blocked - close other tabs with this app');
     },
     blocking() {
-      // Close our connection if another tab upgrades the database
-      dbInstance?.close();
-      dbInstance = null;
+      // Een ander tabblad wil een nieuwere versie openen: maak plaats.
+      db.close();
+      dbBelofte = null;
     },
     terminated() {
-      dbInstance = null;
+      dbBelofte = null;
     },
   });
 
-  return dbInstance;
+  try {
+    await zetOudeDatabaseOver(db);
+  } catch (fout) {
+    // De oude database staat er dan nog; bij de volgende start opnieuw.
+    console.error('Oude offline gegevens konden niet worden overgezet:', fout);
+  }
+  return db;
 }
 
 /**
  * Close the database connection
  */
 export async function closeDB(): Promise<void> {
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
-  }
+  const belofte = dbBelofte;
+  dbBelofte = null;
+  (await belofte)?.close();
+}
+
+// =============================================================================
+// Meldingen over de wachtrij
+// =============================================================================
+
+const wachtrijLuisteraars = new Set<() => void>();
+
+/** Roept `luisteraar` aan zodra de wachtrij kan zijn veranderd. Geeft de afmeldfunctie terug. */
+export function bijWachtrijWijziging(luisteraar: () => void): () => void {
+  wachtrijLuisteraars.add(luisteraar);
+  return () => {
+    wachtrijLuisteraars.delete(luisteraar);
+  };
+}
+
+export function meldWachtrijWijziging(): void {
+  wachtrijLuisteraars.forEach((luisteraar) => luisteraar());
 }
 
 // =============================================================================
@@ -222,17 +319,6 @@ export async function saveUserProfile(user: User): Promise<void> {
   const db = await getDB();
   await db.put('userProfile', user);
   await updateSyncMetadata('userProfile');
-}
-
-export async function getUserProfile(): Promise<User | undefined> {
-  const db = await getDB();
-  const users = await db.getAll('userProfile');
-  return users[0];
-}
-
-export async function clearUserProfile(): Promise<void> {
-  const db = await getDB();
-  await db.clear('userProfile');
 }
 
 // =============================================================================
@@ -246,49 +332,6 @@ export async function saveMusicPieces(pieces: MusicPiece[]): Promise<void> {
 
   await Promise.all([...pieces.map((piece) => tx.store.put({ ...piece, cachedAt })), tx.done]);
   await updateSyncMetadata('musicPieces');
-}
-
-export async function getMusicPieces(filters?: {
-  orchestraId?: string;
-  instrumentId?: string;
-  search?: string;
-}): Promise<MusicPiece[]> {
-  const db = await getDB();
-
-  let pieces: (MusicPiece & { cachedAt: string })[];
-
-  if (filters?.instrumentId) {
-    pieces = await db.getAllFromIndex('musicPieces', 'by-instrument', filters.instrumentId);
-  } else {
-    pieces = await db.getAll('musicPieces');
-  }
-
-  // Apply additional filters
-  if (filters?.orchestraId) {
-    pieces = pieces.filter((p) => p.orchestraName === filters.orchestraId);
-  }
-
-  if (filters?.search) {
-    const searchLower = filters.search.toLowerCase();
-    pieces = pieces.filter(
-      (p) =>
-        p.title.toLowerCase().includes(searchLower) ||
-        p.arranger?.toLowerCase().includes(searchLower) ||
-        p.instrumentName?.toLowerCase().includes(searchLower),
-    );
-  }
-
-  return pieces;
-}
-
-export async function getMusicPiece(id: string): Promise<MusicPiece | undefined> {
-  const db = await getDB();
-  return db.get('musicPieces', id);
-}
-
-export async function clearMusicPieces(): Promise<void> {
-  const db = await getDB();
-  await db.clear('musicPieces');
 }
 
 // =============================================================================
@@ -311,29 +354,6 @@ export async function saveMusicTitles(titles: MusicTitle[]): Promise<void> {
   await updateSyncMetadata('musicTitles');
 }
 
-export async function getMusicTitles(filters?: { search?: string; genreId?: string }): Promise<MusicTitle[]> {
-  const db = await getDB();
-  let titles = await db.getAll('musicTitles');
-
-  if (filters?.search) {
-    const searchLower = filters.search.toLowerCase();
-    titles = titles.filter(
-      (t) => t.title.toLowerCase().includes(searchLower) || t.arranger?.toLowerCase().includes(searchLower),
-    );
-  }
-
-  if (filters?.genreId) {
-    titles = titles.filter((t) => t.genres?.some((g) => g.id === filters.genreId));
-  }
-
-  return titles;
-}
-
-export async function clearMusicTitles(): Promise<void> {
-  const db = await getDB();
-  await db.clear('musicTitles');
-}
-
 // =============================================================================
 // Orchestras Operations
 // =============================================================================
@@ -345,21 +365,6 @@ export async function saveOrchestras(orchestras: Orchestra[]): Promise<void> {
 
   await Promise.all([...orchestras.map((orchestra) => tx.store.put({ ...orchestra, cachedAt })), tx.done]);
   await updateSyncMetadata('orchestras');
-}
-
-export async function getOrchestras(): Promise<Orchestra[]> {
-  const db = await getDB();
-  return db.getAll('orchestras');
-}
-
-export async function getOrchestra(id: string): Promise<Orchestra | undefined> {
-  const db = await getDB();
-  return db.get('orchestras', id);
-}
-
-export async function clearOrchestras(): Promise<void> {
-  const db = await getDB();
-  await db.clear('orchestras');
 }
 
 // =============================================================================
@@ -375,21 +380,6 @@ export async function saveInstruments(instruments: Instrument[]): Promise<void> 
   await updateSyncMetadata('instruments');
 }
 
-export async function getInstruments(): Promise<Instrument[]> {
-  const db = await getDB();
-  return db.getAll('instruments');
-}
-
-export async function getInstrument(id: string): Promise<Instrument | undefined> {
-  const db = await getDB();
-  return db.get('instruments', id);
-}
-
-export async function clearInstruments(): Promise<void> {
-  const db = await getDB();
-  await db.clear('instruments');
-}
-
 // =============================================================================
 // Genres Operations
 // =============================================================================
@@ -401,16 +391,6 @@ export async function saveGenres(genres: Genre[]): Promise<void> {
 
   await Promise.all([...genres.map((genre) => tx.store.put({ ...genre, cachedAt })), tx.done]);
   await updateSyncMetadata('genres');
-}
-
-export async function getGenres(): Promise<Genre[]> {
-  const db = await getDB();
-  return db.getAll('genres');
-}
-
-export async function clearGenres(): Promise<void> {
-  const db = await getDB();
-  await db.clear('genres');
 }
 
 // =============================================================================
@@ -427,32 +407,6 @@ export async function saveFavorites(favorites: StoredFavorite[]): Promise<void> 
   await updateSyncMetadata('favorites');
 }
 
-export async function getFavorites(): Promise<StoredFavorite[]> {
-  const db = await getDB();
-  return db.getAll('favorites');
-}
-
-export async function addFavorite(favorite: StoredFavorite): Promise<void> {
-  const db = await getDB();
-  await db.put('favorites', favorite);
-}
-
-export async function removeFavorite(id: string): Promise<void> {
-  const db = await getDB();
-  await db.delete('favorites', id);
-}
-
-export async function isFavorite(musicTitleId: string): Promise<boolean> {
-  const db = await getDB();
-  const favorites = await db.getAllFromIndex('favorites', 'by-musicTitleId', musicTitleId);
-  return favorites.length > 0;
-}
-
-export async function clearFavorites(): Promise<void> {
-  const db = await getDB();
-  await db.clear('favorites');
-}
-
 // =============================================================================
 // Recent Views Operations
 // =============================================================================
@@ -465,37 +419,6 @@ export async function saveRecentViews(views: StoredRecentView[]): Promise<void> 
   await tx.store.clear();
   await Promise.all([...views.map((view) => tx.store.put(view)), tx.done]);
   await updateSyncMetadata('recentViews');
-}
-
-export async function getRecentViews(type?: string, limit?: number): Promise<StoredRecentView[]> {
-  const db = await getDB();
-
-  let views: StoredRecentView[];
-
-  if (type) {
-    views = await db.getAllFromIndex('recentViews', 'by-itemType', type);
-  } else {
-    views = await db.getAll('recentViews');
-  }
-
-  // Sort by viewedAt descending
-  views.sort((a, b) => new Date(b.viewedAt).getTime() - new Date(a.viewedAt).getTime());
-
-  if (limit) {
-    views = views.slice(0, limit);
-  }
-
-  return views;
-}
-
-export async function addRecentView(view: StoredRecentView): Promise<void> {
-  const db = await getDB();
-  await db.put('recentViews', view);
-}
-
-export async function clearRecentViews(): Promise<void> {
-  const db = await getDB();
-  await db.clear('recentViews');
 }
 
 // =============================================================================
@@ -511,47 +434,11 @@ export async function saveRehearsals(rehearsals: Rehearsal[]): Promise<void> {
   await updateSyncMetadata('rehearsals');
 }
 
-export async function getRehearsals(filters?: {
-  startDate?: string;
-  endDate?: string;
-  orchestraId?: string;
-}): Promise<Rehearsal[]> {
-  const db = await getDB();
-  let rehearsals = await db.getAll('rehearsals');
-
-  if (filters?.startDate) {
-    rehearsals = rehearsals.filter((r) => r.date >= filters.startDate!);
-  }
-
-  if (filters?.endDate) {
-    rehearsals = rehearsals.filter((r) => r.date <= filters.endDate!);
-  }
-
-  if (filters?.orchestraId) {
-    rehearsals = rehearsals.filter((r) => r.orchestra_id === filters.orchestraId);
-  }
-
-  // Sort by date ascending
-  rehearsals.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-  return rehearsals;
-}
-
-export async function getRehearsal(id: string): Promise<Rehearsal | undefined> {
-  const db = await getDB();
-  return db.get('rehearsals', id);
-}
-
-export async function clearRehearsals(): Promise<void> {
-  const db = await getDB();
-  await db.clear('rehearsals');
-}
-
 // =============================================================================
 // Sync Metadata Operations
 // =============================================================================
 
-export async function updateSyncMetadata(key: string): Promise<void> {
+async function updateSyncMetadata(key: string): Promise<void> {
   const db = await getDB();
   const existing = await db.get('syncMetadata', key);
   await db.put('syncMetadata', {
@@ -561,77 +448,9 @@ export async function updateSyncMetadata(key: string): Promise<void> {
   });
 }
 
-export async function getSyncMetadata(key: string): Promise<SyncMetadata | undefined> {
-  const db = await getDB();
-  return db.get('syncMetadata', key);
-}
-
 export async function getAllSyncMetadata(): Promise<SyncMetadata[]> {
   const db = await getDB();
   return db.getAll('syncMetadata');
-}
-
-export async function getLastSyncTime(key: string): Promise<string | null> {
-  const metadata = await getSyncMetadata(key);
-  return metadata?.lastSyncAt ?? null;
-}
-
-// =============================================================================
-// Pending Mutations Operations (for offline writes)
-// =============================================================================
-
-export interface PendingMutation {
-  id?: number;
-  type: string;
-  endpoint: string;
-  method: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-  data?: unknown;
-  createdAt: string;
-  retryCount: number;
-}
-
-export async function addPendingMutation(
-  mutation: Omit<PendingMutation, 'id' | 'createdAt' | 'retryCount'>,
-): Promise<number> {
-  const db = await getDB();
-  const id = await db.add('pendingMutations', {
-    ...mutation,
-    createdAt: new Date().toISOString(),
-    retryCount: 0,
-  });
-  return id;
-}
-
-export async function getPendingMutations(): Promise<PendingMutation[]> {
-  const db = await getDB();
-  return db.getAll('pendingMutations');
-}
-
-export async function removePendingMutation(id: number): Promise<void> {
-  const db = await getDB();
-  await db.delete('pendingMutations', id);
-}
-
-export async function updatePendingMutationRetry(id: number): Promise<void> {
-  const db = await getDB();
-  const mutation = await db.get('pendingMutations', id);
-  if (mutation) {
-    await db.put('pendingMutations', {
-      ...mutation,
-      retryCount: mutation.retryCount + 1,
-    });
-  }
-}
-
-export async function clearPendingMutations(): Promise<void> {
-  const db = await getDB();
-  await db.clear('pendingMutations');
-}
-
-export async function hasPendingMutations(): Promise<boolean> {
-  const db = await getDB();
-  const count = await db.count('pendingMutations');
-  return count > 0;
 }
 
 // =============================================================================
@@ -639,42 +458,29 @@ export async function hasPendingMutations(): Promise<boolean> {
 // =============================================================================
 
 /**
- * Clear all offline data (useful for logout)
+ * Wist alles, ook niet verstuurd werk. Voor uitloggen en voor de knop waarmee
+ * iemand het apparaat leegmaakt.
+ *
+ * De database heeft een vaste naam en de kopieën dragen geen gebruiker- of
+ * verenigingsid. Zonder deze opruiming houdt de volgende die op dit apparaat
+ * inlogt de gegevens van zijn voorganger.
  */
 export async function clearAllData(): Promise<void> {
-  const db = await getDB();
-  await Promise.all([
-    db.clear('userProfile'),
-    db.clear('musicPieces'),
-    db.clear('musicTitles'),
-    db.clear('orchestras'),
-    db.clear('instruments'),
-    db.clear('genres'),
-    db.clear('favorites'),
-    db.clear('recentViews'),
-    db.clear('rehearsals'),
-    db.clear('syncMetadata'),
-    db.clear('pendingMutations'),
-  ]);
-}
+  const nieuwe = getDB().then(async (db) => {
+    // Alle stores die er staan, dus ook een overgebleven store van versie 1.
+    const namen = [...db.objectStoreNames];
+    const tx = db.transaction(namen, 'readwrite');
+    await Promise.all([...namen.map((naam) => tx.objectStore(naam).clear()), tx.done]);
+  });
+  // Pas daarna de oude: getDB kan hem nog aan het overzetten zijn. Ook als de
+  // nieuwe niet te wissen is, want de oude kan niet overgezet werk bevatten.
+  const oude = nieuwe.catch(() => undefined).then(wisOudeDatabase);
 
-/**
- * Get the total storage used by offline data (approximate)
- */
-export async function getStorageEstimate(): Promise<{
-  used: number;
-  quota: number;
-  percentage: number;
-} | null> {
-  if (navigator.storage && navigator.storage.estimate) {
-    const estimate = await navigator.storage.estimate();
-    return {
-      used: estimate.usage ?? 0,
-      quota: estimate.quota ?? 0,
-      percentage: estimate.quota ? Math.round(((estimate.usage ?? 0) / estimate.quota) * 100) : 0,
-    };
+  const uitkomsten = await Promise.allSettled([nieuwe, oude]);
+  meldWachtrijWijziging();
+  for (const uitkomst of uitkomsten) {
+    if (uitkomst.status === 'rejected') throw uitkomst.reason;
   }
-  return null;
 }
 
 /**
@@ -686,12 +492,4 @@ export function isIndexedDBAvailable(): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * Delete the entire database (for debugging/reset)
- */
-export async function deleteDatabase(): Promise<void> {
-  await closeDB();
-  await indexedDB.deleteDatabase(DB_NAME);
 }

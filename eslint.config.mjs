@@ -23,13 +23,17 @@ export default tseslint.config(
   // eslint console en process als onbekend, terwijl dat daar juist de normale
   // manier van werken is.
   {
-    files: ['scripts/**/*.{js,mjs}'],
+    files: ['scripts/**/*.{js,mjs}', '.claude/skills/**/*.mjs'],
     languageOptions: {
       globals: {
         console: 'readonly',
         process: 'readonly',
         fetch: 'readonly',
         URL: 'readonly',
+        setTimeout: 'readonly',
+        Buffer: 'readonly',
+        // In de browser, binnen page.evaluate en addInitScript
+        Storage: 'readonly',
       },
     },
   },

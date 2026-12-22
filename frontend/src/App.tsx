@@ -49,7 +49,7 @@ function lui<T extends ComponentType<any>>(laad: () => Promise<{ default: T }>) 
 // duurder dan het lijkt. Layout sleept het hele ingelogde schild mee -
 // GlobalSearch, NotificationCenter, QuickActionsMenu, RecentItems,
 // Breadcrumbs, OnboardingTour, SyncStatusIndicator - en via
-// SyncStatusIndicator ook dexie, de IndexedDB-laag van 94 KB. Al die code
+// SyncStatusIndicator ook de IndexedDB-laag. Al die code
 // stond in de hoofdbundel en werd dus ook gedownload en ontleed door iemand
 // die alleen nog maar het inlogscherm te zien krijgt.
 //

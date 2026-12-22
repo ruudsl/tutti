@@ -6100,7 +6100,14 @@
     "pending_changes_one": "{{count}} change is waiting to sync",
     "pending_changes_other": "{{count}} changes are waiting to sync",
     "clear_offline_data": "Clear offline data",
-    "confirm_clear": "Are you sure you want to clear all offline data?"
+    "confirm_clear": "Are you sure you want to clear all offline data?",
+    "afgekeurd_one": "The server did not accept {{count}} annotation. It now exists only on this device.",
+    "afgekeurd_other": "The server did not accept {{count}} annotations. They now exist only on this device.",
+    "uitloggenTitel": "Not everything has been sent yet",
+    "uitloggenVraag_one": "There is {{count}} change on this device that the server does not have yet. If you log out, you will lose it.",
+    "uitloggenVraag_other": "There are {{count}} changes on this device that the server does not have yet. If you log out, you will lose them.",
+    "uitloggenKnop": "Log out anyway",
+    "uitloggenBlijven": "Stay logged in"
   },
   "achtergrondtaken": {
     "titel": "Background jobs",

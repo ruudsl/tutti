@@ -6100,7 +6100,14 @@
     "pending_changes_one": "{{count}} wijziging wacht op synchronisatie",
     "pending_changes_other": "{{count}} wijzigingen wachten op synchronisatie",
     "clear_offline_data": "Offline gegevens wissen",
-    "confirm_clear": "Weet je zeker dat je alle offline gegevens wilt wissen?"
+    "confirm_clear": "Weet je zeker dat je alle offline gegevens wilt wissen?",
+    "afgekeurd_one": "{{count}} aantekening is niet door de server aangenomen. Hij staat alleen nog op dit apparaat.",
+    "afgekeurd_other": "{{count}} aantekeningen zijn niet door de server aangenomen. Ze staan alleen nog op dit apparaat.",
+    "uitloggenTitel": "Nog niet alles is verstuurd",
+    "uitloggenVraag_one": "Er staat {{count}} wijziging op dit apparaat die de server nog niet heeft. Als je uitlogt, ben je die kwijt.",
+    "uitloggenVraag_other": "Er staan {{count}} wijzigingen op dit apparaat die de server nog niet heeft. Als je uitlogt, ben je die kwijt.",
+    "uitloggenKnop": "Toch uitloggen",
+    "uitloggenBlijven": "Ingelogd blijven"
   },
   "achtergrondtaken": {
     "titel": "Achtergrondtaken",

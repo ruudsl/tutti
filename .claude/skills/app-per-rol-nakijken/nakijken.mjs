@@ -127,7 +127,9 @@ const start = (cmd, argv, cwd) => {
 const stop = (p) => {
   try {
     process.kill(-p.pid, 'SIGTERM');
-  } catch {}
+  } catch {
+    // Al gestopt.
+  }
 };
 const opruimen = () => {
   for (const p of processen) stop(p);
@@ -139,7 +141,9 @@ const wacht = async (url, sec = 120) => {
     try {
       const r = await fetch(url);
       if (r.status < 500) return;
-    } catch {}
+    } catch {
+      // Nog niet bereikbaar; straks weer.
+    }
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`${url} kwam niet op binnen ${sec} s; zie ${logPad}`);
@@ -155,10 +159,10 @@ execFileSync('npx', ['tsx', 'src/migrations/cli.ts', 'up'], {
 // Eén keer starten: dan maakt de server de vereniging, de beheerder en de
 // standaardinstrumenten. Daarna stoppen, want sql.js houdt de database in het
 // geheugen en schrijft hem zelf weg; een seed onder een draaiende server gaat verloren.
-let backend = start('npx', ['tsx', 'src/index.ts'], path.join(repo, 'backend'));
+const eersteStart = start('npx', ['tsx', 'src/index.ts'], path.join(repo, 'backend'));
 await wacht(`http://127.0.0.1:${backendPoort}/api/health`);
 await new Promise((r) => setTimeout(r, 1500));
-stop(backend);
+stop(eersteStart);
 await new Promise((r) => setTimeout(r, 2500));
 
 const initSqlJs = requireBackend('sql.js');
@@ -263,7 +267,7 @@ for (const [module, aan] of Object.entries(opties.modules)) {
 fs.writeFileSync(db, Buffer.from(d.export()));
 
 // ------------------------------------------------ app starten op eigen poorten
-backend = start('npx', ['tsx', 'src/index.ts'], path.join(repo, 'backend'));
+start('npx', ['tsx', 'src/index.ts'], path.join(repo, 'backend'));
 const viteConfig = path.join(werkmap, 'vite.nakijken.config.mjs');
 const doel = `http://127.0.0.1:${backendPoort}`;
 fs.writeFileSync(

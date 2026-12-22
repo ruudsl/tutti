@@ -22,16 +22,15 @@ import { join, relative } from 'node:path';
 const SRC = join(process.cwd(), 'src');
 
 /**
- * Bestaande gevallen die nog naar de api-laag moeten. Haal er een weg zodra
- * het is omgezet; de test faalt ook als een bestand hier staat dat het niet
- * meer doet, zodat de lijst alleen korter kan worden.
+ * Uitzonderingen, met de reden erbij. Leeg sinds december 2026, en dat hoort
+ * zo te blijven. De test faalt ook als een bestand hier staat dat het niet
+ * meer doet.
  */
-const NOG_OM_TE_ZETTEN: Record<string, string> = {
-  'components/PdfThumbnail.tsx': 'haalt de pdf als ArrayBuffer op; kan via api met responseType arraybuffer',
-  'lib/pdfCache.ts': 'zelfde: pdf als ArrayBuffer',
-  'lib/offlineDb.ts': 'speelt de offline wachtrij af; valt zonder VITE_API_URL terug op localhost:3001',
-  'hooks/useOfflineData.ts': 'speelt offline mutaties af',
-};
+const NOG_OM_TE_ZETTEN: Record<string, string> = {};
+
+function doetFetchMetToken(tekst: string): boolean {
+  return /\bfetch\(/.test(tekst) && /localStorage\.getItem\(\s*['"]token['"]\s*\)/.test(tekst);
+}
 
 function bronbestanden(map: string): string[] {
   return readdirSync(map).flatMap((naam) => {
@@ -44,10 +43,7 @@ function bronbestanden(map: string): string[] {
 
 function kaleFetchMetToken(): string[] {
   return bronbestanden(SRC)
-    .filter((pad) => {
-      const tekst = readFileSync(pad, 'utf8');
-      return /\bfetch\(/.test(tekst) && /localStorage\.getItem\(\s*['"]token['"]\s*\)/.test(tekst);
-    })
+    .filter((pad) => doetFetchMetToken(readFileSync(pad, 'utf8')))
     .map((pad) => relative(SRC, pad).split('\\').join('/'))
     .sort();
 }
@@ -71,6 +67,15 @@ describe('het token gaat alleen via de api-laag mee', () => {
     // expressie de eerste test altijd groen maken.
     const voorbeeld =
       "const t = localStorage.getItem('token'); await fetch('/api/x', { headers: { Authorization: t } });";
-    expect(/\bfetch\(/.test(voorbeeld) && /localStorage\.getItem\(\s*['"]token['"]\s*\)/.test(voorbeeld)).toBe(true);
+    expect(doetFetchMetToken(voorbeeld)).toBe(true);
+  });
+
+  it('leest de bronbestanden echt', () => {
+    // Nu de lijst leeg is, zou een zoektocht die niets vindt ook slagen.
+    const gelezen = bronbestanden(SRC).map((pad) => relative(SRC, pad).split('\\').join('/'));
+
+    expect(gelezen).toEqual(
+      expect.arrayContaining(['api/client.ts', 'components/PdfThumbnail.tsx', 'lib/offlineDb.ts', 'lib/pdfCache.ts']),
+    );
   });
 });
