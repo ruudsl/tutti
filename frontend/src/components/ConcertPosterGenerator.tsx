@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { Icon } from './Icon';
+import { showError } from '../utils/toast';
 
 export interface PosterData {
   title: string;
@@ -640,18 +641,9 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
       setIsGenerating(true);
 
       try {
-        // Dynamic import of html2canvas (needs to be installed: npm install html2canvas)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let html2canvas: any;
-        try {
-          const html2canvasModule = await import('html2canvas' as string);
-          html2canvas = html2canvasModule.default;
-        } catch {
-          // html2canvas not installed, provide a fallback message
-          alert(t('posterGenerator.installHtml2canvas'));
-          setIsGenerating(false);
-          return;
-        }
+        // Pas ophalen als iemand een poster downloadt; hij is te groot voor de
+        // hoofdbundel.
+        const { default: html2canvas } = await import('html2canvas');
 
         // Find the poster preview element
         const posterElement = posterContainerRef.current?.querySelector('.poster-preview') as HTMLElement;
@@ -706,11 +698,12 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
         onDownload?.(format, data);
       } catch (error) {
         console.error('Error generating poster:', error);
+        showError(t('posterGenerator.downloadError'));
       } finally {
         setIsGenerating(false);
       }
     },
-    [data, selectedTheme, onDownload],
+    [data, selectedTheme, onDownload, t],
   );
 
   return (

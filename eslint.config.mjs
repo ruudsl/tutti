@@ -111,4 +111,12 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Meldingen en vragen gaan via utils/toast.ts en hooks/useConfirm.tsx. Een
+    // venster van de browser zelf blokkeert de pagina en volgt de taal en het
+    // thema van de app niet.
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: { 'no-alert': 'error' },
+  },
 );

@@ -1620,7 +1620,7 @@
     "namePlaceholder": "Bijv. Najaarsconcert 2024",
     "renameList": "Lijst hernoemen",
     "searchPieces": "Zoek muziekstukken...",
-    "partsAdded": "van {{total}} partijen toegevoegd.",
+    "partsAdded": "{{added}} van {{total}} partijen toegevoegd.",
     "confirmRemoveTitle": "Weet je zeker dat je \"{{title}}\" van de lijst wilt verwijderen?",
     "confirmDeleteList": "Weet je zeker dat je deze lijst wilt verwijderen?",
     "errorCreateList": "Fout bij aanmaken lijst",
@@ -1642,7 +1642,9 @@
     "deleted": "Lijst verwijderd",
     "errorDelete": "De lijst kon niet worden verwijderd",
     "removeTitleTitle": "Titel uit lijst halen",
-    "titleRemoved": "Titel uit de lijst gehaald"
+    "titleRemoved": "Titel uit de lijst gehaald",
+    "errorSaveMetadata": "De gegevens van de titel konden niet worden opgeslagen",
+    "dragToReorder": "Sleep titels om de volgorde te wijzigen"
   },
   "mfa": {
     "title": "Tweestapsverificatie (MFA)",
@@ -5536,7 +5538,7 @@
     "colorTheme": "Kleurthema",
     "generating": "Genereren...",
     "downloadAsPng": "Downloaden als PNG",
-    "installHtml2canvas": "Installeer html2canvas voor poster downloads: npm install html2canvas"
+    "downloadError": "De poster kon niet worden gemaakt. Probeer het opnieuw."
   },
   "setlistBuilder": {
     "setlistName": "Setlist naam",

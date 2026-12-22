@@ -6,6 +6,7 @@ import { FormField } from './FormField';
 import { useCreateRecording } from '../hooks/useAudioRecordings';
 import { useOrchestras } from '../hooks/useOrchestras';
 import { useMusicTitles } from '../hooks/useMusicTitles';
+import { showError } from '../utils/toast';
 
 interface AudioRecorderProps {
   onClose: () => void;
@@ -78,7 +79,7 @@ export function AudioRecorder({ onClose, rehearsalId, defaultMusicTitleId, defau
       }, 1000);
     } catch (error) {
       console.error('Failed to start recording:', error);
-      alert(t('audio.microphoneError'));
+      showError(t('audio.microphoneError'));
     }
   };
 

@@ -23,6 +23,9 @@ interface State {
   error: Error | null;
   errorInfo: ErrorInfo | null;
   showDetails: boolean;
+  /** Wat er met de foutinformatie gebeurde; `tekst` als kopiëren niet lukte. */
+  gekopieerd: boolean;
+  tekst: string | null;
 }
 
 /**
@@ -48,6 +51,8 @@ class ErrorBoundaryComponent extends Component<Props, State> {
       error: null,
       errorInfo: null,
       showDetails: false,
+      gekopieerd: false,
+      tekst: null,
     };
   }
 
@@ -97,13 +102,10 @@ class ErrorBoundaryComponent extends Component<Props, State> {
 
         navigator.clipboard
           .writeText(errorText)
-          .then(() => {
-            alert(t('errorBoundary.copiedToClipboard'));
-          })
-          .catch(() => {
-            // Fallback: show in prompt
-            prompt(t('errorBoundary.copyErrorInfo'), errorText);
-          });
+          // In het foutscherm zelf en niet als toast: is de hele app omgevallen,
+          // dan is er niets meer dat een toast tekent.
+          .then(() => this.setState({ gekopieerd: true, tekst: null }))
+          .catch(() => this.setState({ gekopieerd: false, tekst: errorText }));
       }
     }
   };
@@ -177,6 +179,15 @@ class ErrorBoundaryComponent extends Component<Props, State> {
                 <button type="button" className="error-boundary-report-btn" onClick={this.handleReport}>
                   {t('errorBoundary.reportProblem')}
                 </button>
+                <div role="status">
+                  {this.state.gekopieerd && <p>{t('errorBoundary.copiedToClipboard')}</p>}
+                  {this.state.tekst && (
+                    <label>
+                      {t('errorBoundary.copyErrorInfo')}
+                      <textarea className="form-control" readOnly rows={6} value={this.state.tekst} />
+                    </label>
+                  )}
+                </div>
               </div>
             )}
           </div>

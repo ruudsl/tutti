@@ -6,6 +6,7 @@ import { SkeletonTable } from '../../components/Skeleton';
 import { Pagination } from '../../components/Pagination';
 import { formatCurrency } from './formatteer';
 import type { MutatieMetId } from './types';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export function BoekingenTab({
   transactions,
@@ -30,6 +31,7 @@ export function BoekingenTab({
   setPagina: (pagina: number) => void;
 }) {
   const { t } = useTranslation();
+  const confirmDialog = useConfirm();
 
   return (
     <div className="space-y-4">
@@ -106,8 +108,8 @@ export function BoekingenTab({
                             </button>
                             <button
                               className="btn btn-ghost btn-xs text-error"
-                              onClick={() => {
-                                if (window.confirm(t('accounting.confirmDeleteTransaction'))) {
+                              onClick={async () => {
+                                if (await confirmDialog(t('accounting.confirmDeleteTransaction'))) {
                                   boekingVerwijderMutatie.mutate(tx.id);
                                 }
                               }}

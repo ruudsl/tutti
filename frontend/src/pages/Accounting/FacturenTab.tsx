@@ -6,6 +6,7 @@ import { SkeletonTable } from '../../components/Skeleton';
 import { formatCurrency } from './formatteer';
 import type { MutatieMetId } from './types';
 import { Pagination } from '../../components/Pagination';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export function FacturenTab({
   invoices,
@@ -32,6 +33,7 @@ export function FacturenTab({
   setPagina: (pagina: number) => void;
 }) {
   const { t } = useTranslation();
+  const confirmDialog = useConfirm();
 
   return (
     <div className="space-y-4">
@@ -114,8 +116,8 @@ export function FacturenTab({
                               </button>
                               <button
                                 className="btn btn-ghost btn-xs text-error"
-                                onClick={() => {
-                                  if (window.confirm(t('accounting.confirmDeleteInvoice'))) {
+                                onClick={async () => {
+                                  if (await confirmDialog(t('accounting.confirmDeleteInvoice'))) {
                                     factuurVerwijderMutatie.mutate(invoice.id);
                                   }
                                 }}

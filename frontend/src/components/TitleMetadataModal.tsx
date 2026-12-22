@@ -12,6 +12,7 @@ import { InstrumentPicker } from './InstrumentPicker';
 import { GenrePicker } from './GenrePicker';
 import { useTitleMetadata, useUpdateTitleMetadata, TitleInstrument } from '../hooks/useVocabulary';
 import type { MusicTitle, Genre } from '../types';
+import { showError } from '../utils/toast';
 
 interface TitleMetaForm {
   youtubeUrl: string;
@@ -170,7 +171,7 @@ export function TitleMetadataModal({
       const meta = await getYouTubeMeta(form.youtubeUrl);
       setYoutubeMeta({ title: meta.title, author: meta.author });
     } catch (error: any) {
-      alert(error.response?.data?.error || t('titles.errorFetchYouTube'));
+      showError(error.response?.data?.error || t('titles.errorFetchYouTube'));
     } finally {
       setFetchingYouTube(false);
     }

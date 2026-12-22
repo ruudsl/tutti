@@ -19,6 +19,7 @@ import userEvent from '@testing-library/user-event';
 import { TitleMetadataModal } from '../TitleMetadataModal';
 import * as api from '../../api';
 import type { MusicTitle } from '../../types';
+import { showError } from '../../utils/toast';
 
 vi.mock('../../api');
 
@@ -26,6 +27,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (sleutel: string) => sleutel, i18n: { language: 'nl' } }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
+
+vi.mock('../../utils/toast', () => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 
 vi.mock('../Icon', () => ({
   Icon: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
@@ -101,7 +104,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   houder.uitgebreid = undefined;
   houder.laden = false;
-  vi.stubGlobal('alert', vi.fn());
 });
 
 describe('TitleMetadataModal - het formulier vullen', () => {
@@ -226,7 +228,7 @@ describe('TitleMetadataModal - YouTube', () => {
     await gebruiker.type(screen.getByLabelText('titles.youtubeUrl'), 'https://youtu.be/abc');
     await gebruiker.click(screen.getByRole('button', { name: 'titles.fetchVideoInfo' }));
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('video is privé'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('video is privé'));
   });
 
   it('stuurt de ingevulde verwijzing mee bij het bewaren', async () => {

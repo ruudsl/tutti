@@ -1666,7 +1666,7 @@
     "namePlaceholder": "Z.B. Herbstkonzert 2024",
     "renameList": "Liste umbenennen",
     "searchPieces": "Musikstücke suchen...",
-    "partsAdded": "von {{total}} Stimmen hinzugefügt.",
+    "partsAdded": "{{added}} von {{total}} Stimmen hinzugefügt.",
     "confirmRemoveTitle": "Sind Sie sicher, dass Sie \"{{title}}\" von der Liste entfernen möchten?",
     "confirmDeleteList": "Sind Sie sicher, dass Sie diese Liste löschen möchten?",
     "errorCreateList": "Fehler beim Erstellen der Liste",
@@ -1688,7 +1688,9 @@
     "deleted": "Liste gelöscht",
     "errorDelete": "Die Liste konnte nicht gelöscht werden",
     "removeTitleTitle": "Titel aus Liste entfernen",
-    "titleRemoved": "Titel aus der Liste entfernt"
+    "titleRemoved": "Titel aus der Liste entfernt",
+    "errorSaveMetadata": "Die Angaben zum Titel konnten nicht gespeichert werden",
+    "dragToReorder": "Titel ziehen, um die Reihenfolge zu ändern"
   },
   "mfa": {
     "title": "Zwei-Faktor-Authentifizierung (MFA)",
@@ -5536,7 +5538,7 @@
     "colorTheme": "Farbschema",
     "generating": "Wird generiert...",
     "downloadAsPng": "Als PNG herunterladen",
-    "installHtml2canvas": "Installieren Sie html2canvas für Poster-Downloads: npm install html2canvas"
+    "downloadError": "Das Plakat konnte nicht erstellt werden. Bitte versuche es erneut."
   },
   "setlistBuilder": {
     "setlistName": "Setlist-Name",
