@@ -43,8 +43,12 @@ const WORTEL = process.env.CONTRACT_WORTEL ?? join(process.cwd(), '..');
  * test falen, en een regel die nergens meer op slaat ook.
  */
 
-/** Aanroepen waarvan het pad niet uit de broncode is af te leiden, met de reden. Nu geen. */
-const NIET_TE_BEPALEN: Record<string, string> = {};
+/** Aanroepen waarvan het pad niet uit de broncode is af te leiden, met de reden. */
+const NIET_TE_BEPALEN: Record<string, string> = {
+  'components/PdfThumbnail.tsx: src': 'het pad van de pdf komt als eigenschap binnen',
+  'lib/offlineDb.ts: pad': 'de soort komt uit de wachtrij; de drie paden staan in PADEN',
+  'lib/offlineDb.ts: `${pad}/${id}`': 'zelfde',
+};
 
 /** Laag 1: verzoeken naar een route die er niet is. Echte fouten, nog te herstellen. */
 const BEKENDE_ONTBREKENDE_ROUTES: Record<string, string> = {};

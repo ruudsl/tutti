@@ -26,8 +26,6 @@ const PADEN: Record<Exclude<SyncQueueItem['entityType'], 'annotation'>, string> 
   practiceLog: '/practice',
 };
 
-const METHODEN = { create: 'POST', update: 'PUT', delete: 'DELETE' } as const;
-
 /** Antwoorden waarbij nog een keer versturen niets verandert. */
 const AFKEURINGEN = [400, 403, 404, 413, 422];
 
@@ -320,18 +318,20 @@ export class SyncManager {
 
   private async verstuur(item: SyncQueueItem): Promise<void> {
     const data = item.data ? JSON.parse(item.data) : undefined;
-    const method = METHODEN[item.action];
+    const id = item.entityId;
 
     if (item.entityType !== 'annotation') {
       const pad = PADEN[item.entityType];
-      await api.request({ url: item.action === 'create' ? pad : `${pad}/${item.entityId}`, method, data });
+      if (item.action === 'create') await api.post(pad, data);
+      else if (item.action === 'update') await api.put(`${pad}/${id}`, data);
+      else await api.delete(`${pad}/${id}`);
     } else if (item.action === 'create') {
       // Met ons eigen id: zo herkent de server een herhaald verzoek.
-      await api.request({ url: '/annotations/drawing', method, data: { ...data, id: item.entityId } });
+      await api.post('/annotations/drawing', { ...data, id });
     } else if (item.action === 'update') {
-      await api.request({ url: `/annotations/drawing/${item.entityId}`, method, data });
+      await api.put(`/annotations/drawing/${id}`, data);
     } else {
-      await api.request({ url: `/annotations/${item.entityId}`, method }).catch((fout: unknown) => {
+      await api.delete(`/annotations/${id}`).catch((fout: unknown) => {
         // Al weg is ook weg.
         if (statusVan(fout) !== 404) throw fout;
       });
