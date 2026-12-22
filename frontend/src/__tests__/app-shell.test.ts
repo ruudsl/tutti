@@ -52,6 +52,8 @@ describe('de shell in index.html', () => {
 
   it('heeft zijn stijl in de stylesheet die in de HTML wordt ingelijnd', () => {
     const css = fs.readFileSync(path.join(frontend, 'src/index.css'), 'utf8');
-    expect(css).toMatch(/\.app-shell\s*\{/);
+    const bestanden = [...css.matchAll(/@import '\.\/(styles\/[^']+)'/g)].map((treffer) => treffer[1]);
+    const alles = bestanden.map((bestand) => fs.readFileSync(path.join(frontend, 'src', bestand), 'utf8')).join('\n');
+    expect(alles).toMatch(/\.app-shell\s*\{/);
   });
 });

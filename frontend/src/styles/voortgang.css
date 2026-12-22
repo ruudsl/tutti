@@ -1,0 +1,474 @@
+/* Voortgang, laadvensters en foutvlakken binnen een pagina. */
+
+/* ==================== PROGRESS BAR ==================== */
+
+.progress-container {
+  width: 100%;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.progress-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.progress-percentage {
+  color: var(--text-light);
+}
+
+.progress-track {
+  width: 100%;
+  background-color: var(--bg-alt);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+.progress-indeterminate {
+  animation: progress-indeterminate 1.5s infinite ease-in-out;
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* Upload Progress */
+.upload-progress-item {
+  padding: 0.5rem;
+  background: var(--bg-alt);
+  border-radius: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.upload-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.upload-filename {
+  font-size: 0.875rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-progress-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.upload-status {
+  color: var(--text-light);
+}
+
+.upload-status-complete {
+  color: var(--success);
+}
+
+.upload-status-error {
+  color: var(--danger);
+}
+
+.upload-error {
+  color: var(--danger);
+  margin-left: auto;
+}
+
+/* Multi Upload Progress */
+.multi-upload-progress {
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.multi-upload-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.multi-upload-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.multi-upload-list {
+  margin-top: 0.75rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.multi-upload-more {
+  text-align: center;
+  color: var(--text-light);
+  font-size: 0.875rem;
+  padding: 0.5rem;
+}
+
+/* ==================== LOADING OVERLAY ==================== */
+
+.loading-overlay-container {
+  position: relative;
+}
+
+.loading-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.loading-overlay-inline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(var(--bg-rgb), 0.9);
+  z-index: 10;
+  border-radius: inherit;
+}
+
+.loading-overlay-fullscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(var(--bg-rgb), 0.95);
+  z-index: 9999;
+}
+
+.loading-overlay-children {
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.loading-overlay-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+}
+
+.spinner-svg {
+  animation: spinner-rotate 2s linear infinite;
+}
+
+.spinner-circle {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  animation: spinner-dash 1.5s ease-in-out infinite;
+}
+
+@keyframes spinner-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
+}
+
+.loading-message {
+  color: var(--text);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.loading-progress {
+  width: 200px;
+}
+
+/* Loading Indicator */
+.loading-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.loading-indicator-center {
+  justify-content: center;
+  width: 100%;
+  padding: 2rem 0;
+}
+
+.loading-indicator-sm .loading-dots {
+  gap: 0.25rem;
+}
+
+.loading-indicator-sm .dot {
+  width: 6px;
+  height: 6px;
+}
+
+.loading-indicator-lg .loading-dots {
+  gap: 0.5rem;
+}
+
+.loading-indicator-lg .dot {
+  width: 12px;
+  height: 12px;
+}
+
+.loading-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  animation: dot-bounce 1.4s infinite ease-in-out both;
+}
+
+.dot:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.dot:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: scale(0);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+
+.loading-indicator-message {
+  color: var(--text-light);
+  font-size: 0.875rem;
+}
+
+/* Page Loading Skeleton */
+.page-skeleton {
+  padding: 1rem;
+}
+
+.page-skeleton .skeleton-header {
+  margin-bottom: 1.5rem;
+}
+
+.page-skeleton-dashboard .skeleton-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-skeleton-dashboard .skeleton-stat-card {
+  padding: 1rem;
+  background: var(--bg-alt);
+  border-radius: 0.5rem;
+}
+
+.page-skeleton-dashboard .skeleton-charts {
+  margin-top: 1rem;
+}
+
+.page-skeleton-list .skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.page-skeleton-list .skeleton-list-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--bg-alt);
+  border-radius: 0.5rem;
+}
+
+.page-skeleton-form .skeleton-form-field {
+  margin-bottom: 1rem;
+}
+
+.page-skeleton-form .skeleton-form-actions {
+  margin-top: 1.5rem;
+}
+
+/* ==================== SECTION ERROR BOUNDARY ==================== */
+
+.section-error {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--danger-bg, #fef2f2);
+  border: 1px solid var(--danger-border, #fecaca);
+  border-radius: 0.5rem;
+  color: var(--text);
+}
+
+.section-error-compact {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  gap: 0.5rem;
+}
+
+.section-error-icon {
+  flex-shrink: 0;
+  color: var(--danger);
+}
+
+.section-error-content {
+  flex: 1;
+}
+
+.section-error-content h4 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.section-error-content p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-light);
+}
+
+.section-error-details {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  overflow-x: auto;
+}
+
+[data-theme='dark'] .section-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+[data-theme='dark'] .section-error-details {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* SortDropdown options (rendered in a portal, see SortDropdown.tsx).
+   Hover/selected backgrounds live here so the component doesn't need per-item hover state. */
+.sort-dropdown-option {
+  background-color: transparent;
+}
+
+.sort-dropdown-option:hover,
+.sort-dropdown-option:focus-visible {
+  background-color: var(--surface-hover);
+}
+
+.sort-dropdown-option--selected,
+.sort-dropdown-option--selected:hover,
+.sort-dropdown-option--selected:focus-visible {
+  background-color: var(--primary-light, rgba(37, 99, 235, 0.08));
+}
+
+/* Modulebeheer (pages/Modules.tsx): omschrijving links, schakelaar rechts.
+   De omschrijving is een hele zin en mag afbreken; de schakelaar niet. */
+
+/* De modules staan onder kopjes. De ruimte boven een kopje is ruimer dan die
+   tussen twee kaarten, zodat de groepen zonder lijn al uit elkaar vallen. */
+.module-group + .module-group {
+  margin-top: 2.25rem;
+}
+
+.module-group-title {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+.module-group-description {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.module-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.module-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.module-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.module-toggle input {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .module-row {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}

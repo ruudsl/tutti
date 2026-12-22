@@ -1,0 +1,246 @@
+/* Het dashboard zelf indelen. */
+
+/* ====== Customizable Dashboard Widgets ====== */
+.dashboard-edit-toggle {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.widget-wrapper {
+  position: relative;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.widget-wrapper.edit-mode {
+  cursor: grab;
+}
+
+.widget-wrapper.edit-mode:active {
+  cursor: grabbing;
+}
+
+.widget-wrapper.dragging {
+  opacity: 0.5;
+  transform: scale(1.02);
+  box-shadow: var(--shadow-lg);
+}
+
+.widget-wrapper.widget-small {
+  grid-column: span 1;
+}
+
+.widget-wrapper.widget-medium {
+  grid-column: span 1;
+}
+
+.widget-wrapper.widget-large {
+  grid-column: span 2;
+}
+
+.widget-wrapper.widget-full {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .widget-wrapper.widget-medium {
+    grid-column: span 1;
+  }
+}
+
+.widget-edit-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.5rem;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.widget-wrapper.edit-mode:hover .widget-edit-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.widget-edit-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: var(--surface);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.widget-toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  font-size: 1rem;
+}
+
+.widget-size-select {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.widget-drag-handle {
+  cursor: grab;
+  padding: 0.25rem;
+  color: var(--text-light);
+  user-select: none;
+}
+
+.widget {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  height: 100%;
+}
+
+.widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.widget-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.widget-link {
+  font-size: 0.75rem;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.widget-link:hover {
+  text-decoration: underline;
+}
+
+.widget-body {
+  padding: 0.75rem 1rem;
+}
+
+.widget-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.widget-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.widget-list li:last-child {
+  border-bottom: none;
+}
+
+.widget-list.compact li {
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.widget-list a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.widget-list a:hover {
+  color: var(--primary);
+}
+
+/* Rehearsal widget items */
+.widget-list .rehearsal-item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.rehearsal-date {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--primary);
+  white-space: nowrap;
+  min-width: 5rem;
+}
+
+.rehearsal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.8rem;
+  color: var(--text-light);
+}
+
+.rehearsal-orchestra {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Widget empty states */
+.widget-empty-state {
+  text-align: center;
+  padding: 1rem 0.5rem;
+}
+
+.widget-empty-icon {
+  font-size: 2rem;
+  display: block;
+  margin-bottom: 0.5rem;
+  opacity: 0.4;
+}
+
+.progress-bar-container {
+  background: var(--border);
+  border-radius: 9999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  background: var(--primary);
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+/* Dashboard widget grid */
+.dashboard-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .dashboard-widgets {
+    grid-template-columns: 1fr;
+  }
+
+  .widget-wrapper.widget-large,
+  .widget-wrapper.widget-full {
+    grid-column: span 1;
+  }
+}
