@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { currentLocale } from '../utils/locale';
 import { useAuth } from '../context/AuthContext';
 import { getInvoice, type Invoice } from '../api/accounting';
+import { getFactuurgegevens } from '../api/settings';
 import './InvoicePrinter.css';
 
 interface InvoicePrinterProps {
@@ -28,6 +29,8 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
     queryKey: ['invoice', invoice.id],
     queryFn: () => getInvoice(invoice.id),
   });
+
+  const { data: afzender } = useQuery({ queryKey: ['factuurgegevens'], queryFn: getFactuurgegevens });
 
   const inv = detail ?? invoice;
   const lines = inv.lines ?? [];
@@ -75,6 +78,26 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
       <div className="print-area invoice-document">
         <header className="invoice-header">
           <div className="association-name">{associationName}</div>
+          {/* Een inkoopfactuur komt van de leverancier, niet van de vereniging. */}
+          {afzender && inv.invoiceType !== 'purchase' && (
+            <address className="association-details">
+              {afzender.address && <div>{afzender.address}</div>}
+              {(afzender.postalCode || afzender.city) && (
+                <div>{[afzender.postalCode, afzender.city].filter(Boolean).join(' ')}</div>
+              )}
+              {afzender.country && afzender.country !== 'Nederland' && <div>{afzender.country}</div>}
+              {afzender.kvkNumber && (
+                <div>
+                  {t('settings.factuurgegevens.kvkNumber')}: {afzender.kvkNumber}
+                </div>
+              )}
+              {afzender.vatNumber && (
+                <div>
+                  {t('settings.factuurgegevens.vatNumber')}: {afzender.vatNumber}
+                </div>
+              )}
+            </address>
+          )}
           <h1 className="invoice-title">{title}</h1>
         </header>
 

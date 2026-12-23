@@ -104,6 +104,14 @@ function zetApiKlaar(): void {
   vi.mocked(api.getMicrosoftConfig).mockResolvedValue(microsoftUit);
   vi.mocked(api.getSmtpConfig).mockResolvedValue(smtpUit);
   vi.mocked(api.getHerinneringen).mockResolvedValue({ repetitie: null, peiling: null });
+  vi.mocked(api.getFactuurgegevens).mockResolvedValue({
+    address: null,
+    postalCode: null,
+    city: null,
+    country: null,
+    kvkNumber: null,
+    vatNumber: null,
+  });
   vi.mocked(api.getTweestapStand).mockResolvedValue({ stand: 'uit', zelfAan: false });
   vi.mocked(api.getTelegramConfig).mockResolvedValue(telegramUit);
   vi.mocked(api.getWhatsAppConfig).mockResolvedValue(whatsappUit);

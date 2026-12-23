@@ -12,6 +12,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Toeslag per betaalmethode.** Berekent de vereniging de transactiekosten door, dan ziet de koper per methode wat die kost en telt het bedrag mee in het totaal, op de factuur en in het verkoopoverzicht. Kijk vooraf na welke toeslagen wettelijk mogen.
 - **Factuur mailen na betaling.** Aan te zetten onder **Betalingsinstellingen**; standaard uit.
 - **Creditfactuur bij een terugbetaling.** Kreeg de koper een factuur en betaal je kaarten, een bedrag of alles terug, dan gaat er vanzelf een creditfactuur achteraan, met een eigen nummer en een verwijzing naar de factuur.
+- **Adres, KvK- en btw-nummer op de factuur.** Vul ze in onder **Instellingen → Factuurgegevens**. Ze komen op de factuur en creditfactuur bij kaartverkoop en op de afdrukbare factuur in de boekhouding. Mail je facturen en ontbreekt er nog iets, dan zeggen de betalingsinstellingen wat.
 - **Losse kaarten of een bedrag terugbetalen**, niet meer alleen de hele bestelling. Nooit meer dan er betaald is.
 - **Een eigen Stripe-account per vereniging**, naast Mollie, en **een eigen webhook voor de Telegram-bot**. Sla een bestaande Telegram-bot één keer opnieuw op.
 - **Onbezorgbare e-mailadressen** staan bij **Instellingen** zodra de mailserver er een blijvend weigert.

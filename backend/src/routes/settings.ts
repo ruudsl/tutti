@@ -21,6 +21,7 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import { TWEESTAP_STANDEN, tweestapStand } from '../services/tweestapVerplicht';
 import { startlijst } from '../services/startlijst';
+import { haalFactuurgegevens, isBtwNummer, netBtwNummer, type Factuurgegevens } from '../services/factuurgegevens';
 import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
 import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
 import type { Rij } from '../database/rijen';
@@ -297,6 +298,80 @@ router.put(
     );
 
     res.json({ repetitie, peiling });
+  }),
+);
+
+/**
+ * GET /settings/factuurgegevens - adres, KvK- en btw-nummer van de vereniging,
+ * zoals ze op haar facturen komen (zie services/factuurgegevens.ts).
+ */
+router.get(
+  '/factuurgegevens',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const gegevens = haalFactuurgegevens(req.user!.associationId!);
+    if (!gegevens) throw new ApiError(404, 'Vereniging niet gevonden.');
+    res.json(gegevens);
+  }),
+);
+
+const factuurgegevensSchema = verzoek({
+  address: tekst(200),
+  postalCode: tekst(20),
+  city: tekst(100),
+  country: tekst(100),
+  kvkNumber: tekst(20),
+  vatNumber: z
+    .string()
+    .max(40)
+    .transform(netBtwNummer)
+    .refine((nummer) => nummer === '' || isBtwNummer(nummer), { error: 'Dit is geen geldig btw-nummer.' })
+    .nullish(),
+});
+
+/** PUT /settings/factuurgegevens - zie hierboven. Een leeg veld wist de waarde. */
+router.put(
+  '/factuurgegevens',
+  authenticateToken,
+  requireRole('admin'),
+  validate(factuurgegevensSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const associationId = req.user!.associationId!;
+    const nieuw = req.body as z.infer<typeof factuurgegevensSchema>;
+    const huidig = haalFactuurgegevens(associationId);
+    if (!huidig) throw new ApiError(404, 'Vereniging niet gevonden.');
+    // Een veld dat het verzoek niet noemt, blijft staan.
+    const waarde = (veld: keyof Factuurgegevens) =>
+      nieuw[veld] === undefined ? huidig[veld] : nieuw[veld]?.trim() || null;
+
+    db.prepare(
+      `UPDATE associations
+       SET address = ?, postal_code = ?, city = ?, country = ?, kvk_number = ?, vat_number = ?
+       WHERE id = ?`,
+    ).run(
+      waarde('address'),
+      waarde('postalCode'),
+      waarde('city'),
+      waarde('country'),
+      waarde('kvkNumber'),
+      waarde('vatNumber'),
+      associationId,
+    );
+
+    const gegevens = haalFactuurgegevens(associationId);
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'settings',
+      associationId,
+      'Factuurgegevens',
+      { ...gegevens },
+      req.ip,
+      req.get('user-agent'),
+    );
+
+    res.json(gegevens);
   }),
 );
 

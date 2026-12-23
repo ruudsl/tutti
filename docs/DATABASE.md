@@ -197,6 +197,7 @@ Parent organizations that own orchestras, users, and all other data.
 | country                 | TEXT     | Country (default: Nederland)                        |
 | billing_email           | TEXT     | Billing contact email                               |
 | kvk_number              | TEXT     | Chamber of Commerce number                          |
+| vat_number              | TEXT     | VAT number, printed on invoices                     |
 | iban                    | TEXT     | Bank account IBAN                                   |
 | created_at              | DATETIME | Creation timestamp                                  |
 

@@ -161,6 +161,7 @@
   "DIT_IS_EEN_STANDAARDGENRE_VOOR_ALLE_VERENIGINGEN": "Dies ist ein Standardgenre für alle Vereine. Blenden Sie es aus und legen Sie ein eigenes Genre an, wenn Sie es anders möchten",
   "DIT_IS_EEN_STANDAARDINSTRUMENT_VOOR_ALLE": "Dies ist ein Standardinstrument für alle Vereine. Blenden Sie es aus und legen Sie ein eigenes Instrument an, wenn Sie es anders möchten",
   "DIT_IS_GEEN_GELDIG_ADRES": "Dies ist keine gültige Adresse",
+  "DIT_IS_GEEN_GELDIG_BTW_NUMMER": "Dies ist keine gültige USt-IdNr.",
   "DIT_IS_GEEN_GELDIGE_HOSTNAAM": "Dies ist kein gültiger Hostname",
   "DIT_ITEM_BESTAAT_AL": "Dieses Element existiert bereits",
   "DIT_ITEM_IS_AL_UITGELEEND": "Dieser Gegenstand ist bereits verliehen",

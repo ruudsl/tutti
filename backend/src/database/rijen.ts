@@ -179,6 +179,7 @@ export interface Tabellen {
     peiling_herinnering_dagen: number | null;
     telegram_webhook_secret: string | null;
     telegram_webhook_set_at: string | null;
+    vat_number: string | null;
     created_at: string | null;
     google_calendar_client_id: string | null;
     google_calendar_client_secret: string | null;

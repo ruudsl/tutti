@@ -1,9 +1,11 @@
 import { currentLocale } from '../utils/locale';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/Icon';
 import {
+  getFactuurgegevens,
   getPaymentSettings,
   updatePaymentSettings,
   updatePaymentMethodFee,
@@ -47,6 +49,17 @@ export default function PaymentSettings() {
     queryKey: ['paymentSettings'],
     queryFn: getPaymentSettings,
   });
+
+  const facturenAan = settings?.sendTicketInvoices ?? false;
+  const { data: factuurgegevens } = useQuery({
+    queryKey: ['factuurgegevens'],
+    queryFn: getFactuurgegevens,
+    enabled: facturenAan,
+  });
+  // Zonder deze gegevens is een factuur met btw niet volledig.
+  const ontbreekt = factuurgegevens
+    ? (['address', 'postalCode', 'city', 'vatNumber'] as const).filter((veld) => !factuurgegevens[veld])
+    : [];
 
   const { data: mollieStatus } = useQuery({
     queryKey: ['mollieStatus'],
@@ -511,6 +524,14 @@ export default function PaymentSettings() {
             <p style={{ color: 'var(--text-light)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
               {t('paymentSettings.facturenUitleg')}
             </p>
+            {facturenAan && ontbreekt.length > 0 && (
+              <div className="alert alert-warning" role="status">
+                {t('paymentSettings.factuurOnvolledig', {
+                  velden: ontbreekt.map((veld) => t(`settings.factuurgegevens.${veld}`)).join(', '),
+                })}{' '}
+                <Link to="/settings">{t('paymentSettings.factuurAanvullen')}</Link>
+              </div>
+            )}
           </div>
         </div>
       )}

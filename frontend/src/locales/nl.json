@@ -1874,6 +1874,18 @@
       "eerstZelf": "Zet eerst zelf tweestapsverificatie aan (op je profiel); daarna kun je het voor anderen verplicht stellen.",
       "laadFout": "De instelling voor tweestapsverificatie kon niet worden opgehaald."
     },
+    "factuurgegevens": {
+      "titel": "Factuurgegevens",
+      "uitleg": "Deze gegevens staan op de facturen en creditfacturen van de vereniging. Wat je leeg laat, komt er niet op.",
+      "address": "Adres",
+      "postalCode": "Postcode",
+      "city": "Plaats",
+      "country": "Land",
+      "kvkNumber": "KvK-nummer",
+      "vatNumber": "BTW-nummer",
+      "vatUitleg": "Bijvoorbeeld NL123456789B01.",
+      "laadFout": "De factuurgegevens konden niet worden opgehaald."
+    },
     "herinneringen": {
       "titel": "Herinneringen",
       "uitleg": "Leden die nog niet reageerden krijgen één herinnering, op de manier die zij op hun profiel kozen. Er gaat niets uit voor een repetitie of peiling die al voorbij is.",
@@ -2981,6 +2993,8 @@
     "keyDeleted": "API-sleutel verwijderd",
     "facturen": "Factuur mailen na betaling",
     "facturenUitleg": "Wanneer ingeschakeld krijgt de koper van concertkaarten na betaling een factuur als pdf. Dit geldt voor bestellingen die vanaf dan betaald worden. Betaal je later kaarten terug, dan krijgt de koper vanzelf een creditfactuur.",
+    "factuurOnvolledig": "Op de factuur ontbreekt nog: {{velden}}.",
+    "factuurAanvullen": "Aanvullen bij Instellingen",
     "stripe": {
       "uitleg": "Koppel een eigen Stripe-account als je geen Mollie gebruikt. Zodra je koppelt, gaan nieuwe betalingen via Stripe.",
       "webhookAdres": "Webhook-adres",

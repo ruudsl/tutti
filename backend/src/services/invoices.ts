@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import db from '../database/connection';
 import logger from '../utils/logger';
+import { afzender } from './factuurgegevens';
 
 // VAT rate for cultural events in the Netherlands
 const VAT_RATE = 0.09; // 9%
@@ -51,12 +52,6 @@ export interface Invoice {
   pdfPath?: string;
   createdAt: string;
   updatedAt: string;
-}
-
-interface AssociationDetails {
-  id: string;
-  name: string;
-  displayName?: string;
 }
 
 interface OrderData {
@@ -505,18 +500,7 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
     throw new Error(`Invoice not found: ${invoiceId}`);
   }
 
-  // Fetch association details for letterhead
-  const association = db
-    .prepare(
-      `
-        SELECT id, name, display_name as displayName
-        FROM associations
-        WHERE id = ?
-    `,
-    )
-    .get(invoice.associationId) as AssociationDetails | undefined;
-
-  const associationName = association?.displayName || association?.name || 'Harmonie';
+  const vereniging = afzender(invoice.associationId);
 
   // Create PDF document
   const pdfDoc = await PDFDocument.create();
@@ -576,7 +560,14 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
 
   // ============ HEADER ============
   // Association name (as logo placeholder)
-  drawText(associationName, margin, y, { font: helveticaBold, size: 20 });
+  drawText(vereniging.naam, margin, y, { font: helveticaBold, size: 20 });
+
+  // Adres, KvK- en btw-nummer van de vereniging, onder haar naam
+  let yAfzender = y - 18;
+  for (const regel of vereniging.regels) {
+    drawText(regel, margin, yAfzender, { size: 9, color: gray, maxWidth: 280 });
+    yAfzender -= 12;
+  }
 
   // Invoice title
   drawText('FACTUUR', width - margin - 100, height - margin, { font: helveticaBold, size: 16 });
@@ -603,7 +594,8 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
   }
 
   // ============ BUYER DETAILS ============
-  y = height - margin - 80;
+  // Onder de gegevens van de vereniging, hoeveel regels dat er ook zijn.
+  y = Math.min(height - margin - 80, yAfzender - 20);
 
   drawText('Factuur aan:', margin, y, { font: helveticaBold, size: 11, color: gray });
   y -= 20;
@@ -718,7 +710,7 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
     thickness: 1,
     color: black,
   });
-  y -= 5;
+  y -= 12;
 
   drawText('Totaal:', totalsLabelX, y, { font: helveticaBold, size: 12 });
   drawText(formatCurrency(invoice.total), totalsValueX, y, { font: helveticaBold, size: 12 });

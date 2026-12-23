@@ -161,6 +161,7 @@
   "DIT_IS_EEN_STANDAARDGENRE_VOOR_ALLE_VERENIGINGEN": "This is a standard genre for all associations. Hide it and create your own genre if you want it to be different",
   "DIT_IS_EEN_STANDAARDINSTRUMENT_VOOR_ALLE": "This is a standard instrument for all associations. Hide it and create your own instrument if you want it to be different",
   "DIT_IS_GEEN_GELDIG_ADRES": "This is not a valid address",
+  "DIT_IS_GEEN_GELDIG_BTW_NUMMER": "This is not a valid VAT number",
   "DIT_IS_GEEN_GELDIGE_HOSTNAAM": "This is not a valid host name",
   "DIT_ITEM_BESTAAT_AL": "This item already exists",
   "DIT_ITEM_IS_AL_UITGELEEND": "This item is already on loan",

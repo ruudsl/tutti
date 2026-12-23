@@ -70,6 +70,26 @@ export const zetHerinneringen = async (herinneringen: Herinneringen): Promise<vo
   await api.put('/settings/herinneringen', herinneringen);
 };
 
+/** Adres, KvK- en btw-nummer van de vereniging, zoals ze op haar facturen komen. */
+export interface Factuurgegevens {
+  address: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+  kvkNumber: string | null;
+  vatNumber: string | null;
+}
+
+export const getFactuurgegevens = async (): Promise<Factuurgegevens> => {
+  const { data } = await api.get('/settings/factuurgegevens');
+  return data;
+};
+
+export const zetFactuurgegevens = async (gegevens: Factuurgegevens): Promise<Factuurgegevens> => {
+  const { data } = await api.put('/settings/factuurgegevens', gegevens);
+  return data;
+};
+
 export const uploadLogo = async (file: File): Promise<{ logoUrl: string }> => {
   const formData = new FormData();
   formData.append('logo', file);
