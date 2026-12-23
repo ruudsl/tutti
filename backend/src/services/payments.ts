@@ -190,7 +190,7 @@ async function createMolliePayment(request: PaymentRequest): Promise<PaymentResp
   const sleutel = mollieSleutel(request.associationId);
   if (!sleutel) {
     logger.error('Mollie API key not configured');
-    return { success: false, error: 'Payment provider not configured' };
+    return { success: false, error: 'Er is geen betaaldienst ingesteld.' };
   }
 
   try {
@@ -233,7 +233,7 @@ async function createMolliePayment(request: PaymentRequest): Promise<PaymentResp
     if (!response.ok) {
       const error = await response.text();
       logger.error('Mollie payment creation failed', { status: response.status, error });
-      return { success: false, error: 'Failed to create payment' };
+      return { success: false, error: 'De betaling kon niet worden gestart.' };
     }
 
     const data = (await response.json()) as {
@@ -250,7 +250,7 @@ async function createMolliePayment(request: PaymentRequest): Promise<PaymentResp
     };
   } catch (error) {
     logger.error('Mollie payment error:', error);
-    return { success: false, error: 'Payment service unavailable' };
+    return { success: false, error: 'De betaaldienst is nu niet bereikbaar.' };
   }
 }
 
@@ -343,7 +343,7 @@ const STRIPE_METHODEN: Record<PaymentMethod, string> = {
 async function createStripePayment(request: PaymentRequest): Promise<PaymentResponse> {
   if (!stripeSleutel(request.associationId)) {
     logger.error('Stripe secret key not configured');
-    return { success: false, error: 'Payment provider not configured' };
+    return { success: false, error: 'Er is geen betaaldienst ingesteld.' };
   }
 
   try {
@@ -383,7 +383,7 @@ async function createStripePayment(request: PaymentRequest): Promise<PaymentResp
     if (!response.ok) {
       const error = await response.text();
       logger.error('Stripe session creation failed', { status: response.status, error });
-      return { success: false, error: 'Failed to create payment session' };
+      return { success: false, error: 'De betaling kon niet worden gestart.' };
     }
 
     const data = (await response.json()) as {
@@ -398,7 +398,7 @@ async function createStripePayment(request: PaymentRequest): Promise<PaymentResp
     };
   } catch (error) {
     logger.error('Stripe payment error:', error);
-    return { success: false, error: 'Payment service unavailable' };
+    return { success: false, error: 'De betaaldienst is nu niet bereikbaar.' };
   }
 }
 
@@ -546,7 +546,7 @@ export async function createPayment(request: PaymentRequest): Promise<PaymentRes
   if (!provider) {
     if (!nepbetalingenToegestaan()) {
       logger.error('No payment provider configured in production - refusing to create a mock payment');
-      return { success: false, error: 'Payment provider not configured' };
+      return { success: false, error: 'Er is geen betaaldienst ingesteld.' };
     }
 
     // Development mode: simulate payment
@@ -627,13 +627,13 @@ export async function handleMollieWebhook(paymentId: string): Promise<WebhookRes
   const bestelling = bestellingVanBetaling(paymentId);
   if (!bestelling) {
     logger.warn('Mollie-webhook voor een betaling die bij geen bestelling hoort', { paymentId });
-    return { success: false, error: 'Payment not found' };
+    return { success: false, error: 'Betaling niet gevonden.' };
   }
 
   const paymentStatus = await getMolliePaymentStatus(paymentId, mollieSleutel(bestelling.association_id));
 
   if (!paymentStatus) {
-    return { success: false, error: 'Payment not found' };
+    return { success: false, error: 'Betaling niet gevonden.' };
   }
 
   const orderId = bestelling.id;
@@ -646,7 +646,7 @@ export async function handleMollieWebhook(paymentId: string): Promise<WebhookRes
       paymentId,
       orderId,
     });
-    return { success: false, error: 'Payment does not match order' };
+    return { success: false, error: 'Deze betaling hoort niet bij de bestelling.' };
   }
 
   // Log webhook
@@ -791,11 +791,11 @@ export async function handleStripeWebhook(
 
     const orderId = session.metadata?.order_id;
     if (!orderId) {
-      return { success: false, error: 'Order ID not found' };
+      return { success: false, error: 'Bestelling niet gevonden.' };
     }
     if (!sessiePastBijBestelling(orderId, session, associationId)) {
       logger.warn('Stripe-betaling past niet bij de bestelling die erin staat', { associationId });
-      return { success: false, error: 'Payment does not match order' };
+      return { success: false, error: 'Deze betaling hoort niet bij de bestelling.' };
     }
 
     // Update webhook as processed
@@ -869,7 +869,7 @@ export async function createRefund(request: RefundRequest): Promise<RefundRespon
   if (!provider) {
     if (!nepbetalingenToegestaan()) {
       logger.error('No payment provider configured in production - refusing to report a mock refund as successful');
-      return { success: false, error: 'Payment provider not configured' };
+      return { success: false, error: 'Er is geen betaaldienst ingesteld.' };
     }
 
     // Mock refund
@@ -919,7 +919,10 @@ async function createMollieRefund(request: RefundRequest): Promise<RefundRespons
     if (!response.ok) {
       const error = await response.text();
       logger.error('Mollie refund failed', { error });
-      return { success: false, error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'Failed to create refund' };
+      return {
+        success: false,
+        error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'De terugbetaling kon niet worden gestart.',
+      };
     }
 
     const data = (await response.json()) as { id: string };
@@ -942,7 +945,7 @@ async function createStripeRefund(request: RefundRequest): Promise<RefundRespons
     );
 
     if (!sessionResponse.ok) {
-      return { success: false, error: 'Session not found' };
+      return { success: false, error: 'Betaalsessie niet gevonden.' };
     }
 
     const session = (await sessionResponse.json()) as { payment_intent: string };
@@ -972,7 +975,10 @@ async function createStripeRefund(request: RefundRequest): Promise<RefundRespons
     if (!response.ok) {
       const error = await response.text();
       logger.error('Stripe refund failed', { error });
-      return { success: false, error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'Failed to create refund' };
+      return {
+        success: false,
+        error: response.status >= 500 ? TERUGBETALING_ONBEKEND : 'De terugbetaling kon niet worden gestart.',
+      };
     }
 
     const data = (await response.json()) as { id: string };

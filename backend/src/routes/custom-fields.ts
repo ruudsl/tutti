@@ -9,6 +9,7 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { controleerPatroon, toetsPatroon } from '../utils/veiligeRegex';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -123,7 +124,7 @@ router.get(
         FROM custom_field_definitions
         WHERE association_id = ? AND deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (entityType) {
       query += ' AND entity_type = ?';
@@ -188,7 +189,24 @@ router.get(
         ORDER BY sort_order, field_label
     `,
       )
-      .all(associationId, entityType) as any[];
+      .all(associationId, entityType) as Pick<
+      Rij<'custom_field_definitions'>,
+      | 'id'
+      | 'entity_type'
+      | 'field_key'
+      | 'field_label'
+      | 'field_type'
+      | 'field_options'
+      | 'is_required'
+      | 'is_unique'
+      | 'visibility'
+      | 'self_editable'
+      | 'sort_order'
+      | 'description'
+      | 'placeholder'
+      | 'default_value'
+      | 'validation_regex'
+    >[];
 
     const userRole = req.user!.role;
     const filtered = definitions.filter((d) => magVeldZien(d.visibility, userRole));
@@ -304,14 +322,14 @@ router.patch(
       .prepare(
         'SELECT id, field_key FROM custom_field_definitions WHERE id = ? AND association_id = ? AND deleted_at IS NULL',
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'custom_field_definitions'>, 'id' | 'field_key'> | undefined;
 
     if (!definition) {
       throw new ApiError(404, 'Velddefinitie niet gevonden.');
     }
 
     const updates: string[] = ['updated_at = CURRENT_TIMESTAMP'];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.fieldLabel !== undefined) {
       updates.push('field_label = ?');
@@ -397,7 +415,7 @@ router.delete(
       .prepare(
         'SELECT id, field_key FROM custom_field_definitions WHERE id = ? AND association_id = ? AND deleted_at IS NULL',
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'custom_field_definitions'>, 'id' | 'field_key'> | undefined;
 
     if (!definition) {
       throw new ApiError(404, 'Velddefinitie niet gevonden.');
@@ -456,10 +474,26 @@ router.get(
         ORDER BY cfd.sort_order, cfd.field_label
     `,
       )
-      .all(entityType, entityId, associationId, entityType) as any[];
+      .all(entityType, entityId, associationId, entityType) as (Pick<
+      Rij<'custom_field_definitions'>,
+      | 'id'
+      | 'field_key'
+      | 'field_label'
+      | 'field_type'
+      | 'field_options'
+      | 'visibility'
+      | 'self_editable'
+      | 'is_required'
+    > & {
+      value_text: string | null;
+      value_number: number | null;
+      value_date: string | null;
+      value_boolean: number | null;
+      value_json: string | null;
+    })[];
 
-    const result: Record<string, any> = {};
-    const meta: Record<string, any> = {};
+    const result: Record<string, unknown> = {};
+    const meta: Record<string, unknown> = {};
 
     for (const def of definitions) {
       let canView = true;
@@ -529,7 +563,17 @@ router.post(
         WHERE association_id = ? AND entity_type = ? AND deleted_at IS NULL
     `,
       )
-      .all(associationId, data.entityType) as any[];
+      .all(associationId, data.entityType) as Pick<
+      Rij<'custom_field_definitions'>,
+      | 'id'
+      | 'field_key'
+      | 'field_type'
+      | 'visibility'
+      | 'self_editable'
+      | 'is_required'
+      | 'is_unique'
+      | 'validation_regex'
+    >[];
 
     const defMap = new Map(definitions.map((d) => [d.field_key, d]));
 
@@ -687,7 +731,7 @@ router.delete(
         WHERE association_id = ? AND entity_type = ? AND field_key = ? AND deleted_at IS NULL
     `,
       )
-      .get(associationId, entityType, fieldKey) as any;
+      .get(associationId, entityType, fieldKey) as Pick<Rij<'custom_field_definitions'>, 'id'> | undefined;
 
     if (!definition) {
       throw new ApiError(404, 'Velddefinitie niet gevonden.');

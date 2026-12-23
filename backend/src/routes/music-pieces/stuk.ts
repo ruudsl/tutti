@@ -12,6 +12,7 @@ import { withTransaction } from '../../utils/database';
 import logger from '../../utils/logger';
 import { logAuditEvent } from '../audit-logs';
 import { UPLOAD_DIR } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -234,7 +235,8 @@ router.get(
         WHERE mp.id = ? AND mp.association_id = ? AND mp.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      Pick<Rij<'music_pieces'>, 'file_path' | 'original_filename' | 'instrument_id'> | undefined;
 
     if (!piece) {
       throw new ApiError(404, 'Muziekstuk niet gevonden.');

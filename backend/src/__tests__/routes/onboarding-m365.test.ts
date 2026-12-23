@@ -850,7 +850,7 @@ describe('in- en uitschrijven met Microsoft 365', () => {
     });
 
     it('ziet een account dat er al niet meer is ook als verwijderd', async () => {
-      tenant.gebruikerVerwijderen = antwoord(404, { error: { message: 'Not found' } });
+      tenant.gebruikerVerwijderen = antwoord(404, { error: { message: 'Niet gevonden.' } });
       const res = await uitschrijven({ removeFromM365: true });
       expect(res.body.m365Removed).toBe(true);
     });

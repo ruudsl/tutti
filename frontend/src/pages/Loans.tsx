@@ -25,6 +25,7 @@ import { Modal } from '../components/Modal';
 import { FormField } from '../components/FormField';
 import { Icon } from '../components/Icon';
 import LoanReceiptPrinter from '../components/LoanReceiptPrinter';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'badge-info',
@@ -93,8 +94,8 @@ export default function Loans() {
       showSuccess(t('loans.loanCreated'));
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorCreatingLoan'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorCreatingLoan')));
     },
   });
 
@@ -106,8 +107,8 @@ export default function Loans() {
       queryClient.invalidateQueries({ queryKey: ['loan-stats'] });
       showSuccess(t('loans.loanReturned'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorReturning'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorReturning')));
     },
   });
 
@@ -119,8 +120,8 @@ export default function Loans() {
       queryClient.invalidateQueries({ queryKey: ['loan-stats'] });
       showSuccess(t('loans.loanDeleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorDeleting'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorDeleting')));
     },
   });
 
@@ -185,8 +186,8 @@ export default function Loans() {
     try {
       const history = await getTitleLoanHistory(titleId);
       setLoanHistory(history);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('loans.errorLoadingHistory'));
+    } catch (error) {
+      showError(foutmelding(error, t('loans.errorLoadingHistory')));
     } finally {
       setLoadingHistory(false);
     }

@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { toDateInputValue } from '../../utils/dateFormat';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 // =====================================================
 // TRANSACTION MODAL
@@ -63,8 +64,8 @@ export function TransactionModal({
       showSuccess(t(bewerken ? 'accounting.transactionUpdated' : 'accounting.transactionCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 
@@ -94,7 +95,7 @@ export function TransactionModal({
     });
   };
 
-  const updateLine = (index: number, field: string, value: any) => {
+  const updateLine = (index: number, field: string, value: unknown) => {
     const newLines = [...formData.lines];
     newLines[index] = { ...newLines[index], [field]: value };
     setFormData({ ...formData, lines: newLines });

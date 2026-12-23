@@ -9,6 +9,7 @@ import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
 import { eisEigenId, volgendBoekstuknummer } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -49,7 +50,7 @@ router.get(
     // gegarandeerd dezelfde rijen bekijken. Twee keer dezelfde WHERE uitschrijven
     // is hoe een totaal gaat afwijken van wat er in de lijst staat.
     let voorwaarden = 'WHERE t.association_id = ?';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (fiscalYearId) {
       voorwaarden += ' AND t.fiscal_year_id = ?';
@@ -102,7 +103,7 @@ router.get(
 
     res.json(
       createPaginatedResult(
-        transactions.map((t: any) => ({
+        transactions.map((t) => ({
           id: t.id,
           transactionNumber: t.transaction_number,
           transactionDate: t.transaction_date,
@@ -177,7 +178,7 @@ router.get(
       createdBy: transaction.created_by,
       createdByName: transaction.created_by_name,
       createdAt: transaction.created_at,
-      lines: lines.map((l: any) => ({
+      lines: lines.map((l) => ({
         id: l.id,
         lineNumber: l.line_number,
         accountId: l.account_id,
@@ -235,7 +236,7 @@ router.post(
         WHERE association_id = ? AND is_current = 1 AND status = 'open'
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as Pick<Rij<'fiscal_years'>, 'id'> | undefined;
 
     if (!fiscalYear) {
       throw new ApiError(400, 'Geen actief boekjaar gevonden.');
@@ -315,7 +316,7 @@ router.put(
         SELECT * FROM transactions WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'transactions'> | undefined;
 
     if (!existing) throw new ApiError(404, 'Transactie niet gevonden.');
     if (existing.is_posted) throw new ApiError(400, 'Geboekte transacties kunnen niet worden bewerkt.');
@@ -401,7 +402,7 @@ router.delete(
         SELECT * FROM transactions WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'transactions'> | undefined;
 
     if (!existing) throw new ApiError(404, 'Transactie niet gevonden.');
     if (existing.is_posted) throw new ApiError(400, 'Geboekte transacties kunnen niet worden verwijderd.');
@@ -426,7 +427,7 @@ router.post(
         SELECT * FROM transactions WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'transactions'> | undefined;
 
     if (!existing) throw new ApiError(404, 'Transactie niet gevonden.');
     if (existing.is_posted) throw new ApiError(400, 'Transactie is al geboekt.');

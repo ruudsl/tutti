@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -40,7 +41,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      outfits.map((o: any) => ({
+      outfits.map((o) => ({
         id: o.id,
         name: o.name,
         description: o.description,
@@ -71,10 +72,10 @@ router.get(
     WHERE o.id = ? AND o.association_id = ? AND o.deleted_at IS NULL
   `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'outfits'> & { created_by_name: string | null }) | undefined;
 
     if (!outfit) {
-      throw new ApiError(404, 'Outfit not found');
+      throw new ApiError(404, 'Tenue niet gevonden.');
     }
 
     // Get concerts using this outfit.
@@ -170,11 +171,11 @@ router.patch(
       .get(req.params.id, associationId);
 
     if (!outfit) {
-      throw new ApiError(404, 'Outfit not found');
+      throw new ApiError(404, 'Tenue niet gevonden.');
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -231,7 +232,7 @@ router.delete(
       .run(new Date().toISOString(), req.params.id, associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Outfit not found');
+      throw new ApiError(404, 'Tenue niet gevonden.');
     }
 
     res.json({ message: 'Outfit deleted' });
@@ -256,8 +257,8 @@ router.post(
       .prepare(`SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.concertId, associationId);
 
-    if (!outfit) throw new ApiError(404, 'Outfit not found');
-    if (!concert) throw new ApiError(404, 'Concert not found');
+    if (!outfit) throw new ApiError(404, 'Tenue niet gevonden.');
+    if (!concert) throw new ApiError(404, 'Concert niet gevonden.');
 
     const id = uuidv4();
 
@@ -268,9 +269,9 @@ router.post(
         req.params.id,
       );
       res.status(201).json({ message: 'Outfit linked to concert' });
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
-        throw new ApiError(409, 'Outfit already linked to this concert');
+        throw new ApiError(409, 'Dit tenue hoort al bij dit concert.');
       }
       throw err;
     }
@@ -296,7 +297,7 @@ router.delete(
       .run(req.params.id, req.params.concertId, req.user!.associationId, req.user!.associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Link not found');
+      throw new ApiError(404, 'Koppeling niet gevonden.');
     }
 
     res.json({ message: 'Outfit unlinked from concert' });
@@ -327,7 +328,7 @@ router.put(
       .all(...data.outfitIds, associationId) as { id: string }[];
 
     if (existingOutfits.length !== data.outfitIds.length) {
-      throw new ApiError(400, 'Some outfits not found or do not belong to this association');
+      throw new ApiError(400, 'Een of meer tenues bestaan niet of horen niet bij deze vereniging.');
     }
 
     // Update sort_order for each outfit

@@ -4,6 +4,7 @@ import { Router, Response } from 'express';
 import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -166,8 +167,8 @@ router.get(
       )
       .all(associationId, start, end, associationId);
 
-    const income: any[] = [];
-    const expenses: any[] = [];
+    const income: unknown[] = [];
+    const expenses: unknown[] = [];
     let totalIncome = 0;
     let totalExpenses = 0;
 
@@ -215,7 +216,7 @@ router.get(
         SELECT * FROM accounts WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.accountId, associationId) as any;
+      .get(req.params.accountId, associationId) as Rij<'accounts'> | undefined;
 
     if (!account) throw new ApiError(404, 'Rekening niet gevonden.');
 
@@ -228,7 +229,7 @@ router.get(
         LEFT JOIN cost_centers cc ON tl.cost_center_id = cc.id
         WHERE tl.account_id = ? AND t.association_id = ?
     `;
-    const params: any[] = [req.params.accountId, associationId];
+    const params: unknown[] = [req.params.accountId, associationId];
 
     if (startDate) {
       query += ' AND t.transaction_date >= ?';
@@ -378,7 +379,7 @@ router.get(
       )
       .all(associationId, fiscalYearId);
 
-    const report = budgets.map((b: any) => {
+    const report = budgets.map((b) => {
       const actualQuery = `
             SELECT COALESCE(SUM(tl.debit_amount - tl.credit_amount), 0) AS actual
             FROM transaction_lines tl
@@ -389,7 +390,7 @@ router.get(
               AND t.is_posted = 1
               ${b.cost_center_id ? 'AND tl.cost_center_id = ?' : ''}
         `;
-      const actualParams: any[] = [associationId, b.account_id, fiscalYearId];
+      const actualParams: unknown[] = [associationId, b.account_id, fiscalYearId];
       if (b.cost_center_id) actualParams.push(b.cost_center_id);
 
       const actual = db.prepare(actualQuery).get(...actualParams) as any;

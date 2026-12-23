@@ -332,7 +332,7 @@ function ProjectModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: 
           <select
             className="select select-bordered"
             value={formData.projectType}
-            onChange={(e) => setFormData({ ...formData, projectType: e.target.value as any })}
+            onChange={(e) => setFormData({ ...formData, projectType: e.target.value as typeof formData.projectType })}
           >
             <option value="concert">{t('projects.types.concert')}</option>
             <option value="competition">{t('projects.types.competition')}</option>

@@ -18,10 +18,10 @@ import { getErrorMessage } from '../utils/errors';
 export const externalMusicianKeys = {
   all: ['externalMusicians'] as const,
   lists: () => [...externalMusicianKeys.all, 'list'] as const,
-  list: (filters: Record<string, any>) => [...externalMusicianKeys.lists(), filters] as const,
+  list: (filters: Record<string, unknown>) => [...externalMusicianKeys.lists(), filters] as const,
   details: () => [...externalMusicianKeys.all, 'detail'] as const,
   detail: (id: string) => [...externalMusicianKeys.details(), id] as const,
-  search: (instrumentId: string, options?: Record<string, any>) =>
+  search: (instrumentId: string, options?: Record<string, unknown>) =>
     [...externalMusicianKeys.all, 'search', instrumentId, options] as const,
 };
 

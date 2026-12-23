@@ -20,6 +20,7 @@ import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
 import { SortableList } from '../components/SortableList';
 import { useConfirm } from '../hooks/useConfirm';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Outfits() {
   const { user } = useAuth();
@@ -71,8 +72,8 @@ export default function Outfits() {
       setShowCreateModal(false);
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('outfits.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('outfits.errorCreate')));
     },
   });
 
@@ -84,8 +85,8 @@ export default function Outfits() {
       showSuccess(t('outfits.updated'));
       setShowEditModal(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('outfits.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('outfits.errorUpdate')));
     },
   });
 
@@ -96,8 +97,8 @@ export default function Outfits() {
       showSuccess(t('outfits.deleted'));
       setSelectedOutfit(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('outfits.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('outfits.errorDelete')));
     },
   });
 
@@ -108,8 +109,8 @@ export default function Outfits() {
       showSuccess(t('outfits.reordered'));
       setIsReorderMode(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('outfits.errorReorder'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('outfits.errorReorder')));
     },
   });
 

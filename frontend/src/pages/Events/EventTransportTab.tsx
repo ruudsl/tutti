@@ -15,8 +15,8 @@ export function EventTransportTab({
   magBeheren: boolean;
   transport: EventTransport[];
   meetingPoints: EventMeetingPoint[];
-  onDeleteTransport: (args: { eventId: string; transportId: string }) => Promise<any>;
-  onDeleteMeetingPoint: (args: { eventId: string; pointId: string }) => Promise<any>;
+  onDeleteTransport: (args: { eventId: string; transportId: string }) => Promise<unknown>;
+  onDeleteMeetingPoint: (args: { eventId: string; pointId: string }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   void eventId; // Used for delete callbacks

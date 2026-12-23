@@ -62,18 +62,18 @@ export type Afwijzing =
   | 'concert'
   | 'kaartsoort';
 
-/** De meldingen zoals de API ze altijd gaf; de frontend vertaalt op `reden`. */
+/** De Nederlandse melding; de frontend vertaalt op `reden`. */
 const MELDING: Record<Afwijzing, string> = {
-  onbekend: 'Invalid discount code',
-  inactief: 'This discount code is no longer active',
-  nog_niet_geldig: 'This discount code is not yet valid',
-  verlopen: 'This discount code has expired',
-  op: 'This discount code has reached its maximum number of uses',
-  koper: 'You have already used this discount code the maximum number of times',
-  openstaand: 'You have an unfinished payment with this discount code; complete it or try again later',
-  minimum: 'Minimum order amount not reached for this discount code',
-  concert: 'This discount code is not valid for this concert',
-  kaartsoort: 'This discount code is not valid for the selected ticket types',
+  onbekend: 'Deze kortingscode bestaat niet.',
+  inactief: 'Deze kortingscode is niet meer actief.',
+  nog_niet_geldig: 'Deze kortingscode is nog niet geldig.',
+  verlopen: 'Deze kortingscode is verlopen.',
+  op: 'Deze kortingscode is al het maximale aantal keren gebruikt.',
+  koper: 'Je hebt deze kortingscode al het maximale aantal keren gebruikt.',
+  openstaand: 'Er loopt nog een betaling met deze kortingscode. Rond die af of probeer het later opnieuw.',
+  minimum: 'Het bedrag is te laag voor deze kortingscode.',
+  concert: 'Deze kortingscode geldt niet voor dit concert.',
+  kaartsoort: 'Deze kortingscode geldt niet voor de gekozen kaartsoorten.',
 };
 
 export type KortingsOordeel =

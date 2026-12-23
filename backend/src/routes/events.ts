@@ -9,6 +9,7 @@ import { withTransaction, getPaginationParams, createPaginatedResult } from '../
 import { createEventSchema, updateEventAttendanceSchema } from '../validation/schemas';
 import logger from '../utils/logger';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -121,7 +122,7 @@ router.get(
     const { page, limit, offset } = getPaginationParams(req.query);
 
     let whereClause = 'WHERE association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ' AND (name LIKE ? OR address LIKE ? OR city LIKE ?)';
@@ -167,7 +168,7 @@ router.get(
         SELECT * FROM event_locations WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'event_locations'> | undefined;
 
     if (!location) {
       throw new ApiError(404, 'Locatie niet gevonden.');
@@ -244,7 +245,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const fieldMap: Record<string, string> = {
       name: 'name',
@@ -322,7 +323,7 @@ router.get(
     const { page, limit, offset } = getPaginationParams(req.query);
 
     let whereClause = 'WHERE e.association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ' AND (e.name LIKE ? OR e.location_name LIKE ? OR e.city LIKE ?)';
@@ -375,7 +376,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const eventIds = events.map((e: any) => e.id);
+    const eventIds = events.map((e) => e.id);
     const orchestras =
       eventIds.length > 0
         ? db
@@ -401,7 +402,7 @@ router.get(
 
     res.json(
       createPaginatedResult(
-        events.map((e: any) => ({
+        events.map((e) => ({
           ...mapEvent(e),
           orchestras: orchestraMap.get(e.id) || [],
         })),
@@ -468,7 +469,13 @@ router.get(
         WHERE e.id = ? AND e.association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'events'> & {
+          location_full_name: string | null;
+          location_full_address: string | null;
+          backup_location_full_name: string | null;
+        })
+      | undefined;
 
     if (!event) {
       throw new ApiError(404, 'Evenement niet gevonden.');
@@ -628,7 +635,7 @@ router.put(
 
     withTransaction(() => {
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
 
       const fieldMap: Record<string, string> = {
         name: 'name',
@@ -812,7 +819,7 @@ router.put(
     const data = createScheduleItemSchema.partial().parse(req.body);
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const fieldMap: Record<string, string> = {
       title: 'title',
@@ -994,7 +1001,7 @@ router.put(
     const data = createTransportSchema.partial().parse(req.body);
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const fieldMap: Record<string, string> = {
       transportType: 'transport_type',
@@ -1080,7 +1087,8 @@ router.post(
         WHERE t.id = ? AND e.association_id = ?
     `,
       )
-      .get(req.params.transportId, req.user!.associationId) as any;
+      .get(req.params.transportId, req.user!.associationId) as
+      Pick<Rij<'event_transport'>, 'id' | 'capacity'> | undefined;
 
     if (!transport) {
       throw new ApiError(404, 'Vervoer niet gevonden.');
@@ -1334,7 +1342,7 @@ router.get(
         WHERE pl.id = ? AND e.association_id = ?
     `,
       )
-      .get(req.params.listId, req.user!.associationId) as any;
+      .get(req.params.listId, req.user!.associationId) as Rij<'event_packing_lists'> | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Paklijst niet gevonden.');
@@ -1410,7 +1418,7 @@ router.post(
                 SELECT * FROM packing_list_template_items WHERE template_id = ?
             `,
           )
-          .all(data.templateId) as any[];
+          .all(data.templateId) as Rij<'packing_list_template_items'>[];
 
         const stmt = db.prepare(`
                 INSERT INTO event_packing_items (
@@ -1505,7 +1513,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (typeof isPacked === 'boolean') {
       updates.push('is_packed = ?', 'packed_by_user_id = ?', 'packed_at = ?');
@@ -1641,7 +1649,7 @@ router.get(
         WHERE event_id = ? AND status = 'attending'
     `,
       )
-      .get(req.params.eventId) as any;
+      .get(req.params.eventId) as { needs_transport: number | null; available_seats: number | null };
 
     const byInstrument = db
       .prepare(
@@ -1687,7 +1695,7 @@ router.get(
         SELECT * FROM packing_list_templates WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'packing_list_templates'> | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');
@@ -1755,7 +1763,7 @@ router.post(
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
 
-        items.forEach((item: any, index: number) => {
+        items.forEach((item, index: number) => {
           stmt.run(
             uuidv4(),
             id,
@@ -1809,7 +1817,8 @@ router.get(
         WHERE e.id = ? AND e.association_id = ?
     `,
       )
-      .get(req.params.eventId, req.user!.associationId) as any;
+      .get(req.params.eventId, req.user!.associationId) as
+      (Rij<'events'> & { loc_lat: number | null; loc_lng: number | null }) | undefined;
 
     if (!event) {
       throw new ApiError(404, 'Evenement niet gevonden.');
@@ -1857,7 +1866,8 @@ router.post(
         WHERE e.id = ? AND e.association_id = ?
     `,
       )
-      .get(req.params.eventId, req.user!.associationId) as any;
+      .get(req.params.eventId, req.user!.associationId) as
+      (Rij<'events'> & { loc_lat: number | null; loc_lng: number | null }) | undefined;
 
     if (!event) {
       throw new ApiError(404, 'Evenement niet gevonden.');
@@ -1876,7 +1886,7 @@ router.post(
         SELECT * FROM weather_settings WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as Rij<'weather_settings'> | undefined;
 
     if (!settings?.api_key) {
       throw new ApiError(400, 'Weer API niet geconfigureerd. Stel eerst een API key in.');

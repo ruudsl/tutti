@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 // Types
 export interface SharedLibrary {
@@ -672,7 +673,7 @@ export function importTitle(
         WHERE mt.id = ? AND slt.library_id = ?
     `,
     )
-    .get(sourceTitleId, sourceLibraryId) as any;
+    .get(sourceTitleId, sourceLibraryId) as (Rij<'music_titles'> & { source_association_id: string }) | undefined;
 
   if (!sourceTitle) {
     throw new Error('Source title not found in library');

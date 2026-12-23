@@ -385,7 +385,7 @@ router.get(
       entityTypeFilter = 'AND al.entity_type = ?';
     }
 
-    const params: any[] = [startDate, endDate + ' 23:59:59', associationId];
+    const params: unknown[] = [startDate, endDate + ' 23:59:59', associationId];
     if (contentType) {
       params.push(String(contentType));
     }
@@ -1117,7 +1117,7 @@ router.get(
 
     // Build orchestra filter for rehearsals query
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1226,7 +1226,7 @@ router.get(
     const monthsNum = parseInt(months as string) || 12;
 
     let orchestraFilter = '';
-    const params: any[] = [associationId, monthsNum];
+    const params: unknown[] = [associationId, monthsNum];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1290,7 +1290,7 @@ router.get(
     const associationId = req.user!.associationId!;
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1374,7 +1374,7 @@ router.get(
     const limitNum = Math.min(parseInt(limit as string) || 50, 200);
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1454,7 +1454,7 @@ router.get(
     const associationId = req.user!.associationId!;
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1562,7 +1562,7 @@ router.get(
     const limitNum = Math.min(parseInt(limit as string) || 5, 10);
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1703,7 +1703,7 @@ router.get(
     const associationId = req.user!.associationId!;
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);
@@ -1772,7 +1772,7 @@ router.get(
     const limitNum = Math.min(parseInt(limit as string) || 10, 50);
 
     let orchestraFilter = '';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
     if (orchestraId) {
       orchestraFilter = ' AND r.orchestra_id = ?';
       params.push(orchestraId);

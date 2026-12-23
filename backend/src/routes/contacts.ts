@@ -9,6 +9,7 @@ import { createPaginatedResult, paginaBinnen, withTransaction } from '../utils/d
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -155,7 +156,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         color: c.color,
@@ -239,7 +240,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -371,7 +372,8 @@ router.get(
             WHERE ccl.contact_id IN (${placeholders})
         `,
         )
-        .all(...contactIds) as any[];
+        .all(...contactIds) as (Pick<Rij<'contact_categories'>, 'id' | 'name' | 'color' | 'icon'> &
+        Pick<Rij<'contact_category_links'>, 'contact_id'>)[];
 
       for (const row of allCategories) {
         const list = categoriesByContact.get(row.contact_id) || [];
@@ -436,7 +438,33 @@ router.get(
         WHERE c.id = ? AND c.association_id = ? AND c.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      | Pick<
+          Rij<'contacts'>,
+          | 'id'
+          | 'contact_type'
+          | 'name'
+          | 'contact_person'
+          | 'email'
+          | 'phone'
+          | 'mobile'
+          | 'address_line'
+          | 'postal_code'
+          | 'city'
+          | 'country'
+          | 'iban'
+          | 'iban_holder_name'
+          | 'bic'
+          | 'vat_number'
+          | 'chamber_of_commerce'
+          | 'website'
+          | 'notes'
+          | 'is_active'
+          | 'promoted_to_user_id'
+          | 'created_at'
+          | 'updated_at'
+        >
+      | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -487,7 +515,7 @@ router.get(
       isActive: !!contact.is_active,
       promotedToUserId: contact.promoted_to_user_id,
       categories,
-      contactPersons: contactPersons.map((cp: any) => ({
+      contactPersons: contactPersons.map((cp) => ({
         id: cp.id,
         name: cp.name,
         role: cp.role,
@@ -597,7 +625,7 @@ router.patch(
 
     const contact = db
       .prepare('SELECT id, name FROM contacts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'contacts'>, 'id' | 'name'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -607,7 +635,7 @@ router.patch(
 
     withTransaction(() => {
       const updates: string[] = ['updated_at = CURRENT_TIMESTAMP'];
-      const values: any[] = [];
+      const values: unknown[] = [];
 
       if (data.contactType !== undefined) {
         updates.push('contact_type = ?');
@@ -723,7 +751,7 @@ router.delete(
 
     const contact = db
       .prepare('SELECT id, name FROM contacts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'contacts'>, 'id' | 'name'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -832,7 +860,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      persons.map((p: any) => ({
+      persons.map((p) => ({
         id: p.id,
         name: p.name,
         role: p.role,
@@ -932,7 +960,7 @@ router.put(
       }
 
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
 
       if (data.name !== undefined) {
         updates.push('name = ?');
@@ -1029,7 +1057,8 @@ router.post(
         WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      Pick<Rij<'contacts'>, 'id' | 'name' | 'email' | 'contact_type' | 'promoted_to_user_id'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');

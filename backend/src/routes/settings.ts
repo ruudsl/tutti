@@ -23,6 +23,7 @@ import { TWEESTAP_STANDEN, tweestapStand } from '../services/tweestapVerplicht';
 import { startlijst } from '../services/startlijst';
 import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
 import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -143,7 +144,8 @@ router.get(
         WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'id' | 'name' | 'display_name' | 'logo_path' | 'theme_json'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -371,9 +373,8 @@ router.post(
 
     try {
       // Remove old logo if exists
-      const association = db
-        .prepare('SELECT logo_path FROM associations WHERE id = ?')
-        .get(req.user!.associationId) as any;
+      const association = db.prepare('SELECT logo_path FROM associations WHERE id = ?').get(req.user!.associationId) as
+        Pick<Rij<'associations'>, 'logo_path'> | undefined;
       if (association?.logo_path) {
         const oldPath = path.resolve(association.logo_path);
         if (fs.existsSync(oldPath)) {
@@ -421,9 +422,8 @@ router.delete(
   authenticateToken,
   requireRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const association = db
-      .prepare('SELECT logo_path FROM associations WHERE id = ?')
-      .get(req.user!.associationId) as any;
+    const association = db.prepare('SELECT logo_path FROM associations WHERE id = ?').get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'logo_path'> | undefined;
 
     if (association?.logo_path) {
       const filePath = path.resolve(association.logo_path);
@@ -694,7 +694,12 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | Pick<
+          Rij<'associations'>,
+          'smtp_host' | 'smtp_port' | 'smtp_secure' | 'smtp_user' | 'smtp_from' | 'smtp_enabled'
+        >
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -737,7 +742,8 @@ router.put(
     await controleerSmtpHost(host);
 
     // Check if there's an existing password stored
-    const existing = db.prepare('SELECT smtp_pass FROM associations WHERE id = ?').get(req.user!.associationId) as any;
+    const existing = db.prepare('SELECT smtp_pass FROM associations WHERE id = ?').get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'smtp_pass'> | undefined;
 
     // Alleen een nieuw wachtwoord vervangt het oude. Het staat versleuteld in
     // de database; het bestaande gaat ongewijzigd terug.
@@ -892,7 +898,9 @@ router.post(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | Pick<Rij<'associations'>, 'smtp_host' | 'smtp_port' | 'smtp_secure' | 'smtp_user' | 'smtp_pass' | 'smtp_from'>
+      | undefined;
 
     if (!association?.smtp_host) {
       throw new ApiError(400, 'SMTP is niet geconfigureerd. Sla eerst de instellingen op.');
@@ -919,7 +927,7 @@ router.post(
       await testTransporter.verify();
 
       // Send test email to the admin's own email
-      const user = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user!.id) as any;
+      const user = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user!.id) as Pick<Rij<'users'>, 'email'>;
       const fromAddress = association.smtp_from || `"Harmonie App" <${association.smtp_user}>`;
 
       await testTransporter.sendMail({
@@ -1283,7 +1291,8 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'google_drive_client_id' | 'google_drive_api_key' | 'google_drive_enabled'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');

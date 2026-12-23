@@ -74,7 +74,7 @@ function haalBestelling(orderId: string, associationId: string): BestellingRij {
        WHERE o.id = ? AND c.association_id = ?`,
     )
     .get(orderId, associationId) as BestellingRij | undefined;
-  if (!rij) throw new ApiError(404, 'Order not found');
+  if (!rij) throw new ApiError(404, 'Bestelling niet gevonden.');
   return rij;
 }
 
@@ -204,9 +204,9 @@ function bepaal(
 ): { centen: number; kaarten: KaartRij[]; alles: boolean } {
   const kaarten = haalKaarten(bestelling.id);
   const over = inCenten(bestelling.total) - inCenten(bestelling.refunded_amount);
-  if (over <= 0) throw new ApiError(400, 'Nothing left to refund', true, 'NIETS_TERUG_TE_BETALEN');
+  if (over <= 0) throw new ApiError(400, 'Er is niets meer terug te betalen.', true, 'NIETS_TERUG_TE_BETALEN');
 
-  const teHoog = () => new ApiError(400, 'Refund exceeds the remaining amount', true, 'TERUGBETALING_TE_HOOG');
+  const teHoog = () => new ApiError(400, 'Dat is meer dan er nog terug te betalen is.', true, 'TERUGBETALING_TE_HOOG');
   const nogOpen = kaarten.filter((k) => !teruggegeven(k));
 
   if (keuze.amount !== undefined) {
@@ -220,11 +220,11 @@ function bepaal(
   if (keuze.ticketIds) {
     const gekozen = [...new Set(keuze.ticketIds)].map((id) => {
       const kaart = kaarten.find((k) => k.id === id);
-      if (!kaart) throw new ApiError(404, 'Ticket not found in this order');
+      if (!kaart) throw new ApiError(404, 'Deze kaart hoort niet bij deze bestelling.');
       if (kaart.status !== 'valid' && kaart.status !== 'cancelled') {
         throw new ApiError(
           400,
-          `Cannot refund ticket with status: ${kaart.status}`,
+          `Een kaart met status ${kaart.status} is niet terug te betalen.`,
           true,
           'KAART_NIET_TERUG_TE_BETALEN',
         );
@@ -237,7 +237,7 @@ function bepaal(
     const waarde = waardePerKaart(bestelling, kaarten);
     const centen = gekozen.reduce((som, k) => som + (waarde.get(k.id) ?? 0), 0);
     if (centen > over) throw teHoog();
-    if (centen === 0) throw new ApiError(400, 'Nothing left to refund', true, 'NIETS_TERUG_TE_BETALEN');
+    if (centen === 0) throw new ApiError(400, 'Er is niets meer terug te betalen.', true, 'NIETS_TERUG_TE_BETALEN');
     return { centen, kaarten: gekozen, alles: false };
   }
 
@@ -252,10 +252,10 @@ export async function betaalTerug(
 ): Promise<TerugbetaalUitkomst> {
   const gevonden = haalBestelling(orderId, associationId);
   if (gevonden.status !== 'paid') {
-    throw new ApiError(400, `Cannot refund order with status: ${gevonden.status}`);
+    throw new ApiError(400, `Een bestelling met status ${gevonden.status} is niet terug te betalen.`);
   }
   if (!gevonden.payment_id) {
-    throw new ApiError(400, 'No payment to refund');
+    throw new ApiError(400, 'Er is geen betaling om terug te betalen.');
   }
 
   // De bestelling wordt eerst vastgezet, en pas daarna gaat de opdracht naar
@@ -269,7 +269,7 @@ export async function betaalTerug(
     )
     .run(orderId);
   if (vastgezet.changes === 0) {
-    throw new ApiError(400, 'Cannot refund order: a refund is already in progress');
+    throw new ApiError(400, 'Er loopt al een terugbetaling voor deze bestelling.');
   }
 
   // Is er niets terugbetaald, dan hoort de bestelling weer gewoon betaald te
@@ -301,7 +301,7 @@ export async function betaalTerug(
     if (!uitkomst.success) {
       zetPoging(terugbetalingId, uitkomst.error === TERUGBETALING_ONBEKEND ? 'unknown' : 'failed');
       terugbetalingId = null;
-      throw new ApiError(500, uitkomst.error || 'Failed to create refund');
+      throw new ApiError(500, uitkomst.error || 'De terugbetaling kon niet worden gestart.');
     }
 
     return verwerk(bestelling, terugbetalingId, uitkomst.refundId, centen, kaarten, alles);

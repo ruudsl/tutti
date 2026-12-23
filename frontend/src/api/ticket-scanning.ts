@@ -16,6 +16,7 @@
  */
 
 import api from './client';
+import { metVertaaldeMelding } from '../serverfouten';
 
 /**
  * Eén kaart uit de vooraf opgehaalde voorraad.
@@ -58,6 +59,8 @@ export interface OfflineScanWaarschuwing {
   /** Het tijdstip van de scan die het aflegt. */
   rejectedScanAt?: string;
   message: string;
+  /** De vaste code van `message`, voor de vertaling. */
+  melding?: { code: string; gegevens?: Record<string, string> };
 }
 
 export interface OfflineScanUitslag {
@@ -83,6 +86,6 @@ export const getOfflineTickets = async (concertId: string): Promise<OfflineVoorr
  * netwerk hapert en de scanner het opnieuw probeert.
  */
 export const syncOfflineScans = async (concertId: string, scans: OfflineScanRegel[]): Promise<OfflineScanUitslag> => {
-  const { data } = await api.post(`/concerts/${concertId}/tickets/sync-offline-scans`, { scans });
-  return data;
+  const { data } = await api.post<OfflineScanUitslag>(`/concerts/${concertId}/tickets/sync-offline-scans`, { scans });
+  return data.warnings ? { ...data, warnings: await Promise.all(data.warnings.map(metVertaaldeMelding)) } : data;
 };

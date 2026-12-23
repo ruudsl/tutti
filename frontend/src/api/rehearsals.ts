@@ -23,7 +23,7 @@ export const createRehearsal = async (rehearsal: {
   type?: string;
   notes?: string;
   orchestraId?: string;
-}): Promise<any> => {
+}): Promise<unknown> => {
   const { data } = await api.post('/rehearsals', rehearsal);
   return data;
 };

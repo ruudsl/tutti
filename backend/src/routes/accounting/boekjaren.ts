@@ -7,6 +7,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../../middleware/au
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -54,7 +55,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      years.map((y: any) => ({
+      years.map((y) => ({
         id: y.id,
         name: y.name,
         startDate: y.start_date,
@@ -105,7 +106,7 @@ router.put(
 
     const existing = db
       .prepare('SELECT * FROM fiscal_years WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'fiscal_years'> | undefined;
     if (!existing) throw new ApiError(404, 'Boekjaar niet gevonden.');
     if (existing.status === 'locked') throw new ApiError(400, 'Vergrendeld boekjaar kan niet worden bewerkt.');
 
@@ -116,7 +117,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -155,7 +156,7 @@ router.post(
 
     const existing = db
       .prepare('SELECT * FROM fiscal_years WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'fiscal_years'> | undefined;
     if (!existing) throw new ApiError(404, 'Boekjaar niet gevonden.');
     if (existing.status !== 'open') throw new ApiError(400, 'Boekjaar is al afgesloten.');
 

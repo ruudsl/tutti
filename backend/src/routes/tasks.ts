@@ -8,6 +8,7 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -134,7 +135,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         description: l.description,
@@ -207,7 +208,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -294,7 +295,7 @@ router.get(
         LEFT JOIN users u2 ON t.assigned_to = u2.id
         WHERE t.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (!showCompleted || showCompleted === 'false') {
       query += ' AND t.status NOT IN (?, ?)';
@@ -342,7 +343,7 @@ router.get(
     const tasks = db.prepare(query).all(...params);
 
     res.json(
-      tasks.map((t: any) => ({
+      tasks.map((t) => ({
         id: t.id,
         title: t.title,
         description: t.description,
@@ -397,7 +398,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      templates.map((t: any) => ({
+      templates.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -437,7 +438,7 @@ router.get(
         GROUP BY status
     `,
       )
-      .all(associationId) as any[];
+      .all(associationId) as (Pick<Rij<'tasks'>, 'status'> & { count: number })[];
 
     // Get my tasks (assigned to me, not done)
     const myTasks = db
@@ -495,7 +496,7 @@ router.get(
       cancelled: 0,
     };
 
-    statusCounts.forEach((s: any) => {
+    statusCounts.forEach((s) => {
       statusSummary[s.status] = s.count;
     });
 
@@ -541,7 +542,14 @@ router.get(
         WHERE t.id = ? AND t.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      | (Rij<'tasks'> & {
+          list_name: string | null;
+          list_color: string | null;
+          created_by_name: string | null;
+          assigned_to_name: string | null;
+        })
+      | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -604,7 +612,7 @@ router.get(
       createdAt: task.created_at,
       updatedAt: task.updated_at,
       completedAt: task.completed_at,
-      checklist: checklist.map((c: any) => ({
+      checklist: checklist.map((c) => ({
         id: c.id,
         content: c.content,
         isCompleted: !!c.is_completed,
@@ -613,7 +621,7 @@ router.get(
         completedByName: c.completed_by_name,
         completedAt: c.completed_at,
       })),
-      comments: comments.map((c: any) => ({
+      comments: comments.map((c) => ({
         id: c.id,
         content: c.content,
         authorId: c.user_id,
@@ -621,7 +629,7 @@ router.get(
         createdAt: c.created_at,
         updatedAt: c.updated_at,
       })),
-      assignments: assignments.map((a: any) => ({
+      assignments: assignments.map((a) => ({
         userId: a.user_id,
         userName: a.user_name,
         assignedAt: a.assigned_at,
@@ -700,7 +708,7 @@ router.put(
 
     const task = db
       .prepare('SELECT * FROM tasks WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'tasks'> | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -718,7 +726,7 @@ router.put(
     controleerToegewezene(data.assignedTo, associationId);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -793,7 +801,7 @@ router.delete(
 
     const task = db
       .prepare('SELECT * FROM tasks WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'tasks'> | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -828,7 +836,7 @@ router.post(
 
     const maxOrder = db
       .prepare('SELECT MAX(sort_order) as max FROM task_checklist_items WHERE task_id = ?')
-      .get(req.params.id) as any;
+      .get(req.params.id) as { max: number | null };
 
     const itemId = uuidv4();
     db.prepare(
@@ -864,14 +872,14 @@ router.put(
 
     const item = db
       .prepare('SELECT * FROM task_checklist_items WHERE id = ? AND task_id = ?')
-      .get(req.params.itemId, req.params.taskId) as any;
+      .get(req.params.itemId, req.params.taskId) as Rij<'task_checklist_items'> | undefined;
 
     if (!item) {
       throw new ApiError(404, 'Checklist item niet gevonden.');
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (content !== undefined) {
       updates.push('content = ?');
@@ -956,7 +964,8 @@ router.post(
     `,
     ).run(commentId, req.params.id, req.user!.id, data.content, now, now);
 
-    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as any;
+    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as
+      Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
     res.status(201).json({
       id: commentId,
@@ -986,7 +995,7 @@ router.delete(
 
     const comment = db
       .prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?')
-      .get(req.params.commentId, req.params.taskId) as any;
+      .get(req.params.commentId, req.params.taskId) as Rij<'task_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -1081,7 +1090,7 @@ router.put(
     controleerTakenlijst(data.taskListId, associationId);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -1156,7 +1165,7 @@ router.post(
 
     const template = db
       .prepare('SELECT * FROM task_templates WHERE id = ? AND association_id = ? AND is_active = 1')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'task_templates'> | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');

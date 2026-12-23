@@ -416,7 +416,7 @@ describe('salesPredictions', () => {
         predictedTotalSales: 0,
         predictedRevenue: 0,
         confidenceLevel: 'low',
-        factors: ['Concert not found'],
+        factors: ['Concert niet gevonden.'],
         dailyPredictions: [],
       });
     });
@@ -632,7 +632,7 @@ describe('salesPredictions', () => {
         suggestedPrice: 0,
         priceRange: { min: 0, max: 0 },
         demandLevel: 'low',
-        reasoning: ['Concert not found'],
+        reasoning: ['Concert niet gevonden.'],
       });
 
       const leegConcert = maakConcert(vereniging.id, datumOverDagen(60));
@@ -680,7 +680,7 @@ describe('salesPredictions', () => {
         fillRate: 0,
         daysUntilConcert: 0,
       });
-      expect(samenvatting.prediction.factors).toEqual(['Concert not found']);
+      expect(samenvatting.prediction.factors).toEqual(['Concert niet gevonden.']);
     });
   });
 });

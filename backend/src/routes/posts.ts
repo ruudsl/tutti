@@ -9,6 +9,7 @@ import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import { createPaginatedResult, paginaBinnen } from '../utils/database';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -110,7 +111,7 @@ function canUserSeePost(post: any, user: any): boolean {
     const userOrchestras = db
       .prepare('SELECT orchestra_id FROM user_orchestras WHERE user_id = ?')
       .all(user.id)
-      .map((r: any) => r.orchestra_id);
+      .map((r) => r.orchestra_id);
 
     const hasMatch = targetOrchestras.some((o: string) => userOrchestras.includes(o));
     if (!hasMatch) {
@@ -150,7 +151,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
@@ -230,7 +231,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -372,7 +373,7 @@ router.get(
            FROM posts p LEFT JOIN users u ON p.created_by = u.id
            WHERE p.association_id = ? AND p.id IN (${postIds.map(() => '?').join(',')})`,
         )
-        .all(associationId, ...postIds) as any[];
+        .all(associationId, ...postIds) as (Rij<'posts'> & { author_name: string | null; comment_count: number })[];
       for (const rij of rijen) perId.set(rij.id, rij);
     }
     const visiblePosts = postIds.map((id) => perId.get(id));
@@ -393,7 +394,8 @@ router.get(
             WHERE pcm.post_id IN (${placeholders})
         `,
         )
-        .all(...postIds) as any[];
+        .all(...postIds) as (Pick<Rij<'post_categories'>, 'id' | 'name' | 'slug' | 'color'> &
+        Pick<Rij<'post_category_mapping'>, 'post_id'>)[];
 
       for (const row of allCategories) {
         const list = categoriesByPost.get(row.post_id) || [];
@@ -408,14 +410,14 @@ router.get(
             WHERE user_id = ? AND post_id IN (${placeholders})
         `,
         )
-        .all(req.user!.id, ...postIds) as any[];
+        .all(req.user!.id, ...postIds) as Pick<Rij<'post_reads'>, 'post_id'>[];
 
       for (const row of readRows) {
         readPostIds.add(row.post_id);
       }
     }
 
-    const result = visiblePosts.map((p: any) => {
+    const result = visiblePosts.map((p) => {
       const categories = categoriesByPost.get(p.id) || [];
       const isRead = readPostIds.has(p.id);
 
@@ -650,7 +652,7 @@ router.put(
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -663,7 +665,7 @@ router.put(
     controleerCategorieen(data.categoryIds ?? [], post.association_id);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -772,7 +774,7 @@ router.delete(
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -799,7 +801,7 @@ router.post(
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -850,7 +852,8 @@ router.post(
     `,
     ).run(commentId, req.params.id, req.user!.id, data.content, data.parentId || null, now, now);
 
-    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as any;
+    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as
+      Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
     res.status(201).json({
       id: commentId,
@@ -884,7 +887,7 @@ router.delete(
          JOIN posts p ON pc.post_id = p.id
          WHERE pc.id = ? AND pc.post_id = ? AND p.association_id = ? AND pc.deleted_at IS NULL`,
       )
-      .get(req.params.commentId, req.params.postId, req.user!.associationId) as any;
+      .get(req.params.commentId, req.params.postId, req.user!.associationId) as Rij<'post_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -920,7 +923,7 @@ export async function processScheduledPosts(): Promise<number> {
         WHERE status = 'scheduled' AND published_at <= ?
     `,
     )
-    .all(now) as any[];
+    .all(now) as Pick<Rij<'posts'>, 'id' | 'title' | 'association_id' | 'created_by'>[];
 
   if (scheduledPosts.length === 0) {
     return 0;

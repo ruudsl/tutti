@@ -246,7 +246,7 @@ router.post(
     const associationId = req.user!.associationId;
 
     if (!['approve', 'reject'].includes(action)) {
-      throw new ApiError(400, 'Action must be either "approve" or "reject"');
+      throw new ApiError(400, 'Kies goedkeuren of afwijzen.');
     }
 
     // Get the deletion request
@@ -262,11 +262,11 @@ router.post(
       .get(requestId) as { id: string; user_id: string; association_id: string } | undefined;
 
     if (!request) {
-      throw new ApiError(404, 'Deletion request not found or already processed');
+      throw new ApiError(404, 'Verwijderverzoek niet gevonden of al afgehandeld.');
     }
 
     if (request.association_id !== associationId) {
-      throw new ApiError(403, 'Cannot process deletion requests from other associations');
+      throw new ApiError(403, 'Een verwijderverzoek van een andere vereniging kun je niet afhandelen.');
     }
 
     const userId = request.user_id;

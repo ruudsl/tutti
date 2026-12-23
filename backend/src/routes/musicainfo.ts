@@ -89,7 +89,7 @@ async function fetchPage(url: string): Promise<string> {
   );
 
   if (!response.ok) {
-    throw new ApiError(502, `MusicaInfo returned status ${response.status}`);
+    throw new ApiError(502, `MusicaInfo gaf status ${response.status}`);
   }
 
   return await response.text();
@@ -104,7 +104,7 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const query = alsTekst(req.query.q);
     if (!query) {
-      throw new ApiError(400, 'Search query is required');
+      throw new ApiError(400, 'Vul een zoekterm in.');
     }
 
     const searchUrl = `${MUSICAINFO_BASE}/ergebnis.php?kat=2&vol=${encodeURIComponent(query)}`;
@@ -115,7 +115,7 @@ router.get(
       html = await fetchPage(searchUrl);
     } catch (err: any) {
       logger.error('MusicaInfo fetch error:', err.message);
-      throw new ApiError(502, 'Could not connect to MusicaInfo.net. The site may be blocking automated requests.');
+      throw new ApiError(502, 'MusicaInfo.net is niet bereikbaar. Mogelijk blokkeert de site automatische verzoeken.');
     }
 
     const $ = cheerio.load(html);
@@ -186,7 +186,7 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const artnr = alsTekst(req.query.artnr);
     if (!artnr) {
-      throw new ApiError(400, 'Article number (artnr) is required');
+      throw new ApiError(400, 'Het artikelnummer is verplicht.');
     }
 
     const detailUrl = `${MUSICAINFO_BASE}/detail.php?kat=2&artnr=${encodeURIComponent(artnr)}`;
@@ -197,7 +197,7 @@ router.get(
       html = await fetchPage(detailUrl);
     } catch (err: any) {
       logger.error('MusicaInfo fetch error:', err.message);
-      throw new ApiError(502, 'Could not connect to MusicaInfo.net.');
+      throw new ApiError(502, 'MusicaInfo.net is niet bereikbaar.');
     }
 
     const $ = cheerio.load(html);

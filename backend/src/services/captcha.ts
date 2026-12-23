@@ -55,7 +55,7 @@ export async function verifyCaptcha(token: string, ip: string): Promise<CaptchaR
   if (!token) {
     return {
       success: false,
-      error: 'CAPTCHA token is required',
+      error: 'Bevestig eerst dat je geen robot bent.',
     };
   }
 
@@ -89,7 +89,7 @@ export async function verifyCaptcha(token: string, ip: string): Promise<CaptchaR
       logger.error('hCaptcha API error', { status: response.status });
       return {
         success: false,
-        error: 'CAPTCHA verification service unavailable',
+        error: 'De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.',
       };
     }
 
@@ -112,28 +112,28 @@ export async function verifyCaptcha(token: string, ip: string): Promise<CaptchaR
     // Handle error codes
     const errorCodes = data['error-codes'] || [];
     const errorMessages: Record<string, string> = {
-      'missing-input-secret': 'CAPTCHA configuration error',
-      'invalid-input-secret': 'CAPTCHA configuration error',
-      'missing-input-response': 'CAPTCHA token is required',
-      'invalid-input-response': 'Invalid CAPTCHA token',
+      'missing-input-secret': 'De robotcontrole is verkeerd ingesteld.',
+      'invalid-input-secret': 'De robotcontrole is verkeerd ingesteld.',
+      'missing-input-response': 'Bevestig eerst dat je geen robot bent.',
+      'invalid-input-response': 'De controle of je een robot bent is mislukt. Probeer het opnieuw.',
       'bad-request': 'Invalid CAPTCHA request',
-      'invalid-or-already-seen-response': 'CAPTCHA token already used',
+      'invalid-or-already-seen-response': 'Deze robotcontrole is al gebruikt. Doe hem opnieuw.',
       'not-using-dummy-passcode': 'Test key only valid with test secret',
       'sitekey-secret-mismatch': 'CAPTCHA configuration mismatch',
     };
 
     const error =
       errorCodes.length > 0
-        ? errorMessages[errorCodes[0]] || 'CAPTCHA verification failed'
-        : 'CAPTCHA verification failed';
+        ? errorMessages[errorCodes[0]] || 'De controle of je een robot bent is mislukt. Probeer het opnieuw.'
+        : 'De controle of je een robot bent is mislukt. Probeer het opnieuw.';
 
-    logger.warn('CAPTCHA verification failed', { ip, errorCodes });
+    logger.warn('De controle of je een robot bent is mislukt. Probeer het opnieuw.', { ip, errorCodes });
     return { success: false, error };
   } catch (err) {
     logger.error('CAPTCHA verification error:', err);
     return {
       success: false,
-      error: 'CAPTCHA verification service unavailable',
+      error: 'De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.',
     };
   }
 }

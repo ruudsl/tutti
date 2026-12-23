@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { microsoftCallback } from '../api';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function MicrosoftCallback() {
   const [searchParams] = useSearchParams();
@@ -44,7 +45,7 @@ export default function MicrosoftCallback() {
         }
       })
       .catch((err) => {
-        setError(err.response?.data?.error || t('auth.microsoft.loginFailed'));
+        setError(foutmelding(err, t('auth.microsoft.loginFailed')));
       });
   }, [searchParams, navigate, loginWithToken, t]);
 

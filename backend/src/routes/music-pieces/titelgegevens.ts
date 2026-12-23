@@ -11,6 +11,7 @@ import { withTransaction } from '../../utils/database';
 import logger from '../../utils/logger';
 import { beschermdeFetch } from '../../utils/veerkracht';
 import { logAuditEvent } from '../audit-logs';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -55,7 +56,21 @@ router.get(
         WHERE title = ? AND COALESCE(arranger, '') = COALESCE(?, '') AND association_id = ?
     `,
       )
-      .get(title, arranger, req.user!.associationId) as any;
+      .get(title, arranger, req.user!.associationId) as
+      | Pick<
+          Rij<'music_titles'>,
+          | 'id'
+          | 'title'
+          | 'arranger'
+          | 'youtube_url'
+          | 'description'
+          | 'duration_seconds'
+          | 'grade'
+          | 'mp3_file_path'
+          | 'is_shared'
+          | 'internal_notes'
+        >
+      | undefined;
 
     if (meta) {
       // Get genres for this title

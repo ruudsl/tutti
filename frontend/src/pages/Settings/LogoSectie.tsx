@@ -5,7 +5,7 @@ import { useVerversSettings } from '../../hooks/useSettings';
 import { showSuccess, showError } from '../../utils/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { LazyImage } from '../../components/LazyImage';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 const TOEGESTANE_TYPES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
 const MAX_BESTANDSGROOTTE = 2 * 1024 * 1024;

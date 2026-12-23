@@ -7,6 +7,9 @@ import { EVENT_TYPES, STATUS_OPTIONS } from './keuzelijsten';
 // SUB COMPONENTS
 // ===========================================
 
+/** Wat het formulier oplevert; dezelfde vorm voor aanmaken en wijzigen. */
+export type EventInvoer = Partial<Event> & { orchestraIds?: string[] };
+
 export function EventFormModal({
   title,
   event,
@@ -18,9 +21,9 @@ export function EventFormModal({
 }: {
   title: string;
   event?: Event;
-  orchestras: any[];
+  orchestras: { id: string; name: string }[];
   locations: EventLocation[];
-  onSubmit: (data: any) => void;
+  onSubmit: (data: EventInvoer) => void;
   onClose: () => void;
   isLoading: boolean;
 }) {
@@ -107,7 +110,7 @@ export function EventFormModal({
             <select
               id={`${veldId}-status`}
               value={formData.status}
-              onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value as any }))}
+              onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value as typeof prev.status }))}
               className="w-full px-3 py-2 border rounded-lg"
             >
               {STATUS_OPTIONS.map((status) => (

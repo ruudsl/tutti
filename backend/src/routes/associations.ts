@@ -5,6 +5,7 @@ import { authenticateToken, requireRole, requireSuperAdmin, AuthRequest } from '
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { createAssociationSchema, updateAssociationSchema } from '../validation/schemas';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -41,7 +42,7 @@ router.get(
       .all();
 
     res.json(
-      associations.map((a: any) => ({
+      associations.map((a) => ({
         id: a.id,
         name: a.name,
         createdAt: a.created_at,
@@ -80,7 +81,9 @@ router.get(
         WHERE a.id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | (Pick<Rij<'associations'>, 'id' | 'name' | 'created_at'> & { member_count: number; orchestra_count: number })
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');

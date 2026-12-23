@@ -20,6 +20,7 @@ import {
   type PdfSplitDeel,
   type PdfA3Resultaat,
 } from '../api/pdf-tools';
+import { foutmelding } from '../utils/foutmelding';
 
 // Blijft nodig voor de downloadkoppeling hieronder: die opent een adres
 // rechtstreeks in de browser en kan dus geen kopregel meedragen.
@@ -167,8 +168,8 @@ export default function PdfTools() {
         setSplitArranger('');
         setSplitRanges([{ start: 1, end: info.pageCount, name: '', instrumentId: '', number: 1 }]);
       }
-    } catch (error: any) {
-      showError(error.message || t('pdfTools.errorReadingPdf'));
+    } catch (error) {
+      showError((error instanceof Error && error.message) || t('pdfTools.errorReadingPdf'));
     } finally {
       setLoading(false);
     }
@@ -214,8 +215,8 @@ export default function PdfTools() {
       });
       setPdfSplitDeels(enrichedResults);
       showSuccess(t('pdfTools.pdfSplitSuccess', { count: data.results.length }));
-    } catch (error: any) {
-      showError(error.message || t('pdfTools.errorSplitting'));
+    } catch (error) {
+      showError((error instanceof Error && error.message) || t('pdfTools.errorSplitting'));
     } finally {
       setProcessing(false);
     }
@@ -238,8 +239,8 @@ export default function PdfTools() {
       } else {
         showSuccess(t('pdfTools.noA3Found'));
       }
-    } catch (error: any) {
-      showError(error.message || t('pdfTools.errorA3Split'));
+    } catch (error) {
+      showError((error instanceof Error && error.message) || t('pdfTools.errorA3Split'));
     } finally {
       setProcessing(false);
     }
@@ -260,8 +261,8 @@ export default function PdfTools() {
       });
       setMergeResult(data);
       showSuccess(t('pdfTools.mergeSuccess', { count: mergeFiles.length }));
-    } catch (error: any) {
-      showError(error.message || t('pdfTools.errorMerging'));
+    } catch (error) {
+      showError((error instanceof Error && error.message) || t('pdfTools.errorMerging'));
     } finally {
       setProcessing(false);
     }
@@ -309,8 +310,8 @@ export default function PdfTools() {
         // Mark as saved instead of removing
         setPdfSplitDeels((prev) => prev.map((r) => (r.filepath === filepath ? { ...r, saved: true } : r)));
       }
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('pdfTools.errorSavingAsMusicPiece'));
+    } catch (error) {
+      showError(foutmelding(error, t('pdfTools.errorSavingAsMusicPiece')));
     } finally {
       setSavingAsMusicPiece(null);
     }
@@ -336,8 +337,8 @@ export default function PdfTools() {
       await downloadPdfZip(filepaths, `${splitTitle.replace(/\s+/g, '_') || 'split'}_parts.zip`).catch(() => {
         throw new Error(t('pdfTools.downloadFailed'));
       });
-    } catch (error: any) {
-      showError(error.message || t('pdfTools.downloadFailed'));
+    } catch (error) {
+      showError((error instanceof Error && error.message) || t('pdfTools.downloadFailed'));
     } finally {
       setDownloadingAll(false);
     }
@@ -376,7 +377,7 @@ export default function PdfTools() {
           savedCount++;
           savedFilepaths.push(result.filepath!);
         }
-      } catch (error: any) {
+      } catch (error) {
         showError(t('pdfTools.errorSavingAsMusicPiece') + `: ${result.displayName}`);
       }
     }

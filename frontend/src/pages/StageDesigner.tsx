@@ -272,7 +272,7 @@ export default function StageDesigner() {
   }, [selectedIds, layoutData]);
 
   // Update selected element property
-  const updateSelectedProperty = (key: string, value: any) => {
+  const updateSelectedProperty = (key: string, value: unknown) => {
     if (!selectedElement) return;
 
     if (selectedElement.type === 'position') {

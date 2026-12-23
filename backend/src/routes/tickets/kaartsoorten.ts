@@ -61,7 +61,7 @@ router.post(
       .get(concertId, req.user!.associationId) as { id: string } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     const id = uuidv4();
@@ -134,7 +134,7 @@ router.put(
       .get(id, req.user!.associationId) as { id: string; sold: number } | undefined;
 
     if (!ticketType) {
-      throw new ApiError(404, 'Ticket type not found');
+      throw new ApiError(404, 'Kaartsoort niet gevonden.');
     }
 
     const updates = validation.data;
@@ -152,7 +152,7 @@ router.put(
     if (updates.quantity !== undefined) {
       // Cannot reduce below sold count
       if (updates.quantity < ticketType.sold) {
-        throw new ApiError(400, `Cannot reduce quantity below ${ticketType.sold} (already sold)`);
+        throw new ApiError(400, `Er zijn al ${ticketType.sold} kaarten verkocht; minder kan niet.`);
       }
       fields.push('quantity = ?');
       values.push(updates.quantity);
@@ -183,7 +183,7 @@ router.put(
     }
 
     if (fields.length === 0) {
-      throw new ApiError(400, 'No fields to update');
+      throw new ApiError(400, 'Er zijn geen velden om bij te werken.');
     }
 
     fields.push('updated_at = CURRENT_TIMESTAMP');
@@ -226,11 +226,11 @@ router.delete(
       .get(id, req.user!.associationId) as { id: string; sold: number } | undefined;
 
     if (!ticketType) {
-      throw new ApiError(404, 'Ticket type not found');
+      throw new ApiError(404, 'Kaartsoort niet gevonden.');
     }
 
     if (ticketType.sold > 0) {
-      throw new ApiError(400, 'Cannot delete ticket type with existing sales');
+      throw new ApiError(400, 'Van deze kaartsoort zijn al kaarten verkocht; verwijderen kan niet meer.');
     }
 
     db.prepare('DELETE FROM ticket_types WHERE id = ?').run(id);

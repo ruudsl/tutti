@@ -9,6 +9,7 @@ import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
 import { afrondenOpCenten, eisEigenId, volgendBoekstuknummer } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -74,13 +75,13 @@ router.post(
         SELECT id, name FROM accounts WHERE id = ? AND association_id = ? AND account_subtype = 'bank'
     `,
       )
-      .get(data.accountId, associationId) as any;
+      .get(data.accountId, associationId) as Pick<Rij<'accounts'>, 'id' | 'name'> | undefined;
 
     if (!account) throw new ApiError(404, 'Bankrekening niet gevonden.');
 
     const bankAccount = db
       .prepare('SELECT id FROM bank_accounts WHERE account_id = ? AND association_id = ?')
-      .get(data.accountId, associationId) as any;
+      .get(data.accountId, associationId) as Pick<Rij<'bank_accounts'>, 'id'> | undefined;
 
     if (!bankAccount) {
       throw new ApiError(400, `Voor grootboekrekening ${account.name} is nog geen bankrekening met IBAN ingericht.`);
@@ -93,7 +94,7 @@ router.post(
         SELECT id FROM fiscal_years WHERE association_id = ? AND is_current = 1 AND status = 'open'
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as Pick<Rij<'fiscal_years'>, 'id'> | undefined;
 
     if (!fiscalYear) throw new ApiError(400, 'Geen actief boekjaar gevonden.');
 
@@ -274,7 +275,7 @@ router.get(
 
     res.json(
       createPaginatedResult(
-        statements.map((s: any) => ({
+        statements.map((s) => ({
           id: s.id,
           accountId: s.ledger_account_id,
           bankAccountId: s.bank_account_id,
@@ -313,7 +314,8 @@ router.get(
         WHERE bs.id = ? AND ba.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      (Rij<'bank_statements'> & Pick<Rij<'bank_accounts'>, 'association_id'>) | undefined;
 
     if (!statement) throw new ApiError(404, 'Bankafschrift niet gevonden.');
 
@@ -337,7 +339,7 @@ router.get(
         totalDebit: statement.total_debit,
         totalCredit: statement.total_credit,
       },
-      entries: lines.map((l: any) => ({
+      entries: lines.map((l) => ({
         id: l.id,
         lineNumber: l.line_number,
         bookingDate: l.booking_date,
@@ -386,7 +388,9 @@ router.post(
         WHERE bsl.id = ? AND bs.id = ? AND ba.association_id = ?
     `,
       )
-      .get(req.params.lineId, req.params.statementId, associationId) as any;
+      .get(req.params.lineId, req.params.statementId, associationId) as
+      | (Rij<'bank_statement_lines'> & Pick<Rij<'bank_accounts'>, 'association_id'> & { ledger_account_id: string })
+      | undefined;
 
     if (!line) throw new ApiError(404, 'Bankregel niet gevonden.');
     if (line.status !== 'pending') throw new ApiError(400, 'Bankregel is al verwerkt.');
@@ -398,7 +402,7 @@ router.post(
         SELECT id FROM fiscal_years WHERE association_id = ? AND is_current = 1 AND status = 'open'
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as Pick<Rij<'fiscal_years'>, 'id'> | undefined;
 
     if (!fiscalYear) throw new ApiError(400, 'Geen actief boekjaar.');
 

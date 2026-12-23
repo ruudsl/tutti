@@ -307,7 +307,7 @@ export function predictTicketSales(concertId: string): SalesPrediction {
       predictedTotalSales: 0,
       predictedRevenue: 0,
       confidenceLevel: 'low',
-      factors: ['Concert not found'],
+      factors: ['Concert niet gevonden.'],
       dailyPredictions: [],
     };
   }
@@ -488,7 +488,7 @@ export function calculateOptimalPricing(concertId: string): PricingSuggestion {
       suggestedPrice: 0,
       priceRange: { min: 0, max: 0 },
       demandLevel: 'low',
-      reasoning: ['Concert not found'],
+      reasoning: ['Concert niet gevonden.'],
     };
   }
 

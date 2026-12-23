@@ -5,6 +5,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -63,7 +64,7 @@ router.get(
       LEFT JOIN orchestras o ON p.orchestra_id = o.id
       WHERE p.association_id = ? AND p.deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND p.status = ?';
@@ -83,7 +84,7 @@ router.get(
     const projects = db.prepare(query).all(...params);
 
     res.json(
-      projects.map((p: any) => ({
+      projects.map((p) => ({
         id: p.id,
         name: p.name,
         description: p.description,
@@ -122,7 +123,8 @@ router.get(
       WHERE p.id = ? AND p.association_id = ? AND p.deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as
+      (Rij<'projects'> & { orchestra_name: string | null; created_by_name: string | null }) | undefined;
 
     if (!project) {
       throw new ApiError(404, 'Project niet gevonden');
@@ -192,7 +194,7 @@ router.get(
       createdBy: project.created_by,
       createdByName: project.created_by_name,
       createdAt: project.created_at,
-      members: members.map((m: any) => ({
+      members: members.map((m) => ({
         id: m.id,
         userId: m.user_id,
         firstName: m.first_name,
@@ -202,14 +204,14 @@ router.get(
         status: m.status,
         notes: m.notes,
       })),
-      concerts: concerts.map((c: any) => ({
+      concerts: concerts.map((c) => ({
         id: c.id,
         name: c.name,
         date: c.date,
         venue: c.venue,
         sortOrder: c.sort_order,
       })),
-      rehearsals: rehearsals.map((r: any) => ({
+      rehearsals: rehearsals.map((r) => ({
         id: r.id,
         date: r.date,
         startTime: r.start_time,
@@ -217,7 +219,7 @@ router.get(
         location: r.location,
         sortOrder: r.sort_order,
       })),
-      setlist: setlist.map((s: any) => ({
+      setlist: setlist.map((s) => ({
         id: s.id,
         musicTitleId: s.music_title_id,
         musicTitleName: s.music_title_name,
@@ -284,7 +286,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -423,7 +425,7 @@ router.post(
         VALUES (?, ?, ?, ?, ?)
       `,
       ).run(memberId, id, data.userId, data.role, data.notes || null);
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Lid is al toegevoegd aan dit project');
       }
@@ -493,7 +495,7 @@ router.post(
         VALUES (?, ?, ?)
       `,
       ).run(id, concertId, sortOrder || 0);
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Concert is al gekoppeld aan dit project');
       }
@@ -580,7 +582,7 @@ function zorgVoorRepetitieInstantie(rehearsalId: string, associationId: string |
   // die met datum, tijd en locatie in het projectoverzicht.
   const repetitie = db
     .prepare('SELECT * FROM rehearsals WHERE id = ? AND association_id = ?')
-    .get(rehearsalId, associationId) as any;
+    .get(rehearsalId, associationId) as Rij<'rehearsals'> | undefined;
 
   if (!repetitie) {
     throw new ApiError(404, 'Repetitie niet gevonden');
@@ -647,7 +649,7 @@ router.post(
         `,
         ).run(id, instantieId, data.sortOrder || 0);
       })();
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Repetitie is al gekoppeld aan dit project');
       }
@@ -710,9 +712,9 @@ router.post(
       throw new ApiError(404, 'Project niet gevonden');
     }
 
-    const maxOrder = db
-      .prepare('SELECT MAX(sort_order) as max FROM project_setlist WHERE project_id = ?')
-      .get(id) as any;
+    const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM project_setlist WHERE project_id = ?').get(id) as {
+      max: number | null;
+    };
 
     const setlistId = uuidv4();
     db.prepare(

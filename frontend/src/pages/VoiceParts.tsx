@@ -8,6 +8,7 @@ import { getOrchestras, getSeatingSections, getSeatingAssignments, updateSeating
 import type { SeatingAssignment } from '../types';
 import { ROLES } from '../utils/constants';
 import { SkeletonTable } from '../components/Skeleton';
+import { foutmelding } from '../utils/foutmelding';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.MUSIC_COMMITTEE, ROLES.CONDUCTOR];
 
@@ -70,8 +71,8 @@ export default function VoiceParts() {
       showSuccess(t('voiceParts.saved'));
       setEditingId(null);
       refreshAssignments();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 

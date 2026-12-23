@@ -427,7 +427,7 @@ function GoogleDriveButton({ config, disabled, onPick }: GoogleDriveButtonProps)
         const tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: config.clientId,
           scope: GOOGLE_DRIVE_SCOPE,
-          callback: (response: any) => {
+          callback: (response: { error?: string; access_token: string }) => {
             if (response.error) {
               reject(new Error(response.error));
             } else {
@@ -449,11 +449,11 @@ function GoogleDriveButton({ config, disabled, onPick }: GoogleDriveButtonProps)
           .setOAuthToken(accessToken)
           .setDeveloperKey(config.apiKey)
           .addView(view)
-          .setCallback(async (data: any) => {
+          .setCallback(async (data: Record<string, unknown>) => {
             const action = data[window.google.picker.Response.ACTION];
             if (action === window.google.picker.Action.PICKED) {
-              const docs = data[window.google.picker.Response.DOCUMENTS] || [];
-              const files: CloudImportFile[] = docs.map((doc: any) => ({
+              const docs = (data[window.google.picker.Response.DOCUMENTS] || []) as { id: string; name: string }[];
+              const files: CloudImportFile[] = docs.map((doc) => ({
                 id: doc.id,
                 name: doc.name,
               }));

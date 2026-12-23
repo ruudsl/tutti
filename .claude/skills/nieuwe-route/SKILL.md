@@ -54,6 +54,9 @@ De volgorde telt - een specifieker pad staat vóór een algemener pad.
    Niet met handgeschreven `if (!req.body.naam)`.
 3. **`asyncHandler` + `ApiError`.** Geen eigen `try/catch` met `res.status(500)`;
    dat gaat om de centrale foutafhandeling en het logboek heen.
+   Een nieuwe melding is Nederlands en staat in `src/fouten/catalogus.ts` met een
+   vaste code, en onder die code in `frontend/src/serverfouten/{en,de}.json`.
+   `foutcodes-volledig.test.ts` wijst aan wat ontbreekt.
 4. **Autorisatie met middleware**, niet in de handler: `requireRole('admin')`,
    `requireMinRole('conductor')`, `requireSuperAdmin`.
 5. **Hoort de route bij een module?** Dan `requireModule('sleutel')` erachter -

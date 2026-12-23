@@ -67,7 +67,7 @@ router.get(
         LEFT JOIN music_lists ml ON fi.list_id = ml.id
         WHERE fi.association_id = ?
     `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       query += ' AND fi.status = ?';
@@ -79,7 +79,7 @@ router.get(
     const failedImports = db.prepare(query).all(...params);
 
     res.json(
-      failedImports.map((fi: any) => ({
+      failedImports.map((fi) => ({
         id: fi.id,
         originalFilename: fi.original_filename,
         filePath: fi.file_path,
@@ -132,7 +132,13 @@ router.get(
         WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as {
+      total: number;
+      failed: number | null;
+      retrying: number | null;
+      recovered: number | null;
+      dismissed: number | null;
+    };
 
     res.json({
       total: stats?.total || 0,
@@ -463,7 +469,7 @@ export function recordFailedImport(
     filePath?: string;
     importType?: string;
     errorCode?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
     sourceInfo?: string;
     listId?: string;
     createdBy?: string;

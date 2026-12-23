@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearUndeliverableAddress, getUndeliverableAddresses } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
 import { currentLocale } from '../../utils/locale';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 const PER_KEER = 25;
 

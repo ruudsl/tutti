@@ -8,6 +8,7 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { eisEigenId } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -48,7 +49,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      types.map((t: any) => ({
+      types.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -118,7 +119,7 @@ router.put(
 
     const existing = db
       .prepare('SELECT * FROM membership_fee_types WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'membership_fee_types'> | undefined;
     if (!existing) throw new ApiError(404, 'Contributiecategorie niet gevonden.');
 
     const data = membershipFeeTypeSchema.partial().parse(req.body);
@@ -134,7 +135,7 @@ router.put(
     }
 
     const updates: string[] = ['updated_at = CURRENT_TIMESTAMP'];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -189,7 +190,7 @@ router.delete(
 
     const existing = db
       .prepare('SELECT * FROM membership_fee_types WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'membership_fee_types'> | undefined;
     if (!existing) throw new ApiError(404, 'Contributiecategorie niet gevonden.');
 
     const hasMembers = db.prepare('SELECT 1 FROM memberships WHERE fee_type_id = ? LIMIT 1').get(req.params.id);

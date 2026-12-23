@@ -6,7 +6,7 @@ interface Notification {
   type: string;
   title: string;
   body: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   isRead: boolean;
   createdAt: string;
   readAt?: string;

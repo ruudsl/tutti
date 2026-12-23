@@ -5,6 +5,7 @@ import { createAccount, updateAccount } from '../../api/accounting';
 import type { Account, AccountSubtype, AccountType, CreateAccountData } from '../../api/accounting';
 import { Modal } from '../../components/Modal';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 export function AccountModal({
   account,
@@ -34,8 +35,8 @@ export function AccountModal({
       showSuccess(t('accounting.accountCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 
@@ -45,8 +46,8 @@ export function AccountModal({
       showSuccess(t('accounting.accountUpdated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 

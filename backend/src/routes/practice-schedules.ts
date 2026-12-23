@@ -5,6 +5,7 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -30,7 +31,8 @@ function haalEigenSchema(req: AuthRequest, schemaId: string): any {
         WHERE ps.id = ? AND o.association_id = ?
     `,
     )
-    .get(schemaId, req.user!.associationId) as any;
+    .get(schemaId, req.user!.associationId) as
+    (Rij<'practice_schedules'> & Pick<Rij<'orchestras'>, 'association_id'>) | undefined;
 
   if (!schema) {
     throw new ApiError(404, 'Oefenschema niet gevonden');
@@ -58,7 +60,8 @@ function haalEigenMijlpaal(req: AuthRequest, mijlpaalId: string): any {
         WHERE psm.id = ? AND o.association_id = ?
     `,
     )
-    .get(mijlpaalId, req.user!.associationId) as any;
+    .get(mijlpaalId, req.user!.associationId) as
+    (Rij<'practice_schedule_milestones'> & Pick<Rij<'practice_schedules'>, 'orchestra_id'>) | undefined;
 
   if (!mijlpaal) {
     throw new ApiError(404, 'Mijlpaal niet gevonden');
@@ -97,7 +100,7 @@ router.get(
         LEFT JOIN users u ON ps.created_by = u.id
         WHERE o.association_id = ?
     `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (orchestraId) {
       query += ' AND ps.orchestra_id = ?';
@@ -116,7 +119,7 @@ router.get(
     const schedules = db.prepare(query).all(...params);
 
     res.json(
-      schedules.map((s: any) => ({
+      schedules.map((s) => ({
         id: s.id,
         targetDate: s.target_date,
         priority: s.priority,
@@ -173,7 +176,14 @@ router.get(
         WHERE ps.id = ? AND o.association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'practice_schedules'> &
+          Pick<Rij<'music_titles'>, 'composer' | 'arranger'> & {
+            music_title: string;
+            orchestra_name: string;
+            created_by_name: string | null;
+          })
+      | undefined;
 
     if (!schedule) {
       throw new ApiError(404, 'Oefenschema niet gevonden');
@@ -193,7 +203,10 @@ router.get(
         ORDER BY psm.sort_order, psm.target_date
     `,
       )
-      .all(req.params.id) as any[];
+      .all(req.params.id) as (Rij<'practice_schedule_milestones'> & {
+      sections_completed: number;
+      total_sections: number;
+    })[];
 
     // Get section progress for each milestone
     const milestonesWithProgress = milestones.map((m) => {
@@ -209,7 +222,8 @@ router.get(
             ORDER BY i.name
         `,
         )
-        .all(m.id) as any[];
+        .all(m.id) as (Rij<'practice_section_progress'> &
+        Pick<Rij<'instruments'>, 'tuning'> & { instrument_name: string; updated_by_name: string | null })[];
 
       return {
         id: m.id,
@@ -382,7 +396,7 @@ router.patch(
     const { targetDate, priority, notes } = req.body;
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (targetDate !== undefined) {
       updates.push('target_date = ?');
@@ -512,7 +526,7 @@ router.patch(
     haalEigenMijlpaal(req, req.params.id);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (title !== undefined) {
       updates.push('title = ?');

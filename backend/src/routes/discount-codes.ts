@@ -38,7 +38,7 @@ const createDiscountCodeSchema = baseDiscountCodeSchema
       }
       return true;
     },
-    { message: 'Percentage discount cannot exceed 100%' },
+    { message: 'Een korting kan niet hoger zijn dan 100%.' },
   )
   .refine(
     (data) => {
@@ -67,7 +67,7 @@ const updateDiscountCodeSchema = wijzigingsschema(baseDiscountCodeSchema.omit({ 
       }
       return true;
     },
-    { message: 'Percentage discount cannot exceed 100%' },
+    { message: 'Een korting kan niet hoger zijn dan 100%.' },
   )
   .refine(
     (data) => {
@@ -171,7 +171,7 @@ router.get(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const discountCodes = db
@@ -226,7 +226,7 @@ router.post(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const validation = createDiscountCodeSchema.safeParse(req.body);
@@ -246,7 +246,7 @@ router.post(
       .get(associationId, data.code);
 
     if (existing) {
-      throw new ApiError(409, `Discount code "${data.code}" already exists`);
+      throw new ApiError(409, `Kortingscode "${data.code}" bestaat al.`);
     }
 
     const id = uuidv4();
@@ -320,7 +320,7 @@ router.get(
     const { id } = req.params;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const discountCode = db
@@ -332,7 +332,7 @@ router.get(
       .get(id, associationId) as DiscountCodeRow | undefined;
 
     if (!discountCode) {
-      throw new ApiError(404, 'Discount code not found');
+      throw new ApiError(404, 'Kortingscode niet gevonden.');
     }
 
     // Get usage statistics
@@ -419,7 +419,7 @@ router.put(
     const { id } = req.params;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const validation = updateDiscountCodeSchema.safeParse(req.body);
@@ -436,7 +436,7 @@ router.put(
       .get(id, associationId) as DiscountCodeRow | undefined;
 
     if (!existing) {
-      throw new ApiError(404, 'Discount code not found');
+      throw new ApiError(404, 'Kortingscode niet gevonden.');
     }
 
     const data = validation.data;
@@ -447,7 +447,7 @@ router.put(
     const nieuweSoort = data.discountType ?? existing.discount_type;
     const nieuweWaarde = data.discountValue ?? existing.discount_value;
     if (nieuweSoort === 'percentage' && nieuweWaarde > 100) {
-      throw new ApiError(400, 'Percentage discount cannot exceed 100%');
+      throw new ApiError(400, 'Een korting kan niet hoger zijn dan 100%.');
     }
 
     const updates: string[] = [];
@@ -499,7 +499,7 @@ router.put(
     }
 
     if (updates.length === 0) {
-      throw new ApiError(400, 'No fields to update');
+      throw new ApiError(400, 'Er zijn geen velden om bij te werken.');
     }
 
     params.push(id);
@@ -552,7 +552,7 @@ router.delete(
     const { id } = req.params;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const existing = db
@@ -564,7 +564,7 @@ router.delete(
       .get(id, associationId) as { id: string; code: string } | undefined;
 
     if (!existing) {
-      throw new ApiError(404, 'Discount code not found');
+      throw new ApiError(404, 'Kortingscode niet gevonden.');
     }
 
     // Delete usage records first (foreign key)
@@ -620,7 +620,7 @@ router.get(
     const offset = parseInt(req.query.offset as string) || 0;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     const discountCode = db
@@ -632,7 +632,7 @@ router.get(
       .get(id, associationId) as { id: string; code: string } | undefined;
 
     if (!discountCode) {
-      throw new ApiError(404, 'Discount code not found');
+      throw new ApiError(404, 'Kortingscode niet gevonden.');
     }
 
     // Get total count
@@ -758,7 +758,7 @@ router.post(
         discountType: null,
         discountValue: 0,
         discountAmount: 0,
-        message: 'Concert not found',
+        message: 'Concert niet gevonden.',
       });
     }
 

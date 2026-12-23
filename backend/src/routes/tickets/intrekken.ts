@@ -46,11 +46,11 @@ router.post(
       | undefined;
 
     if (!ticket) {
-      throw new ApiError(404, 'Ticket not found');
+      throw new ApiError(404, 'Kaart niet gevonden.');
     }
 
     if (ticket.status !== 'valid') {
-      throw new ApiError(400, `Cannot cancel ticket with status: ${ticket.status}`);
+      throw new ApiError(400, `Een kaart met status ${ticket.status} is niet te annuleren.`);
     }
 
     // Cancel ticket and release from sold count

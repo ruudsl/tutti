@@ -4,6 +4,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -104,7 +105,7 @@ router.get(
       LEFT JOIN projects p ON t.project_id = p.id
       WHERE t.association_id = ? AND t.deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND t.status = ?';
@@ -120,7 +121,7 @@ router.get(
     const tours = db.prepare(query).all(...params);
 
     res.json(
-      tours.map((t: any) => ({
+      tours.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -162,7 +163,8 @@ router.get(
       WHERE t.id = ? AND t.association_id = ? AND t.deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as
+      (Rij<'tours'> & { project_name: string | null; created_by_name: string | null }) | undefined;
 
     if (!tour) {
       throw new ApiError(404, 'Tour niet gevonden');
@@ -188,8 +190,8 @@ router.get(
       )
       .all(id);
 
-    const dayIds = days.map((d: any) => d.id);
-    let activities: any[] = [];
+    const dayIds = days.map((d) => d.id);
+    let activities: unknown[] = [];
     if (dayIds.length > 0) {
       activities = db
         .prepare(
@@ -224,7 +226,7 @@ router.get(
       SELECT * FROM tour_participants WHERE tour_id = ? AND user_id = ?
     `,
       )
-      .get(id, userId) as any;
+      .get(id, userId) as Rij<'tour_participants'>;
 
     res.json({
       id: tour.id,
@@ -305,7 +307,7 @@ router.get(
         confirmationNumber: a.confirmation_number,
         notes: a.notes,
       })),
-      transport: transport.map((t: any) => ({
+      transport: transport.map((t) => ({
         id: t.id,
         transportType: t.transport_type,
         provider: t.provider,
@@ -395,7 +397,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -525,7 +527,7 @@ router.post(
       SELECT * FROM tours WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as Rij<'tours'> | undefined;
 
     if (!tour) {
       throw new ApiError(404, 'Tour niet gevonden');
@@ -539,7 +541,7 @@ router.post(
       .prepare(
         'SELECT COUNT(*) as count FROM tour_participants WHERE tour_id = ? AND status IN ("registered", "confirmed")',
       )
-      .get(id) as any;
+      .get(id) as { count: number };
 
     let status = 'registered';
     if (tour.max_participants && currentCount.count >= tour.max_participants) {
@@ -565,7 +567,7 @@ router.post(
         data.emergencyPhone || null,
         data.notes || null,
       );
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Je bent al geregistreerd voor deze tour');
       }
@@ -623,7 +625,9 @@ router.post(
       throw new ApiError(404, 'Tour niet gevonden');
     }
 
-    const maxDay = db.prepare('SELECT MAX(day_number) as max FROM tour_days WHERE tour_id = ?').get(id) as any;
+    const maxDay = db.prepare('SELECT MAX(day_number) as max FROM tour_days WHERE tour_id = ?').get(id) as {
+      max: number | null;
+    };
 
     const dayId = uuidv4();
     db.prepare(
@@ -662,7 +666,7 @@ router.post(
 
     const maxOrder = db
       .prepare('SELECT MAX(sort_order) as max FROM tour_activities WHERE tour_day_id = ?')
-      .get(dayId) as any;
+      .get(dayId) as { max: number | null };
 
     const activityId = uuidv4();
     db.prepare(

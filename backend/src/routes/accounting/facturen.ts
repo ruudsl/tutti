@@ -10,6 +10,7 @@ import logger from '../../utils/logger';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
 import { eisEigenId, afrondenOpCenten } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -68,7 +69,7 @@ router.get(
     // Zie /transactions: de voorwaarden staan los van de SELECT zodat de
     // telling en de pagina dezelfde rijen bekijken.
     let voorwaarden = 'WHERE i.association_id = ?';
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       voorwaarden += ' AND i.status = ?';
@@ -112,7 +113,7 @@ router.get(
 
     res.json(
       createPaginatedResult(
-        invoices.map((i: any) => ({
+        invoices.map((i) => ({
           id: i.id,
           invoiceNumber: i.invoice_number,
           invoiceType: i.invoice_type,
@@ -247,7 +248,7 @@ router.get(
       createdBy: invoice.created_by,
       createdByName: invoice.created_by_name,
       createdAt: invoice.created_at,
-      lines: lines.map((l: any) => ({
+      lines: lines.map((l) => ({
         id: l.id,
         lineNumber: l.line_number,
         description: l.description,
@@ -285,7 +286,7 @@ router.post(
         SELECT id FROM fiscal_years WHERE association_id = ? AND is_current = 1 AND status = 'open'
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as Pick<Rij<'fiscal_years'>, 'id'> | undefined;
     if (!fiscalYear) throw new ApiError(400, 'Geen actief boekjaar gevonden.');
 
     // Verwijzingen uit de aanvraag horen bij deze vereniging; de
@@ -314,7 +315,7 @@ router.post(
         ORDER BY invoice_number DESC LIMIT 1
     `,
       )
-      .get(associationId, fiscalYear.id, data.invoiceType) as any;
+      .get(associationId, fiscalYear.id, data.invoiceType) as Pick<Rij<'invoices'>, 'invoice_number'> | undefined;
 
     const year = new Date().getFullYear();
     let nextNumber = 1;
@@ -495,7 +496,7 @@ router.delete(
 
     const invoice = db
       .prepare('SELECT * FROM invoices WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'invoices'> | undefined;
     if (!invoice) throw new ApiError(404, 'Factuur niet gevonden.');
     if (invoice.status !== 'draft') throw new ApiError(400, 'Alleen concept-facturen kunnen worden verwijderd.');
 

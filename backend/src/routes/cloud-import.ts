@@ -47,15 +47,15 @@ function validateCloudDownloadUrl(rawUrl: string): string {
   try {
     parsed = new URL(rawUrl);
   } catch {
-    throw new ApiError(400, 'Invalid download URL');
+    throw new ApiError(400, 'Ongeldige downloadlink.');
   }
 
   if (parsed.protocol !== 'https:') {
-    throw new ApiError(400, 'Only HTTPS download URLs are allowed');
+    throw new ApiError(400, 'Een downloadlink moet met https beginnen.');
   }
 
   if (parsed.username || parsed.password) {
-    throw new ApiError(400, 'Download URL must not contain credentials');
+    throw new ApiError(400, 'In een downloadlink mogen geen inloggegevens staan.');
   }
 
   const hostname = parsed.hostname.toLowerCase();
@@ -77,7 +77,7 @@ function validateCloudDownloadUrl(rawUrl: string): string {
   const allowed = allowedExactHosts.has(hostname) || allowedHostSuffixes.some((suffix) => hostname.endsWith(suffix));
 
   if (!allowed) {
-    throw new ApiError(400, 'Download URL host is not allowed');
+    throw new ApiError(400, 'Downloaden vanaf dit adres is niet toegestaan.');
   }
 
   return parsed.toString();
@@ -133,7 +133,7 @@ async function importFiles(
   source: string,
   req: AuthRequest,
 ): Promise<{ uploaded: ImportResult[]; errors: ImportError[] }> {
-  if (!user) throw new ApiError(401, 'Unauthorized');
+  if (!user) throw new ApiError(401, 'Niet geautoriseerd.');
 
   // music_lists heeft geen association_id; de grens loopt via het orkest.
   // Zonder deze controle kon een lijst-id van een andere vereniging worden
@@ -307,10 +307,10 @@ router.post(
     };
 
     if (!Array.isArray(files) || files.length === 0) {
-      throw new ApiError(400, 'No files specified');
+      throw new ApiError(400, 'Geen bestanden opgegeven.');
     }
     if (!accessToken) {
-      throw new ApiError(400, 'Microsoft Graph access token is required');
+      throw new ApiError(400, 'Er ontbreekt een toegangstoken van Microsoft.');
     }
 
     // Het adres bouwt de route altijd zelf, net als bij Google Drive. Een
@@ -355,10 +355,10 @@ router.post(
     };
 
     if (!Array.isArray(files) || files.length === 0) {
-      throw new ApiError(400, 'No files specified');
+      throw new ApiError(400, 'Geen bestanden opgegeven.');
     }
     if (!accessToken) {
-      throw new ApiError(400, 'Google access token is required');
+      throw new ApiError(400, 'Er ontbreekt een toegangstoken van Google.');
     }
 
     const downloadFiles = files.map((f) => ({

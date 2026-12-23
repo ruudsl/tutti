@@ -302,7 +302,7 @@ async function sendNotification(settings: NotificationSettings, rehearsal: Rehea
                 SET status = 'failed', error_message = ?, sent_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             `,
-      ).run('Failed to send notification', logId);
+      ).run('De melding kon niet worden verstuurd.', logId);
 
       return false;
     }

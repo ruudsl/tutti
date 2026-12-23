@@ -33,6 +33,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Modal } from '../components/Modal';
 import { formatDateTime } from '../utils/dateFormat';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_ICONS: Record<CampaignStatus, IconName> = {
   draft: 'fileText',
@@ -89,8 +90,8 @@ export default function EmailCampaigns() {
       showSuccess(t('emailCampaigns.deleted'));
       setSelectedCampaign(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorDelete')));
     },
   });
 
@@ -315,8 +316,8 @@ function CampaignDetailModal({
       showSuccess(t('emailCampaigns.scheduled'));
       onSchedule();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorSchedule'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorSchedule')));
     },
   });
 
@@ -326,8 +327,8 @@ function CampaignDetailModal({
       showSuccess(t('emailCampaigns.cancelled'));
       onSchedule();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorCancel'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorCancel')));
     },
   });
 
@@ -337,8 +338,8 @@ function CampaignDetailModal({
       showSuccess(t('emailCampaigns.sendingStarted'));
       onSchedule();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorSend'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorSend')));
     },
   });
 
@@ -352,8 +353,8 @@ function CampaignDetailModal({
       setShowTestInput(false);
       setTestEmail('');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorTest'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorTest')));
     },
   });
 
@@ -606,8 +607,8 @@ function CreateCampaignModal({
       showSuccess(t('emailCampaigns.created'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('emailCampaigns.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('emailCampaigns.errorCreate')));
     },
   });
 
@@ -702,7 +703,7 @@ function CreateCampaignModal({
           <select
             className="select select-bordered w-full"
             value={formData.targetType}
-            onChange={(e) => setFormData((prev) => ({ ...prev, targetType: e.target.value as any }))}
+            onChange={(e) => setFormData((prev) => ({ ...prev, targetType: e.target.value as typeof prev.targetType }))}
           >
             <option value="all">{t('emailCampaigns.targetAll')}</option>
             <option value="orchestras">{t('emailCampaigns.targetOrchestras')}</option>

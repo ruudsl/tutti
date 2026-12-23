@@ -35,6 +35,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Fehlermeldungen erscheinen in Ihrer Sprache.** Der Server gab sie auf Niederländisch aus, an über hundert Stellen auf Englisch. Jede Meldung hat jetzt einen festen Code und einen englischen und deutschen Text, auch beim Kartenscanner.
 - **Beiträge, Kontakte und Meldungen erscheinen seitenweise** statt alle auf einmal. Für die API: `GET /posts`, `/contacts`, `/issues` und `/issues/my-issues` liefern jetzt `data` und `pagination`.
 - **Eine Bestellseite für Kartenkäufer.** Nach dem Bezahlen kommt der Käufer auf eine Seite mit dem Stand der Zahlung, der Bestellnummer und den Karten. Das geht ohne Konto, und die Seite lässt sich später erneut öffnen.
 - **Das Verwaltungsmenü ist zweigeteilt.** _Verein_ enthält Mitglieder, Onboarding, Einladungen, Orchester, eigene Felder, Buchhaltung, Import und DSGVO; _Verwaltung_ die Einstellungen, Module, Zahlungen, Microsoft-Anbindung, Design, Änderungen, Audit-Protokoll und Systemstatus. Es waren achtzehn Punkte untereinander.
@@ -43,6 +44,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- Der Reiter **Meistgespielt** bei den Aufführungen hat wieder ein Symbol.
 - **Die Erinnerung bei einer Aufgabe wurde nie verschickt.** Man konnte einen Zeitpunkt wählen, aber es passierte nichts.
 - **Suchergebnisse führten an die falsche Stelle.** Eine Liste öffnete eine Seite, die es nicht gibt, Mitglieder landeten bei Noten und Orchestern auf dem Dashboard, und der Suchbegriff ging unterwegs verloren.
 - **Die Suche nach Mitgliedern** beachtete nicht, was ein Mitglied verborgen hatte, und zeigte auch Listen, die noch nicht aktiv waren. Beides folgt nun denselben Regeln wie die Seiten selbst.

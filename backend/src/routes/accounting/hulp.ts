@@ -2,6 +2,7 @@
 
 import db from '../../database/connection';
 import { ApiError } from '../../middleware/errorHandler';
+import type { Rij } from '../../database/rijen';
 
 // =====================================================
 // HULPMIDDELEN
@@ -73,7 +74,7 @@ export function volgendBoekstuknummer(associationId: string): string {
         ORDER BY transaction_number DESC LIMIT 1
     `,
     )
-    .get(associationId) as any;
+    .get(associationId) as Pick<Rij<'transactions'>, 'transaction_number'> | undefined;
 
   const volgnummer = laatste ? parseInt(laatste.transaction_number.split('-')[1], 10) + 1 : 1;
   return `TX-${volgnummer.toString().padStart(6, '0')}`;

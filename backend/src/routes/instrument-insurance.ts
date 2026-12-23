@@ -7,6 +7,7 @@ import { getPaginationParams, createPaginatedResult } from '../utils/database';
 import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -82,7 +83,7 @@ router.get(
     const status = req.query.status as string | undefined;
 
     let whereClause = 'WHERE p.association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       whereClause += ' AND p.status = ?';
@@ -107,7 +108,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const items = policies.map((p: any) => ({
+    const items = policies.map((p) => ({
       id: p.id,
       policyNumber: p.policy_number,
       providerName: p.provider_name,
@@ -151,7 +152,12 @@ router.get(
         WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as {
+      total_policies: number;
+      active_policies: number | null;
+      total_coverage: number | null;
+      annual_premiums: number | null;
+    };
 
     const expiringPolicies = db
       .prepare(
@@ -223,7 +229,7 @@ router.get(
       .all(req.user!.associationId, days);
 
     res.json(
-      policies.map((p: any) => ({
+      policies.map((p) => ({
         id: p.id,
         policyNumber: p.policy_number,
         providerName: p.provider_name,
@@ -247,7 +253,7 @@ router.get(
         WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'instrument_insurance_policies'> | undefined;
 
     if (!policy) {
       throw new ApiError(404, 'Verzekeringspolis niet gevonden');
@@ -300,7 +306,7 @@ router.get(
       documentUrl: policy.document_url,
       status: policy.status,
       createdAt: policy.created_at,
-      coveredAssets: coverage.map((c: any) => ({
+      coveredAssets: coverage.map((c) => ({
         id: c.id,
         asset: {
           id: c.asset_id,
@@ -313,7 +319,7 @@ router.get(
         coverageEnd: c.coverage_end,
         specialConditions: c.special_conditions,
       })),
-      claims: claims.map((c: any) => ({
+      claims: claims.map((c) => ({
         id: c.id,
         assetName: c.asset_name,
         claimNumber: c.claim_number,
@@ -536,7 +542,8 @@ router.delete(
         WHERE c.id = ? AND c.policy_id = ? AND p.association_id = ?
     `,
       )
-      .get(req.params.coverageId, req.params.policyId, req.user!.associationId) as any;
+      .get(req.params.coverageId, req.params.policyId, req.user!.associationId) as
+      Rij<'instrument_insurance_coverage'> | undefined;
 
     if (!coverage) {
       throw new ApiError(404, 'Dekking niet gevonden');
@@ -564,7 +571,7 @@ router.get(
     const status = req.query.status as string | undefined;
 
     let whereClause = 'WHERE p.association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       whereClause += ' AND c.status = ?';
@@ -596,7 +603,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const items = claims.map((c: any) => ({
+    const items = claims.map((c) => ({
       id: c.id,
       claimNumber: c.claim_number,
       claimDate: c.claim_date,
@@ -640,7 +647,16 @@ router.get(
         WHERE c.id = ? AND p.association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'instrument_insurance_claims'> &
+          Pick<
+            Rij<'instrument_insurance_policies'>,
+            'policy_number' | 'provider_name' | 'provider_phone' | 'provider_email' | 'deductible'
+          > &
+          Pick<Rij<'instrument_assets'>, 'instrument_type' | 'serial_number' | 'current_value'> & {
+            asset_name: string;
+          })
+      | undefined;
 
     if (!claim) {
       throw new ApiError(404, 'Claim niet gevonden');

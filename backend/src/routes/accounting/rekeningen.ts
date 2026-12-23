@@ -8,6 +8,7 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { eisEigenId } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -83,7 +84,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      accounts.map((a: any) => ({
+      accounts.map((a) => ({
         id: a.id,
         code: a.code,
         name: a.name,
@@ -157,7 +158,7 @@ router.put(
 
     const existing = db
       .prepare('SELECT * FROM accounts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'accounts'> | undefined;
     if (!existing) throw new ApiError(404, 'Rekening niet gevonden.');
     if (existing.is_system) throw new ApiError(400, 'Systeemrekening kan niet worden bewerkt.');
 
@@ -179,7 +180,7 @@ router.put(
     }
 
     const updates: string[] = ['updated_at = CURRENT_TIMESTAMP'];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.code !== undefined) {
       updates.push('code = ?');
@@ -230,7 +231,7 @@ router.delete(
 
     const existing = db
       .prepare('SELECT * FROM accounts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'accounts'> | undefined;
     if (!existing) throw new ApiError(404, 'Rekening niet gevonden.');
     if (existing.is_system) throw new ApiError(400, 'Systeemrekening kan niet worden verwijderd.');
 
@@ -256,7 +257,7 @@ router.post(
 
     const existing = db
       .prepare('SELECT COUNT(*) as count FROM accounts WHERE association_id = ?')
-      .get(associationId) as any;
+      .get(associationId) as { count: number };
     if (existing.count > 0) throw new ApiError(400, 'Er zijn al rekeningen aanwezig.');
 
     const defaultAccounts = [

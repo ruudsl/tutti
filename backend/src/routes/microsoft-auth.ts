@@ -10,6 +10,7 @@ import config from '../config';
 import logger from '../utils/logger';
 import { graphFetch } from '../utils/m365';
 import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -434,7 +435,8 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'microsoft_client_id' | 'microsoft_tenant_id' | 'microsoft_enabled'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');

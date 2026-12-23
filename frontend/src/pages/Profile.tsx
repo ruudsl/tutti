@@ -11,6 +11,7 @@ import NotificationPreferences from '../components/NotificationPreferences';
 import { CalendarSync } from '../components/CalendarSync';
 import { CustomFieldsSection } from '../components/CustomFields';
 import { MijnUitleningen } from '../components/MijnUitleningen';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -61,8 +62,8 @@ export default function Profile() {
       if (user?.mustChangePassword) {
         await refreshProfile().catch(() => undefined);
       }
-    } catch (error: any) {
-      setPasswordError(error.response?.data?.error || t('profile.changePassword.wrongCurrent'));
+    } catch (error) {
+      setPasswordError(foutmelding(error, t('profile.changePassword.wrongCurrent')));
     } finally {
       setIsChangingPassword(false);
     }
@@ -74,8 +75,8 @@ export default function Profile() {
     try {
       const data = await setupMfa();
       setMfaSetup({ qrCode: data.qrCode, secret: data.secret });
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorSetup'));
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorSetup')));
     } finally {
       setIsSettingUpMfa(false);
     }
@@ -90,8 +91,8 @@ export default function Profile() {
       setMfaSetup(null);
       setMfaCode('');
       void refreshProfile();
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorEnable'));
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorEnable')));
     }
   };
 
@@ -104,8 +105,8 @@ export default function Profile() {
       setMfaSuccess(t('profile.mfa.disableSuccess'));
       setDisablePassword('');
       void refreshProfile();
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorDisable'));
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorDisable')));
     } finally {
       setIsDisablingMfa(false);
     }

@@ -29,6 +29,7 @@ import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
 import { formatDateTime } from '../utils/dateFormat';
 import { MarkdownPreview } from '../components/MarkdownPreview';
+import { foutmelding } from '../utils/foutmelding';
 
 const VISIBILITY_LABELS: Record<string, string> = {
   public: 'wiki.visibilityPublic',
@@ -94,8 +95,8 @@ export default function Wiki() {
       setSearchParams({ page: data.slug });
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('wiki.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('wiki.errorCreate')));
     },
   });
 
@@ -107,8 +108,8 @@ export default function Wiki() {
       showSuccess(t('wiki.updated'));
       setShowEditModal(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('wiki.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('wiki.errorUpdate')));
     },
   });
 
@@ -119,8 +120,8 @@ export default function Wiki() {
       showSuccess(t('wiki.deleted'));
       setSearchParams({});
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('wiki.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('wiki.errorDelete')));
     },
   });
 
@@ -132,8 +133,8 @@ export default function Wiki() {
       showSuccess(t('wiki.restored'));
       setShowVersionsModal(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('wiki.errorRestore'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('wiki.errorRestore')));
     },
   });
 
@@ -348,7 +349,7 @@ export default function Wiki() {
                     <div className="mt-8 pt-4 border-t">
                       <h3 className="font-semibold mb-2">{t('wiki.subPages')}</h3>
                       <div className="grid grid-cols-2 gap-2">
-                        {currentPage.children.map((child: any) => (
+                        {currentPage.children.map((child) => (
                           <button
                             key={child.id}
                             className="text-left p-3 rounded bg-base-200 hover:bg-base-300"
@@ -571,7 +572,9 @@ function CreateEditWikiModal({
             <select
               className="select select-bordered"
               value={formData.visibility}
-              onChange={(e) => setFormData((prev) => ({ ...prev, visibility: e.target.value as any }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, visibility: e.target.value as typeof prev.visibility }))
+              }
             >
               <option value="public">{t('wiki.visibilityPublic')}</option>
               <option value="members">{t('wiki.visibilityMembers')}</option>

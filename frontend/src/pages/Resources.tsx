@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import {
   getResources,
   getResourceCategories,
@@ -25,7 +25,7 @@ import { formatCurrency } from '../utils/format';
 import { ResourceAvailabilitySection } from '../components/ResourceAvailabilitySection';
 import { ResourceCategoriesManager } from '../components/ResourceCategoriesManager';
 
-const TYPE_ICONS: Record<ResourceType, string> = {
+const TYPE_ICONS: Record<ResourceType, IconName> = {
   room: 'building',
   vehicle: 'truck',
   equipment: 'package',
@@ -201,7 +201,7 @@ export default function Resources() {
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-3">
                         <div className="bg-primary/10 rounded-lg p-2">
-                          <Icon name={TYPE_ICONS[resource.resourceType] as any} size={20} className="text-primary" />
+                          <Icon name={TYPE_ICONS[resource.resourceType]} size={20} className="text-primary" />
                         </div>
                         <div>
                           <h3 className="font-semibold">{resource.name}</h3>
@@ -630,7 +630,7 @@ function ResourceCalendar({
                 <tr key={resource.id} className="hover">
                   <td>
                     <div className="flex items-center gap-2">
-                      <Icon name={TYPE_ICONS[resource.resourceType] as any} size={16} className="text-primary" />
+                      <Icon name={TYPE_ICONS[resource.resourceType]} size={16} className="text-primary" />
                       <div>
                         <div className="font-medium text-sm">{resource.name}</div>
                         <div className="text-xs text-base-content/60">{resource.location}</div>
@@ -730,7 +730,7 @@ function ResourceDetailModal({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-primary/10 rounded-lg p-3">
-                <Icon name={TYPE_ICONS[resource.resourceType] as any} size={24} className="text-primary" />
+                <Icon name={TYPE_ICONS[resource.resourceType]} size={24} className="text-primary" />
               </div>
               <div>
                 <span className="text-sm text-base-content/60">{t(`resources.types.${resource.resourceType}`)}</span>

@@ -28,7 +28,7 @@ router.get(
     const title = req.query.title as string;
 
     if (!titleId && !title) {
-      res.status(400).json({ error: 'Either titleId or title query parameter is required' });
+      res.status(400).json({ error: 'Geef een titel op.' });
       return;
     }
 
@@ -47,7 +47,7 @@ router.get(
     JOIN concerts c ON cp.concert_id = c.id
     WHERE c.association_id = ? AND c.deleted_at IS NULL
   `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (titleId) {
       query += ` AND cp.music_title_id = ?`;
@@ -62,7 +62,7 @@ router.get(
     const performances = db.prepare(query).all(...params);
 
     res.json(
-      performances.map((p: any) => ({
+      performances.map((p) => ({
         id: p.id,
         title: p.title,
         composer: p.composer,
@@ -102,7 +102,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      pieces.map((p: any) => ({
+      pieces.map((p) => ({
         title: p.title,
         composer: p.composer,
         musicTitleId: p.music_title_id,
@@ -138,7 +138,7 @@ router.get(
       .all(associationId, associationId);
 
     res.json(
-      pieces.map((p: any) => ({
+      pieces.map((p) => ({
         id: p.id,
         title: p.title,
         composer: p.composer,
@@ -175,7 +175,7 @@ router.get(
       .all(associationId, limit);
 
     res.json(
-      pieces.map((p: any) => ({
+      pieces.map((p) => ({
         title: p.title,
         composer: p.composer,
         musicTitleId: p.music_title_id,
@@ -211,7 +211,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      stats.map((s: any) => ({
+      stats.map((s) => ({
         year: s.year,
         concertCount: s.concert_count,
         pieceCount: s.piece_count,
@@ -247,7 +247,7 @@ router.get(
       .all(associationId, limit);
 
     res.json(
-      stats.map((s: any) => ({
+      stats.map((s) => ({
         composer: s.composer,
         timesPlayed: s.times_played,
         uniquePieces: s.unique_pieces,
@@ -291,7 +291,7 @@ router.get(
       .all(associationId, `%${query}%`, `%${query}%`);
 
     res.json(
-      results.map((r: any) => ({
+      results.map((r) => ({
         title: r.title,
         composer: r.composer,
         musicTitleId: r.music_title_id,

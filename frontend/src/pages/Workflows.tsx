@@ -27,6 +27,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useConfirm } from '../hooks/useConfirm';
 import { Modal } from '../components/Modal';
 import { formatDateTime } from '../utils/dateFormat';
+import { foutmelding } from '../utils/foutmelding';
 
 const TRIGGER_TYPE_ICONS: Record<string, IconName> = {
   schedule: 'clock',
@@ -111,8 +112,8 @@ export default function Workflows() {
       setShowCreateModal(false);
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorCreate')));
     },
   });
 
@@ -123,8 +124,8 @@ export default function Workflows() {
       queryClient.invalidateQueries({ queryKey: ['workflow', selectedWorkflow?.id] });
       showSuccess(t('workflows.updated'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorUpdate')));
     },
   });
 
@@ -135,8 +136,8 @@ export default function Workflows() {
       showSuccess(t('workflows.deleted'));
       setSelectedWorkflow(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorDelete')));
     },
   });
 
@@ -146,8 +147,8 @@ export default function Workflows() {
       queryClient.invalidateQueries({ queryKey: ['workflow-executions', selectedWorkflow?.id] });
       showSuccess(t('workflows.executed'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorRun'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorRun')));
     },
   });
 
@@ -378,7 +379,7 @@ export default function Workflows() {
                 onChange={(e) =>
                   setFormData((prev) => ({
                     ...prev,
-                    triggers: [{ triggerType: e.target.value as any }],
+                    triggers: [{ triggerType: e.target.value as WorkflowTrigger['triggerType'] }],
                   }))
                 }
               >
@@ -397,7 +398,9 @@ export default function Workflows() {
                 onChange={(e) =>
                   setFormData((prev) => ({
                     ...prev,
-                    actions: [{ actionType: e.target.value as any, actionOrder: 0, config: {} }],
+                    actions: [
+                      { actionType: e.target.value as WorkflowAction['actionType'], actionOrder: 0, config: {} },
+                    ],
                   }))
                 }
               >
@@ -486,8 +489,8 @@ function WorkflowDetailModal({
       setShowAddTrigger(false);
       setTriggerFormData({});
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorAddTrigger'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorAddTrigger')));
     },
   });
 
@@ -505,8 +508,8 @@ function WorkflowDetailModal({
       setEditingTriggerId(null);
       setTriggerFormData({});
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorUpdateTrigger'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorUpdateTrigger')));
     },
   });
 
@@ -516,8 +519,8 @@ function WorkflowDetailModal({
       queryClient.invalidateQueries({ queryKey: ['workflow', workflow.id] });
       showSuccess(t('workflows.triggerRemoved'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorRemoveTrigger'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorRemoveTrigger')));
     },
   });
 
@@ -529,8 +532,8 @@ function WorkflowDetailModal({
       setShowAddAction(false);
       setActionFormData({});
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorAddAction'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorAddAction')));
     },
   });
 
@@ -548,8 +551,8 @@ function WorkflowDetailModal({
       setEditingActionId(null);
       setActionFormData({});
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorUpdateAction'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorUpdateAction')));
     },
   });
 
@@ -559,8 +562,8 @@ function WorkflowDetailModal({
       queryClient.invalidateQueries({ queryKey: ['workflow', workflow.id] });
       showSuccess(t('workflows.actionRemoved'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('workflows.errorRemoveAction'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('workflows.errorRemoveAction')));
     },
   });
 

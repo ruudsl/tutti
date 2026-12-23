@@ -35,6 +35,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Foutmeldingen staan in je eigen taal.** De server gaf ze in het Nederlands, en op ruim honderd plekken in het Engels. Elke melding heeft nu een vaste code en een Engelse en Duitse tekst, ook bij de kaartscanner.
 - **Berichten, contacten en meldingen komen per pagina** in plaats van allemaal tegelijk. Wie de API gebruikt: `GET /posts`, `/contacts`, `/issues` en `/issues/my-issues` geven nu `data` en `pagination`.
 - **De bestelpagina voor kaartkopers.** Wie kaarten koopt, komt na het betalen op een pagina met de stand van de betaling, het bestelnummer en de kaarten. Dat werkt zonder account, en de pagina is later opnieuw te openen.
 - **Het Beheer-menu is in tweeën gesplitst.** _Vereniging_ bevat leden, aanmelden, uitnodigingen, orkesten, extra velden, boekhouding, importeren en AVG-beheer; _Beheer_ de instellingen, modules, betalingen, Microsoft-koppeling, thema, wijzigingen, auditlogboek en systeemstatus. Het waren achttien onderdelen onder elkaar.
@@ -43,6 +44,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- Het tabblad **Meest gespeeld** bij de uitvoeringen heeft weer een pictogram.
 - **De herinnering bij een taak werd nooit verstuurd.** Je kon een moment kiezen, maar er gebeurde niets mee.
 - **Zoekresultaten leidden naar de verkeerde plek.** Een lijst opende een pagina die niet bestaat, een lid kwam bij muziek en orkesten op het dashboard uit, en de zoekterm ging onderweg verloren.
 - **Zoeken naar leden** hield geen rekening met wat een lid had afgeschermd, en toonde ook lijsten die nog niet actief waren. Beide volgen nu dezelfde regels als de pagina's zelf.

@@ -23,7 +23,7 @@ interface ExecutionContext {
   triggeredBy: string;
   entityType?: string;
   entityId?: string;
-  entityData?: Record<string, any>;
+  entityData?: Record<string, unknown>;
   userId?: string;
   log: string[];
 }
@@ -248,7 +248,7 @@ async function executeSendEmail(config: Record<string, any>, context: ExecutionC
   if (recipientType === 'specific' && recipientEmail) {
     recipients = [recipientEmail];
   } else if (recipientType === 'entity_user' && context.entityData?.email) {
-    recipients = [context.entityData.email];
+    recipients = [String(context.entityData.email)];
   } else if (recipientType === 'all_members') {
     const members = db
       .prepare(
@@ -338,7 +338,7 @@ async function executeSendNotification(config: Record<string, any>, context: Exe
   if (recipientType === 'specific' && recipientUserId) {
     userIds = [recipientUserId];
   } else if (recipientType === 'entity_user' && context.entityData?.userId) {
-    userIds = [context.entityData.userId];
+    userIds = [String(context.entityData.userId)];
   } else if (recipientType === 'all_members') {
     const members = db
       .prepare(
@@ -387,7 +387,7 @@ async function executeCreateTask(config: Record<string, any>, context: Execution
   if (assigneeType === 'specific' && assigneeUserId) {
     assignee = assigneeUserId;
   } else if (assigneeType === 'entity_user' && context.entityData?.userId) {
-    assignee = context.entityData.userId;
+    assignee = String(context.entityData.userId);
   }
 
   if (assignee && !hoortBijVereniging(assignee, context.associationId)) {
@@ -639,14 +639,14 @@ async function loadEntityData(
   entityType: string,
   entityId: string,
   associationId: string,
-): Promise<Record<string, any> | undefined> {
+): Promise<Record<string, unknown> | undefined> {
   const tableName = getTableName(entityType);
   if (!tableName) return undefined;
 
   try {
     const data = db
       .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND association_id = ?`)
-      .get(entityId, associationId) as Record<string, any> | undefined;
+      .get(entityId, associationId) as Record<string, unknown> | undefined;
     return data;
   } catch {
     return undefined;

@@ -11,6 +11,7 @@ import {
 import { showSuccess, showError } from '../utils/toast';
 import { SkeletonCard } from '../components/Skeleton';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { foutmelding } from '../utils/foutmelding';
 
 const VISIBILITY_OPTIONS: { value: PrivacyVisibility; labelKey: string; icon: string }[] = [
   { value: 'admin_only', labelKey: 'privacy.visibility.admin_only', icon: 'lock' },
@@ -61,8 +62,8 @@ export default function PrivacySettings() {
       setChanges({});
       setHasUnsavedChanges(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('privacy.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('privacy.errorSave')));
     },
   });
 

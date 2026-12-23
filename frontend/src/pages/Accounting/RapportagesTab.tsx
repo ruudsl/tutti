@@ -40,7 +40,7 @@ export function RapportagesTab({
               <div>
                 <h4 className="font-semibold mb-2 text-info">{t('accounting.assets')}</h4>
                 <div className="space-y-2">
-                  {balanceReport.assets?.map((item: any) => (
+                  {balanceReport.assets?.map((item) => (
                     <div key={item.code} className="flex justify-between">
                       <span>
                         {item.code} - {item.name}
@@ -57,7 +57,7 @@ export function RapportagesTab({
               <div>
                 <h4 className="font-semibold mb-2 text-warning">{t('accounting.liabilitiesAndEquity')}</h4>
                 <div className="space-y-2">
-                  {balanceReport.liabilities?.map((item: any) => (
+                  {balanceReport.liabilities?.map((item) => (
                     <div key={item.code} className="flex justify-between">
                       <span>
                         {item.code} - {item.name}
@@ -65,7 +65,7 @@ export function RapportagesTab({
                       <span className="font-mono">{formatCurrency(item.currentBalance)}</span>
                     </div>
                   ))}
-                  {balanceReport.equity?.map((item: any) => (
+                  {balanceReport.equity?.map((item) => (
                     <div key={item.code} className="flex justify-between">
                       <span>
                         {item.code} - {item.name}
@@ -99,7 +99,7 @@ export function RapportagesTab({
               <div>
                 <h4 className="font-semibold mb-2 text-success">{t('accounting.income')}</h4>
                 <div className="space-y-1">
-                  {profitLossReport.income?.map((item: any) => (
+                  {profitLossReport.income?.map((item) => (
                     <div key={item.code} className="flex justify-between">
                       <span>
                         {item.code} - {item.name}
@@ -116,7 +116,7 @@ export function RapportagesTab({
               <div>
                 <h4 className="font-semibold mb-2 text-error">{t('accounting.expenses')}</h4>
                 <div className="space-y-1">
-                  {profitLossReport.expenses?.map((item: any) => (
+                  {profitLossReport.expenses?.map((item) => (
                     <div key={item.code} className="flex justify-between">
                       <span>
                         {item.code} - {item.name}

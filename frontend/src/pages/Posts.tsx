@@ -31,6 +31,7 @@ import { PostCategoriesManager } from '../components/PostCategoriesManager';
 import { useConfirm } from '../hooks/useConfirm';
 import { useDebounce } from '../hooks/useDebounce';
 import { useZoektermUitUrl } from '../hooks/useZoektermUitUrl';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<PostStatus, string> = {
   draft: 'badge-secondary',
@@ -99,8 +100,8 @@ export default function Posts() {
       showSuccess(t('posts.deleted'));
       setSelectedPost(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorDelete')));
     },
   });
 
@@ -363,8 +364,8 @@ function PostDetailModal({
       setNewComment('');
       showSuccess(t('posts.commentAdded'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorComment'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorComment')));
     },
   });
 
@@ -541,8 +542,8 @@ function CreatePostModal({
       showSuccess(t('posts.created'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorCreate')));
     },
   });
 
@@ -751,8 +752,8 @@ function EditPostModal({
       showSuccess(t('posts.updated'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorUpdate')));
     },
   });
 

@@ -72,7 +72,7 @@ router.get(
         LEFT JOIN cost_centers cc ON tl.cost_center_id = cc.id
         WHERE t.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (fiscalYearId) {
       query += ' AND t.fiscal_year_id = ?';
@@ -128,7 +128,7 @@ router.get(
     // parameter te veel - een zonder boekjaar en twee met - en liep elke
     // aanroep van deze export stuk. Niet soms: altijd, in beide takken. Dat
     // bleef staan omdat geen enkele test deze route ooit aanriep.
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (fiscalYearId) {
       balanceQuery = `
@@ -164,7 +164,7 @@ router.get(
       )
       .all(...params, associationId);
 
-    const accountsWithBalance = accounts.map((a: any) => ({
+    const accountsWithBalance = accounts.map((a) => ({
       ...a,
       current_balance: (a.opening_balance || 0) + (a.total_debit || 0) - (a.total_credit || 0),
     }));
@@ -224,7 +224,7 @@ router.get(
         LEFT JOIN accounting_relations r ON i.relation_id = r.id
         WHERE i.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (fiscalYearId) {
       query += ' AND i.fiscal_year_id = ?';
@@ -312,7 +312,7 @@ router.get(
       )
       .all(associationId, fiscalYearId, associationId);
 
-    const balanceSheet = accounts.map((a: any) => {
+    const balanceSheet = accounts.map((a) => {
       const balance = (a.opening_balance || 0) + a.total_debit - a.total_credit;
       return {
         code: a.code,
@@ -397,7 +397,7 @@ router.get(
       )
       .all(associationId, fiscalYearId, associationId);
 
-    const profitLoss = accounts.map((a: any) => {
+    const profitLoss = accounts.map((a) => {
       const amount = a.account_type === 'income' ? a.total_credit - a.total_debit : a.total_debit - a.total_credit;
       return {
         code: a.code,

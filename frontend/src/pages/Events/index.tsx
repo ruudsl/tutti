@@ -36,7 +36,7 @@ import { EventScheduleTab } from './EventScheduleTab';
 import { EventTransportTab } from './EventTransportTab';
 import { EventPackingTab } from './EventPackingTab';
 import { EventWeatherTab } from './EventWeatherTab';
-import { EventFormModal } from './EventFormModal';
+import { EventFormModal, type EventInvoer } from './EventFormModal';
 
 export default function Events() {
   const { t } = useTranslation();
@@ -104,7 +104,7 @@ export default function Events() {
     setSearchParams({});
   };
 
-  const handleCreateEvent = async (data: any) => {
+  const handleCreateEvent = async (data: EventInvoer) => {
     await createEvent.mutateAsync({
       ...data,
       orchestraIds: data.orchestraIds || [],
@@ -112,7 +112,7 @@ export default function Events() {
     setShowCreateModal(false);
   };
 
-  const handleUpdateEvent = async (data: any) => {
+  const handleUpdateEvent = async (data: EventInvoer) => {
     if (!editingEvent) return;
     await updateEvent.mutateAsync({
       id: editingEvent.id,
@@ -197,14 +197,14 @@ export default function Events() {
               {ATTENDANCE_STATUS.map((status) => (
                 <button
                   key={status.value}
-                  onClick={() => handleUpdateAttendance(status.value as any)}
+                  onClick={() => handleUpdateAttendance(status.value)}
                   className={`px-4 py-2 rounded-lg border flex items-center gap-2 ${
                     eventDetail.myAttendance?.status === status.value
                       ? 'bg-gray-100 border-gray-400'
                       : 'hover:bg-gray-50'
                   }`}
                 >
-                  <Icon name={status.icon as any} className={`w-5 h-5 ${status.color}`} />
+                  <Icon name={status.icon} className={`w-5 h-5 ${status.color}`} />
                   {status.label}
                 </button>
               ))}
@@ -213,23 +213,25 @@ export default function Events() {
 
           <div className="border-b">
             <nav className="flex">
-              {[
-                { id: 'details', label: 'Details', icon: 'info' },
-                { id: 'schedule', label: 'Programma', icon: 'clock' },
-                { id: 'transport', label: 'Vervoer', icon: 'truck' },
-                { id: 'packing', label: 'Paklijst', icon: 'clipboard' },
-                { id: 'weather', label: 'Weer', icon: 'cloud' },
-              ].map((tab) => (
+              {(
+                [
+                  { id: 'details', label: 'Details', icon: 'info' },
+                  { id: 'schedule', label: 'Programma', icon: 'clock' },
+                  { id: 'transport', label: 'Vervoer', icon: 'truck' },
+                  { id: 'packing', label: 'Paklijst', icon: 'clipboard' },
+                  { id: 'weather', label: 'Weer', icon: 'cloud' },
+                ] as const
+              ).map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`px-4 py-3 flex items-center gap-2 border-b-2 transition-colors ${
                     activeTab === tab.id
                       ? 'border-blue-500 text-blue-600'
                       : 'border-transparent text-gray-600 hover:text-gray-900'
                   }`}
                 >
-                  <Icon name={tab.icon as any} className="w-5 h-5" />
+                  <Icon name={tab.icon} className="w-5 h-5" />
                   {tab.label}
                 </button>
               ))}

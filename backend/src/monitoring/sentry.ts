@@ -140,7 +140,7 @@ export function setTags(tags: Record<string, string>): void {
 /**
  * Capture an exception manually
  */
-export function captureException(error: Error, context?: Record<string, any>): string {
+export function captureException(error: Error, context?: Record<string, unknown>): string {
   if (context) {
     Sentry.setContext('additional', context);
   }

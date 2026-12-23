@@ -10,6 +10,7 @@ import { CustomFieldFormSection, CustomFieldRenderer } from '../../components/Cu
 import { showSuccess, showError } from '../../utils/toast';
 import { CONTACT_TYPE_COLORS, CONTACT_TYPE_ICONS } from './constants';
 import { ContactFormModal } from './ContactFormModal';
+import { foutmelding } from '../../utils/foutmelding';
 
 export function ContactDetailModal({
   contact,
@@ -39,8 +40,8 @@ export function ContactDetailModal({
       setShowAddPerson(false);
       setNewPerson({ name: '', role: '', email: '', phone: '', isPrimary: false });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorAddPerson'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorAddPerson')));
     },
   });
 
@@ -52,8 +53,8 @@ export function ContactDetailModal({
       showSuccess(t('contacts.personUpdated'));
       setEditingPerson(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorUpdatePerson'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorUpdatePerson')));
     },
   });
 
@@ -63,8 +64,8 @@ export function ContactDetailModal({
       queryClient.invalidateQueries({ queryKey: ['contact', contact.id] });
       showSuccess(t('contacts.personDeleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorDeletePerson'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorDeletePerson')));
     },
   });
 

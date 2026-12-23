@@ -8,6 +8,7 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { z } from 'zod';
 import { generateQRCode, validateTicket, markTicketAsUsed } from '../../services/ticketing';
 import logger from '../../utils/logger';
+import { vindFoutcode, type Foutcode } from '../../fouten/foutcodes';
 
 const router = Router();
 
@@ -73,7 +74,7 @@ router.get(
       | undefined;
 
     if (!ticket) {
-      throw new ApiError(404, 'Ticket not found');
+      throw new ApiError(404, 'Kaart niet gevonden.');
     }
 
     // Generate QR code data URL
@@ -124,7 +125,8 @@ router.post(
     const validation = validateTicket(code, concertId, associationId);
 
     if (!validation.valid) {
-      res.json(validation);
+      // De scanner toont deze melding; met de code doet hij dat in de eigen taal.
+      res.json({ ...validation, melding: vindFoutcode(validation.message) });
       return;
     }
 
@@ -139,7 +141,7 @@ router.post(
       valid: true,
       status: 'used',
       ticket: validation.ticket,
-      message: 'Ticket validated and marked as used',
+      message: 'De kaart is geldig en gescand.',
     });
   }),
 );
@@ -199,7 +201,7 @@ function eigenConcertOfNiets(concertId: string, associationId: string | null | u
     .get(concertId, associationId ?? null) as { id: string } | undefined;
 
   if (!concert) {
-    throw new ApiError(404, 'Concert not found');
+    throw new ApiError(404, 'Concert niet gevonden.');
   }
 }
 
@@ -287,6 +289,8 @@ router.post(
       keptScanAt?: string;
       rejectedScanAt?: string;
       message: string;
+      /** De vaste code van `message`, zodat de scanner hem kan vertalen. */
+      melding?: Foutcode;
     }> = [];
     let verwerkt = 0;
     let overgeslagen = 0;
@@ -335,7 +339,7 @@ router.post(
             code: scan.qrCode,
             reason: 'refused_offline',
             rejectedScanAt: gescandOp,
-            message: 'Ticket was refused at the door but is valid here; the offline stock was out of date',
+            message: 'Deze kaart is aan de deur geweigerd maar is hier geldig; de offline voorraad was verouderd.',
           });
         }
       } else if (controle.valid) {
@@ -351,6 +355,7 @@ router.post(
             reason: 'not_processed',
             rejectedScanAt: gescandOp,
             message: gestempeld.message,
+            melding: vindFoutcode(gestempeld.message),
           });
         }
       } else if (controle.status === 'used') {
@@ -379,7 +384,7 @@ router.post(
             reason: 'offline_scan_kept',
             keptScanAt: gescandOp,
             rejectedScanAt: staandeScan,
-            message: 'This ticket was also scanned online; the earlier offline scan is now the recorded one',
+            message: 'Deze kaart is ook online gescand; de eerdere offline scan geldt nu.',
           });
         } else {
           uitkomst = 'already_used';
@@ -389,7 +394,7 @@ router.post(
             reason: 'earlier_scan_kept',
             keptScanAt: staandeScan,
             rejectedScanAt: gescandOp,
-            message: 'This ticket was already scanned earlier; that scan is kept',
+            message: 'Deze kaart was al eerder gescand; die scan blijft staan.',
           });
         }
       } else {
@@ -403,6 +408,7 @@ router.post(
           reason: 'not_processed',
           rejectedScanAt: gescandOp,
           message: controle.message,
+          melding: vindFoutcode(controle.message),
         });
       }
 

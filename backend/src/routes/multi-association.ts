@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { sendEmail } from '../utils/email';
 import { getUitnodigingEmail } from '../templates/emails';
 import { taalVan } from '../services/taal';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -220,7 +221,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const fieldMap: Record<string, string> = {
       name: 'name',
@@ -433,7 +434,7 @@ router.get(
     // Check if user is a super admin
     const superAdmin = db.prepare('SELECT id FROM super_admins WHERE user_id = ?').get(req.user!.id);
 
-    let associations: any[];
+    let associations: unknown[];
 
     if (superAdmin) {
       // Super admins see all associations
@@ -758,7 +759,7 @@ router.get(
         WHERE ai.token = ? AND ai.accepted_at IS NULL
     `,
       )
-      .get(req.params.token) as any;
+      .get(req.params.token) as (Rij<'association_invitations'> & { association_name: string }) | undefined;
 
     if (!invitation) {
       throw new ApiError(404, 'Uitnodiging niet gevonden of al gebruikt.');
@@ -960,9 +961,8 @@ router.post(
       throw new ApiError(400, 'Kan geen partnerschap met eigen vereniging aanvragen.');
     }
 
-    const targetAssoc = db
-      .prepare('SELECT id, name FROM associations WHERE id = ?')
-      .get(data.targetAssociationId) as any;
+    const targetAssoc = db.prepare('SELECT id, name FROM associations WHERE id = ?').get(data.targetAssociationId) as
+      Pick<Rij<'associations'>, 'id' | 'name'> | undefined;
 
     if (!targetAssoc) {
       throw new ApiError(404, 'Doel vereniging niet gevonden.');
@@ -1026,7 +1026,7 @@ router.put(
         SELECT * FROM association_partnerships WHERE id = ? AND association_b_id = ? AND status = 'pending'
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'association_partnerships'> | undefined;
 
     if (!partnership) {
       throw new ApiError(404, 'Partnerschap verzoek niet gevonden of al verwerkt.');
@@ -1392,7 +1392,7 @@ function logActivity(
   action: string,
   entityType: string | null,
   entityId: string | null,
-  details: Record<string, any>,
+  details: Record<string, unknown>,
 ) {
   if (!associationId) return;
   db.prepare(

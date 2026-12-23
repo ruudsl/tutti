@@ -396,7 +396,7 @@ class DatabaseWrapper {
  * en zo'n verzoek liep daardoor altijd stuk op een 500. In SQL is een niet
  * ingevulde parameter NULL, dus dat is wat we ervan maken.
  */
-function normaliseerParams(params: any[]): any[] {
+function normaliseerParams(params: unknown[]): any[] {
   for (const waarde of params) {
     if (waarde === undefined) {
       return params.map((p) => (p === undefined ? null : p));
@@ -414,15 +414,15 @@ class PreparedStatement {
     this.sql = sql;
   }
 
-  run(...params: any[]): { changes: number; lastInsertRowid: number } {
+  run(...params: unknown[]): { changes: number; lastInsertRowid: number } {
     return this.wrapper.runStatement(this.sql, normaliseerParams(params));
   }
 
-  get(...params: any[]): any {
+  get(...params: unknown[]): any {
     return this.wrapper.getStatement(this.sql, normaliseerParams(params));
   }
 
-  all(...params: any[]): any[] {
+  all(...params: unknown[]): any[] {
     return this.wrapper.allStatement(this.sql, normaliseerParams(params));
   }
 }

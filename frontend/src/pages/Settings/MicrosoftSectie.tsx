@@ -5,7 +5,7 @@ import { saveMicrosoftConfig, removeMicrosoftConfig } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import type { MicrosoftConfig } from '../../types';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 /**
  * Aanmelden met een Microsoft-account.

@@ -14,8 +14,8 @@ export function EventScheduleTab({
   eventId: string;
   magBeheren: boolean;
   schedule: EventScheduleItem[];
-  onCreateItem: (args: { eventId: string; data: any }) => Promise<any>;
-  onDeleteItem: (args: { eventId: string; itemId: string }) => Promise<any>;
+  onCreateItem: (args: { eventId: string; data: Partial<EventScheduleItem> }) => Promise<unknown>;
+  onDeleteItem: (args: { eventId: string; itemId: string }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const [showAddForm, setShowAddForm] = useState(false);

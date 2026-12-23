@@ -129,12 +129,16 @@ de eigen vereniging geeft 404.
 
 ```json
 {
-  "error": "Error message in Dutch"
+  "error": "Nog beschikbaar voor \"Zaal\": 3",
+  "code": "TE_WEINIG_KAARTEN",
+  "gegevens": { "kaartsoort": "Zaal", "aantal": "3" }
 }
 ```
 
-Sommige fouten hebben daarnaast een vaste `code`, zodat de frontend de melding
-in de taal van de gebruiker kan tonen. Zo geeft een upload die de opslaggrens
+`error` is Nederlands. Bouw geen gedrag op die tekst maar op `code`: die
+verandert niet, en de frontend vertaalt ermee. `gegevens` staat er alleen als
+de melding een wisselende waarde bevat. Alle codes staan in
+`backend/src/fouten/catalogus.ts`. Een voorbeeld: zo geeft een upload die de opslaggrens
 van de vereniging overschrijdt `413` met `"code": "OPSLAGLIMIET_BEREIKT"`. Dat
 geldt voor bladmuziek (`/music-pieces/upload`, `/upload-zip`), mp3 en MusicXML
 bij een titel, audio-opnames, wiki- en mailbijlagen, opslaan vanuit de

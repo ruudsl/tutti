@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EventPackingList } from '../../api/events';
+import { EventPackingList, PackingListTemplate } from '../../api/events';
 
 export function EventPackingTab({
   eventId,
@@ -12,8 +12,8 @@ export function EventPackingTab({
   eventId: string;
   magBeheren: boolean;
   packingLists: EventPackingList[];
-  templates: any[];
-  onCreateList: (args: { eventId: string; data: any }) => Promise<any>;
+  templates: PackingListTemplate[];
+  onCreateList: (args: { eventId: string; data: { name: string; templateId?: string } }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const [showAddForm, setShowAddForm] = useState(false);

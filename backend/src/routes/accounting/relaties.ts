@@ -6,6 +6,7 @@ import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -45,7 +46,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      relations.map((r: any) => ({
+      relations.map((r) => ({
         id: r.id,
         relationType: r.relation_type,
         userId: r.user_id,
@@ -157,7 +158,7 @@ router.get(
         WHERE ar.id = ? AND ar.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'accounting_relations'> & { user_name: string | null }) | undefined;
 
     if (!r) throw new ApiError(404, 'Relatie niet gevonden.');
 
@@ -208,7 +209,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     const fields = [
       'relation_type',

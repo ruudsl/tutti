@@ -47,7 +47,7 @@ export default function Upload() {
 
       if (result.errors && result.errors.length > 0) {
         showError(
-          `${result.errors.length} ${t('upload.filesFailed')}:\n${result.errors.map((e: any) => e.filename).join(', ')}`,
+          `${result.errors.length} ${t('upload.filesFailed')}:\n${result.errors.map((e) => e.filename).join(', ')}`,
         );
       }
 

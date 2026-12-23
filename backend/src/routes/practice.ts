@@ -49,7 +49,7 @@ router.get(
         JOIN music_titles mt ON pl.music_title_id = mt.id
         WHERE pl.user_id = ?
     `;
-    const params: any[] = [req.user!.id];
+    const params: unknown[] = [req.user!.id];
 
     if (musicTitleId) {
       query += ' AND pl.music_title_id = ?';
@@ -69,7 +69,7 @@ router.get(
     const logs = db.prepare(query).all(...params);
 
     res.json(
-      logs.map((l: any) => ({
+      logs.map((l) => ({
         id: l.id,
         durationMinutes: l.duration_minutes,
         notes: l.notes,
@@ -194,7 +194,7 @@ router.get(
       weekMinutes: weekTime.total,
       monthMinutes: monthTime.total,
       currentStreak: streak,
-      mostPracticed: mostPracticed.map((p: any) => ({
+      mostPracticed: mostPracticed.map((p) => ({
         id: p.id,
         title: p.title,
         arranger: p.arranger,
@@ -348,7 +348,7 @@ router.get(
       .get(req.user!.id, weekStartStr) as { minutes: number };
 
     res.json({
-      goals: goals.map((g: any) => ({
+      goals: goals.map((g) => ({
         id: g.id,
         goalType: g.goal_type,
         targetMinutes: g.target_minutes,

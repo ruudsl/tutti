@@ -42,7 +42,7 @@ router.get(
         FROM user_recent_views
         WHERE user_id = ?
     `;
-    const params: any[] = [req.user!.id];
+    const params: unknown[] = [req.user!.id];
 
     if (type) {
       query += ' AND item_type = ?';
@@ -55,7 +55,7 @@ router.get(
     const items = db.prepare(query).all(...params);
 
     res.json(
-      items.map((i: any) => ({
+      items.map((i) => ({
         id: i.id,
         itemType: i.item_type,
         itemId: i.item_id,

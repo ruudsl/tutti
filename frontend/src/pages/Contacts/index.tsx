@@ -27,6 +27,7 @@ import { ContactDetailModal } from './ContactDetailModal';
 import { CategoriesModal } from './CategoriesModal';
 import { ContactRow } from './ContactRow';
 import { PromoteContactModal } from './PromoteContactModal';
+import { foutmelding } from '../../utils/foutmelding';
 
 export default function Contacts() {
   const { user } = useAuth();
@@ -87,8 +88,8 @@ export default function Contacts() {
       showSuccess(t('contacts.deleted'));
       setSelectedContact(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorDelete')));
     },
   });
 
@@ -99,8 +100,8 @@ export default function Contacts() {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       showSuccess(t('contacts.statusUpdated'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorUpdateStatus'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorUpdateStatus')));
     },
   });
 
@@ -110,8 +111,8 @@ export default function Contacts() {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setPromoteResult({ email: data.email, tempPassword: data.tempPassword });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorPromote'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorPromote')));
     },
   });
 

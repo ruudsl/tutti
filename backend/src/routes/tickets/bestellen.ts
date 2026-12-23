@@ -40,7 +40,7 @@ const router = Router();
  * bewust niet door geraakt.
  */
 function eisVerkoopAan(associationId: string): void {
-  if (!isModuleEnabled(associationId, 'ticketing')) throw new ApiError(404, 'Concert not found');
+  if (!isModuleEnabled(associationId, 'ticketing')) throw new ApiError(404, 'Concert niet gevonden.');
 }
 
 // Rate limiters for the public checkout endpoints. These are stricter than the
@@ -133,7 +133,7 @@ router.get(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     eisVerkoopAan(concert.association_id);
@@ -280,7 +280,7 @@ router.post(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
     eisVerkoopAan(concert.association_id);
 
@@ -322,25 +322,28 @@ router.post(
         | undefined;
 
       if (!ticketType) {
-        throw new ApiError(400, `Ticket type ${item.ticketTypeId} not found`);
+        throw new ApiError(400, `Kaartsoort ${item.ticketTypeId} niet gevonden.`);
       }
 
       if (ticketType.concert_id !== concertId) {
-        throw new ApiError(400, 'Ticket type does not belong to this concert');
+        throw new ApiError(400, 'Deze kaartsoort hoort niet bij dit concert.');
       }
 
       // Check sale period
       const now = new Date().toISOString();
       if (ticketType.sale_start && ticketType.sale_start > now) {
-        throw new ApiError(400, `Sales for "${ticketType.name}" have not started yet`);
+        throw new ApiError(400, `De verkoop van "${ticketType.name}" is nog niet begonnen.`);
       }
       if (ticketType.sale_end && ticketType.sale_end < now) {
-        throw new ApiError(400, `Sales for "${ticketType.name}" have ended`);
+        throw new ApiError(400, `De verkoop van "${ticketType.name}" is afgelopen.`);
       }
 
       // Check max per order
       if (item.quantity > ticketType.max_per_order) {
-        throw new ApiError(400, `Maximum ${ticketType.max_per_order} tickets per order for "${ticketType.name}"`);
+        throw new ApiError(
+          400,
+          `Hooguit ${ticketType.max_per_order} kaarten per bestelling voor "${ticketType.name}".`,
+        );
       }
 
       // Early availability check for better UX (quick error with ticket name)
@@ -348,7 +351,7 @@ router.post(
       // which uses conditional UPDATE to prevent race conditions / overselling
       const available = ticketType.quantity - ticketType.sold;
       if (item.quantity > available) {
-        throw new ApiError(400, `Only ${available} tickets available for "${ticketType.name}"`);
+        throw new ApiError(400, `Nog beschikbaar voor "${ticketType.name}": ${available}`);
       }
 
       const serviceFee = ticketType.service_fee || 0;
@@ -398,12 +401,15 @@ router.post(
     let captchaVerified = false;
     if (shouldRequireCaptcha(clientIp, total)) {
       if (!captchaToken) {
-        throw new ApiError(400, 'CAPTCHA verification required');
+        throw new ApiError(400, 'Bevestig eerst dat je geen robot bent.');
       }
 
       const captchaResult = await verifyCaptcha(captchaToken, clientIp);
       if (!captchaResult.success) {
-        throw new ApiError(400, captchaResult.error || 'CAPTCHA verification failed');
+        throw new ApiError(
+          400,
+          captchaResult.error || 'De controle of je een robot bent is mislukt. Probeer het opnieuw.',
+        );
       }
       captchaVerified = true;
     }
@@ -432,7 +438,7 @@ router.post(
       for (const item of orderItems) {
         const reservation = reserveTickets(item.ticketTypeId, item.quantity);
         if (!reservation.success) {
-          throw new ApiError(400, `${item.name}: ${reservation.message}`);
+          throw new ApiError(400, `Nog beschikbaar voor "${item.name}": ${reservation.available ?? 0}`);
         }
       }
 
@@ -464,7 +470,7 @@ router.post(
       // niet (net op, of de koper zit al aan zijn maximum), dan gaat de hele
       // bestelling terug.
       if (kortingscode && !reserveerKortingscode(kortingscode, orderId, buyerEmail, korting)) {
-        throw new ApiError(409, 'This discount code has just been used up', true, 'KORTINGSCODE_OP');
+        throw new ApiError(409, 'Deze kortingscode is zojuist opgebruikt.', true, 'KORTINGSCODE_OP');
       }
 
       // Create order items
@@ -488,7 +494,7 @@ router.post(
         throw error;
       }
       logger.error('Failed to create order:', error);
-      throw new ApiError(500, 'Failed to create order');
+      throw new ApiError(500, 'De bestelling kon niet worden aangemaakt.');
     }
 
     // Niets te betalen (een code van honderd procent, zonder servicekosten):
@@ -595,7 +601,7 @@ router.get(
       | undefined;
 
     if (!order) {
-      throw new ApiError(404, 'Order not found');
+      throw new ApiError(404, 'Bestelling niet gevonden.');
     }
 
     // Het antwoord bevat naam, e-mailadres, telefoonnummer en na betaling de
@@ -615,7 +621,7 @@ router.get(
       : order.user_id === null;
 
     if (!magBestellingZien) {
-      throw new ApiError(404, 'Order not found');
+      throw new ApiError(404, 'Bestelling niet gevonden.');
     }
 
     // Get order items
@@ -761,11 +767,11 @@ router.post(
     // Een verwijderd concert valt hierboven al af: een bestelling voor een
     // avond die niet meer bestaat hoort ook niet meer afgerekend te worden.
     if (!order) {
-      throw new ApiError(404, 'Order not found');
+      throw new ApiError(404, 'Bestelling niet gevonden.');
     }
 
     if (order.status !== 'pending') {
-      throw new ApiError(400, `Order is ${order.status}, cannot pay`);
+      throw new ApiError(400, `Deze bestelling heeft status ${order.status} en is niet te betalen.`);
     }
 
     // Check if order expired
@@ -785,7 +791,7 @@ router.post(
       geefKortingscodeVrij(orderId);
 
       db.prepare(`UPDATE ticket_orders SET status = 'expired' WHERE id = ?`).run(orderId);
-      throw new ApiError(400, 'Order has expired');
+      throw new ApiError(400, 'De bestelling is verlopen.');
     }
 
     // Get base URL for redirects
@@ -802,7 +808,7 @@ router.post(
       // niet welke toeslag erbij hoort.
       const aangeboden = getAvailablePaymentMethods(order.association_id);
       if (!method || (aangeboden.length > 0 && !aangeboden.includes(method))) {
-        throw new ApiError(400, 'Choose a payment method first', true, 'BETAALMETHODE_VERPLICHT');
+        throw new ApiError(400, 'Kies eerst een betaalmethode.', true, 'BETAALMETHODE_VERPLICHT');
       }
     }
     const toeslag = toeslagVoor(order.association_id, method, kaartbedrag);
@@ -828,7 +834,7 @@ router.post(
     });
 
     if (!paymentResult.success) {
-      throw new ApiError(500, paymentResult.error || 'Failed to create payment');
+      throw new ApiError(500, paymentResult.error || 'De betaling kon niet worden gestart.');
     }
 
     // Betaling, toeslag en totaal in één keer, en pas nu: de webhook vergelijkt
@@ -845,7 +851,7 @@ router.post(
       )
       .run(paymentResult.paymentId, method || 'unknown', toeslag, teBetalen, orderId);
     if (bijgewerkt.changes === 0) {
-      throw new ApiError(409, 'Order is no longer waiting for payment');
+      throw new ApiError(409, 'Deze bestelling wacht niet meer op betaling.');
     }
 
     res.json({
@@ -869,7 +875,7 @@ router.post(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     // Only allow mock payments in development mode
     if (process.env.NODE_ENV === 'production') {
-      throw new ApiError(403, 'Mock payment endpoint is disabled in production');
+      throw new ApiError(403, 'De testbetaling staat in productie uit.');
     }
 
     const { id: orderId } = req.params;

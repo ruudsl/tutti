@@ -6,6 +6,7 @@ import { validateResetToken, resetPassword } from '../api';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useFormValidation, veldKenmerken, type ValidationError } from '../hooks/useFormValidation';
+import { foutmelding } from '../utils/foutmelding';
 
 interface ResetPasswordFormData {
   password: string;
@@ -93,8 +94,8 @@ export default function ResetPassword() {
     try {
       await resetPassword(token!, data.password);
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error || t('errors.generic'));
+    } catch (err) {
+      setError(foutmelding(err, t('errors.generic')));
     } finally {
       setIsSubmitting(false);
     }

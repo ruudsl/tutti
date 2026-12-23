@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { addDays, toDateInputValue } from '../../utils/dateFormat';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 // =====================================================
 // INVOICE MODAL
@@ -58,8 +59,8 @@ export function InvoiceModal({
       showSuccess(t('accounting.invoiceCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 
@@ -80,7 +81,7 @@ export function InvoiceModal({
     });
   };
 
-  const updateLine = (index: number, field: string, value: any) => {
+  const updateLine = (index: number, field: string, value: unknown) => {
     const newLines = [...formData.lines];
     newLines[index] = { ...newLines[index], [field]: value };
     setFormData({ ...formData, lines: newLines });
@@ -111,7 +112,7 @@ export function InvoiceModal({
             <select
               className="select select-bordered"
               value={formData.invoiceType}
-              onChange={(e) => setFormData({ ...formData, invoiceType: e.target.value as any })}
+              onChange={(e) => setFormData({ ...formData, invoiceType: e.target.value as typeof formData.invoiceType })}
             >
               <option value="sales">{t('accounting.invoiceTypes.sales')}</option>
               <option value="purchase">{t('accounting.invoiceTypes.purchase')}</option>

@@ -5,6 +5,7 @@ import { createBudget } from '../../api/accounting';
 import type { Account, Budget, CostCenter } from '../../api/accounting';
 import { Modal } from '../../components/Modal';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 // =====================================================
 // BUDGET MODAL
@@ -38,8 +39,8 @@ export function BudgetModal({
       showSuccess(t('accounting.budgetCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 

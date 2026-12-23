@@ -20,7 +20,7 @@ import { getErrorMessage } from '../utils/errors';
 export const replacementRequestKeys = {
   all: ['replacementRequests'] as const,
   lists: () => [...replacementRequestKeys.all, 'list'] as const,
-  list: (filters: Record<string, any>) => [...replacementRequestKeys.lists(), filters] as const,
+  list: (filters: Record<string, unknown>) => [...replacementRequestKeys.lists(), filters] as const,
   details: () => [...replacementRequestKeys.all, 'detail'] as const,
   detail: (id: string) => [...replacementRequestKeys.details(), id] as const,
   suggestions: (eventId: string, eventType?: string) =>

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWhatsAppConfig, saveWhatsAppConfig, deleteWhatsAppConfig } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 /**
  * Berichten via WhatsApp, met twee aanbieders om uit te kiezen.

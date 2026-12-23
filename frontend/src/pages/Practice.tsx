@@ -22,6 +22,7 @@ import { AudioRecorder } from '../components/AudioRecorder';
 import { BottomSheet } from '../components/BottomSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Practice() {
   const { t } = useTranslation();
@@ -116,8 +117,8 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ['practiceLogs'] });
       queryClient.invalidateQueries({ queryKey: ['practiceStats'] });
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setLogging(false);
     }
@@ -132,8 +133,8 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ['practiceStats'] });
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
       setDeletingLog(null);
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsDeleting(false);
     }
@@ -147,8 +148,8 @@ export default function Practice() {
       showSuccess(t('practice.goalSaved'));
       setShowGoalForm(false);
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setSavingGoal(false);
     }
@@ -161,8 +162,8 @@ export default function Practice() {
       showSuccess(t('practice.goalDeleted'));
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
       setDeletingGoal(null);
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsDeleting(false);
     }

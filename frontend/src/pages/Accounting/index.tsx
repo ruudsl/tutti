@@ -53,6 +53,7 @@ import { KostenplaatsenTab } from './KostenplaatsenTab';
 import { RelatiesTab } from './RelatiesTab';
 import { FacturenTab } from './FacturenTab';
 import { BoekingenTab } from './BoekingenTab';
+import { foutmelding } from '../../utils/foutmelding';
 
 type TabType = 'overview' | 'chart' | 'transactions' | 'invoices' | 'relations' | 'costcenters' | 'budgets' | 'reports';
 
@@ -103,7 +104,7 @@ export default function Accounting() {
       showSuccess(t('accounting.transactionPosted'));
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
     },
-    onError: (error: any) => showError(error.response?.data?.error || t('accounting.errorSave')),
+    onError: (error: unknown) => showError(foutmelding(error, t('accounting.errorSave'))),
   });
 
   const boekingVerwijderMutatie = useMutation({
@@ -112,7 +113,7 @@ export default function Accounting() {
       showSuccess(t('accounting.transactionDeleted'));
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
     },
-    onError: (error: any) => showError(error.response?.data?.error || t('accounting.errorDelete')),
+    onError: (error: unknown) => showError(foutmelding(error, t('accounting.errorDelete'))),
   });
 
   const factuurVerzendMutatie = useMutation({
@@ -121,7 +122,7 @@ export default function Accounting() {
       showSuccess(t('accounting.invoiceSent'));
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     },
-    onError: (error: any) => showError(error.response?.data?.error || t('accounting.errorSave')),
+    onError: (error: unknown) => showError(foutmelding(error, t('accounting.errorSave'))),
   });
 
   const factuurBetaaldMutatie = useMutation({
@@ -130,7 +131,7 @@ export default function Accounting() {
       showSuccess(t('accounting.invoiceMarkedPaid'));
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     },
-    onError: (error: any) => showError(error.response?.data?.error || t('accounting.errorSave')),
+    onError: (error: unknown) => showError(foutmelding(error, t('accounting.errorSave'))),
   });
 
   const factuurVerwijderMutatie = useMutation({
@@ -139,15 +140,15 @@ export default function Accounting() {
       showSuccess(t('accounting.invoiceDeleted'));
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     },
-    onError: (error: any) => showError(error.response?.data?.error || t('accounting.errorDelete')),
+    onError: (error: unknown) => showError(foutmelding(error, t('accounting.errorDelete'))),
   });
 
   /** De regels van een boeking zitten niet in het overzicht; die halen we erbij. */
   const openBewerken = async (id: string) => {
     try {
       setEditTransaction(await getTransaction(id));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('accounting.errorLoad'));
+    } catch (error) {
+      showError(foutmelding(error, t('accounting.errorLoad')));
     }
   };
 
@@ -259,8 +260,8 @@ export default function Accounting() {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       showSuccess(data.message);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorInitialize'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorInitialize')));
     },
   });
 
@@ -270,8 +271,8 @@ export default function Accounting() {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       showSuccess(t('accounting.accountDeleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorDelete')));
     },
   });
 
@@ -282,8 +283,8 @@ export default function Accounting() {
       showSuccess(t('accounting.fiscalYearCreated'));
       setShowFiscalYearModal(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 
@@ -324,8 +325,8 @@ export default function Accounting() {
           break;
       }
       showSuccess(t('accounting.exportSuccess'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('accounting.exportError'));
+    } catch (error) {
+      showError(foutmelding(error, t('accounting.exportError')));
     } finally {
       setIsExporting(false);
     }

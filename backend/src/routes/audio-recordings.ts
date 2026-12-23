@@ -10,6 +10,7 @@ import logger from '../utils/logger';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -160,7 +161,7 @@ router.get(
         LEFT JOIN instruments i ON ar.section_instrument_id = i.id
         WHERE ar.association_id = ?
     `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     // Filter by visibility
     if (onlyPublic === 'true') {
@@ -193,7 +194,7 @@ router.get(
     const recordings = db.prepare(query).all(...params);
 
     res.json(
-      recordings.map((r: any) => ({
+      recordings.map((r) => ({
         id: r.id,
         title: r.title,
         description: r.description,
@@ -376,7 +377,13 @@ router.get(
         WHERE ar.id = ? AND ar.association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'audio_recordings'> & {
+          recorded_by_name: string | null;
+          orchestra_name: string | null;
+          music_title: string | null;
+        })
+      | undefined;
 
     if (!recording) {
       throw new ApiError(404, 'Opname niet gevonden');
@@ -436,7 +443,7 @@ router.patch(
         SELECT * FROM audio_recordings WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'audio_recordings'> | undefined;
 
     if (!recording) {
       throw new ApiError(404, 'Opname niet gevonden');
@@ -450,7 +457,7 @@ router.patch(
     const { title, description, isPublic, musicTitleId, orchestraId } = req.body;
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (title !== undefined) {
       updates.push('title = ?');
@@ -501,7 +508,7 @@ router.delete(
         SELECT * FROM audio_recordings WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'audio_recordings'> | undefined;
 
     if (!recording) {
       throw new ApiError(404, 'Opname niet gevonden');
@@ -545,7 +552,7 @@ router.get(
         SELECT * FROM audio_recordings WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'audio_recordings'> | undefined;
 
     if (!recording) {
       throw new ApiError(404, 'Opname niet gevonden');

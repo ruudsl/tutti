@@ -310,7 +310,7 @@ describe('als de betaaldienst niet meewerkt', () => {
 
   it('begint na een weigering opnieuw met een eigen sleutel', async () => {
     const { orderId } = maakBestelling([[kaartsoortId, 2, 20]], 42);
-    dienst.createRefund.mockResolvedValueOnce({ success: false, error: 'Failed to create refund' });
+    dienst.createRefund.mockResolvedValueOnce({ success: false, error: 'De terugbetaling kon niet worden gestart.' });
 
     await betaalTerug(orderId, { amount: 5 });
     await betaalTerug(orderId, { amount: 5 });

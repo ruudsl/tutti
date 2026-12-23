@@ -14,6 +14,7 @@ import { sendEmail } from '../utils/email';
 import { z } from 'zod';
 import sanitizeHtml from 'sanitize-html';
 import { ontsnapHtml } from '../templates/emails/htmlVeilig';
+import type { Rij } from '../database/rijen';
 
 const sanitizeForLog = (value: unknown): string =>
   String(value ?? '')
@@ -98,7 +99,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      templates.map((t: any) => ({
+      templates.map((t) => ({
         id: t.id,
         name: t.name,
         subject: t.subject,
@@ -130,7 +131,7 @@ router.get(
         WHERE et.id = ? AND et.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'email_templates'> & { created_by_name: string | null }) | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');
@@ -191,7 +192,7 @@ router.put(
 
     const template = db
       .prepare('SELECT * FROM email_templates WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_templates'> | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');
@@ -202,7 +203,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -243,7 +244,7 @@ router.delete(
 
     const template = db
       .prepare('SELECT * FROM email_templates WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_templates'> | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');
@@ -282,7 +283,7 @@ router.get(
         LEFT JOIN users u ON ec.created_by = u.id
         WHERE ec.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND ec.status = ?';
@@ -294,7 +295,7 @@ router.get(
     const campaigns = db.prepare(query).all(...params);
 
     res.json(
-      campaigns.map((c: any) => ({
+      campaigns.map((c) => ({
         id: c.id,
         name: c.name,
         subject: c.subject,
@@ -331,7 +332,7 @@ router.get(
         WHERE ec.id = ? AND ec.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'email_campaigns'> & { created_by_name: string | null }) | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -372,7 +373,7 @@ router.get(
       createdByName: campaign.created_by_name,
       createdAt: campaign.created_at,
       updatedAt: campaign.updated_at,
-      recipientStats: recipients.reduce((acc: any, r: any) => {
+      recipientStats: recipients.reduce((acc, r) => {
         acc[r.status] = r.count;
         return acc;
       }, {}),
@@ -443,7 +444,7 @@ router.put(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -454,7 +455,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -515,7 +516,7 @@ router.delete(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -547,7 +548,7 @@ router.get(
 
     const campaign = db
       .prepare('SELECT id FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'email_campaigns'>, 'id'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -564,7 +565,10 @@ router.get(
         ORDER BY u.last_name, u.first_name, ecr.email
     `,
       )
-      .all(req.params.id) as any[];
+      .all(req.params.id) as (Pick<
+      Rij<'email_campaign_recipients'>,
+      'id' | 'email' | 'status' | 'sent_at' | 'opened_at' | 'clicked_at' | 'bounce_reason'
+    > & { first_name: string | null; last_name: string | null })[];
 
     // Alle statussen komen voor, ook die met nul. Het overzicht toont ze
     // namelijk alle zeven; zonder de nullen valt een kolom weg.
@@ -608,7 +612,7 @@ router.get(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -697,7 +701,7 @@ router.post(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -731,7 +735,7 @@ router.post(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -766,7 +770,7 @@ router.post(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -802,7 +806,7 @@ router.post(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -888,7 +892,7 @@ function getCampaignRecipients(
         AND u.email IS NOT NULL
         AND u.email != ''
     `;
-  const params: any[] = [associationId];
+  const params: unknown[] = [associationId];
 
   // Een doelgroep die niemand aanwijst is leeg, niet iedereen.
   //
@@ -941,7 +945,7 @@ function getCampaignAttachments(campaignId: string): { filename: string; path: s
     .prepare('SELECT filename, original_filename, mime_type FROM email_campaign_attachments WHERE campaign_id = ?')
     .all(campaignId) as any[];
 
-  return attachments.map((a: any) => ({
+  return attachments.map((a) => ({
     filename: a.original_filename,
     path: path.join(uploadsDir, a.filename),
     contentType: a.mime_type,
@@ -950,7 +954,8 @@ function getCampaignAttachments(campaignId: string): { filename: string; path: s
 
 // Helper: Send campaign emails
 async function sendCampaign(campaignId: string, associationId: string): Promise<void> {
-  const campaign = db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(campaignId) as any;
+  const campaign = db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(campaignId) as
+    Rij<'email_campaigns'> | undefined;
 
   if (!campaign) {
     logger.error(`Campaign ${campaignId} not found`);
@@ -1096,7 +1101,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      attachments.map((a: any) => ({
+      attachments.map((a) => ({
         id: a.id,
         filename: a.filename,
         originalFilename: a.original_filename,
@@ -1122,7 +1127,7 @@ router.post(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -1176,7 +1181,7 @@ router.delete(
 
     const campaign = db
       .prepare('SELECT * FROM email_campaigns WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'email_campaigns'> | undefined;
 
     if (!campaign) {
       throw new ApiError(404, 'Campagne niet gevonden.');
@@ -1188,7 +1193,7 @@ router.delete(
 
     const attachment = db
       .prepare('SELECT * FROM email_campaign_attachments WHERE id = ? AND campaign_id = ?')
-      .get(req.params.attachmentId, req.params.id) as any;
+      .get(req.params.attachmentId, req.params.id) as Rij<'email_campaign_attachments'> | undefined;
 
     if (!attachment) {
       throw new ApiError(404, 'Bijlage niet gevonden.');

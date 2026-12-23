@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getHerinneringen, zetHerinneringen, type Herinneringen } from '../../api';
 import { FormField } from '../../components/FormField';
 import { showSuccess, showError } from '../../utils/toast';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 const DAGEN = [1, 2, 3, 4, 5, 6, 7, 10, 14];
 const SOORTEN = ['repetitie', 'peiling'] as const;

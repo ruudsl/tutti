@@ -46,7 +46,7 @@ router.post(
       // so the ID itself does not need to be trusted.
       const paymentId = req.body?.id;
       if (!paymentId || typeof paymentId !== 'string') {
-        throw new ApiError(400, 'Missing payment ID');
+        throw new ApiError(400, 'Het betalingskenmerk ontbreekt.');
       }
       result = await handleMollieWebhook(paymentId);
     } else if (provider === 'stripe') {
@@ -55,7 +55,7 @@ router.post(
       // by the express.raw() middleware mounted on this path in index.ts.
       const signature = req.headers['stripe-signature'];
       if (!signature || typeof signature !== 'string') {
-        throw new ApiError(400, 'Missing Stripe signature');
+        throw new ApiError(400, 'De handtekening van Stripe ontbreekt.');
       }
 
       if (!Buffer.isBuffer(req.body)) {
@@ -64,12 +64,12 @@ router.post(
         logger.error(
           'Stripe webhook received a parsed body instead of raw bytes - check express.raw() mounting for /api/tickets/webhooks/payment',
         );
-        throw new ApiError(500, 'Webhook misconfigured');
+        throw new ApiError(500, 'De webhook is verkeerd ingesteld.');
       }
 
       const verification = verifyStripeWebhook(req.body, signature);
       if (!verification.valid) {
-        throw new ApiError(400, 'Invalid signature');
+        throw new ApiError(400, 'Ongeldige handtekening.');
       }
 
       result = await handleStripeWebhook(verification.event as Record<string, unknown>);
@@ -81,7 +81,7 @@ router.post(
         logger.warn('Mock payment webhook called in production without a configured payment provider - rejecting', {
           ip: req.ip,
         });
-        res.status(403).json({ error: 'Payment webhooks are disabled: no payment provider configured' });
+        res.status(403).json({ error: 'Er is geen betaaldienst ingesteld; betaalmeldingen staan uit.' });
         return;
       }
 
@@ -132,15 +132,15 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { associationId } = req.params;
     const geheim = stripeWebhookGeheim(associationId);
-    if (!geheim) throw new ApiError(404, 'Not found');
+    if (!geheim) throw new ApiError(404, 'Niet gevonden.');
 
     const handtekening = req.headers['stripe-signature'];
-    if (typeof handtekening !== 'string') throw new ApiError(400, 'Missing Stripe signature');
+    if (typeof handtekening !== 'string') throw new ApiError(400, 'De handtekening van Stripe ontbreekt.');
     // De handtekening gaat over de ruwe bytes; index.ts zet express.raw() op dit pad.
-    if (!Buffer.isBuffer(req.body)) throw new ApiError(500, 'Webhook misconfigured');
+    if (!Buffer.isBuffer(req.body)) throw new ApiError(500, 'De webhook is verkeerd ingesteld.');
 
     const controle = verifyStripeWebhook(req.body, handtekening, geheim);
-    if (!controle.valid) throw new ApiError(400, 'Invalid signature');
+    if (!controle.valid) throw new ApiError(400, 'Ongeldige handtekening.');
 
     const uitkomst = await handleStripeWebhook(controle.event as Record<string, unknown>, associationId);
     if (!uitkomst.success) {

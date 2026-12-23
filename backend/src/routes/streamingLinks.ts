@@ -133,11 +133,11 @@ router.get(
     const { q, composer, platform, limit = '10' } = req.query;
 
     if (!q || typeof q !== 'string') {
-      throw new ApiError(400, 'Search query (q) is required.');
+      throw new ApiError(400, 'Vul een zoekterm in (q).');
     }
 
     if (!platform || (platform !== 'spotify' && platform !== 'apple')) {
-      throw new ApiError(400, 'Platform must be "spotify" or "apple".');
+      throw new ApiError(400, 'Kies Spotify of Apple Music.');
     }
 
     const limitNum = Math.min(Math.max(parseInt(limit as string) || 10, 1), 50);
@@ -151,7 +151,7 @@ router.get(
       if (!spotifyClient.isConfigured()) {
         throw new ApiError(
           503,
-          'Spotify API is not configured. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET environment variables.',
+          'Spotify is niet ingesteld. Zet SPOTIFY_CLIENT_ID en SPOTIFY_CLIENT_SECRET in de omgevingsvariabelen.',
         );
       }
 
@@ -173,7 +173,7 @@ router.get(
       if (!appleMusicClient.isConfigured()) {
         throw new ApiError(
           503,
-          'Apple Music API is not configured. Set APPLE_MUSIC_TEAM_ID, APPLE_MUSIC_KEY_ID, and APPLE_MUSIC_PRIVATE_KEY environment variables.',
+          'Apple Music is niet ingesteld. Zet APPLE_MUSIC_TEAM_ID, APPLE_MUSIC_KEY_ID en APPLE_MUSIC_PRIVATE_KEY in de omgevingsvariabelen.',
         );
       }
 
@@ -225,7 +225,7 @@ router.get(
       .get(id, req.user!.associationId) as { streaming_links: string | null } | undefined;
 
     if (!title) {
-      throw new ApiError(404, 'Music title not found.');
+      throw new ApiError(404, 'Muziektitel niet gevonden.');
     }
 
     let links: StreamingLinks = {};
@@ -303,12 +303,12 @@ router.post(
       .get(id) as { id: string; streaming_links: string | null; association_id: string } | undefined;
 
     if (!title) {
-      throw new ApiError(404, 'Music title not found.');
+      throw new ApiError(404, 'Muziektitel niet gevonden.');
     }
 
     // Authorization: must be same association
     if (title.association_id !== req.user!.associationId) {
-      throw new ApiError(403, 'Access denied.');
+      throw new ApiError(403, 'Geen toegang.');
     }
 
     // Parse existing links
@@ -387,7 +387,7 @@ router.delete(
     const { id, platform } = req.params;
 
     if (!['spotify', 'apple', 'youtube'].includes(platform)) {
-      throw new ApiError(400, 'Platform must be "spotify", "apple", or "youtube".');
+      throw new ApiError(400, 'Kies Spotify, Apple Music of YouTube.');
     }
 
     // Check if title exists and belongs to user's association
@@ -402,12 +402,12 @@ router.delete(
       .get(id) as { id: string; streaming_links: string | null; association_id: string } | undefined;
 
     if (!title) {
-      throw new ApiError(404, 'Music title not found.');
+      throw new ApiError(404, 'Muziektitel niet gevonden.');
     }
 
     // Authorization: must be same association
     if (title.association_id !== req.user!.associationId) {
-      throw new ApiError(403, 'Access denied.');
+      throw new ApiError(403, 'Geen toegang.');
     }
 
     // Parse existing links

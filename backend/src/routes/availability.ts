@@ -47,7 +47,7 @@ router.get(
         FROM member_availability
         WHERE user_id = ?
     `;
-    const params: any[] = [req.user!.id];
+    const params: unknown[] = [req.user!.id];
 
     if (fromDate) {
       query += ' AND date >= ?';
@@ -63,7 +63,7 @@ router.get(
     const availability = db.prepare(query).all(...params);
 
     res.json(
-      availability.map((a: any) => ({
+      availability.map((a) => ({
         id: a.id,
         date: a.date,
         status: a.status,
@@ -123,7 +123,7 @@ router.get(
           AND u.status != 'inactive'
           AND u.deleted_at IS NULL
     `;
-    const params: any[] = [date, req.user!.associationId];
+    const params: unknown[] = [date, req.user!.associationId];
 
     if (orchestraId) {
       query += ' AND u.id IN (SELECT user_id FROM user_orchestras WHERE orchestra_id = ?)';
@@ -135,15 +135,15 @@ router.get(
     const teamAvailability = db.prepare(query).all(...params);
 
     // Summary counts
-    const available = teamAvailability.filter((t: any) => t.status === 'available').length;
-    const unavailable = teamAvailability.filter((t: any) => t.status === 'unavailable').length;
-    const maybe = teamAvailability.filter((t: any) => t.status === 'maybe').length;
-    const unknown = teamAvailability.filter((t: any) => !t.status).length;
+    const available = teamAvailability.filter((t) => t.status === 'available').length;
+    const unavailable = teamAvailability.filter((t) => t.status === 'unavailable').length;
+    const maybe = teamAvailability.filter((t) => t.status === 'maybe').length;
+    const unknown = teamAvailability.filter((t) => !t.status).length;
 
     res.json({
       date,
       summary: { available, unavailable, maybe, unknown, total: teamAvailability.length },
-      members: teamAvailability.map((t: any) => ({
+      members: teamAvailability.map((t) => ({
         userId: t.user_id,
         firstName: t.first_name,
         lastName: t.last_name,

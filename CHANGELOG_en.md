@@ -35,6 +35,7 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **Error messages appear in your own language.** The server gave them in Dutch, and in over a hundred places in English. Every message now has a fixed code and an English and a German text, including in the ticket scanner.
 - **Posts, contacts and issues are shown per page** instead of all at once. If you use the API: `GET /posts`, `/contacts`, `/issues` and `/issues/my-issues` now return `data` and `pagination`.
 - **An order page for ticket buyers.** After paying, a buyer lands on a page showing the payment status, the order number and the tickets. It works without an account and can be opened again later.
 - **The Admin menu is split in two.** _Association_ holds members, onboarding, invitations, orchestras, custom fields, accounting, import and GDPR; _Admin_ the settings, modules, payments, Microsoft link, theme, changelog, audit log and system status. It used to be eighteen items in one list.
@@ -43,6 +44,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- The **Most played** tab in the performance history has its icon back.
 - **Task reminders were never sent.** You could choose a moment, but nothing happened with it.
 - **Search results led to the wrong place.** A list opened a page that does not exist, members ended up on the dashboard for music and orchestras, and the search term got lost on the way.
 - **Searching for members** ignored what a member had hidden, and also showed lists that were not active yet. Both now follow the same rules as the pages themselves.

@@ -45,7 +45,7 @@ router.get(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     // Get ticket types with sales data
@@ -442,13 +442,13 @@ router.get(
       .get(concertId, req.user!.associationId) as { id: string } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     const stats = getConcertTicketStats(concertId);
 
     if (!stats) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     res.json(stats);
@@ -502,7 +502,7 @@ router.get(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     // Get ticket types for this concert
@@ -737,7 +737,7 @@ router.get(
       .get(concertId, req.user!.associationId) as { id: string; name: string } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     const attendees = exportAttendeeList(concertId);
@@ -817,7 +817,7 @@ router.get(
       | undefined;
 
     if (!order) {
-      throw new ApiError(404, 'Order not found');
+      throw new ApiError(404, 'Bestelling niet gevonden.');
     }
 
     if (!order.payment_id) {
@@ -1041,7 +1041,7 @@ router.get(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     // Get sales prediction data

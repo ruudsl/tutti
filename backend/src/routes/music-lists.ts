@@ -18,6 +18,7 @@ import { withTransaction } from '../utils/database';
 import { bijlageKopregel } from '../utils/contentDisposition';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
 
@@ -100,7 +101,7 @@ router.get(
       .all(req.params.orchestraId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         position: l.position,
@@ -174,7 +175,7 @@ router.get(
       .all(req.user!.id, req.user!.associationId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         position: l.position,
@@ -289,7 +290,12 @@ router.get(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL ${alleenActief}
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'music_lists'>,
+          'id' | 'name' | 'created_at' | 'orchestra_id' | 'list_type' | 'concert_date' | 'concert_location'
+        > & { orchestra_name: string })
+      | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -648,7 +654,7 @@ router.put(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'music_lists'>, 'id' | 'orchestra_id'> | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -725,7 +731,7 @@ router.patch(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'music_lists'>, 'id' | 'is_active'> | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -1144,7 +1150,12 @@ router.get(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'music_lists'>,
+          'id' | 'name' | 'list_type' | 'concert_date' | 'concert_location' | 'orchestra_id'
+        > & { orchestra_name: string; association_name: string; association_display_name: string | null })
+      | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -1172,7 +1183,10 @@ router.get(
         ORDER BY MIN(mlp.position), mp.title
     `,
       )
-      .all(req.user!.associationId, req.params.id) as any[];
+      .all(req.user!.associationId, req.params.id) as (Pick<Rij<'music_pieces'>, 'title' | 'arranger'> & {
+      duration_seconds: number | null;
+      description: string | null;
+    })[];
 
     // Build PDF using pdf-lib
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
@@ -1332,7 +1346,7 @@ router.get(
     }
 
     // Total duration at bottom
-    const totalSeconds = titles.reduce((sum: number, t: any) => sum + (t.duration_seconds || 0), 0);
+    const totalSeconds = titles.reduce((sum: number, t) => sum + (t.duration_seconds || 0), 0);
     if (totalSeconds > 0) {
       y -= 10;
       if (y < margin + 30) {

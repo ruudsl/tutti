@@ -9,7 +9,7 @@ interface ServiceStatus {
   status: 'healthy' | 'degraded' | 'unhealthy';
   message?: string;
   latency?: number;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
 }
 
 interface DetailedHealthResponse {

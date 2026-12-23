@@ -108,7 +108,7 @@ export interface ActivityLogEntry {
   action: string;
   entityType?: string;
   entityId?: string;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
   ipAddress?: string;
   createdAt: string;
 }

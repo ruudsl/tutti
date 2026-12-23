@@ -13,6 +13,7 @@ import { GenrePicker } from './GenrePicker';
 import { useTitleMetadata, useUpdateTitleMetadata, TitleInstrument } from '../hooks/useVocabulary';
 import type { MusicTitle, Genre } from '../types';
 import { showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 interface TitleMetaForm {
   youtubeUrl: string;
@@ -170,8 +171,8 @@ export function TitleMetadataModal({
     try {
       const meta = await getYouTubeMeta(form.youtubeUrl);
       setYoutubeMeta({ title: meta.title, author: meta.author });
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('titles.errorFetchYouTube'));
+    } catch (error) {
+      showError(foutmelding(error, t('titles.errorFetchYouTube')));
     } finally {
       setFetchingYouTube(false);
     }
@@ -186,8 +187,8 @@ export function TitleMetadataModal({
       const data = await searchMusicaInfo(title.title);
       setMusicaInfoResults(data.results);
       setMusicaInfoSearchUrl(data.searchUrl);
-    } catch (error: any) {
-      setMusicaInfoError(error.response?.data?.error || t('titles.musicaInfoError'));
+    } catch (error) {
+      setMusicaInfoError(foutmelding(error, t('titles.musicaInfoError')));
     } finally {
       setMusicaInfoSearching(false);
     }
@@ -199,8 +200,8 @@ export function TitleMetadataModal({
     try {
       const detail = await getMusicaInfoDetail(artnr);
       setMusicaInfoDetail(detail);
-    } catch (error: any) {
-      setMusicaInfoError(error.response?.data?.error || t('titles.musicaInfoError'));
+    } catch (error) {
+      setMusicaInfoError(foutmelding(error, t('titles.musicaInfoError')));
     } finally {
       setMusicaInfoLoadingDetail(null);
     }

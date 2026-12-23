@@ -43,7 +43,7 @@ router.get(
       .all(req.user!.associationId, req.user!.id, req.user!.associationId);
 
     res.json(
-      favorites.map((f: any) => ({
+      favorites.map((f) => ({
         id: f.id,
         title: f.title,
         arranger: f.arranger,

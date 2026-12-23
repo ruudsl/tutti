@@ -149,11 +149,7 @@ export function ContactPicker({
         >
           {selectedContact ? (
             <>
-              <Icon
-                name={getContactTypeIcon(selectedContact.contactType) as any}
-                size={16}
-                className="text-base-content/60"
-              />
+              <Icon name={getContactTypeIcon(selectedContact.contactType)} size={16} className="text-base-content/60" />
               <span className="flex-1 truncate">{selectedContact.name}</span>
               {selectedContact.city && <span className="text-base-content/60 text-sm">{selectedContact.city}</span>}
               {allowClear && !disabled && (
@@ -196,11 +192,7 @@ export function ContactPicker({
                     className={`flex items-center gap-3 p-3 hover:bg-base-200 cursor-pointer ${contact.id === value ? 'bg-primary/10' : ''}`}
                     onClick={() => handleSelect(contact)}
                   >
-                    <Icon
-                      name={getContactTypeIcon(contact.contactType) as any}
-                      size={18}
-                      className="text-base-content/60"
-                    />
+                    <Icon name={getContactTypeIcon(contact.contactType)} size={18} className="text-base-content/60" />
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate">{contact.name}</div>
                       <div className="text-sm text-base-content/60 truncate">
@@ -348,7 +340,7 @@ export function MultiContactPicker({
           <div className="flex flex-wrap gap-2 mb-2">
             {selectedContacts.map((contact) => (
               <div key={contact.id} className="badge badge-lg gap-2">
-                <Icon name={getContactTypeIcon(contact.contactType) as any} size={14} />
+                <Icon name={getContactTypeIcon(contact.contactType)} size={14} />
                 {contact.name}
                 {!disabled && (
                   <button
@@ -409,11 +401,7 @@ export function MultiContactPicker({
                     className="flex items-center gap-3 p-3 hover:bg-base-200 cursor-pointer"
                     onClick={() => handleSelect(contact)}
                   >
-                    <Icon
-                      name={getContactTypeIcon(contact.contactType) as any}
-                      size={18}
-                      className="text-base-content/60"
-                    />
+                    <Icon name={getContactTypeIcon(contact.contactType)} size={18} className="text-base-content/60" />
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate">{contact.name}</div>
                       <div className="text-sm text-base-content/60 truncate">

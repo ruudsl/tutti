@@ -643,7 +643,7 @@ router.post(
     const userId = req.user!.id;
 
     if (!query || typeof query !== 'string' || query.trim().length < 2) {
-      return res.status(400).json({ error: 'Query is required' });
+      return res.status(400).json({ error: 'Vul een zoekopdracht in.' });
     }
 
     const trimmedQuery = query.trim();

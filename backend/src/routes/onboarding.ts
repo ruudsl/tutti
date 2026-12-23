@@ -15,6 +15,7 @@ import logger from '../utils/logger';
 import { getAppAccessToken, getMicrosoftConfig, graphFetch, setupEmailForwarding } from '../utils/m365';
 import { logAuditEvent } from './audit-logs';
 import multer from 'multer';
+import type { Rij } from '../database/rijen';
 
 // Configure multer for profile photo uploads
 const storage = multer.memoryStorage();
@@ -890,7 +891,11 @@ router.get(
         ORDER BY psl.created_at DESC
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'pending_spond_links'>,
+      'id' | 'user_id' | 'expected_email' | 'expected_name' | 'created_at'
+    > &
+      Pick<Rij<'users'>, 'first_name' | 'last_name' | 'email'>)[];
 
     res.json(
       pendingLinks.map((link) => ({
@@ -946,7 +951,10 @@ router.get(
         ORDER BY created_at ASC
     `,
       )
-      .all(req.params.userId, req.user!.associationId) as any[];
+      .all(req.params.userId, req.user!.associationId) as Pick<
+      Rij<'onboarding_tasks'>,
+      'id' | 'task_type' | 'status' | 'error_message' | 'metadata' | 'completed_at' | 'created_at'
+    >[];
 
     res.json(
       tasks.map((task) => ({
@@ -1110,7 +1118,8 @@ router.post(
         FROM users WHERE id = ? AND association_id = ?
     `,
       )
-      .get(userId, req.user!.associationId) as any;
+      .get(userId, req.user!.associationId) as
+      Pick<Rij<'users'>, 'id' | 'email' | 'first_name' | 'last_name' | 'microsoft_id' | 'status'> | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -1235,7 +1244,8 @@ router.post(
         FROM users WHERE id = ? AND association_id = ?
     `,
       )
-      .get(userId, req.user!.associationId) as any;
+      .get(userId, req.user!.associationId) as
+      Pick<Rij<'users'>, 'id' | 'email' | 'first_name' | 'last_name' | 'status'> | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -1290,7 +1300,10 @@ router.get(
         ORDER BY offboarded_at DESC
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<
+      Rij<'users'>,
+      'id' | 'email' | 'first_name' | 'last_name' | 'offboarded_at' | 'created_at'
+    >[];
 
     res.json(
       members.map((m) => ({
@@ -1328,7 +1341,10 @@ router.get(
         ORDER BY m.group_type, o.name
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'m365_group_mappings'>,
+      'id' | 'orchestra_id' | 'group_name' | 'group_type'
+    > & { orchestra_name: string | null })[];
 
     res.json(
       mappings.map((m) => ({
@@ -1499,7 +1515,10 @@ router.get(
         ORDER BY i.name
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'instrument_job_title_mappings'>,
+      'id' | 'instrument_id' | 'job_title'
+    > & { instrument_name: string; instrument_tuning: string | null })[];
 
     res.json(
       mappings.map((m) => ({

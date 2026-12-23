@@ -14,6 +14,7 @@ import { bijlageKopregel } from '../../utils/contentDisposition';
 import logger from '../../utils/logger';
 import { logAuditEvent } from '../audit-logs';
 import { UPLOAD_DIR } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -377,7 +378,19 @@ router.post(
         ${eigenInstrumenten.sql}
     `,
       )
-      .all(...pieceIds, req.user!.associationId, ...eigenInstrumenten.params) as any[];
+      .all(...pieceIds, req.user!.associationId, ...eigenInstrumenten.params) as (Pick<
+      Rij<'music_pieces'>,
+      | 'id'
+      | 'title'
+      | 'arranger'
+      | 'tuning'
+      | 'group_number'
+      | 'clef'
+      | 'file_path'
+      | 'original_filename'
+      | 'youtube_url'
+      | 'created_at'
+    > & { instrument_name: string | null })[];
 
     if (pieces.length === 0) {
       throw new ApiError(404, 'Geen muziekstukken gevonden.');
@@ -385,7 +398,7 @@ router.post(
 
     // Create ZIP file
     const zip = new AdmZip();
-    const metadata: any[] = [];
+    const metadata: unknown[] = [];
     const addedFiles = new Set<string>();
 
     for (const piece of pieces) {
@@ -504,7 +517,7 @@ router.post(
         LEFT JOIN instruments i ON mp.instrument_id = i.id
         WHERE mp.title = ? AND mp.association_id = ? AND mp.deleted_at IS NULL
     `;
-    const params: any[] = [title, req.user!.associationId];
+    const params: unknown[] = [title, req.user!.associationId];
 
     // Zelfde grens als bij de andere export: een lid krijgt alleen de partijen
     // van de instrumenten die hij bespeelt.
@@ -527,7 +540,7 @@ router.post(
 
     // Create ZIP file
     const zip = new AdmZip();
-    const metadata: any[] = [];
+    const metadata: unknown[] = [];
     const addedFiles = new Set<string>();
 
     for (const piece of pieces) {

@@ -5,6 +5,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -43,7 +44,7 @@ router.get(
       .all(req.user!.associationId);
 
     res.json(
-      templates.map((t: any) => ({
+      templates.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -222,7 +223,7 @@ router.get(
     LEFT JOIN users u ON s.created_by = u.id
     WHERE s.association_id = ?
   `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       sql += ' AND s.status = ?';
@@ -234,7 +235,7 @@ router.get(
     const seasons = db.prepare(sql).all(...params);
 
     res.json(
-      seasons.map((s: any) => ({
+      seasons.map((s) => ({
         id: s.id,
         name: s.name,
         startDate: s.start_date,
@@ -276,7 +277,8 @@ router.get(
     WHERE s.id = ? AND s.association_id = ?
   `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Rij<'seasons'> & { template_name: string | null; created_by_name: string | null }) | undefined;
 
     if (!season) {
       throw new ApiError(404, 'Seizoen niet gevonden.');
@@ -313,7 +315,7 @@ router.get(
       createdBy: season.created_by_name,
       createdAt: season.created_at,
       updatedAt: season.updated_at,
-      events: events.map((e: any) => ({
+      events: events.map((e) => ({
         id: e.id,
         eventType: e.event_type,
         eventId: e.event_id,
@@ -568,7 +570,7 @@ router.delete(
     // Get event budget to update season
     const event = db
       .prepare('SELECT budget_amount FROM season_events WHERE id = ? AND season_id = ?')
-      .get(eventId, id) as any;
+      .get(eventId, id) as Pick<Rij<'season_events'>, 'budget_amount'> | undefined;
 
     if (!event) {
       throw new ApiError(404, 'Event niet gevonden.');
@@ -621,7 +623,14 @@ router.post(
     WHERE s.id = ? AND s.association_id = ?
   `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      | (Rij<'seasons'> & {
+          default_rehearsal_day: number | null;
+          default_rehearsal_time: string | null;
+          default_rehearsal_duration: number | null;
+          default_rehearsal_location: string | null;
+        })
+      | undefined;
 
     if (!season) {
       throw new ApiError(404, 'Seizoen niet gevonden.');

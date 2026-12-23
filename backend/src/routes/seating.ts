@@ -7,6 +7,7 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -179,7 +180,7 @@ router.get(
       .all(orchestraId);
 
     // Get instruments for all sections in one batch query
-    const sectionIds = sections.map((s: any) => s.id);
+    const sectionIds = sections.map((s) => s.id);
     const instrumentsBySection = new Map<string, any[]>();
 
     if (sectionIds.length > 0) {
@@ -194,7 +195,8 @@ router.get(
             ORDER BY ssi.sort_order
         `,
         )
-        .all(...sectionIds) as any[];
+        .all(...sectionIds) as (Pick<Rij<'instruments'>, 'id' | 'name' | 'tuning'> &
+        Pick<Rij<'seating_section_instruments'>, 'sort_order' | 'section_id'>)[];
 
       for (const row of allInstruments) {
         const list = instrumentsBySection.get(row.section_id) || [];
@@ -203,7 +205,7 @@ router.get(
       }
     }
 
-    const sectionsWithInstruments = sections.map((section: any) => {
+    const sectionsWithInstruments = sections.map((section) => {
       const instruments = instrumentsBySection.get(section.id) || [];
 
       return {
@@ -211,7 +213,7 @@ router.get(
         name: section.name,
         rowNumber: section.row_number,
         sortOrder: section.sort_order,
-        instruments: instruments.map((i: any) => ({
+        instruments: instruments.map((i) => ({
           id: i.id,
           name: i.name,
           tuning: i.tuning,
@@ -238,7 +240,7 @@ router.post(
     // Verify orchestra belongs to association
     const orchestra = db
       .prepare('SELECT id, name FROM orchestras WHERE id = ? AND association_id = ?')
-      .get(orchestraId, req.user!.associationId) as any;
+      .get(orchestraId, req.user!.associationId) as Pick<Rij<'orchestras'>, 'id' | 'name'> | undefined;
 
     if (!orchestra) {
       throw new ApiError(404, 'Orkest niet gevonden.');
@@ -247,7 +249,7 @@ router.post(
     // Check if sections already exist
     const existingSections = db
       .prepare('SELECT COUNT(*) as count FROM seating_sections WHERE orchestra_id = ?')
-      .get(orchestraId) as any;
+      .get(orchestraId) as { count: number };
 
     if (existingSections.count > 0) {
       throw new ApiError(400, 'Orkest heeft al een opstelling. Verwijder deze eerst.');
@@ -438,7 +440,7 @@ router.put(
         WHERE ss.id = ? AND o.association_id = ?
     `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'seating_sections'>, 'id' | 'orchestra_id'> | undefined;
 
     if (!section) {
       throw new ApiError(404, 'Sectie niet gevonden.');
@@ -458,7 +460,7 @@ router.put(
     eisBruikbaar('instrument', data.instrumentIds, req.user!.associationId);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -593,7 +595,7 @@ router.get(
       .all(orchestraId);
 
     res.json(
-      assignments.map((a: any) => ({
+      assignments.map((a) => ({
         id: a.id,
         userId: a.user_id,
         userName: `${a.first_name} ${a.last_name}`,
@@ -687,7 +689,9 @@ router.put(
         WHERE sa.id = ? AND o.association_id = ?
     `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      | Pick<Rij<'seating_assignments'>, 'id' | 'orchestra_id' | 'user_id' | 'section_id' | 'position_in_section'>
+      | undefined;
 
     if (!assignment) {
       throw new ApiError(404, 'Zitplaats niet gevonden.');
@@ -710,7 +714,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.sectionId !== undefined) {
       updates.push('section_id = ?');
@@ -817,7 +821,7 @@ router.put(
          JOIN users u ON sa.user_id = u.id
          WHERE sa.orchestra_id = ? AND u.deleted_at IS NULL`,
       )
-      .all(orchestraId) as any[];
+      .all(orchestraId) as Pick<Rij<'seating_assignments'>, 'user_id' | 'section_id' | 'position_in_section'>[];
 
     for (const rij of huidige) {
       if (opnieuwGeplaatst.has(rij.user_id)) continue;
@@ -838,7 +842,7 @@ router.put(
         // Check if assignment exists
         const existing = db
           .prepare('SELECT id FROM seating_assignments WHERE orchestra_id = ? AND user_id = ?')
-          .get(orchestraId, assignment.userId) as any;
+          .get(orchestraId, assignment.userId) as Pick<Rij<'seating_assignments'>, 'id'> | undefined;
 
         if (existing) {
           db.prepare(
@@ -903,7 +907,7 @@ router.get(
       .all(orchestraId);
 
     res.json(
-      neighbors.map((n: any) => ({
+      neighbors.map((n) => ({
         id: n.id,
         userId: n.user_id,
         userName: `${n.user_first_name} ${n.user_last_name}`,
@@ -1006,7 +1010,7 @@ router.get(
         WHERE r.id = ? AND r.association_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.associationId) as any;
+      .get(rehearsalId, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id' | 'orchestra_id'> | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -1028,7 +1032,7 @@ router.get(
       .all(rehearsalId);
 
     res.json(
-      seating.map((s: any) => ({
+      seating.map((s) => ({
         id: s.id,
         userId: s.user_id,
         spondMemberId: s.spond_member_id,
@@ -1063,7 +1067,7 @@ router.post(
         WHERE r.id = ? AND r.association_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.associationId) as any;
+      .get(rehearsalId, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id' | 'orchestra_id'> | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -1078,7 +1082,7 @@ router.post(
         WHERE ra.rehearsal_id = ? AND ra.status = 'accepted'
     `,
       )
-      .all(rehearsalId) as any[];
+      .all(rehearsalId) as Pick<Rij<'rehearsal_attendance'>, 'id' | 'user_id' | 'spond_member_id' | 'member_name'>[];
 
     if (attendance.length === 0) {
       throw new ApiError(400, 'Geen aanwezigen voor deze repetitie.');
@@ -1101,7 +1105,7 @@ router.post(
             LIMIT 1
         `,
         )
-        .get(req.user!.associationId) as any;
+        .get(req.user!.associationId) as Pick<Rij<'seating_sections'>, 'orchestra_id'> | undefined;
 
       if (orchestraWithSections) {
         orchestraId = orchestraWithSections.orchestra_id;
@@ -1119,7 +1123,7 @@ router.post(
         ORDER BY ss.row_number
     `,
           )
-          .all(orchestraId) as any[])
+          .all(orchestraId) as Pick<Rij<'seating_sections'>, 'id' | 'row_number' | 'name'>[])
       : [];
 
     // Get section instruments mapping
@@ -1231,7 +1235,8 @@ router.post(
 
       if (resolvedUserId) {
         // Check if user has conductor role
-        const userRole = db.prepare('SELECT role FROM users WHERE id = ?').get(resolvedUserId) as any;
+        const userRole = db.prepare('SELECT role FROM users WHERE id = ?').get(resolvedUserId) as
+          Pick<Rij<'users'>, 'role'> | undefined;
         if (userRole?.role === 'conductor') {
           isConductor = true;
           rowNumber = 0; // Conductor gets row 0 (front)
@@ -1249,10 +1254,10 @@ router.post(
                     WHERE ui.user_id = ?
                 `,
             )
-            .all(resolvedUserId) as any[];
+            .all(resolvedUserId) as Pick<Rij<'instruments'>, 'id' | 'name'>[];
 
           if (userInstruments.length > 0) {
-            instrumentName = userInstruments.map((i: any) => i.name).join(', ');
+            instrumentName = userInstruments.map((i) => i.name).join(', ');
 
             // Find matching section based on instrument
             for (const section of sections) {
@@ -1274,7 +1279,7 @@ router.post(
           const existing = assignmentMap.get(resolvedUserId);
           if (existing) {
             sectionId = existing.section_id;
-            const section = sections.find((s: any) => s.id === sectionId);
+            const section = sections.find((s) => s.id === sectionId);
             if (section) rowNumber = section.row_number;
           }
         }
@@ -1419,7 +1424,7 @@ router.get(
     // Verify orchestra belongs to association
     const orchestra = db
       .prepare('SELECT id, name FROM orchestras WHERE id = ? AND association_id = ?')
-      .get(orchestraId, req.user!.associationId) as any;
+      .get(orchestraId, req.user!.associationId) as Pick<Rij<'orchestras'>, 'id' | 'name'>;
 
     if (!orchestra) {
       throw new ApiError(404, 'Orkest niet gevonden.');

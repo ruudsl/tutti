@@ -5,6 +5,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -127,7 +128,7 @@ router.get(
     WHERE mt.association_id = ?
   `;
 
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status && status !== 'all') {
       query += ' AND l.status = ?';
@@ -203,7 +204,7 @@ router.get(
     WHERE mt.association_id = ?
   `;
 
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       query += ' AND (mt.title LIKE ? OR mt.arranger LIKE ?)';
@@ -438,7 +439,7 @@ router.post(
     WHERE l.id = ? AND mt.association_id = ?
   `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'loans'>, 'id' | 'status'> | undefined;
 
     if (!loan) {
       return res.status(404).json({ error: 'Uitlening niet gevonden' });
@@ -566,11 +567,11 @@ router.get(
 
     // Calculate statistics
     const totalLoans = loans.length;
-    const activeLoans = loans.filter((l: any) => l.status === 'active' || l.status === 'overdue').length;
+    const activeLoans = loans.filter((l) => l.status === 'active' || l.status === 'overdue').length;
     const avgLoanDurationDays =
       loans
-        .filter((l: any) => l.date_returned)
-        .map((l: any) => {
+        .filter((l) => l.date_returned)
+        .map((l) => {
           const start = new Date(l.date_out);
           const end = new Date(l.date_returned);
           return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
@@ -588,7 +589,7 @@ router.get(
         activeLoans,
         avgLoanDurationDays: Math.round(avgLoanDurationDays),
       },
-      loans: loans.map((l: any) => ({
+      loans: loans.map((l) => ({
         id: l.id,
         borrowerName: l.borrower_name,
         borrowerEmail: l.borrower_email,

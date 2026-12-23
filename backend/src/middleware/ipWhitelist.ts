@@ -240,7 +240,7 @@ export function ipWhitelistMiddleware(req: Request, res: Response, next: NextFun
   });
 
   return res.status(403).json({
-    error: 'Access denied. Your IP address is not authorized for this action.',
+    error: 'Geen toegang. Dit IP-adres mag deze actie niet uitvoeren.',
   });
 }
 
@@ -285,7 +285,7 @@ export function createAssociationIpWhitelist(getAssociationId: (req: Request) =>
     });
 
     return res.status(403).json({
-      error: 'Access denied. Your IP address is not authorized for this action.',
+      error: 'Geen toegang. Dit IP-adres mag deze actie niet uitvoeren.',
     });
   };
 }

@@ -8,6 +8,7 @@ import { createOrchestraSchema, updateOrchestraSchema } from '../validation/sche
 import logger from '../utils/logger';
 import { bewaakOrkestLimiet } from '../services/abonnementLimieten';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -45,7 +46,7 @@ router.get(
       .all(req.user!.associationId);
 
     res.json(
-      orchestras.map((o: any) => ({
+      orchestras.map((o) => ({
         id: o.id,
         name: o.name,
         createdAt: o.created_at,
@@ -88,7 +89,7 @@ router.get(
         WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'orchestras'>, 'id' | 'name' | 'created_at'> | undefined;
 
     if (!orchestra) {
       throw new ApiError(404, 'Orkest niet gevonden.');
@@ -132,13 +133,13 @@ router.get(
       id: orchestra.id,
       name: orchestra.name,
       createdAt: orchestra.created_at,
-      members: members.map((m: any) => ({
+      members: members.map((m) => ({
         id: m.id,
         firstName: m.first_name,
         lastName: m.last_name,
         email: m.email,
       })),
-      lists: lists.map((l: any) => ({
+      lists: lists.map((l) => ({
         id: l.id,
         name: l.name,
         createdAt: l.created_at,

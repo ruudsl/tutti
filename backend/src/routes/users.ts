@@ -32,6 +32,7 @@ import { bewaakLedenLimiet } from '../services/abonnementLimieten';
 import { verzamelPersoonsgegevens } from '../services/avgExport';
 import { eisBruikbaar } from '../services/catalogus';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -158,7 +159,7 @@ router.get(
     const search = req.query.search as string | undefined;
 
     let whereClause = 'WHERE u.association_id = ? AND u.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ?)`;
@@ -381,7 +382,7 @@ router.get(
     const search = req.query.search as string | undefined;
 
     let whereClause = 'WHERE u.association_id = ? AND u.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ? OR LOWER(u.email) LIKE ?)`;
@@ -414,7 +415,7 @@ router.get(
       .all(...params, limit, offset);
 
     // Get instruments and orchestras for all users in two batch queries
-    const userIds = users.map((u: any) => u.id);
+    const userIds = users.map((u) => u.id);
     const instrumentsByUser = new Map<string, any[]>();
     const orchestrasByUser = new Map<string, any[]>();
 
@@ -430,7 +431,8 @@ router.get(
             WHERE ui.user_id IN (${placeholders})
         `,
         )
-        .all(...userIds) as any[];
+        .all(...userIds) as (Pick<Rij<'instruments'>, 'id' | 'name' | 'tuning'> &
+        Pick<Rij<'user_instruments'>, 'user_id'>)[];
 
       for (const row of allInstruments) {
         const list = instrumentsByUser.get(row.user_id) || [];
@@ -447,7 +449,7 @@ router.get(
             WHERE uo.user_id IN (${placeholders})
         `,
         )
-        .all(...userIds) as any[];
+        .all(...userIds) as (Pick<Rij<'orchestras'>, 'id' | 'name'> & Pick<Rij<'user_orchestras'>, 'user_id'>)[];
 
       for (const row of allOrchestras) {
         const list = orchestrasByUser.get(row.user_id) || [];
@@ -456,7 +458,7 @@ router.get(
       }
     }
 
-    const result = users.map((user: any) => {
+    const result = users.map((user) => {
       const instruments = instrumentsByUser.get(user.id) || [];
       const orchestras = orchestrasByUser.get(user.id) || [];
 
@@ -630,7 +632,12 @@ router.get(
         WHERE u.id = ? AND u.association_id = ? AND u.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'users'>,
+          'id' | 'email' | 'first_name' | 'last_name' | 'role' | 'association_id' | 'created_at' | 'profile_photo_path'
+        > & { association_name: string | null })
+      | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');

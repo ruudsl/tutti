@@ -8,6 +8,7 @@
  */
 
 import api from './client';
+import { metVertaaldeMelding } from '../serverfouten';
 import type {
   ConcertTicketInfo,
   TicketOrder,
@@ -154,8 +155,8 @@ export const getTicketByCode = async (code: string): Promise<Ticket> => {
  * @throws {AxiosError} When ticket invalid, already used, or wrong concert
  */
 export const validateTicket = async (code: string, concertId?: string): Promise<TicketValidationResult> => {
-  const { data } = await api.post(`/tickets/${code}/validate`, { concertId });
-  return data;
+  const { data } = await api.post<TicketValidationResult>(`/tickets/${code}/validate`, { concertId });
+  return metVertaaldeMelding(data);
 };
 
 /**

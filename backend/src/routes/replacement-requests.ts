@@ -6,6 +6,7 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import { z } from 'zod';
 import logger from '../logging/logger';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -67,7 +68,7 @@ router.get(
       LEFT JOIN users u ON rr.created_by = u.id
       WHERE rr.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND rr.status = ?';
@@ -94,7 +95,7 @@ router.get(
     const requests = db.prepare(query).all(...params);
 
     res.json(
-      requests.map((r: any) => ({
+      requests.map((r) => ({
         id: r.id,
         eventType: r.event_type,
         eventId: r.event_id,
@@ -173,7 +174,7 @@ router.get(
           positionsFilled: request.positions_filled,
           urgency: request.urgency,
         },
-        suggestedMusicians: musicians.map((m: any) => ({
+        suggestedMusicians: musicians.map((m) => ({
           id: m.id,
           firstName: m.first_name,
           lastName: m.last_name,
@@ -258,7 +259,7 @@ router.get(
       createdByName: request.created_by_name,
       createdAt: request.created_at,
       updatedAt: request.updated_at,
-      assignments: assignments.map((a: any) => ({
+      assignments: assignments.map((a) => ({
         id: a.id,
         externalMusicianId: a.external_musician_id,
         firstName: a.first_name,
@@ -389,7 +390,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.positionsNeeded !== undefined) {
       updates.push('positions_needed = ?');
@@ -482,7 +483,7 @@ router.post(
       WHERE rr.id = ? AND rr.association_id = ?
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as (Rij<'replacement_requests'> & { instrument_name: string }) | undefined;
 
     if (!request) {
       throw new ApiError(404, 'Verzoek niet gevonden');
@@ -502,7 +503,8 @@ router.post(
       WHERE em.id = ? AND em.association_id = ? AND em.is_active = 1
     `,
       )
-      .get(request.instrument_id, data.externalMusicianId, associationId) as any;
+      .get(request.instrument_id, data.externalMusicianId, associationId) as
+      (Rij<'external_musicians'> & { has_instrument: string | null }) | undefined;
 
     if (!musician) {
       throw new ApiError(404, 'Muzikant niet gevonden of niet actief');
@@ -585,7 +587,8 @@ router.put(
       SELECT id, status as old_status FROM replacement_assignments WHERE id = ? AND request_id = ?
     `,
       )
-      .get(assignmentId, id) as any;
+      .get(assignmentId, id) as
+      (Pick<Rij<'replacement_assignments'>, 'id'> & { old_status: string | null }) | undefined;
 
     if (!assignment) {
       throw new ApiError(404, 'Uitnodiging niet gevonden');
@@ -594,7 +597,7 @@ router.put(
     const updateAssignment = db.transaction(() => {
       // Update assignment
       const updates: string[] = ['status = ?'];
-      const params: any[] = [data.status];
+      const params: unknown[] = [data.status];
 
       if (data.status !== 'pending' && assignment.old_status === 'pending') {
         updates.push('responded_at = CURRENT_TIMESTAMP');
@@ -671,7 +674,7 @@ router.put(
           SELECT external_musician_id FROM replacement_assignments WHERE id = ?
         `,
           )
-          .get(assignmentId) as any;
+          .get(assignmentId) as Pick<Rij<'replacement_assignments'>, 'external_musician_id'>;
 
         const eventDate = db
           .prepare(

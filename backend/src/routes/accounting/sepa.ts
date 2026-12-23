@@ -8,6 +8,7 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { afrondenOpCenten } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -33,7 +34,8 @@ router.post(
     const data = sepaPaymentSchema.parse(req.body);
 
     // Get association info
-    const association = db.prepare('SELECT * FROM associations WHERE id = ?').get(associationId) as any;
+    const association = db.prepare('SELECT * FROM associations WHERE id = ?').get(associationId) as
+      Rij<'associations'> | undefined;
     if (!association) throw new ApiError(404, 'Vereniging niet gevonden.');
 
     // Get bank account
@@ -52,7 +54,13 @@ router.post(
         WHERE a.id = ? AND a.association_id = ? AND a.account_subtype = 'bank'
     `,
       )
-      .get(data.bankAccountId, associationId) as any;
+      .get(data.bankAccountId, associationId) as
+      | (Pick<Rij<'bank_accounts'>, 'iban' | 'bic'> & {
+          ledger_account_id: string;
+          bank_account_id: string;
+          account_holder_name: string;
+        })
+      | undefined;
 
     if (!bankAccount || !bankAccount.iban) {
       throw new ApiError(400, 'Bankrekening heeft geen IBAN geconfigureerd.');
@@ -243,7 +251,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      batches.map((b: any) => ({
+      batches.map((b) => ({
         id: b.id,
         batchReference: b.batch_reference,
         batchType: b.batch_type,
@@ -281,7 +289,7 @@ router.get(
         SELECT * FROM sepa_batches WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'sepa_batches'> | undefined;
 
     if (!batch) throw new ApiError(404, 'SEPA-batch niet gevonden.');
     if (!batch.xml_file_path) throw new ApiError(400, 'SEPA-bestand niet beschikbaar.');

@@ -108,7 +108,7 @@ describe('schrijvende methodes zonder geldig token', () => {
     const res = await request(app)[methode]('/api/leden').set('User-Agent', nieuweClient());
 
     expect(res.status).toBe(403);
-    expect(res.body.error).toMatch(/csrf/i);
+    expect(res.body.error).toContain('beveiligingsteken');
   });
 
   it('weigert een verkeerd token van de juiste vorm', async () => {

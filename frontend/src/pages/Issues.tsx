@@ -14,6 +14,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
 import { FormField } from '../components/FormField';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<string, string> = {
   open: 'badge-warning',
@@ -63,8 +64,8 @@ export default function Issues() {
       setSelectedIssue(null);
       setResolutionNotes('');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('issues.errorUpdateStatus'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('issues.errorUpdateStatus')));
     },
   });
 
@@ -76,8 +77,8 @@ export default function Issues() {
       queryClient.invalidateQueries({ queryKey: ['issue-stats'] });
       showSuccess(t('issues.deleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('issues.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('issues.errorDelete')));
     },
   });
 

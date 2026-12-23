@@ -1,6 +1,6 @@
 import { currentLocale } from '../../utils/locale';
 import { Icon } from '../../components/Icon';
-import { Event, EventMeetingPoint } from '../../api/events';
+import { AttendanceSummary, Event, EventAttendance, EventMeetingPoint } from '../../api/events';
 import { EVENT_TYPES } from './keuzelijsten';
 
 export function EventDetailsTab({
@@ -8,8 +8,8 @@ export function EventDetailsTab({
   attendanceSummary,
   meetingPoints,
 }: {
-  event: Event & { orchestras?: any[]; attendance?: any[] };
-  attendanceSummary: any;
+  event: Event & { orchestras?: unknown[]; attendance?: EventAttendance[] };
+  attendanceSummary?: AttendanceSummary;
   meetingPoints: EventMeetingPoint[];
 }) {
   return (

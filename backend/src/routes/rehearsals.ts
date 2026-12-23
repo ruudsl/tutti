@@ -6,6 +6,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { notifyOrchestra } from './notifications';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -156,7 +157,7 @@ router.put(
 
     const existing = db
       .prepare('SELECT id FROM rehearsal_default_days WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsal_default_days'>, 'id'> | undefined;
     if (!existing) {
       throw new ApiError(404, 'Standaard repetitiedag niet gevonden.');
     }
@@ -219,7 +220,10 @@ router.post(
         WHERE association_id = ?
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<
+      Rij<'rehearsal_default_days'>,
+      'day_of_week' | 'start_time' | 'end_time' | 'location' | 'orchestra_id'
+    >[];
 
     if (defaults.length === 0) {
       throw new ApiError(400, 'Geen standaard repetitiedagen ingesteld.');
@@ -233,7 +237,7 @@ router.post(
         WHERE association_id = ? AND date >= ? AND date <= ?
     `,
       )
-      .all(req.user!.associationId, startDate, endDate) as any[];
+      .all(req.user!.associationId, startDate, endDate) as Pick<Rij<'rehearsals'>, 'date' | 'orchestra_id'>[];
 
     const existingSet = new Set(existingRehearsals.map((r) => `${r.date}|${r.orchestra_id || ''}`));
 
@@ -340,7 +344,7 @@ router.post(
         WHERE association_id = ? AND date >= ? AND date <= ?
     `,
       )
-      .all(req.user!.associationId, startDateStr, endDateStr) as any[];
+      .all(req.user!.associationId, startDateStr, endDateStr) as Pick<Rij<'rehearsals'>, 'date' | 'orchestra_id'>[];
 
     const existingSet = new Set(existingRehearsals.map((r) => `${r.date}|${r.orchestra_id || ''}`));
 
@@ -403,7 +407,7 @@ router.delete(
     const { futureOnly } = req.query;
 
     let sql = 'DELETE FROM rehearsals WHERE series_id = ? AND association_id = ?';
-    const params: any[] = [seriesId, req.user!.associationId];
+    const params: unknown[] = [seriesId, req.user!.associationId];
 
     if (futureOnly === 'true') {
       sql = "DELETE FROM rehearsals WHERE series_id = ? AND association_id = ? AND date >= date('now')";
@@ -460,7 +464,7 @@ router.get(
         LEFT JOIN orchestras o ON r.orchestra_id = o.id
         WHERE r.association_id = ? AND r.date >= ? AND r.date <= ? AND r.type != 'cancelled'
     `;
-    const params: any[] = [req.user!.associationId, from, to];
+    const params: unknown[] = [req.user!.associationId, from, to];
 
     if (orchestraId) {
       rehearsalQuery += ' AND r.orchestra_id = ?';
@@ -486,7 +490,10 @@ router.get(
         WHERE ra.rehearsal_id IN (${placeholders})
     `,
       )
-      .all(...rehearsalIds) as any[];
+      .all(...rehearsalIds) as Pick<
+      Rij<'rehearsal_attendance'>,
+      'rehearsal_id' | 'member_name' | 'spond_member_id' | 'user_id' | 'status'
+    >[];
 
     // Aggregate per person (use spond_member_id or member_name as key)
     const memberMap = new Map<
@@ -561,7 +568,7 @@ router.get(
         WHERE r.association_id = ?
         AND r.date >= date('now')
     `;
-    const params: any[] = [req.user!.id, req.user!.associationId];
+    const params: unknown[] = [req.user!.id, req.user!.associationId];
 
     // Filter by user's orchestras for non-managers
     if (!isManager) {
@@ -612,7 +619,7 @@ router.get(
         LEFT JOIN orchestras o ON r.orchestra_id = o.id
         WHERE r.association_id = ?
     `;
-    const params: any[] = [req.user!.id, req.user!.associationId];
+    const params: unknown[] = [req.user!.id, req.user!.associationId];
 
     // Filter by user's orchestras for non-managers
     if (!isManager) {
@@ -664,7 +671,8 @@ router.get(
         WHERE r.id = ? AND r.association_id = ?
     `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Rij<'rehearsals'> & { created_by_name: string | null; orchestra_name: string | null }) | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -778,7 +786,8 @@ router.put(
 
     const existing = db
       .prepare('SELECT id, orchestra_id, date as existing_date FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Pick<Rij<'rehearsals'>, 'id' | 'orchestra_id'> & { existing_date: string }) | undefined;
     if (!existing) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
     }
@@ -862,7 +871,7 @@ router.delete(
     // First verify the rehearsal exists and belongs to this association
     const rehearsal = db
       .prepare('SELECT id FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id'> | undefined;
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
     }
@@ -893,7 +902,7 @@ router.put(
 
     const existing = db
       .prepare('SELECT id FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id'> | undefined;
     if (!existing) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
     }

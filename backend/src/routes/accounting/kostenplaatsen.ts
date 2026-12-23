@@ -6,6 +6,7 @@ import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -33,7 +34,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      costCenters.map((cc: any) => ({
+      costCenters.map((cc) => ({
         id: cc.id,
         code: cc.code,
         name: cc.name,
@@ -98,7 +99,7 @@ router.get(
         WHERE cc.id = ? AND cc.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'cost_centers'> & { orchestra_name: string | null }) | undefined;
 
     if (!cc) throw new ApiError(404, 'Kostenplaats niet gevonden.');
 
@@ -135,7 +136,7 @@ router.put(
     eisEigenId('orchestra', orchestraId, associationId, 'Onbekend orkest.');
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (code !== undefined) {
       updates.push('code = ?');

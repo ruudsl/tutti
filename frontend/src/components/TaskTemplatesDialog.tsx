@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { getTaskTemplates, createTaskFromTemplate, TaskTemplate, TaskPriority } from '../api/tasks';
 import type { TaskList } from '../api/tasks';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 interface TaskTemplatesDialogProps {
   taskLists: TaskList[];
@@ -44,8 +45,8 @@ export function TaskTemplatesDialog({ taskLists: _taskLists, onClose, onTasksCre
       onTasksCreated?.();
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorCreateTemplate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorCreateTemplate')));
     },
   });
 

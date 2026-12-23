@@ -168,7 +168,7 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
       ip: req.ip,
     });
     return res.status(403).json({
-      error: 'CSRF token missing. Please refresh the page and try again.',
+      error: 'Het beveiligingsteken ontbreekt. Ververs de pagina en probeer het opnieuw.',
     });
   }
 
@@ -186,7 +186,7 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
       hasCookieToken: !!cookieToken,
     });
     return res.status(403).json({
-      error: 'Invalid CSRF token. Please refresh the page and try again.',
+      error: 'Het beveiligingsteken klopt niet meer. Ververs de pagina en probeer het opnieuw.',
     });
   }
 

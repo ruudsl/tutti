@@ -4,6 +4,7 @@ import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -27,7 +28,8 @@ function haalToegankelijkKanaal(req: AuthRequest, kanaalId: string): any {
         WHERE scc.id = ? AND o.association_id = ?
     `,
     )
-    .get(req.user!.id, kanaalId, req.user!.associationId) as any;
+    .get(req.user!.id, kanaalId, req.user!.associationId) as
+    (Rij<'section_chat_channels'> & Pick<Rij<'orchestras'>, 'association_id'>) | undefined;
 
   if (!kanaal) {
     throw new ApiError(403, 'Geen toegang tot dit kanaal');
@@ -54,7 +56,11 @@ function haalBerichtVanEigenVereniging(req: AuthRequest, berichtId: string): any
         WHERE scm.id = ? AND o.association_id = ?
     `,
     )
-    .get(berichtId, req.user!.associationId) as any;
+    .get(berichtId, req.user!.associationId) as
+    | (Rij<'section_chat_messages'> &
+        Pick<Rij<'section_chat_channels'>, 'orchestra_id'> &
+        Pick<Rij<'orchestras'>, 'association_id'>)
+    | undefined;
 
   if (!bericht) {
     throw new ApiError(404, 'Bericht niet gevonden');
@@ -114,7 +120,7 @@ router.get(
         JOIN orchestras o ON scc.orchestra_id = o.id
         WHERE scc.instrument_id IN (${placeholders}) AND o.association_id = ?
     `;
-    const params: any[] = [req.user!.id, ...instrumentIds, req.user!.associationId];
+    const params: unknown[] = [req.user!.id, ...instrumentIds, req.user!.associationId];
 
     if (orchestraId) {
       query += ' AND scc.orchestra_id = ?';
@@ -126,7 +132,7 @@ router.get(
     const channels = db.prepare(query).all(...params);
 
     res.json(
-      channels.map((c: any) => ({
+      channels.map((c) => ({
         id: c.id,
         name: c.name,
         description: c.description,
@@ -177,7 +183,7 @@ router.get(
         LEFT JOIN users reply_user ON reply.user_id = reply_user.id
         WHERE scm.channel_id = ?
     `;
-    const params: any[] = [req.params.id];
+    const params: unknown[] = [req.params.id];
 
     if (before) {
       query += ' AND scm.created_at < ?';
@@ -208,7 +214,7 @@ router.get(
     }
 
     res.json(
-      messages.reverse().map((m: any) => ({
+      messages.reverse().map((m) => ({
         id: m.id,
         content: m.content,
         isPinned: !!m.is_pinned,
@@ -297,7 +303,7 @@ router.post(
         WHERE scm.id = ?
     `,
       )
-      .get(id) as any;
+      .get(id) as Rij<'section_chat_messages'> & { user_name: string; user_photo: string | null };
 
     logger.info(`Chat message sent: ${id} in channel ${req.params.id} by user ${req.user!.id}`);
 
@@ -439,7 +445,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      messages.map((m: any) => ({
+      messages.map((m) => ({
         id: m.id,
         content: m.content,
         createdAt: m.created_at,

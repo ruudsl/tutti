@@ -10,6 +10,7 @@ import { LazyImage } from '../components/LazyImage';
 import api from '../api/client';
 import { terugNaInloggen } from '../utils/terugNaInloggen';
 import { getMicrosoftEnabled, getMicrosoftLoginUrl } from '../api/integrations';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -68,8 +69,8 @@ export default function Login() {
       }
 
       navigate(terugNaInloggen(location.state));
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || t('auth.loginFailed');
+    } catch (err) {
+      const errorMessage = foutmelding(err, t('auth.loginFailed'));
       setError(errorMessage);
       if (showMfa) {
         setMfaCode('');
@@ -91,8 +92,8 @@ export default function Login() {
     try {
       const { authUrl } = await getMicrosoftLoginUrl(slug);
       window.location.href = authUrl;
-    } catch (err: any) {
-      setError(err.response?.data?.error || t('auth.microsoft.loginFailed'));
+    } catch (err) {
+      setError(foutmelding(err, t('auth.microsoft.loginFailed')));
       setMicrosoftLoading(false);
     }
   };

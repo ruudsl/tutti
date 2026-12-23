@@ -407,7 +407,7 @@ router.get(
       | undefined;
 
     if (!transfer) {
-      throw new ApiError(404, 'Transfer not found');
+      throw new ApiError(404, 'Overdracht niet gevonden.');
     }
 
     // Check if expired
@@ -477,16 +477,16 @@ router.delete(
       | undefined;
 
     if (!transfer) {
-      throw new ApiError(404, 'Transfer not found');
+      throw new ApiError(404, 'Overdracht niet gevonden.');
     }
 
     // Check ownership
     if (transfer.from_user_id !== userId && transfer.from_email !== userEmail) {
-      throw new ApiError(403, 'Not authorized to cancel this transfer');
+      throw new ApiError(403, 'Deze overdracht kun je niet annuleren.');
     }
 
     if (transfer.status !== 'pending') {
-      throw new ApiError(400, `Cannot cancel transfer with status: ${transfer.status}`);
+      throw new ApiError(400, `Een overdracht met status ${transfer.status} is niet te annuleren.`);
     }
 
     // Cancel the transfer
@@ -564,31 +564,31 @@ router.post(
       | undefined;
 
     if (!transfer) {
-      throw new ApiError(404, 'Transfer not found');
+      throw new ApiError(404, 'Overdracht niet gevonden.');
     }
 
     if (transfer.status !== 'pending') {
-      throw new ApiError(400, `Transfer has status: ${transfer.status}`);
+      throw new ApiError(400, `Deze overdracht heeft status ${transfer.status}.`);
     }
 
     // Check if expired
     if (new Date(transfer.expires_at) < new Date()) {
       db.prepare(`UPDATE ticket_transfers SET status = 'expired' WHERE id = ?`).run(transfer.id);
-      throw new ApiError(400, 'Transfer has expired');
+      throw new ApiError(400, 'De overdracht is verlopen.');
     }
 
     // De overdrachtscode gaat per e-mail naar één adres. Hier stond dat elke
     // ingelogde gebruiker hem mocht verzilveren; wie de code onderweg oppikt
     // nam daarmee de kaart over van degene voor wie hij bedoeld was.
     if (transfer.recipient_email.toLowerCase() !== userEmail.toLowerCase()) {
-      throw new ApiError(403, 'This transfer is addressed to someone else');
+      throw new ApiError(403, 'Deze overdracht is voor iemand anders bedoeld.');
     }
 
     // De kaart kan na het aanmaken van de overdracht ingetrokken of al
     // gescand zijn. Dan valt er niets over te dragen: de ontvanger zou een
     // kaart op naam krijgen die aan de deur wordt geweigerd.
     if (transfer.ticket_status !== 'valid') {
-      throw new ApiError(400, `Cannot transfer ticket with status: ${transfer.ticket_status}`);
+      throw new ApiError(400, `Een kaart met status ${transfer.ticket_status} is niet over te dragen.`);
     }
 
     // Transfer the ticket
@@ -633,7 +633,7 @@ router.post(
         },
         qrCodeDataUrl,
       },
-      message: 'Ticket transferred successfully',
+      message: 'De kaart is overgedragen.',
     });
   }),
 );
@@ -709,16 +709,16 @@ router.post(
       | undefined;
 
     if (!ticket) {
-      throw new ApiError(404, 'Ticket not found');
+      throw new ApiError(404, 'Kaart niet gevonden.');
     }
 
     // Check ownership
     if (ticket.user_id !== userId && ticket.buyer_email !== userEmail) {
-      throw new ApiError(403, 'Not authorized to transfer this ticket');
+      throw new ApiError(403, 'Deze kaart kun je niet overdragen.');
     }
 
     if (ticket.status !== 'valid') {
-      throw new ApiError(400, `Cannot transfer ticket with status: ${ticket.status}`);
+      throw new ApiError(400, `Een kaart met status ${ticket.status} is niet over te dragen.`);
     }
 
     // Check for existing pending transfer
@@ -732,12 +732,12 @@ router.post(
       .get(ticketId) as { id: string } | undefined;
 
     if (existingTransfer) {
-      throw new ApiError(400, 'Ticket already has a pending transfer');
+      throw new ApiError(400, 'Voor deze kaart loopt al een overdracht.');
     }
 
     // Cannot transfer to yourself
     if (recipientEmail.toLowerCase() === userEmail.toLowerCase()) {
-      throw new ApiError(400, 'Cannot transfer ticket to yourself');
+      throw new ApiError(400, 'Je kunt een kaart niet aan jezelf overdragen.');
     }
 
     // Create the transfer

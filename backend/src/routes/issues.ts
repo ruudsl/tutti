@@ -4,6 +4,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import { createPaginatedResult, paginaBinnen } from '../utils/database';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -330,7 +331,7 @@ router.delete(
     WHERE pi.id = ?
   `,
       )
-      .get(id) as any;
+      .get(id) as (Rij<'piece_issues'> & Pick<Rij<'music_pieces'>, 'association_id'>) | undefined;
 
     if (!issue) {
       return res.status(404).json({ error: 'Melding niet gevonden' });

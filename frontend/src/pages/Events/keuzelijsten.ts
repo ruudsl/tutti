@@ -20,4 +20,4 @@ export const ATTENDANCE_STATUS = [
   { value: 'attending', label: 'Aanwezig', icon: 'checkCircle', color: 'text-green-600' },
   { value: 'not_attending', label: 'Afwezig', icon: 'xCircle', color: 'text-red-600' },
   { value: 'maybe', label: 'Misschien', icon: 'helpCircle', color: 'text-yellow-600' },
-];
+] as const;

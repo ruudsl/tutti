@@ -71,12 +71,17 @@ Deze staan hier omdat ze in deze repository al eens zijn overtreden.
 7. Vragen over het echte schema beantwoord je op de draaiende database
    (`PRAGMA table_info`, `PRAGMA foreign_key_list`), niet door de bron te
    parseren. Inline gedeclareerde sleutels mis je anders.
+   Een rij uit een query krijgt een type uit `database/rijen.ts`
+   (`Rij<'users'>`, of `Pick` voor losse kolommen), geen `any`. Dat bestand
+   komt uit het schema en wordt door een test bewaakt.
 
 ### Routes
 
 8. Validatie met Zod via `validate(schema)`; niet met handgeschreven `if`-reeksen.
 9. Fouten via `asyncHandler` + `ApiError`; niet met een eigen `try/catch` die
    een `res.status(500)` teruggeeft.
+   Elke melding staat met een vaste code in `backend/src/fouten/catalogus.ts`
+   en vertaald in `frontend/src/serverfouten/{en,de}.json`.
 10. Een route achter een module krijgt `requireModule('sleutel')`. Die geeft
     **404, niet 403**: een uitgezette module hoort niet te bestaan voor die
     vereniging, en een 403 verklapt dat de functionaliteit er wel is.
@@ -161,7 +166,7 @@ Deze staan hier omdat ze in deze repository al eens zijn overtreden.
 | Schema verse installatie        | `backend/src/database/schema.ts`                                           |
 | Migraties                       | `backend/src/migrations/` (`npm run migrate:create --workspace=backend`)   |
 | Authenticatie                   | `backend/src/middleware/auth.ts`                                           |
-| Foutafhandeling                 | `backend/src/middleware/errorHandler.ts`                                   |
+| Foutafhandeling                 | `backend/src/middleware/errorHandler.ts`, `backend/src/fouten/`            |
 | Validatie                       | `backend/src/middleware/validate.ts`                                       |
 | Cache                           | `backend/src/middleware/cache.ts`                                          |
 | Modules                         | `backend/src/modules/registry.ts`, `frontend/src/utils/modules.ts`         |

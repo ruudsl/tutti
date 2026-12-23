@@ -30,6 +30,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { showSuccess, showError } from '../utils/toast';
 import { TitleMetadataModal } from '../components/TitleMetadataModal';
 import { SkeletonCard, SkeletonListItem } from '../components/Skeleton';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function MusicListManager() {
   const { t } = useTranslation();
@@ -157,8 +158,8 @@ export default function MusicListManager() {
       setListFormType('regular');
       setListFormConcertDate('');
       setListFormConcertLocation('');
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorCreateList'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorCreateList')));
     }
   };
 
@@ -182,8 +183,8 @@ export default function MusicListManager() {
       setListFormType('regular');
       setListFormConcertDate('');
       setListFormConcertLocation('');
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorUpdateList'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorUpdateList')));
     }
   };
 
@@ -197,8 +198,8 @@ export default function MusicListManager() {
         navigate('/lists');
       }
       setDeletingList(null);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorDelete'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorDelete')));
     } finally {
       setIsDeleting(false);
     }
@@ -215,8 +216,8 @@ export default function MusicListManager() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorExportPdf'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorExportPdf')));
     }
   };
 
@@ -229,8 +230,8 @@ export default function MusicListManager() {
       refreshLists();
       refreshTitles();
       showSuccess(t('lists.partsAdded', { added: result.added, total: result.total }));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorAddTitle'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorAddTitle')));
     }
   };
 
@@ -244,8 +245,8 @@ export default function MusicListManager() {
       refreshLists();
       refreshTitles();
       setDeletingTitle(null);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorRemoveTitle'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorRemoveTitle')));
     } finally {
       setIsDeleting(false);
     }
@@ -266,8 +267,8 @@ export default function MusicListManager() {
         selectedOrchestra,
         newLists.map((l) => l.id),
       );
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorReorder'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorReorder')));
       refreshLists();
     }
   };
@@ -282,8 +283,8 @@ export default function MusicListManager() {
       );
       // Update local state to reflect new order
       refreshSelectedList();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorReorder'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorReorder')));
     }
   };
 
@@ -299,8 +300,8 @@ export default function MusicListManager() {
     try {
       await toggleMusicListActive(list.id);
       refreshLists();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorToggleStatus'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorToggleStatus')));
     }
   };
 
@@ -326,8 +327,8 @@ export default function MusicListManager() {
         refreshTitles();
         refreshLists();
       }
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorSaveMetadata'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorSaveMetadata')));
     }
   };
 

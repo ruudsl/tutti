@@ -5,6 +5,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -121,7 +122,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         description: c.description,
@@ -201,7 +202,7 @@ router.get(
       LEFT JOIN equipment_categories ec ON e.category_id = ec.id
       WHERE e.association_id = ? AND e.deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (type) {
       query += ' AND e.equipment_type = ?';
@@ -225,7 +226,7 @@ router.get(
     const equipment = db.prepare(query).all(...params);
 
     res.json(
-      equipment.map((e: any) => ({
+      equipment.map((e) => ({
         id: e.id,
         name: e.name,
         description: e.description,
@@ -269,7 +270,7 @@ router.get(
       JOIN users u ON el.user_id = u.id
       WHERE e.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND el.status = ?';
@@ -289,7 +290,7 @@ router.get(
     const loans = db.prepare(query).all(...params);
 
     res.json(
-      loans.map((l: any) => ({
+      loans.map((l) => ({
         id: l.id,
         equipmentId: l.equipment_id,
         equipmentName: l.equipment_name,
@@ -319,7 +320,7 @@ router.get(
       SELECT COUNT(*) as count FROM equipment_items WHERE association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as { count: number };
 
     const byStatus = db
       .prepare(
@@ -339,7 +340,7 @@ router.get(
       WHERE e.association_id = ? AND el.status = 'active'
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as { count: number };
 
     const totalValue = db
       .prepare(
@@ -348,11 +349,11 @@ router.get(
       WHERE association_id = ? AND deleted_at IS NULL AND status NOT IN ('retired', 'lost', 'sold')
     `,
       )
-      .get(associationId) as any;
+      .get(associationId) as { total: number | null };
 
     res.json({
       totalItems: totalItems.count,
-      byStatus: Object.fromEntries(byStatus.map((s: any) => [s.status, s.count])),
+      byStatus: Object.fromEntries(byStatus.map((s) => [s.status, s.count])),
       activeLoans: activeLoans.count,
       totalValue: totalValue.total || 0,
     });
@@ -400,7 +401,7 @@ router.get(
       WHERE e.id = ? AND e.association_id = ? AND e.deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as (Rij<'equipment_items'> & { category_name: string | null }) | undefined;
 
     if (!equipment) {
       throw new ApiError(404, 'Apparatuur niet gevonden');
@@ -458,7 +459,7 @@ router.get(
       imagePath: equipment.image_path,
       notes: equipment.notes,
       createdAt: equipment.created_at,
-      loans: loans.map((l: any) => ({
+      loans: loans.map((l) => ({
         id: l.id,
         userId: l.user_id,
         userName: l.user_name,
@@ -467,7 +468,7 @@ router.get(
         actualReturnDate: l.actual_return_date,
         status: l.status,
       })),
-      maintenance: maintenance.map((m: any) => ({
+      maintenance: maintenance.map((m) => ({
         id: m.id,
         maintenanceType: m.maintenance_type,
         description: m.description,
@@ -493,7 +494,7 @@ router.post(
     if (!inventoryNumber) {
       const count = db
         .prepare('SELECT COUNT(*) as count FROM equipment_items WHERE association_id = ?')
-        .get(associationId) as any;
+        .get(associationId) as { count: number };
       inventoryNumber = `EQ-${String(count.count + 1).padStart(5, '0')}`;
     }
 
@@ -557,7 +558,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -631,7 +632,7 @@ router.post(
       SELECT * FROM equipment_items WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(data.equipmentId, associationId) as any;
+      .get(data.equipmentId, associationId) as Rij<'equipment_items'> | undefined;
 
     if (!equipment) {
       throw new ApiError(404, 'Apparatuur niet gevonden');
@@ -824,7 +825,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      reports.map((r: any) => ({
+      reports.map((r) => ({
         id: r.id,
         description: r.description,
         severity: r.severity,
@@ -856,7 +857,7 @@ router.post(
       SELECT id, condition, status FROM equipment_items WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'equipment_items'>, 'id' | 'condition' | 'status'> | undefined;
 
     if (!item) {
       throw new ApiError(404, 'Item niet gevonden.');
@@ -944,7 +945,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (repairedAt !== undefined) {
       updates.push('repaired_at = ?');

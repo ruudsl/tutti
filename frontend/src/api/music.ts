@@ -139,7 +139,7 @@ export const uploadMusicPieces = async (
   files: File[],
   listId?: string,
   youtubeUrls?: Record<string, string>,
-): Promise<{ uploaded: any[]; errors?: any[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[] }> => {
   const formData = new FormData();
   files.forEach((file) => formData.append('files', file));
   if (listId) formData.append('listId', listId);
@@ -154,7 +154,7 @@ export const uploadMusicPieces = async (
 export const uploadMusicPiecesZip = async (
   zipFile: File,
   listId?: string,
-): Promise<{ uploaded: any[]; errors?: any[]; skipped?: string[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[]; skipped?: string[] }> => {
   const formData = new FormData();
   // Onder 'file', de naam die de route verwacht (zipUpload.single('file')).
   // Tot september 2026 stond hier 'zip': multer weigerde dat veld en elke
@@ -459,7 +459,7 @@ export const uploadMusicPiecesWithProgress = async (
     onUploadStart?: () => void;
     onUploadComplete?: () => void;
   } = {},
-): Promise<{ uploaded: any[]; errors?: any[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[] }> => {
   const { listId, youtubeUrls, onProgress, onUploadStart, onUploadComplete } = options;
 
   const formData = new FormData();

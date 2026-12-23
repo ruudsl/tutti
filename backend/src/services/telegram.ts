@@ -5,6 +5,7 @@ import db from '../database/connection';
 import logger from '../utils/logger';
 import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
 import { beschermd, BeschermdOpties } from '../utils/veerkracht';
+import type { Rij } from '../database/rijen';
 
 // Telegram Bot API configuration (env var fallback)
 const TELEGRAM_BOT_TOKEN_ENV = process.env.TELEGRAM_BOT_TOKEN;
@@ -529,7 +530,7 @@ export async function handleSettingsCommand(
         SELECT * FROM notification_preferences WHERE user_id = ?
     `,
     )
-    .get(channel.user_id) as any;
+    .get(channel.user_id) as Rij<'notification_preferences'> | undefined;
 
   const enabledTypes: string[] = [];
   if (!prefs || prefs.new_music) enabledTypes.push('Nieuwe muziek');

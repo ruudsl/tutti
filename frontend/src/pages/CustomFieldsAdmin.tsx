@@ -18,6 +18,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { foutmelding } from '../utils/foutmelding';
 
 const ENTITY_TYPES: { value: EntityType; labelKey: string; icon: IconName }[] = [
   { value: 'user', labelKey: 'customFields.entityTypes.user', icon: 'user' },
@@ -72,8 +73,8 @@ export default function CustomFieldsAdmin() {
       queryClient.invalidateQueries({ queryKey: ['custom-field-definitions'] });
       showSuccess(t('customFields.deleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('customFields.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('customFields.errorDelete')));
     },
   });
 
@@ -254,8 +255,8 @@ function FieldFormModal({
       showSuccess(t('customFields.created'));
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('customFields.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('customFields.errorCreate')));
     },
   });
 
@@ -266,8 +267,8 @@ function FieldFormModal({
       showSuccess(t('customFields.updated'));
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('customFields.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('customFields.errorUpdate')));
     },
   });
 

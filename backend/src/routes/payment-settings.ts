@@ -112,7 +112,7 @@ router.get(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     // Get or create payment settings
@@ -319,7 +319,7 @@ router.put(
       .get(associationId, method);
 
     if (!existing) {
-      throw new ApiError(404, 'Payment method not found');
+      throw new ApiError(404, 'Betaalmethode niet gevonden.');
     }
 
     const updates: string[] = ['customer_fee = ?', 'updated_at = CURRENT_TIMESTAMP'];
@@ -373,7 +373,7 @@ router.post(
       });
 
       if (!orgResponse.ok) {
-        throw new ApiError(400, 'Invalid Mollie API key');
+        throw new ApiError(400, 'Deze Mollie-sleutel is ongeldig.');
       }
 
       const orgData = (await orgResponse.json()) as {
@@ -448,7 +448,7 @@ router.post(
     } catch (error) {
       if (error instanceof ApiError) throw error;
       logger.error('Failed to connect Mollie:', error);
-      throw new ApiError(500, 'Failed to connect to Mollie');
+      throw new ApiError(500, 'Verbinden met Mollie is mislukt.');
     }
   }),
 );
@@ -522,7 +522,7 @@ router.delete(
     const mode = req.params.mode;
 
     if (mode !== 'live' && mode !== 'test') {
-      throw new ApiError(400, 'Invalid mode. Use live or test.');
+      throw new ApiError(400, 'Kies live of test.');
     }
 
     zorgVoorInstellingen(associationId!);
@@ -645,10 +645,10 @@ router.post(
       });
     } catch (error) {
       logger.error('Stripe-koppeling controleren mislukt', { associationId, error });
-      throw new ApiError(502, 'Could not reach Stripe', true, 'STRIPE_ONBEREIKBAAR');
+      throw new ApiError(502, 'Stripe is niet bereikbaar.', true, 'STRIPE_ONBEREIKBAAR');
     }
     if (!antwoord.ok) {
-      throw new ApiError(400, 'Invalid Stripe secret key', true, 'STRIPE_SLEUTEL_ONGELDIG');
+      throw new ApiError(400, 'Deze geheime Stripe-sleutel is ongeldig.', true, 'STRIPE_SLEUTEL_ONGELDIG');
     }
     const account = (await antwoord.json()) as {
       id: string;
@@ -839,7 +839,7 @@ router.get(
           connected: false,
           canReceivePayments: false,
           canReceivePayouts: false,
-          error: 'API key is no longer valid',
+          error: 'Deze API-sleutel is niet meer geldig.',
         });
       }
 
@@ -876,7 +876,7 @@ router.get(
         connected: false,
         canReceivePayments: false,
         canReceivePayouts: false,
-        error: 'Failed to connect to Mollie',
+        error: 'Verbinden met Mollie is mislukt.',
       });
     }
   }),

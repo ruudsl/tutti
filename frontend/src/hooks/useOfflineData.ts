@@ -11,6 +11,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as offlineStorage from '../lib/offlineStorage';
 import { syncManager } from '../lib/offlineDb';
 import * as api from '../api';
+import type { RecentView } from '../api/recent';
+
+interface OudeWeergave {
+  item_type?: string;
+  item_id?: string;
+  item_title?: string;
+  viewed_at?: string;
+}
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
 
@@ -220,15 +228,14 @@ export function useOfflineData(): OfflineDataHook {
           case 'favorites': {
             const favorites = await api.getFavorites();
             // Transform API favorites to stored format
-            const storedFavorites: offlineStorage.StoredFavorite[] = favorites.map((f: any) => ({
+            const storedFavorites: offlineStorage.StoredFavorite[] = favorites.map((f) => ({
               id: f.id,
-              musicTitleId: f.id || f.music_title_id,
+              musicTitleId: f.id,
               title: f.title,
               arranger: f.arranger,
-              // De API levert dit veld als `favoritedAt`; zonder die terugval kreeg
-              // elke favoriet het synchronisatiemoment als datum en was de
-              // oorspronkelijke volgorde offline weg.
-              addedAt: f.favoritedAt || f.created_at || new Date().toISOString(),
+              // Zonder `favoritedAt` kreeg elke favoriet het synchronisatiemoment als
+              // datum en was de oorspronkelijke volgorde offline weg.
+              addedAt: f.favoritedAt || new Date().toISOString(),
             }));
             await offlineStorage.saveFavorites(storedFavorites);
             break;
@@ -237,13 +244,16 @@ export function useOfflineData(): OfflineDataHook {
           case 'recentViews': {
             const views = await api.getRecentViews();
             // Transform API views to stored format
-            const storedViews: offlineStorage.StoredRecentView[] = views.map((v: any) => ({
-              id: v.id,
-              itemType: v.itemType || v.item_type,
-              itemId: v.itemId || v.item_id,
-              itemTitle: v.itemTitle || v.item_title,
-              viewedAt: v.viewedAt || v.viewed_at,
-            }));
+            // Oudere antwoorden gebruikten snake_case; beide vormen blijven leesbaar.
+            const storedViews: offlineStorage.StoredRecentView[] = (views as (RecentView & OudeWeergave)[]).map(
+              (v) => ({
+                id: v.id,
+                itemType: (v.itemType || v.item_type) as offlineStorage.StoredRecentView['itemType'],
+                itemId: (v.itemId || v.item_id)!,
+                itemTitle: (v.itemTitle || v.item_title)!,
+                viewedAt: (v.viewedAt || v.viewed_at)!,
+              }),
+            );
             await offlineStorage.saveRecentViews(storedViews);
             break;
           }

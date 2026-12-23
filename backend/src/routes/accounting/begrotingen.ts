@@ -6,6 +6,7 @@ import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
+import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
@@ -35,7 +36,7 @@ router.get(
         LEFT JOIN users u ON b.created_by = u.id
         WHERE b.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (fiscalYearId) {
       query += ' AND b.fiscal_year_id = ?';
@@ -47,7 +48,7 @@ router.get(
     const budgets = db.prepare(query).all(...params);
 
     // Calculate actual amounts per budget
-    const result = budgets.map((b: any) => {
+    const result = budgets.map((b) => {
       const actualQuery = `
             SELECT COALESCE(SUM(tl.debit_amount - tl.credit_amount), 0) AS actual
             FROM transaction_lines tl
@@ -58,7 +59,7 @@ router.get(
               ${b.fiscal_year_id ? 'AND t.fiscal_year_id = ?' : ''}
               ${b.cost_center_id ? 'AND tl.cost_center_id = ?' : ''}
         `;
-      const actualParams: any[] = [associationId, b.account_id];
+      const actualParams: unknown[] = [associationId, b.account_id];
       if (b.fiscal_year_id) actualParams.push(b.fiscal_year_id);
       if (b.cost_center_id) actualParams.push(b.cost_center_id);
 
@@ -110,7 +111,14 @@ router.get(
         WHERE b.id = ? AND b.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      | (Rij<'budgets'> & {
+          account_code: string | null;
+          account_name: string | null;
+          cost_center_name: string | null;
+          fiscal_year_name: string | null;
+        })
+      | undefined;
 
     if (!budget) {
       throw new ApiError(404, 'Budget niet gevonden.');
@@ -147,7 +155,7 @@ router.post(
 
     const account = db
       .prepare('SELECT id, account_type FROM accounts WHERE id = ? AND association_id = ?')
-      .get(accountId, associationId) as any;
+      .get(accountId, associationId) as Pick<Rij<'accounts'>, 'id' | 'account_type'> | undefined;
     if (!account) {
       throw new ApiError(400, 'Ongeldige rekening.');
     }
@@ -219,7 +227,7 @@ router.put(
     eisEigenId('fiscalYear', fiscalYearId, associationId, 'Ongeldig boekjaar.');
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (name !== undefined) {
       updates.push('name = ?');

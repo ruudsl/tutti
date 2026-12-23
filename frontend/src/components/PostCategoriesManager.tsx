@@ -13,6 +13,7 @@ import {
   CreateCategoryData,
 } from '../api/posts';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 interface PostCategoriesManagerProps {
   onClose: () => void;
@@ -67,8 +68,8 @@ export function PostCategoriesManager({ onClose }: PostCategoriesManagerProps) {
       setShowAddModal(false);
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.categories.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.categories.errorCreate')));
     },
   });
 
@@ -80,8 +81,8 @@ export function PostCategoriesManager({ onClose }: PostCategoriesManagerProps) {
       setEditingCategory(null);
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.categories.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.categories.errorUpdate')));
     },
   });
 
@@ -92,8 +93,8 @@ export function PostCategoriesManager({ onClose }: PostCategoriesManagerProps) {
       showSuccess(t('posts.categories.deleted'));
       setDeletingCategory(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.categories.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.categories.errorDelete')));
     },
   });
 

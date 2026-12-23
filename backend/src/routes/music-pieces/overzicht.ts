@@ -44,7 +44,7 @@ router.get(
     const { search, instrumentId, listId, page, pageSize } = req.query;
 
     let whereClause = ' WHERE mp.association_id = ? AND mp.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     // Filter by instrument for regular members
     if (req.user!.role === 'member') {
@@ -235,7 +235,7 @@ router.get(
       .all(...instrumentIds, ...orchestraIds, req.user!.associationId, req.user!.associationId);
 
     res.json(
-      pieces.map((p: any) => ({
+      pieces.map((p) => ({
         id: p.id,
         title: p.title,
         arranger: p.arranger,
@@ -360,7 +360,7 @@ router.get(
             AND mt.association_id = mp.association_id
         WHERE mp.association_id = ? AND mp.deleted_at IS NULL
     `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       query += ' AND (mp.title LIKE ? COLLATE NOCASE OR mp.arranger LIKE ? COLLATE NOCASE)';
@@ -397,7 +397,7 @@ router.get(
     }
 
     // Get genres for each title
-    const titlesWithGenres = titles.map((t: any) => {
+    const titlesWithGenres = titles.map((t) => {
       let genres: { id: string; name: string }[] = [];
       if (t.title_id) {
         genres = db
@@ -508,7 +508,7 @@ router.get(
     }
 
     res.json(
-      pieces.map((p: any) => ({
+      pieces.map((p) => ({
         id: p.id,
         title: p.title,
         arranger: p.arranger,

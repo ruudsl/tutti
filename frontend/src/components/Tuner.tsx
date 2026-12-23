@@ -152,7 +152,9 @@ export function Tuner({ compact = false }: TunerProps) {
       streamRef.current = stream;
 
       // Create audio context
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = new (
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      )();
 
       // Create analyser node
       analyserRef.current = audioContextRef.current.createAnalyser();
@@ -167,7 +169,7 @@ export function Tuner({ compact = false }: TunerProps) {
 
       setIsListening(true);
       analyze();
-    } catch (err: any) {
+    } catch (err) {
       // De toestemming kan al gegeven zijn voordat het verderop misging - een
       // AudioContext die niet gemaakt kan worden is het gewone geval. Zonder
       // deze opruiming toont het stemapparaat een foutmelding terwijl de

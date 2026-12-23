@@ -178,6 +178,8 @@ export interface TicketValidationResult {
     seatInfo?: string;
   };
   message: string;
+  /** De vaste code van `message`, voor de vertaling. */
+  melding?: { code: string; gegevens?: Record<string, string> };
 }
 
 /**

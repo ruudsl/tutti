@@ -5,6 +5,7 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -86,7 +87,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         description: c.description,
@@ -116,7 +117,7 @@ router.post(
         VALUES (?, ?, ?, ?, ?, ?)
       `,
       ).run(id, associationId, data.name, data.description || null, data.color || null, data.icon || null);
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Categorie met deze naam bestaat al');
       }
@@ -203,7 +204,7 @@ router.patch(
           id,
           associationId,
         );
-      } catch (err: any) {
+      } catch (err) {
         if (isUniekheidsfout(err)) {
           throw new ApiError(409, 'Categorie met deze naam bestaat al');
         }
@@ -254,7 +255,7 @@ router.get(
       LEFT JOIN resource_categories rc ON r.category_id = rc.id
       WHERE r.association_id = ? AND r.deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (type) {
       query += ' AND r.resource_type = ?';
@@ -274,7 +275,7 @@ router.get(
     const resources = db.prepare(query).all(...params);
 
     res.json(
-      resources.map((r: any) => ({
+      resources.map((r) => ({
         id: r.id,
         name: r.name,
         description: r.description,
@@ -315,7 +316,7 @@ router.get(
       JOIN users u ON rb.user_id = u.id
       WHERE r.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (resourceId) {
       query += ' AND rb.resource_id = ?';
@@ -343,7 +344,7 @@ router.get(
     const bookings = db.prepare(query).all(...params);
 
     res.json(
-      bookings.map((b: any) => ({
+      bookings.map((b) => ({
         id: b.id,
         resourceId: b.resource_id,
         resourceName: b.resource_name,
@@ -379,7 +380,7 @@ router.get(
       WHERE r.id = ? AND r.association_id = ? AND r.deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as (Rij<'resources'> & { category_name: string | null }) | undefined;
 
     if (!resource) {
       throw new ApiError(404, 'Resource niet gevonden');
@@ -426,7 +427,7 @@ router.get(
       imagePath: resource.image_path,
       notes: resource.notes,
       createdAt: resource.created_at,
-      availability: availability.map((a: any) => ({
+      availability: availability.map((a) => ({
         id: a.id,
         availabilityType: a.availability_type,
         dayOfWeek: a.day_of_week,
@@ -436,7 +437,7 @@ router.get(
         endDate: a.end_date,
         reason: a.reason,
       })),
-      upcomingBookings: upcomingBookings.map((b: any) => ({
+      upcomingBookings: upcomingBookings.map((b) => ({
         id: b.id,
         title: b.title,
         startDatetime: b.start_datetime,
@@ -507,7 +508,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -692,7 +693,7 @@ router.post(
       SELECT * FROM resources WHERE id = ? AND association_id = ? AND deleted_at IS NULL AND is_active = 1
     `,
       )
-      .get(data.resourceId, associationId) as any;
+      .get(data.resourceId, associationId) as Rij<'resources'> | undefined;
 
     if (!resource) {
       throw new ApiError(404, 'Resource niet gevonden of niet actief');
@@ -764,7 +765,7 @@ router.patch(
       WHERE rb.id = ? AND r.association_id = ?
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as Rij<'resource_bookings'> | undefined;
 
     if (!booking) {
       throw new ApiError(404, 'Boeking niet gevonden');
@@ -803,7 +804,7 @@ router.patch(
       WHERE rb.id = ? AND r.association_id = ?
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as Rij<'resource_bookings'> | undefined;
 
     if (!booking) {
       throw new ApiError(404, 'Boeking niet gevonden');
@@ -838,7 +839,7 @@ router.delete(
       WHERE rb.id = ? AND r.association_id = ?
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as Rij<'resource_bookings'> | undefined;
 
     if (!booking) {
       throw new ApiError(404, 'Boeking niet gevonden');

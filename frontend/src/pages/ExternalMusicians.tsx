@@ -227,7 +227,7 @@ export default function ExternalMusicians() {
     });
   };
 
-  const updateInstrument = (index: number, field: string, value: any) => {
+  const updateInstrument = (index: number, field: string, value: unknown) => {
     const newInstruments = [...formData.instruments];
     newInstruments[index] = { ...newInstruments[index], [field]: value };
     setFormData({ ...formData, instruments: newInstruments });
@@ -607,7 +607,9 @@ export default function ExternalMusicians() {
               <select
                 className="form-control"
                 value={formData.musicianType}
-                onChange={(e) => setFormData({ ...formData, musicianType: e.target.value as any })}
+                onChange={(e) =>
+                  setFormData({ ...formData, musicianType: e.target.value as typeof formData.musicianType })
+                }
                 required
               >
                 <option value="alumni">{MUSICIAN_TYPE_LABELS.alumni}</option>

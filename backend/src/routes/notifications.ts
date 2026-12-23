@@ -5,6 +5,7 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import webpush from 'web-push';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -35,7 +36,7 @@ router.get(
     let query = `
         SELECT * FROM notifications WHERE user_id = ?
     `;
-    const params: any[] = [req.user!.id];
+    const params: unknown[] = [req.user!.id];
 
     if (unreadOnly === 'true') {
       query += ' AND is_read = 0';
@@ -52,7 +53,7 @@ router.get(
     const notifications = db.prepare(query).all(...params);
 
     res.json(
-      notifications.map((n: any) => ({
+      notifications.map((n) => ({
         id: n.id,
         type: n.type,
         title: n.title,
@@ -158,7 +159,7 @@ router.get(
         SELECT * FROM notification_preferences WHERE user_id = ?
     `,
       )
-      .get(req.user!.id) as any;
+      .get(req.user!.id) as Rij<'notification_preferences'>;
 
     // Create default preferences if not exists
     if (!prefs) {
@@ -215,7 +216,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (newMusic !== undefined) {
       updates.push('new_music = ?');
@@ -360,7 +361,7 @@ export async function sendNotification(
   type: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
 ): Promise<void> {
   // Check user preferences
   const prefs = db
@@ -442,7 +443,7 @@ export async function notifyOrchestra(
   type: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
@@ -467,7 +468,7 @@ export async function notifyInstrumentSection(
   type: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db

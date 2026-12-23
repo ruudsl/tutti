@@ -97,7 +97,7 @@ router.get(
         WHERE user_id = ? AND music_piece_id = ?
           AND data IS NULL -- tekeningen staan in dezelfde tabel, zie /:musicPieceId/:pageNumber
     `;
-    const params: any[] = [req.user!.id, req.params.musicPieceId];
+    const params: unknown[] = [req.user!.id, req.params.musicPieceId];
 
     if (pageNumber) {
       query += ' AND page_number = ?';
@@ -109,7 +109,7 @@ router.get(
     const annotations = db.prepare(query).all(...params);
 
     res.json(
-      annotations.map((a: any) => ({
+      annotations.map((a) => ({
         id: a.id,
         pageNumber: a.page_number,
         annotationType: a.annotation_type,
@@ -261,7 +261,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.xPosition !== undefined) {
       updates.push('x_position = ?');
@@ -509,7 +509,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data !== undefined) {
       updates.push('data = ?');
@@ -568,7 +568,7 @@ router.get(
       .all(req.user!.associationId, req.user!.id);
 
     res.json(
-      stamps.map((s: any) => ({
+      stamps.map((s) => ({
         id: s.id,
         name: s.name,
         category: s.category,

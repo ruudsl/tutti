@@ -64,7 +64,7 @@ export interface FieldValueMeta {
 }
 
 export interface FieldValuesResponse {
-  values: Record<string, any>;
+  values: Record<string, unknown>;
   meta: Record<string, FieldValueMeta>;
 }
 
@@ -123,7 +123,7 @@ export const getFieldValues = async (entityType: EntityType, entityId: string): 
 export const setFieldValues = async (
   entityType: EntityType,
   entityId: string,
-  values: Record<string, any>,
+  values: Record<string, unknown>,
 ): Promise<void> => {
   await api.post('/custom-fields/values', { entityType, entityId, values });
 };

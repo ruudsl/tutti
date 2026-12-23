@@ -24,6 +24,7 @@ import { swaggerSpec } from './swagger';
 
 // Import centralized logging
 import logger from './logging/logger';
+import { foutcodes } from './fouten/foutcodes';
 import { requestIdMiddleware, requestLoggerMiddleware, errorLoggerMiddleware } from './logging/requestLogger';
 
 // Import error monitoring (Sentry)
@@ -143,6 +144,7 @@ if (config.trustProxy > 0) {
 
 // Add request ID to each request (should be first middleware)
 app.use(requestIdMiddleware);
+app.use(foutcodes);
 
 // Request logging middleware (after request ID)
 app.use(requestLoggerMiddleware);
@@ -460,7 +462,7 @@ app.post('/', (req, res) => {
     query: req.query,
     ip: req.ip,
   });
-  res.status(404).json({ error: 'Not found', message: 'POST to root is not a valid endpoint' });
+  res.status(404).json({ error: 'Niet gevonden.', message: 'POST to root is not a valid endpoint' });
 });
 
 // Root-level mount voor de /concerts/:id/stage-routes.

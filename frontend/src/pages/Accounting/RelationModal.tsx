@@ -5,6 +5,7 @@ import { createRelation } from '../../api/accounting';
 import type { AccountingRelation, RelationType } from '../../api/accounting';
 import { Modal } from '../../components/Modal';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 // =====================================================
 // RELATION MODAL
@@ -24,8 +25,8 @@ export function RelationModal({ onClose, onSave }: { onClose: () => void; onSave
       showSuccess(t('accounting.relationCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 

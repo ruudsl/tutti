@@ -338,7 +338,7 @@ export function updateMaintenanceSettings(
   },
 ): void {
   const updates: string[] = [];
-  const params: any[] = [];
+  const params: unknown[] = [];
 
   if (settings.maintenanceIntervalMonths !== undefined) {
     updates.push('maintenance_interval_months = ?');
@@ -415,7 +415,7 @@ export function getAssociationMaintenanceCosts(
         JOIN equipment e ON ml.equipment_id = e.id
         WHERE e.association_id = ?
     `;
-  const params: any[] = [associationId];
+  const params: unknown[] = [associationId];
 
   if (startDate) {
     query += ' AND ml.maintenance_date >= ?';
@@ -439,7 +439,7 @@ export function getAssociationMaintenanceCosts(
         JOIN equipment e ON ml.equipment_id = e.id
         WHERE e.association_id = ?
     `;
-  const byEquipmentParams: any[] = [associationId];
+  const byEquipmentParams: unknown[] = [associationId];
 
   if (startDate) {
     byEquipmentQuery += ' AND ml.maintenance_date >= ?';

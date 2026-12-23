@@ -31,6 +31,7 @@ import {
   useWijsVerzoekAf,
   useWisselKoppelcodeIn,
 } from '../hooks/useMusicSharing';
+import { foutmelding } from '../utils/foutmelding';
 
 type Tabblad = 'koppelingen' | 'catalogus' | 'verzoeken' | 'oproepen' | 'overzicht';
 
@@ -146,11 +147,7 @@ function KoppelingenTab() {
                   showSuccess(t('musicSharing.link.linked', { naam: resultaat.partnerNaam }));
                   setCode('');
                 },
-                onError: (fout) =>
-                  showError(
-                    (fout as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-                      t('musicSharing.link.failed'),
-                  ),
+                onError: (fout) => showError(foutmelding(fout, t('musicSharing.link.failed'))),
               });
             }}
           >

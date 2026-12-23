@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getTweestapStand, zetTweestapStand, type TweestapStand } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 const STANDEN: TweestapStand[] = ['uit', 'beheer', 'iedereen'];
 

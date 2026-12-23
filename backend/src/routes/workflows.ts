@@ -12,6 +12,7 @@ import {
 } from '../services/workflowEngine';
 import { controleerTijdstip } from '../services/workflowPlanner';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
 
 const router = Router();
 
@@ -120,7 +121,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      workflows.map((w: any) => ({
+      workflows.map((w) => ({
         id: w.id,
         name: w.name,
         description: w.description,
@@ -153,10 +154,10 @@ router.get(
     WHERE w.id = ? AND w.association_id = ? AND w.deleted_at IS NULL
   `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'workflows'> & { created_by_name: string | null }) | undefined;
 
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const triggers = db
@@ -185,7 +186,7 @@ router.get(
       createdByName: workflow.created_by_name,
       createdAt: workflow.created_at,
       updatedAt: workflow.updated_at,
-      triggers: triggers.map((t: any) => ({
+      triggers: triggers.map((t) => ({
         id: t.id,
         triggerType: t.trigger_type,
         eventName: t.event_name,
@@ -201,7 +202,7 @@ router.get(
         // functie, tot een beheerder hem opnieuw opslaat.
         automaticSince: t.automatic_since ?? null,
       })),
-      actions: actions.map((a: any) => ({
+      actions: actions.map((a) => ({
         id: a.id,
         actionType: a.action_type,
         actionOrder: a.action_order,
@@ -299,11 +300,11 @@ router.patch(
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -355,7 +356,7 @@ router.delete(
       .run(new Date().toISOString(), req.params.id, associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     res.json({ message: 'Workflow deleted' });
@@ -375,7 +376,7 @@ router.post(
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const id = uuidv4();
@@ -432,7 +433,7 @@ router.patch(
         }
       | undefined;
     if (!trigger) {
-      throw new ApiError(404, 'Trigger not found');
+      throw new ApiError(404, 'Startmoment niet gevonden.');
     }
 
     // Controleer de trigger zoals hij na deze wijziging wordt, niet alleen de
@@ -450,7 +451,7 @@ router.patch(
     });
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const zet = (kolom: string, waarde: any) => {
       updates.push(`${kolom} = ?`);
@@ -502,7 +503,7 @@ router.delete(
       .run(req.params.triggerId, req.params.id, req.user!.associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Trigger not found');
+      throw new ApiError(404, 'Startmoment niet gevonden.');
     }
 
     res.json({ message: 'Trigger removed' });
@@ -520,7 +521,7 @@ router.post(
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     // Get next action order
@@ -563,11 +564,11 @@ router.patch(
       )
       .get(req.params.actionId, req.params.id, associationId);
     if (!action) {
-      throw new ApiError(404, 'Action not found');
+      throw new ApiError(404, 'Actie niet gevonden.');
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.actionType !== undefined) {
       updates.push('action_type = ?');
@@ -608,7 +609,7 @@ router.delete(
       .run(req.params.actionId, req.params.id, req.user!.associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Action not found');
+      throw new ApiError(404, 'Actie niet gevonden.');
     }
 
     res.json({ message: 'Action removed' });
@@ -622,7 +623,7 @@ router.post(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'Association ID required');
+      throw new ApiError(400, 'De vereniging ontbreekt.');
     }
 
     const workflow = db
@@ -631,10 +632,10 @@ router.post(
     SELECT * FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL
   `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'workflows'> | undefined;
 
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const result = await executeWorkflow(req.params.id, associationId, 'manual', req.user!.id);
@@ -680,7 +681,7 @@ router.get(
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
@@ -701,10 +702,10 @@ router.get(
 
     const total = db
       .prepare(`SELECT COUNT(*) as count FROM workflow_executions WHERE workflow_id = ?`)
-      .get(req.params.id) as any;
+      .get(req.params.id) as { count: number };
 
     res.json({
-      executions: executions.map((e: any) => ({
+      executions: executions.map((e) => ({
         id: e.id,
         triggeredBy: e.triggered_by,
         triggeredByName: e.triggered_by_name,

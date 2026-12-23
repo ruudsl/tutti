@@ -21,9 +21,9 @@ function mockRequest(overrides: Partial<Request> = {}): Request {
 
 describe('ApiError', () => {
   it('creates error with status code and message', () => {
-    const error = new ApiError(404, 'Not found');
+    const error = new ApiError(404, 'Niet gevonden.');
     expect(error.statusCode).toBe(404);
-    expect(error.message).toBe('Not found');
+    expect(error.message).toBe('Niet gevonden.');
     expect(error.isOperational).toBe(true);
   });
 

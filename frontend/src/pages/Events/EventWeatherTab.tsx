@@ -1,9 +1,9 @@
 import { currentLocale } from '../../utils/locale';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/Icon';
-import { Event } from '../../api/events';
+import { Event, EventWeather } from '../../api/events';
 
-export function EventWeatherTab({ event, weather }: { event: Event; weather: any }) {
+export function EventWeatherTab({ event, weather }: { event: Event; weather?: { forecasts?: EventWeather[] } }) {
   const { t } = useTranslation();
   if (!event.weatherSensitive) {
     return (
@@ -29,7 +29,7 @@ export function EventWeatherTab({ event, weather }: { event: Event; weather: any
     <div>
       <h3 className="font-semibold mb-4">Weersvoorspelling</h3>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {weather.forecasts.map((forecast: any) => (
+        {weather.forecasts.map((forecast) => (
           <div key={forecast.id} className="border rounded-lg p-4">
             <div className="text-sm text-gray-500 mb-2">
               {new Date(forecast.forecastDate).toLocaleDateString(currentLocale(), {

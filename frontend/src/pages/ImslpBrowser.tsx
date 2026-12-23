@@ -8,6 +8,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { FormField } from '../components/FormField';
 import { SkeletonCard } from '../components/Skeleton';
 import { Icon } from '../components/Icon';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function ImslpBrowser() {
   const { t } = useTranslation();
@@ -41,8 +42,8 @@ export default function ImslpBrowser() {
       setWorks(result.works);
       setTotalCount(result.totalCount);
       setSearchUrl(result.searchUrl);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.searchError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.searchError')));
     } finally {
       setSearching(false);
     }
@@ -53,8 +54,8 @@ export default function ImslpBrowser() {
     try {
       const details = await getImslpWorkDetails(work.id);
       setSelectedWork(details);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.loadError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.loadError')));
     } finally {
       setLoadingWorkId(null);
     }
@@ -78,8 +79,8 @@ export default function ImslpBrowser() {
       queryClient.invalidateQueries({ queryKey: ['musicTitles'] });
 
       setRecentImports((prev) => [{ title: result.title, pieceId: result.musicPieceId }, ...prev.slice(0, 4)]);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.importError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.importError')));
     } finally {
       setImportingScoreId(null);
     }

@@ -8,6 +8,7 @@ import { sendTelegramNotification, isTelegramConfigured } from './telegram';
 import { taalVan } from './taal';
 import type { EmailLanguage } from '../templates/emails';
 import webpush from 'web-push';
+import type { Rij } from '../database/rijen';
 
 // Configure web-push if VAPID keys are set
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
@@ -52,7 +53,7 @@ export interface NotificationPayload {
   type: NotificationType;
   title: string;
   body: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   channels?: NotificationChannel[]; // Override channels to use
   associationId?: string; // For email config
 }
@@ -110,7 +111,7 @@ export function getUserPreferences(userId: string): UserNotificationPreferences 
         SELECT * FROM notification_preferences WHERE user_id = ?
     `,
     )
-    .get(userId) as any;
+    .get(userId) as Rij<'notification_preferences'>;
 
   // Create default preferences if not exists
   if (!prefs) {
@@ -291,7 +292,7 @@ export function updateUserPreferences(
   }
 
   const sqlUpdates: string[] = [];
-  const params: any[] = [];
+  const params: unknown[] = [];
 
   // Map preference names to columns
   const fieldMap: Record<string, string> = {
@@ -513,7 +514,7 @@ async function sendEmailNotification(
   userId: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   associationId?: string,
 ): Promise<boolean> {
   const user = db.prepare(`SELECT email, first_name FROM users WHERE id = ?`).get(userId) as
@@ -636,7 +637,7 @@ export async function notifyOrchestra(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
@@ -663,7 +664,7 @@ export async function notifyInstrumentSection(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
@@ -691,7 +692,7 @@ export async function notifyAssociation(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
