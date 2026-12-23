@@ -1312,6 +1312,26 @@ export const SECTIES: Sectie[] = [
     weg: { sleutel: ['id', 'association_id', 'concert_id', 'pdf_path'] },
   },
   {
+    tabel: 'ticket_credit_notes',
+    sleutel: 'ticketCreditNotes',
+    rubriek: 'finance',
+    waar: `t.order_id IN (${EIGEN_BESTELLINGEN})`,
+    kolommen: [
+      'order_id',
+      'credit_number',
+      'description',
+      'subtotal',
+      'vat_amount',
+      'vat_rate',
+      'total',
+      'issued_at',
+      'sent_at',
+      'created_at',
+    ],
+    erbij: [naamUit('ticket_invoices', 'invoice_id', 'invoice_number', 'invoice_number')],
+    weg: { sleutel: ['id', 'association_id', 'invoice_id', 'refund_id'] },
+  },
+  {
     // De code op een kaart is het toegangsbewijs zelf; die staat op de kaart.
     // Is een kaart doorgegeven, dan staat de ontvanger bij de kaart.
     tabel: 'tickets',

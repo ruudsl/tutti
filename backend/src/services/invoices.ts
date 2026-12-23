@@ -488,7 +488,7 @@ export function getInvoiceByOrder(orderId: string): Invoice | null {
  * een emoji gooit pdf-lib een fout en is er geen factuur. Een letter met een
  * accent valt terug op de letter zelf, de rest wordt een vraagteken.
  */
-function drukbaar(tekst: string, kanDit: (teken: string) => boolean): string {
+export function drukbaar(tekst: string, kanDit: (teken: string) => boolean): string {
   return Array.from(tekst.replace(/\s+/g, ' '), (teken) => {
     if (kanDit(teken)) return teken;
     const kaal = teken.normalize('NFD').replace(/\p{M}/gu, '');

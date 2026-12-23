@@ -3217,7 +3217,7 @@
     "switchedToTest": "Switched to test mode",
     "keyDeleted": "API key deleted",
     "facturen": "Email an invoice after payment",
-    "facturenUitleg": "When enabled, buyers of concert tickets receive an invoice as a PDF after payment. This applies to orders paid from then on.",
+    "facturenUitleg": "When enabled, buyers of concert tickets receive an invoice as a PDF after payment. This applies to orders paid from then on. If you refund tickets later, the buyer automatically receives a credit note.",
     "stripe": {
       "uitleg": "Connect your own Stripe account if you do not use Mollie. Once connected, new payments go through Stripe.",
       "webhookAdres": "Webhook address",

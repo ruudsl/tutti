@@ -24,6 +24,7 @@ import type { EmailContent } from '../templates/emails/types';
 import { plaatsTaak } from '../taken/wachtrij';
 import { sendEmail } from '../utils/email';
 import logger from '../utils/logger';
+import { planCreditfacturen } from './creditfacturen';
 import { createInvoice, generateInvoicePDF } from './invoices';
 
 export const KAARTFACTUUR_TAAK = 'kaartfactuur-versturen';
@@ -133,5 +134,7 @@ export async function verstuurKaartfactuur({ orderId }: { orderId: string }): Pr
     );
     throw new Error(`Factuur ${factuur.invoiceNumber} kon niet worden verstuurd; zie het logboek.`);
   }
+  // Was er intussen al iets terugbetaald, dan hoort daar nu een creditfactuur bij.
+  planCreditfacturen(orderId, bestelling.association_id);
   logger.info('Kaartfactuur verstuurd', { orderId, invoiceId: factuur.id });
 }

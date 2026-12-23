@@ -11,6 +11,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Das Löschen eines Mitglieds geht weiter.** Auch Aufnahmen und der Name in Anwesenheit und Transport verschwinden.
 - **Zuschlag je Zahlungsart.** Gibt der Verein die Transaktionskosten weiter, sieht der Käufer, was jede Zahlungsart kostet; der Betrag zählt im Gesamtbetrag, auf der Rechnung und in der Verkaufsübersicht mit. Vorher prüfen, welche Zuschläge gesetzlich erlaubt sind.
 - **Rechnung nach der Zahlung per E-Mail.** Einzuschalten unter **Zahlungseinstellungen**; standardmäßig aus.
+- **Gutschrift bei einer Erstattung.** Hat der Käufer eine Rechnung erhalten und erstatten Sie Karten, einen Betrag oder alles, folgt automatisch eine Gutschrift mit eigener Nummer und Verweis auf die Rechnung.
 - **Einzelne Karten oder einen Betrag erstatten**, nicht mehr nur die ganze Bestellung. Nie mehr, als bezahlt wurde.
 - **Ein eigenes Stripe-Konto je Verein**, neben Mollie, und **ein eigener Webhook für den Telegram-Bot**. Einen vorhandenen Telegram-Bot einmal neu speichern.
 - **Unzustellbare E-Mail-Adressen** stehen unter **Einstellungen**, sobald der Mailserver eine dauerhaft ablehnt.

@@ -31,6 +31,7 @@ import {
   voerGeplandeWorkflowUit,
   type UitvoerGegevens,
 } from '../services/workflowPlanner';
+import { CREDITFACTUUR_TAAK, verstuurCreditfactuur } from '../services/creditfacturen';
 import { KAARTFACTUUR_TAAK, verstuurKaartfactuur } from '../services/kaartfacturen';
 
 const MINUUT = 60 * 1000;
@@ -57,6 +58,14 @@ export function registreerStandaardTaken(): void {
     herhaalbaar: false,
     looptijdMs: 5 * MINUUT,
     uitvoeren: (gegevens) => verstuurKaartfactuur(gegevens),
+  });
+
+  // De creditfactuur bij een terugbetaling (services/creditfacturen.ts).
+  // Versturen, dus niet herhaalbaar.
+  registreerTaak<{ refundId: string }>(CREDITFACTUUR_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 5 * MINUUT,
+    uitvoeren: (gegevens) => verstuurCreditfactuur(gegevens),
   });
 
   // Workflows op een schema of rond een datum (services/workflowPlanner.ts).

@@ -80,6 +80,7 @@ Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat onder
 | `inlogvertraging-opruimen` | Elk uur                                       | ja, 3×      |
 | `wachtwoordherstel-mail`   | Na elke aanvraag bij 'wachtwoord vergeten'    | nee         |
 | `kaartfactuur-versturen`   | Na elke betaalde kaartbestelling              | nee         |
+| `creditfactuur-versturen`  | Na een terugbetaling, als er een factuur was  | nee         |
 | `workflows-plannen`        | Elke minuut                                   | ja, 3×      |
 | `workflow-uitvoeren`       | Op het tijdstip van een workflow              | nee         |
 
@@ -101,6 +102,12 @@ mailserver - anders verraadt de looptijd welke adressen bestaan.
 bestelling op betaald zet, en alleen als de vereniging facturen mailen aan heeft
 staan. De sleutel is het bestelnummer, en `ticket_invoices.sent_at` is de
 tweede sluis: ook een dubbele webhook levert één mail op.
+
+`creditfactuur-versturen` wordt klaargezet in de transactie die een
+terugbetaling verwerkt, maar alleen als de factuur al verstuurd is. Lukte het
+mailen van de factuur eerst niet, dan volgt de creditfactuur zodra de factuur
+alsnog de deur uit is. De sleutel is de terugbetaling;
+`ticket_credit_notes.sent_at` is de tweede sluis.
 
 ### Workflows op een schema of rond een datum
 
@@ -168,7 +175,7 @@ proberen: dan staat hij weer op `wachtend` met een verse teller. De API staat
 in [API.md](./API.md#achtergrondtaken-api).
 
 Alleen superbeheerders, omdat de meeste taken systeemtaken zijn die bij geen
-vereniging horen. Kaartfacturen en workflows horen wel bij een vereniging
+vereniging horen. Kaartfacturen, creditfacturen en workflows horen wel bij een vereniging
 (`association_id` is gevuld). Een beheerder ziet de uitkomst van een workflow bij
 de uitvoeringen op het workflowscherm; voor een mislukte factuur is er nog geen
 eigen overzicht. Komt dat er, dan als eigen route die op `association_id`

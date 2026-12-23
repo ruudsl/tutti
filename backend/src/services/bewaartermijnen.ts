@@ -381,10 +381,12 @@ export const CATEGORIEEN: Categorie[] = [
         tabel: 'ticket_orders',
         waar: `concert_id IN (${VOORBIJ_CONCERT}) AND status NOT IN ('pending', 'refunding')
           AND max(date(created_at), date(COALESCE(paid_at, created_at)), date(COALESCE(updated_at, created_at))) < ?2
-          AND id NOT IN (SELECT order_id FROM ticket_invoices WHERE date(COALESCE(issued_at, created_at)) >= ?2)`,
+          AND id NOT IN (SELECT order_id FROM ticket_invoices WHERE date(COALESCE(issued_at, created_at)) >= ?2)
+          AND id NOT IN (SELECT order_id FROM ticket_credit_notes WHERE date(issued_at) >= ?2)`,
         mee: [
           { tabel: 'ticket_order_items', via: 'order_id' },
           { tabel: 'discount_code_usage', via: 'order_id' },
+          { tabel: 'ticket_credit_notes', via: 'order_id' },
           { tabel: 'ticket_refunds', via: 'order_id' },
           {
             tabel: 'ticket_invoices',

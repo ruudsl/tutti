@@ -2773,6 +2773,22 @@ export interface Tabellen {
     expires_at: string;
     created_at: string | null;
   };
+  ticket_credit_notes: {
+    id: string;
+    association_id: string;
+    order_id: string;
+    invoice_id: string;
+    refund_id: string;
+    credit_number: string;
+    description: string;
+    subtotal: number;
+    vat_amount: number;
+    vat_rate: number;
+    total: number;
+    issued_at: string;
+    sent_at: string | null;
+    created_at: string | null;
+  };
   ticket_group_discounts: {
     id: string;
     ticket_type_id: string;
