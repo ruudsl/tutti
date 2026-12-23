@@ -751,7 +751,7 @@ router.get(
 
     // Cache logo for 1 hour
     res.set('Cache-Control', 'public, max-age=3600');
-    res.sendFile(filePath);
+    res.sendFile(path.basename(filePath), { root: path.dirname(filePath) });
   }),
 );
 

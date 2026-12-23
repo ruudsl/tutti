@@ -153,6 +153,14 @@ dergelijke meer heeft; typescript-eslint en de tests die broncode lezen
 nodig. Beide leveren een commando `tsc`, dus `npx tsc` kan elk van de twee zijn:
 roep versie 7 aan met zijn pad, zoals de buildscripts en `ci.yml` doen.
 
+**Express 5 zegt niets als je iets doet dat in versie 4 wel werkte.** `req.query`
+wordt bij elke aanroep opnieuw uitgelezen, dus een waarde die je erin zet is de
+volgende keer weg. `req.body` ontbreekt bij een verzoek zonder inhoud; in
+`index.ts` maakt `leegVerzoek` er `{}` van, maar een testapp met alleen
+`express.json()` heeft dat niet. Een jokerteken in een pad heeft een naam nodig
+(`/{*pad}`), en `res.sendFile` met een volledig pad weigert mappen die met een
+punt beginnen: geef de map mee als `root`.
+
 ## Onderzoeken
 
 **Een leeg scherm is niet vanzelf een kapot scherm.** Het beheerscherm voor

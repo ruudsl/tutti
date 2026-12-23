@@ -1,7 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
-import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { authenticateToken, AuthRequest, type Padparameters } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import {
@@ -307,7 +307,7 @@ router.post(
  */
 router.post(
   '/telegram/webhook/:associationId',
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: Request<Padparameters>, res: Response) => {
     // De vereniging staat in het adres, en alleen haar eigen geheim telt. Het
     // geheim van de installatie of van een andere vereniging opent dit adres
     // niet. Geen onderscheid tussen "bestaat niet" en "geheim klopt niet".

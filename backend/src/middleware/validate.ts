@@ -19,7 +19,7 @@ type ValidationTarget = 'body' | 'query' | 'params';
  */
 export function validate(schema: ZodType, target: ValidationTarget = 'body'): RequestHandler {
   const controle = (req: Request, res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req[target]);
+    const result = schema.safeParse(target === 'body' ? (req.body ?? {}) : req[target]);
 
     if (!result.success) {
       // Handled centrally by errorHandler.ts (ZodError -> 400 + details)
@@ -30,9 +30,15 @@ export function validate(schema: ZodType, target: ValidationTarget = 'body'): Re
     if (target === 'body') {
       req.body = result.data;
     } else {
-      // req.query and req.params can be getter-only in newer Express
-      // versions; mutate the existing object instead of reassigning.
-      Object.assign(req[target], result.data);
+      // Express 5 leest req.query bij elke aanroep opnieuw uit het adres. Wat je
+      // in dat object zet is de volgende keer weg, dus krijgt het verzoek hier
+      // een eigen waarde.
+      Object.defineProperty(req, target, {
+        value: { ...req[target], ...(result.data as object) },
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
     }
 
     next();
