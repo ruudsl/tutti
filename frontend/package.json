@@ -32,7 +32,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-dropzone": "^20.1.2",
-    "react-hook-form": "^7.88.0",
+    "react-hook-form": "^7.94.0",
     "react-hot-toast": "^2.6.1",
     "react-i18next": "^17.0.14",
     "react-router-dom": "^7.18.8",
