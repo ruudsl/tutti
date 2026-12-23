@@ -37,6 +37,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **De server draait op Express 5.** Je merkt daar in het gebruik niets van.
 - **Een formulier zegt wat er niet klopt.** Ontbreekt er iets of staat er een verkeerde waarde, dan zie je welke controle misging in plaats van een algemene serverfout.
 - **Foutmeldingen staan in je eigen taal.** De server gaf ze in het Nederlands, en op ruim honderd plekken in het Engels. Elke melding heeft nu een vaste code en een Engelse en Duitse tekst, ook bij de kaartscanner.
 - **Berichten, contacten en meldingen komen per pagina** in plaats van allemaal tegelijk. Wie de API gebruikt: `GET /posts`, `/contacts`, `/issues` en `/issues/my-issues` geven nu `data` en `pagination`.

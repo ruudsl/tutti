@@ -17,7 +17,14 @@ export interface UserPayload {
 
 export type DecodedToken = UserPayload & { iat?: number; exp?: number };
 
-export interface AuthRequest extends Request {
+/**
+ * Een routeparameter is hier altijd tekst. Express 5 staat ook een lijst toe,
+ * maar die komt alleen uit een pad met een jokerteken (`/*pad`), en zulke
+ * paden lezen hun parameters nergens uit.
+ */
+export type Padparameters = Record<string, string>;
+
+export interface AuthRequest extends Request<Padparameters> {
   user?: UserPayload;
 }
 
@@ -309,7 +316,7 @@ const GEEN_UITZONDERING: Uitzondering = { wachtwoord: false, tweestap: false };
  * Het brontoken is alleen geldig zolang de sessie waarmee het is aangevraagd
  * dat is, en het lid nog binnen mag (beoordeelLid).
  */
-export function authenticateBronDownload(soort: Bronsoort, bronUitVerzoek: (req: Request) => string) {
+export function authenticateBronDownload(soort: Bronsoort, bronUitVerzoek: (req: AuthRequest) => string) {
   const aanmelden = (req: AuthRequest, res: Response, next: NextFunction) => {
     authenticeer(req, res, next, GEEN_UITZONDERING, { soort, id: bronUitVerzoek(req) });
   };

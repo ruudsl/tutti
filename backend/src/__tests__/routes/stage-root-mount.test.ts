@@ -34,7 +34,7 @@ app.use(express.json());
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 10_000 }));
 app.use('/api/stage-layouts', optionalAuth, requireModule('stage'), stageLayoutsRoutes);
 app.use('/api', concertStageRouter);
-app.use('/api/*', notFoundHandler);
+app.use('/api/{*pad}', notFoundHandler);
 app.use(errorHandler);
 
 let adminToken: string;

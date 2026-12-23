@@ -18,6 +18,7 @@ import db from './database/connection';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { csrfTokenMiddleware, validateCsrfToken, getCsrfToken } from './middleware/csrf';
 import { helmetOpties, permissionsPolicy } from './middleware/beveiligingskoppen';
+import { leegVerzoek } from './middleware/leegVerzoek';
 
 // Import Swagger
 import { swaggerSpec } from './swagger';
@@ -196,6 +197,7 @@ app.use('/api/tickets/webhooks/payment', express.raw({ type: 'application/json',
 // Body parsing with size limits
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(leegVerzoek);
 
 // Cookie parsing (required for CSRF)
 app.use(cookieParser());
@@ -439,9 +441,9 @@ if (config.isProduction) {
       legacyHeaders: false,
     });
 
-    app.get('*', frontendLimiter, (req, res, next) => {
+    app.get('/{*pad}', frontendLimiter, (req, res, next) => {
       if (!req.path.startsWith('/api')) {
-        res.sendFile(path.join(frontendPath, 'index.html'));
+        res.sendFile('index.html', { root: frontendPath });
       } else {
         next();
       }
@@ -482,7 +484,7 @@ app.post('/', (req, res) => {
 app.use('/api', concertStageRouter);
 
 // 404 handler for unknown API routes
-app.use('/api/*', notFoundHandler);
+app.use('/api/{*pad}', notFoundHandler);
 
 // Error logging middleware (before error handler)
 app.use(errorLoggerMiddleware);

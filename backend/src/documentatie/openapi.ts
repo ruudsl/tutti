@@ -25,7 +25,11 @@ export interface Route {
 
 interface Laag {
   name: string;
-  regexp: RegExp & { fast_slash?: boolean };
+  /** Het pad zoals het in de code staat. */
+  rawPath: string | RegExp | (string | RegExp)[];
+  /** Hangt op `/` en geldt dus voor alles eronder. */
+  slash: boolean;
+  matchers: ((pad: string) => unknown)[];
   handle: { stack?: Laag[] };
   route?: { path: string | RegExp | string[]; stack: { method: string; handle: unknown }[] };
 }
@@ -45,14 +49,16 @@ export interface Beschrijving {
   [sleutel: string]: unknown;
 }
 
-/** Het pad waarop een router hangt. Express 4 bewaart alleen de reguliere expressie. */
+/** Het pad waarop een router hangt. */
 function mountpad(laag: Laag): string {
-  if (laag.regexp.fast_slash) return '';
-  const kern = laag.regexp.source.replace(/^\^/, '').replace('\\/?(?=\\/|$)', '');
-  const pad = kern.replace(/\\(.)/g, '$1');
-  if (/[()[\]*+?]/.test(pad)) throw new Error(`Mountpad met een patroon wordt niet beschreven: ${laag.regexp}`);
-  return pad;
+  if (laag.slash) return '';
+  if (typeof laag.rawPath !== 'string' || /[()[\]{}*+?!]/.test(laag.rawPath)) {
+    throw new Error(`Mountpad met een patroon wordt niet beschreven: ${String(laag.rawPath)}`);
+  }
+  return laag.rawPath.replace(/\/$/, '');
 }
+
+const geldtVoor = (laag: Laag, pad: string) => laag.slash || laag.matchers.some((past) => past(pad));
 
 /** Alle routes, met de eisen van elke laag waar een verzoek eerst langs komt. */
 export function alleRoutes(app: Express): Route[] {
@@ -60,8 +66,8 @@ export function alleRoutes(app: Express): Route[] {
   const gezien = new Set<string>();
 
   const loop = (stapel: Laag[], voorvoegsel: string, eerder: Kenmerk[]) => {
-    const bewakers: { regexp: RegExp; kenmerk: Kenmerk }[] = [];
-    const geldendOp = (pad: string) => bewakers.filter((b) => b.regexp.test(pad || '/')).map((b) => b.kenmerk);
+    const bewakers: { laag: Laag; kenmerk: Kenmerk }[] = [];
+    const geldendOp = (pad: string) => bewakers.filter(({ laag }) => geldtVoor(laag, pad || '/')).map((b) => b.kenmerk);
 
     for (const laag of stapel) {
       if (laag.route) {
@@ -88,12 +94,12 @@ export function alleRoutes(app: Express): Route[] {
         loop(laag.handle.stack, voorvoegsel + eigenPad, [...eerder, ...geldendOp(eigenPad)]);
       } else {
         const kenmerk = kenmerkVan(laag.handle);
-        if (kenmerk) bewakers.push({ regexp: laag.regexp, kenmerk });
+        if (kenmerk) bewakers.push({ laag, kenmerk });
       }
     }
   };
 
-  loop((app as unknown as { _router: { stack: Laag[] } })._router.stack, '', []);
+  loop((app as unknown as { router: { stack: Laag[] } }).router.stack, '', []);
   return routes;
 }
 

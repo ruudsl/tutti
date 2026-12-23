@@ -1,6 +1,7 @@
 /** Meldingen van de betaaldienst. */
 
 import { Router, Response, Request } from 'express';
+import type { Padparameters } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import {
   getPaymentProvider,
@@ -129,7 +130,7 @@ router.post(
  */
 router.post(
   '/tickets/webhooks/payment/stripe/:associationId',
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: Request<Padparameters>, res: Response) => {
     const { associationId } = req.params;
     const geheim = stripeWebhookGeheim(associationId);
     if (!geheim) throw new ApiError(404, 'Niet gevonden.');

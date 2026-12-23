@@ -5,6 +5,7 @@ import { FileValidationError } from '../utils/errors';
 import { DienstFout, StroomonderbrekerOpenFout, statusIsTijdelijk } from '../utils/veerkracht';
 import { maskeerGeheimen } from '../utils/maskeren';
 import type { ZodError } from 'zod';
+import type { Padparameters } from './auth';
 import { vindFoutcode } from '../fouten/foutcodes';
 
 /** Geen status (timeout, netwerk) of een tijdelijke: de dienst was er niet. */
@@ -44,7 +45,7 @@ export const errors = {
 };
 
 // Async handler wrapper to catch errors automatically
-export function asyncHandler<T extends Request = Request>(
+export function asyncHandler<T extends Request = Request<Padparameters>>(
   fn: (req: T, res: Response, next: NextFunction) => Promise<any>,
 ): RequestHandler {
   return (req, res, next) => {

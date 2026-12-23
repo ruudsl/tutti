@@ -53,7 +53,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // 404 handler for unknown API routes
-app.use('/api/*', notFoundHandler);
+app.use('/api/{*pad}', notFoundHandler);
 
 // Custom error handling middleware for tests that captures full error
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

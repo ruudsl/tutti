@@ -210,7 +210,7 @@ router.get(
       res.set('Content-Type', 'image/png');
       res.set('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
       res.set('X-Thumbnail-Cache', 'HIT');
-      return res.sendFile(thumbnailPath);
+      return res.sendFile(path.basename(thumbnailPath), { root: path.dirname(thumbnailPath) });
     }
 
     // Generate new thumbnail

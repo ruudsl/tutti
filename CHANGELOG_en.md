@@ -37,6 +37,7 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **The server runs on Express 5.** This does not change how the app works.
 - **Forms say what is wrong.** If something is missing or invalid, you see which check failed instead of a general server error.
 - **Error messages appear in your own language.** The server gave them in Dutch, and in over a hundred places in English. Every message now has a fixed code and an English and a German text, including in the ticket scanner.
 - **Posts, contacts and issues are shown per page** instead of all at once. If you use the API: `GET /posts`, `/contacts`, `/issues` and `/issues/my-issues` now return `data` and `pagination`.
