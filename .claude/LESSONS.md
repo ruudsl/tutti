@@ -143,6 +143,16 @@ Alle modules aanzetten in die helper gaf `UNIQUE constraint failed:
 association_modules...` in drie testbestanden die het zelf al deden. Wat één
 test nodig heeft zet je in die test.
 
+## Gereedschap
+
+**Er staan met opzet twee versies van TypeScript in de repository.**
+`@typescript/native` (versie 7) doet de typecontrole en de build, in een tiende
+van de tijd. `typescript` blijft op 6.0, omdat versie 7 geen `createProgram` en
+dergelijke meer heeft; typescript-eslint en de tests die broncode lezen
+(`body-velden-in-schema.test.ts`, de contracttest van de frontend) hebben die
+nodig. Beide leveren een commando `tsc`, dus `npx tsc` kan elk van de twee zijn:
+roep versie 7 aan met zijn pad, zoals de buildscripts en `ci.yml` doen.
+
 ## Onderzoeken
 
 **Een leeg scherm is niet vanzelf een kapot scherm.** Het beheerscherm voor

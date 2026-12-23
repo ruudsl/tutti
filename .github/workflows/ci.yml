@@ -35,7 +35,7 @@ jobs:
       - run: npm ci --workspace=backend
 
       - name: Type check
-        run: npx tsc --noEmit --project backend/tsconfig.json
+        run: node node_modules/@typescript/native/bin/tsc --noEmit --project backend/tsconfig.json
 
       # Coverage thresholds are enforced by vitest itself (see backend/vitest.config.ts);
       # this step fails when coverage drops below the configured thresholds.
@@ -65,7 +65,7 @@ jobs:
       - run: npm ci --workspace=frontend
 
       - name: Type check
-        run: npx tsc --noEmit --project frontend/tsconfig.json
+        run: node node_modules/@typescript/native/bin/tsc --noEmit --project frontend/tsconfig.json
 
       # Coverage thresholds are enforced by vitest itself (see frontend/vitest.config.ts).
       - name: Run tests with coverage
