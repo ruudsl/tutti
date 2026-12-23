@@ -103,7 +103,8 @@ GDPR_CLEANUP_HOUR=3
 ```
 
 Los van de termijnen ruimt die taak altijd verlopen herstellinks en sessies op,
-en wat langer dan dertig dagen in de prullenbak ligt.
+en wat langer dan dertig dagen in de prullenbak ligt. Een verwijderd concert met
+een betaalde bestelling blijft staan zolang die bestelling bewaard moet worden.
 
 ### Cleanup Logging
 

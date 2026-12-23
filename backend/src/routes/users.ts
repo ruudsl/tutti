@@ -33,6 +33,8 @@ import { verzamelPersoonsgegevens } from '../services/avgExport';
 import { eisBruikbaar } from '../services/catalogus';
 import { logAuditEvent } from './audit-logs';
 import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -314,6 +316,23 @@ router.get(
     if (!user || !user.profile_photo_path) {
       throw new ApiError(404, 'Profielfoto niet gevonden.');
     }
+
+    // Dezelfde keuze van het lid als in de ledenlijst. Het antwoord is gelijk
+    // aan dat bij een lid zonder foto, zodat het niets over die keuze zegt.
+    const eigenaarId = req.params.id;
+    const magZien = magVeldZien(
+      haalKijker(req.user!.id, req.user!.role),
+      eigenaarId,
+      geldendeZichtbaarheid(
+        instellingenPerLid([eigenaarId]).get(eigenaarId)?.get('profile_photo'),
+        verenigingsstandaarden(req.user!.associationId).get('profile_photo'),
+      ),
+      {
+        orkesten: orkestenPerLid([eigenaarId]).get(eigenaarId) ?? new Set(),
+        secties: sectiesPerLid([eigenaarId]).get(eigenaarId) ?? new Set(),
+      },
+    );
+    if (!magZien) throw new ApiError(404, 'Profielfoto niet gevonden.');
 
     const photoPath = path.resolve(user.profile_photo_path);
     if (!fs.existsSync(photoPath)) {
@@ -728,8 +747,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin'),
+  validate(createUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUserSchema>;
 
     // Check if email already exists
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(data.email);
@@ -873,8 +893,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updateUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUserSchema>;
 
     // Check if user exists and belongs to same association
     const user = db

@@ -45,6 +45,8 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **Hiding your profile photo hides it everywhere.** The photo now follows the same choice as the member list.
+- **Sold tickets stay in the accounts.** A deleted concert with paid orders is no longer erased after thirty days.
 - The **Most played** tab in the performance history has its icon back.
 - **Task reminders were never sent.** You could choose a moment, but nothing happened with it.
 - **Search results led to the wrong place.** A list opened a page that does not exist, members ended up on the dashboard for music and orchestras, and the search term got lost on the way.

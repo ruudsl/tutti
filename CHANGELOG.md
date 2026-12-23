@@ -45,6 +45,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Een verborgen profielfoto is overal verborgen.** De foto volgt nu dezelfde keuze als de ledenlijst.
+- **Verkochte kaarten blijven in de boekhouding.** Een verwijderd concert met betaalde bestellingen wordt niet meer na dertig dagen gewist.
 - Het tabblad **Meest gespeeld** bij de uitvoeringen heeft weer een pictogram.
 - **De herinnering bij een taak werd nooit verstuurd.** Je kon een moment kiezen, maar er gebeurde niets mee.
 - **Zoekresultaten leidden naar de verkeerde plek.** Een lijst opende een pagina die niet bestaat, een lid kwam bij muziek en orkesten op het dashboard uit, en de zoekterm ging onderweg verloren.

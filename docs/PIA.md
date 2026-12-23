@@ -122,8 +122,8 @@ opgeteld), het adresboek van de vereniging, de historie van instrumenten, en de
 instellingen van een actief lid — die verdwijnen met zijn account.
 
 **Wat los daarvan nog wringt:** de prullenbak wordt na dertig dagen geleegd
-zonder dat de vereniging iets koos, en met een verwijderd concert gaan de
-kaartbestellingen mee. Zie §8.
+zonder dat de vereniging iets koos. Een verwijderd concert met een betaalde
+bestelling blijft daarbij staan. Zie §8.
 
 ---
 
@@ -291,10 +291,10 @@ Twee dingen die het bestuur moet weten omdat ze een keuze vragen:
    22-12-2026 (§6, bevinding 2).
 5. ~~62 van de 70 tabellen kennen geen bewaartermijn.~~ In te stellen sinds
    22-12-2026 (§4); welke termijn past, kiest de vereniging (§9).
-6. **De prullenbak wist kaartbestellingen binnen zeven jaar.** Een verwijderd
-   concert wordt na dertig dagen definitief gewist, en de bestellingen,
-   facturen en kaarten gaan door de foreign keys mee. Bij een verwijderde
-   muziektitel verdwijnen zo oefensessies en uitleningen.
+6. ~~De prullenbak wist kaartbestellingen binnen zeven jaar.~~ Opgelost op
+   23-12-2026: een verwijderd concert met een betaalde bestelling wordt pas
+   gewist als die bestelling er niet meer is. Wel open: met een verwijderde
+   muziektitel verdwijnen na dertig dagen de oefensessies en uitleningen.
 7. **Na het wissen van een lid blijven staan:** naam en adres in
    `accounting_relations`, `contacts` en `ticket_orders` (deels bewaarplicht),
    en het ip-adres in `privacy_consents` tot het account zelf weg is.

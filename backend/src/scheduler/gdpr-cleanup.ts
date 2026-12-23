@@ -141,7 +141,15 @@ export function purgeSoftDeleted(): CleanupResult[] {
   // Tables without associated files
   for (const table of ['music_titles', 'music_lists', 'concerts']) {
     try {
-      const result = db.prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < ?`).run(cutoff);
+      // Een concert neemt zijn bestellingen mee. Betaalde bestellingen horen bij
+      // de boekhouding; het concert verdwijnt pas als die er niet meer zijn.
+      const behalve =
+        table === 'concerts'
+          ? 'AND NOT EXISTS (SELECT 1 FROM ticket_orders o WHERE o.concert_id = concerts.id AND o.paid_at IS NOT NULL)'
+          : '';
+      const result = db
+        .prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < ? ${behalve}`)
+        .run(cutoff);
       if (result.changes > 0) {
         results.push({ association_id: 'global', data_type: `purged_${table}`, deleted_count: result.changes });
       }

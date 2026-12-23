@@ -45,6 +45,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Ein verborgenes Profilfoto ist überall verborgen.** Das Foto folgt jetzt derselben Einstellung wie die Mitgliederliste.
+- **Verkaufte Karten bleiben in der Buchhaltung.** Ein gelöschtes Konzert mit bezahlten Bestellungen wird nicht mehr nach dreißig Tagen entfernt.
 - Der Reiter **Meistgespielt** bei den Aufführungen hat wieder ein Symbol.
 - **Die Erinnerung bei einer Aufgabe wurde nie verschickt.** Man konnte einen Zeitpunkt wählen, aber es passierte nichts.
 - **Suchergebnisse führten an die falsche Stelle.** Eine Liste öffnete eine Seite, die es nicht gibt, Mitglieder landeten bei Noten und Orchestern auf dem Dashboard, und der Suchbegriff ging unterwegs verloren.
