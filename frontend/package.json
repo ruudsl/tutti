@@ -36,7 +36,7 @@
     "react-hot-toast": "^2.6.1",
     "react-i18next": "^17.0.14",
     "react-router-dom": "^7.18.8",
-    "react-window": "^2.3.3",
+    "react-window": "^2.5.6",
     "recharts": "^3.10.1",
     "socket.io-client": "^4.8.4",
     "ua-parser-js": "^2.0.11",
