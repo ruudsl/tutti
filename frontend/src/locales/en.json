@@ -1902,6 +1902,18 @@
       "eerstZelf": "First turn on two-step verification yourself (on your profile); then you can require it for others.",
       "laadFout": "The two-step verification setting could not be loaded."
     },
+    "factuurgegevens": {
+      "titel": "Invoice details",
+      "uitleg": "These details appear on the invoices and credit notes of the association. Anything you leave empty is left out.",
+      "address": "Address",
+      "postalCode": "Postal code",
+      "city": "City",
+      "country": "Country",
+      "kvkNumber": "Chamber of Commerce number",
+      "vatNumber": "VAT number",
+      "vatUitleg": "For example NL123456789B01.",
+      "laadFout": "The invoice details could not be loaded."
+    },
     "herinneringen": {
       "titel": "Reminders",
       "uitleg": "Members who have not responded get one reminder, in the way they chose on their profile. Nothing is sent for a rehearsal or poll that is already over.",
@@ -3218,6 +3230,8 @@
     "keyDeleted": "API key deleted",
     "facturen": "Email an invoice after payment",
     "facturenUitleg": "When enabled, buyers of concert tickets receive an invoice as a PDF after payment. This applies to orders paid from then on. If you refund tickets later, the buyer automatically receives a credit note.",
+    "factuurOnvolledig": "Still missing from the invoice: {{velden}}.",
+    "factuurAanvullen": "Complete them in Settings",
     "stripe": {
       "uitleg": "Connect your own Stripe account if you do not use Mollie. Once connected, new payments go through Stripe.",
       "webhookAdres": "Webhook address",

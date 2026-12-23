@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS associations (
     peiling_herinnering_dagen INTEGER CHECK (peiling_herinnering_dagen BETWEEN 1 AND 14), -- NULL = geen herinnering
     telegram_webhook_secret TEXT, -- versleuteld; hoort bij het eigen webhookadres van deze vereniging
     telegram_webhook_set_at TEXT, -- wanneer Telegram dat adres heeft aangenomen
+    vat_number TEXT, -- btw-nummer, voor op de factuur
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

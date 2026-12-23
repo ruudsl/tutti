@@ -27,6 +27,7 @@ import type { EmailContent } from '../templates/emails/types';
 import { sendEmail } from '../utils/email';
 import logger from '../utils/logger';
 import { inCenten, uitCenten } from './betaaltoeslag';
+import { afzender } from './factuurgegevens';
 import { drukbaar, getInvoice, type Invoice } from './invoices';
 
 export const CREDITFACTUUR_TAAK = 'creditfactuur-versturen';
@@ -177,9 +178,7 @@ export function creditfactuurTekst(credit: Creditfactuur, factuur: Invoice) {
 }
 
 export async function maakCreditfactuurPdf(credit: Creditfactuur, factuur: Invoice): Promise<Buffer> {
-  const vereniging = db
-    .prepare('SELECT name, display_name FROM associations WHERE id = ?')
-    .get(credit.association_id) as Pick<Rij<'associations'>, 'name' | 'display_name'> | undefined;
+  const vereniging = afzender(credit.association_id);
 
   const pdf = await PDFDocument.create();
   const pagina = pdf.addPage([595.28, 841.89]); // A4 in punten
@@ -212,8 +211,13 @@ export async function maakCreditfactuurPdf(credit: Creditfactuur, factuur: Invoi
 
   const tekst = creditfactuurTekst(credit, factuur);
 
-  schrijf(vereniging?.display_name || vereniging?.name || 'Harmonie', marge, { font: vet, size: 18 });
-  y -= 35;
+  schrijf(vereniging.naam, marge, { font: vet, size: 18 });
+  y -= 18;
+  for (const regel of vereniging.regels) {
+    schrijf(regel, marge, { size: 9, grijs: true });
+    y -= 12;
+  }
+  y -= 20;
   schrijf('CREDITFACTUUR', marge, { font: vet, size: 14 });
   y -= 25;
   for (const [label, waarde] of tekst.kop) {

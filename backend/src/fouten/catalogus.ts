@@ -180,6 +180,7 @@ export const FOUTMELDINGEN: Record<string, string> = {
   DIT_IS_EEN_STANDAARDINSTRUMENT_VOOR_ALLE:
     'Dit is een standaardinstrument voor alle verenigingen. Verberg het en maak een eigen instrument als je het anders wilt',
   DIT_IS_GEEN_GELDIG_ADRES: 'Dit is geen geldig adres',
+  DIT_IS_GEEN_GELDIG_BTW_NUMMER: 'Dit is geen geldig btw-nummer',
   DIT_IS_GEEN_GELDIGE_HOSTNAAM: 'Dit is geen geldige hostnaam',
   DIT_ITEM_BESTAAT_AL: 'Dit item bestaat al',
   DIT_ITEM_IS_AL_UITGELEEND: 'Dit item is al uitgeleend',

@@ -280,6 +280,27 @@ Het aantal dagen vooraf (1 tot en met 14) waarop wie nog niet reageerde een
 herinnering krijgt; `null` is geen herinnering. `GET` op hetzelfde pad geeft de
 huidige stand.
 
+## Factuurgegevens (beheerder)
+
+```http
+PUT /api/settings/factuurgegevens
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "address": "Kerkstraat 12",
+  "postalCode": "1234 AB",
+  "city": "Muziekdorp",
+  "country": "Nederland",
+  "kvkNumber": "12345678",
+  "vatNumber": "NL123456789B01"
+}
+```
+
+De gegevens van de vereniging op haar facturen en creditfacturen. Een veld dat
+ontbreekt blijft staan, een leeg veld wordt gewist. Van het btw-nummer wordt
+alleen de vorm gecontroleerd. `GET` op hetzelfde pad geeft de huidige stand.
+
 ## Rate Limiting
 
 The API has rate limiting enabled:

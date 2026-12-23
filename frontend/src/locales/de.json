@@ -1920,6 +1920,18 @@
       "eerstZelf": "Aktivieren Sie zuerst selbst die Zwei-Schritt-Verifizierung (in Ihrem Profil); danach können Sie sie für andere verpflichtend machen.",
       "laadFout": "Die Einstellung zur Zwei-Schritt-Verifizierung konnte nicht geladen werden."
     },
+    "factuurgegevens": {
+      "titel": "Rechnungsangaben",
+      "uitleg": "Diese Angaben stehen auf den Rechnungen und Gutschriften des Vereins. Was Sie leer lassen, erscheint dort nicht.",
+      "address": "Adresse",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "country": "Land",
+      "kvkNumber": "Handelsregisternummer (KvK)",
+      "vatNumber": "USt-IdNr.",
+      "vatUitleg": "Zum Beispiel NL123456789B01.",
+      "laadFout": "Die Rechnungsangaben konnten nicht geladen werden."
+    },
     "herinneringen": {
       "titel": "Erinnerungen",
       "uitleg": "Mitglieder, die noch nicht reagiert haben, bekommen eine Erinnerung, so wie sie es im Profil gewählt haben. Für eine Probe oder Umfrage, die schon vorbei ist, wird nichts verschickt.",
@@ -3329,6 +3341,8 @@
     "keyDeleted": "API-Schlüssel gelöscht",
     "facturen": "Rechnung nach der Zahlung mailen",
     "facturenUitleg": "Wenn aktiviert, erhalten Käufer von Konzertkarten nach der Zahlung eine Rechnung als PDF. Das gilt für Bestellungen, die ab dann bezahlt werden. Erstatten Sie später Karten, erhält der Käufer automatisch eine Gutschrift.",
+    "factuurOnvolledig": "Auf der Rechnung fehlt noch: {{velden}}.",
+    "factuurAanvullen": "In den Einstellungen ergänzen",
     "stripe": {
       "uitleg": "Verbinde ein eigenes Stripe-Konto, wenn du Mollie nicht nutzt. Sobald es verbunden ist, laufen neue Zahlungen über Stripe.",
       "webhookAdres": "Webhook-Adresse",

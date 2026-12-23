@@ -43,6 +43,14 @@
   color: #444;
 }
 
+.invoice-document .association-details {
+  margin-top: 1mm;
+  font-size: 0.85rem;
+  font-style: normal;
+  line-height: 1.4;
+  color: #555;
+}
+
 .invoice-document .invoice-title {
   margin: 2mm 0 0 0;
   font-size: 1.75rem;

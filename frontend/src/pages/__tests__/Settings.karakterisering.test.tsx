@@ -124,6 +124,14 @@ function zetApiKlaar(): void {
   vi.mocked(api.getMicrosoftConfig).mockResolvedValue(microsoftUit);
   vi.mocked(api.getSmtpConfig).mockResolvedValue(smtpUit);
   vi.mocked(api.getHerinneringen).mockResolvedValue({ repetitie: null, peiling: null });
+  vi.mocked(api.getFactuurgegevens).mockResolvedValue({
+    address: null,
+    postalCode: null,
+    city: null,
+    country: null,
+    kvkNumber: null,
+    vatNumber: null,
+  });
   vi.mocked(api.getTweestapStand).mockResolvedValue({ stand: 'uit', zelfAan: false });
   vi.mocked(api.getTelegramConfig).mockResolvedValue(telegramUit);
   vi.mocked(api.getWhatsAppConfig).mockResolvedValue(whatsappUit);
@@ -154,13 +162,14 @@ beforeEach(() => {
 });
 
 describe('instellingenpagina - vastgelegd gedrag', () => {
-  it('toont elf sectiekoppen, in deze volgorde', async () => {
+  it('toont twaalf sectiekoppen, in deze volgorde', async () => {
     render(<Settings />, { wrapper: wikkel });
 
     await screen.findByText('settings.title');
 
     expect(sectiekoppen()).toEqual([
       'settings.organization',
+      'settings.factuurgegevens.titel',
       'settings.logo',
       'settings.microsoft.title',
       'settings.smtp.title',
@@ -251,7 +260,7 @@ describe('instellingenpagina - vastgelegd gedrag', () => {
     render(<Settings />, { wrapper: wikkel });
 
     expect(await screen.findByText('settings.title')).toBeInTheDocument();
-    expect(sectiekoppen()).toHaveLength(11);
+    expect(sectiekoppen()).toHaveLength(12);
   });
 
   it('vult de organisatienaam met wat er opgehaald is', async () => {
