@@ -48,6 +48,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **A file that is too large now gets a clear message.** Profile photos, sheet music, recordings and mail attachments, among others, showed "Internal server error". An unreadable request or an invalid address now gives a fitting message too.
 - **The zip of a music list keeps the order of the list.** On a busy server the files could end up in a different order. The same goes for the zip with split parts.
 - **Every page of the app opens without an internet connection.** Only the home page did; reloading any other page, or using a shortcut on the app icon, showed the browser's error page. You see what was loaded earlier.
 - **Hiding your profile photo hides it everywhere.** The photo now follows the same choice as the member list.

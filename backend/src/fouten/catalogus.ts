@@ -113,6 +113,7 @@ export const FOUTMELDINGEN: Record<string, string> = {
   DE_KAARTEN_ZIJN_AL_VERSTUURD_DEZE_GAST_IS_NIET_2:
     'De kaarten zijn al verstuurd; deze gast is niet te verwijderen. Annuleer in plaats daarvan de kaarten',
   DE_LENGTE_VAN_HET_VERZOEK_ONTBREEKT: 'De lengte van het verzoek ontbreekt',
+  DE_INHOUD_VAN_HET_VERZOEK_IS_NIET_LEESBAAR: 'De inhoud van het verzoek is niet leesbaar',
   DE_LIJST_BEVAT_HETZELFDE_ITEM_MEER_DAN_EEN_KEER: 'De lijst bevat hetzelfde item meer dan een keer',
   DE_LIJST_MOET_PRECIES_DE_ITEMS_VAN_DIT_PROJECT: 'De lijst moet precies de items van dit project bevatten',
   DE_MELDING_KON_NIET_WORDEN_VERSTUURD: 'De melding kon niet worden verstuurd',
@@ -366,6 +367,9 @@ export const FOUTMELDINGEN: Record<string, string> = {
   HET_ARTIKELNUMMER_IS_VERPLICHT: 'Het artikelnummer is verplicht',
   HET_BESTAND_HEEFT_ALLEEN_EEN_KOPREGEL_EN_GEEN: 'Het bestand heeft alleen een kopregel en geen gegevens',
   HET_BESTAND_IS_LEEG: 'Het bestand is leeg',
+  HET_ADRES_IS_ONGELDIG: 'Het adres is ongeldig',
+  HET_BESTAND_IS_TE_GROOT: 'Het bestand is te groot',
+  HET_VERZOEK_IS_TE_GROOT: 'Het verzoek is te groot',
   HET_BETALINGSKENMERK_ONTBREEKT: 'Het betalingskenmerk ontbreekt',
   HET_BEVEILIGINGSTEKEN_KLOPT_NIET_MEER_VERVERS_DE:
     'Het beveiligingsteken klopt niet meer. Ververs de pagina en probeer het opnieuw',

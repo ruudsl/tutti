@@ -578,7 +578,7 @@ router.get(
   '/upcoming',
   authenticateToken,
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const limit = parseInt((req.query.limit as string) || '3', 10);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string, 10) || 3));
     const isManager = REHEARSAL_MANAGERS.includes(req.user!.role);
 
     let sql = `
