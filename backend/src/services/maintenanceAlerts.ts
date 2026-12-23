@@ -8,7 +8,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import logger from '../utils/logger';
-import { sendNotification, notifyAssociation } from './notifications';
+import { sendNotification } from './notifications';
 
 // Types
 export interface MaintenanceItem {

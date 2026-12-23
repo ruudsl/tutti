@@ -75,7 +75,7 @@ export function hardeWeigeringen(uitkomst: unknown, ontvanger: string): Weigerin
 
 /** `"Jan" <Jan@Voorbeeld.nl>` en `jan@voorbeeld.nl` zijn hetzelfde adres. */
 function normaliseer(adres: string): string {
-  return (/<([^>]+)>\s*$/.exec(adres)?.[1] ?? adres).trim().toLowerCase();
+  return (/<([^<>]+)>\s*$/.exec(adres)?.[1] ?? adres).trim().toLowerCase();
 }
 
 /**

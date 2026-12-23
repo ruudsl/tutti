@@ -251,7 +251,7 @@ registerRoute(
 
 // Google Fonts Stylesheets
 registerRoute(
-  /^https:\/\/fonts\.googleapis\.com/,
+  /^https:\/\/fonts\.googleapis\.com\//,
   new StaleWhileRevalidate({
     cacheName: 'google-fonts-stylesheets',
   }),
@@ -259,7 +259,7 @@ registerRoute(
 
 // Google Fonts Webfonts
 registerRoute(
-  /^https:\/\/fonts\.gstatic\.com/,
+  /^https:\/\/fonts\.gstatic\.com\//,
   new CacheFirst({
     cacheName: 'google-fonts-webfonts',
     plugins: [

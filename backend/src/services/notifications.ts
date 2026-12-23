@@ -45,9 +45,6 @@ const typeToPreference: Record<NotificationType, string> = {
   general: 'general',
 };
 
-// Channel priority order (default)
-const DEFAULT_CHANNEL_PRIORITY: NotificationChannel[] = ['push', 'email', 'telegram', 'whatsapp'];
-
 export interface NotificationPayload {
   userId: string;
   type: NotificationType;

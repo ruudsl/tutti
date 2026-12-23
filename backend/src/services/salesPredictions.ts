@@ -327,7 +327,6 @@ export function predictTicketSales(concertId: string): SalesPrediction {
   // Calculate current stats
   const totalCapacity = ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
   const currentSold = ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
-  const currentRevenue = ticketTypes.reduce((sum, tt) => sum + tt.sold * tt.price, 0);
   const avgPrice =
     totalCapacity > 0 ? ticketTypes.reduce((sum, tt) => sum + tt.price * tt.quantity, 0) / totalCapacity : 0;
 
