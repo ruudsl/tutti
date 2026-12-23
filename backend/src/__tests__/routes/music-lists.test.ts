@@ -7,11 +7,12 @@
  * vereniging.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import fs from 'fs';
+import { syncBuiltinESMExports } from 'module';
 import path from 'path';
 import AdmZip from 'adm-zip';
 import { v4 as uuidv4 } from 'uuid';
@@ -388,6 +389,40 @@ describe('De volgorde van titels op een lijst', () => {
     expect(res.status).toBe(200);
     const namen = new AdmZip(res.body).getEntries().map((e) => e.entryName);
     expect(namen).toEqual(['Bravo mars.pdf', 'Alfa mars.pdf']);
+  });
+
+  // De zip-bibliotheek vroeg vier bestanden tegelijk op, en wie het eerst
+  // antwoordde stond vooraan. Op een drukke schijf klopte de volgorde dan niet.
+  it('houdt de volgorde aan als het eerste bestand traag van de schijf komt', async () => {
+    const id = await maakLijst();
+    const titels = ['Alfa mars', 'Bravo mars', 'Charlie mars'];
+    for (const titel of titels) {
+      const bestandsnaam = `test-${uuidv4()}.pdf`;
+      legBestandNeer(bestandsnaam);
+      const partij = createTestMusicPiece(associationId, {
+        title: titel,
+        filePath: bestandsnaam,
+        originalFilename: `${titel}.pdf`,
+      });
+      await alsAdmin('post', `/${id}/pieces`).send({ pieceId: partij.id });
+    }
+
+    const echt = fs.lstat;
+    let eerste = true;
+    const spion = vi.spyOn(fs, 'lstat').mockImplementation(((...args: Parameters<typeof fs.lstat>) => {
+      const wacht = eerste ? 100 : 0;
+      eerste = false;
+      setTimeout(() => echt(...args), wacht);
+    }) as typeof fs.lstat);
+    syncBuiltinESMExports();
+    try {
+      const res = await alsAdmin('get', `/${id}/download-zip`).responseType('blob');
+      expect(spion).toHaveBeenCalledTimes(titels.length);
+      expect(new AdmZip(res.body).getEntries().map((e) => e.entryName)).toEqual(titels.map((titel) => `${titel}.pdf`));
+    } finally {
+      spion.mockRestore();
+      syncBuiltinESMExports();
+    }
   });
 
   it('levert het programma-pdf ook na het slepen', async () => {

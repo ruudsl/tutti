@@ -505,7 +505,9 @@ router.get(
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', bijlageKopregel(`${list.name}.zip`, 'muzieklijst.zip'));
 
-    const archive = new ZipArchive({ zlib: { level: 5 } });
+    // Eén bestand tegelijk opvragen: anders bepaalt de snelheid van de schijf de
+    // volgorde in de zip, en niet de lijst.
+    const archive = new ZipArchive({ zlib: { level: 5 }, statConcurrency: 1 });
     archive.pipe(res);
 
     for (const file of validFiles) {

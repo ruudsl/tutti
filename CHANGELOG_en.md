@@ -47,6 +47,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **The zip of a music list keeps the order of the list.** On a busy server the files could end up in a different order. The same goes for the zip with split parts.
 - **Hiding your profile photo hides it everywhere.** The photo now follows the same choice as the member list.
 - **Sold tickets stay in the accounts.** A deleted concert with paid orders is no longer erased after thirty days.
 - The **Most played** tab in the performance history has its icon back.

@@ -47,6 +47,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Die Zip-Datei einer Musikliste behält die Reihenfolge der Liste.** Auf einem ausgelasteten Server konnten die Dateien durcheinandergeraten. Das gilt auch für die Zip-Datei mit aufgeteilten Stimmen.
 - **Ein verborgenes Profilfoto ist überall verborgen.** Das Foto folgt jetzt derselben Einstellung wie die Mitgliederliste.
 - **Verkaufte Karten bleiben in der Buchhaltung.** Ein gelöschtes Konzert mit bezahlten Bestellungen wird nicht mehr nach dreißig Tagen entfernt.
 - Der Reiter **Meistgespielt** bei den Aufführungen hat wieder ein Symbol.

@@ -451,7 +451,8 @@ router.post(
     // in het zip-bestand regelt.
     res.setHeader('Content-Disposition', 'attachment; filename="split_parts.zip"');
 
-    const archive = new ZipArchive({ zlib: { level: 5 } });
+    // Eén bestand tegelijk, zodat de delen op volgorde in de zip staan.
+    const archive = new ZipArchive({ zlib: { level: 5 }, statConcurrency: 1 });
     archive.pipe(res);
 
     for (const file of validFiles) {
