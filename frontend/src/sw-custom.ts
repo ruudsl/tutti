@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { clientsClaim } from 'workbox-core';
-import { registerRoute } from 'workbox-routing';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst, CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
@@ -26,6 +26,32 @@ cleanupOutdatedCaches();
 // Skip waiting and claim clients immediately
 void self.skipWaiting();
 clientsClaim();
+
+// Een pagina openen of herladen zonder verbinding.
+//
+// De precache kent `/` en de bestanden, maar niet `/rehearsals` of `/my-music`:
+// dat zijn paden binnen de app, en de server geeft daarvoor index.html. Zonder
+// verbinding gaf de browser er zijn eigen foutpagina, ook bij de snelkoppelingen
+// op het app-icoon. Nu komt dan de bewaarde index.html, en die opent zelf de
+// goede pagina.
+//
+// Met verbinding verandert er niets: de server gaat voor. Na vijf seconden zonder
+// antwoord ook de bewaarde versie, want slecht bereik voelt hetzelfde als geen.
+const PAGINA_TIJDSLIMIET = 5000;
+
+registerRoute(
+  new NavigationRoute(
+    async ({ request }) => {
+      const vanServer = fetch(request);
+      const teLaat = new Promise<undefined>((klaar) => setTimeout(() => klaar(undefined), PAGINA_TIJDSLIMIET));
+      const antwoord = await Promise.race([vanServer, teLaat]).catch(() => undefined);
+      // Staat er niets klaar, dan alsnog wachten op de server.
+      return antwoord ?? (await matchPrecache('/index.html')) ?? vanServer;
+    },
+    // Een download of een bestand is geen pagina van de app.
+    { denylist: [/^\/api\//, /^\/uploads\//, /\/[^/]+\.[^/]+$/] },
+  ),
+);
 
 // Deel-actie van het besturingssysteem (share_target in manifest.webmanifest).
 // Het besturingssysteem stuurt de gedeelde bestanden als POST naar
