@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getFactuurgegevens, zetFactuurgegevens, type Factuurgegevens } from '../../api';
+import { getFactuurgegevens, zetFactuurgegevens, type BtwRegeling, type Factuurgegevens } from '../../api';
 import { FormField } from '../../components/FormField';
 import { showSuccess, showError } from '../../utils/toast';
 import { foutmelding } from '../../utils/foutmelding';
@@ -15,7 +15,9 @@ const VELDEN = [
   { naam: 'vatNumber', max: 40, autoComplete: 'off' },
 ] as const;
 
-/** Adres, KvK- en btw-nummer van de vereniging, voor op haar facturen. */
+const REGELINGEN: BtwRegeling[] = ['laag', 'kor', 'vrijgesteld', 'geen'];
+
+/** Adres, KvK- en btw-nummer van de vereniging en de btw op kaarten, voor op haar facturen. */
 export function FactuurgegevensSectie() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -41,7 +43,9 @@ export function FactuurgegevensSectie() {
     }
   };
 
-  const ongewijzigd = VELDEN.every(({ naam }) => (ingevuld?.[naam] ?? '') === (bewaard?.[naam] ?? ''));
+  const ongewijzigd =
+    ingevuld?.ticketVat === bewaard?.ticketVat &&
+    VELDEN.every(({ naam }) => (ingevuld?.[naam] ?? '') === (bewaard?.[naam] ?? ''));
 
   return (
     <div className="card mb-3">
@@ -70,6 +74,21 @@ export function FactuurgegevensSectie() {
             </FormField>
           ))}
           <p className="piece-meta mb-3">{t('settings.factuurgegevens.vatUitleg')}</p>
+          <FormField label={t('settings.factuurgegevens.ticketVat')}>
+            <select
+              className="form-control"
+              value={ingevuld?.ticketVat ?? 'laag'}
+              disabled={!ingevuld}
+              onChange={(e) => ingevuld && setIngevuld({ ...ingevuld, ticketVat: e.target.value as BtwRegeling })}
+            >
+              {REGELINGEN.map((regeling) => (
+                <option key={regeling} value={regeling}>
+                  {t(`settings.factuurgegevens.regelingen.${regeling}`)}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <p className="piece-meta mb-3">{t('settings.factuurgegevens.ticketVatUitleg')}</p>
           <button type="submit" className="btn btn-primary" disabled={bezig || !ingevuld || ongewijzigd}>
             {bezig ? t('common.loading') : t('common.save')}
           </button>

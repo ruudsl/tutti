@@ -37,6 +37,7 @@ const GEGEVENS = {
   country: 'Nederland',
   kvkNumber: '12345678',
   vatNumber: 'NL123456789B01',
+  ticketVat: 'laag',
 };
 
 let omgeving: ReturnType<typeof createTestEnvironment>;

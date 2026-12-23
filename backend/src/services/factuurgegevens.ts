@@ -9,6 +9,31 @@
 import type { Rij } from '../database/rijen';
 import db from '../database/connection';
 
+/**
+ * Hoe het met de btw op kaarten zit. De Belastingdienst wil op een factuur
+ * zonder btw zien waarom: bij de kleineondernemersregeling staat die erop, bij
+ * een vrijgestelde prestatie dat er een vrijstelling geldt. `geen` is voor een
+ * vereniging die geen btw-ondernemer is.
+ *
+ * De factuur bewaart de keuze van dat moment (`ticket_invoices.vat_scheme`).
+ * Wie later iets anders kiest, verandert geen factuur die er al is.
+ */
+export const BTW_REGELINGEN = ['laag', 'kor', 'vrijgesteld', 'geen'] as const;
+export type BtwRegeling = (typeof BTW_REGELINGEN)[number];
+
+const BTW: Record<BtwRegeling, { tarief: number; vermelding: string }> = {
+  laag: { tarief: 0.09, vermelding: 'BTW-tarief: 9% (verlaagd tarief voor culturele evenementen in Nederland)' },
+  kor: {
+    tarief: 0,
+    vermelding: 'Geen btw berekend: de vereniging maakt gebruik van de kleineondernemersregeling.',
+  },
+  vrijgesteld: { tarief: 0, vermelding: 'Geen btw berekend: er is een btw-vrijstelling van toepassing.' },
+  geen: { tarief: 0, vermelding: 'Geen btw berekend: de vereniging is geen btw-ondernemer.' },
+};
+
+/** Het tarief als breuk, en wat erover op de factuur staat. */
+export const btwBij = (regeling: BtwRegeling) => BTW[regeling];
+
 export interface Factuurgegevens {
   address: string | null;
   postalCode: string | null;
@@ -16,17 +41,26 @@ export interface Factuurgegevens {
   country: string | null;
   kvkNumber: string | null;
   vatNumber: string | null;
+  ticketVat: BtwRegeling;
 }
 
 type VerenigingRij = Pick<
   Rij<'associations'>,
-  'name' | 'display_name' | 'address' | 'postal_code' | 'city' | 'country' | 'kvk_number' | 'vat_number'
+  | 'name'
+  | 'display_name'
+  | 'address'
+  | 'postal_code'
+  | 'city'
+  | 'country'
+  | 'kvk_number'
+  | 'vat_number'
+  | 'ticket_vat_scheme'
 >;
 
 function haalRij(associationId: string): VerenigingRij | undefined {
   return db
     .prepare(
-      `SELECT name, display_name, address, postal_code, city, country, kvk_number, vat_number
+      `SELECT name, display_name, address, postal_code, city, country, kvk_number, vat_number, ticket_vat_scheme
        FROM associations WHERE id = ?`,
     )
     .get(associationId) as VerenigingRij | undefined;
@@ -42,6 +76,7 @@ export function haalFactuurgegevens(associationId: string): Factuurgegevens | nu
     country: rij.country,
     kvkNumber: rij.kvk_number,
     vatNumber: rij.vat_number,
+    ticketVat: rij.ticket_vat_scheme as BtwRegeling,
   };
 }
 

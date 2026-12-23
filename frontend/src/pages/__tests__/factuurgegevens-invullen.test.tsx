@@ -14,6 +14,7 @@ import * as api from '../../api';
 import * as boekhouding from '../../api/accounting';
 import * as instellingen from '../../api/settings';
 import type { Invoice } from '../../api/accounting';
+import type { Factuurgegevens } from '../../api/settings';
 import type { PaymentSettings as Betaalinstellingen } from '../../types';
 
 vi.mock('../../api');
@@ -29,14 +30,23 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
-const LEEG = { address: null, postalCode: null, city: null, country: 'Nederland', kvkNumber: null, vatNumber: null };
-const VOL = {
+const LEEG: Factuurgegevens = {
+  address: null,
+  postalCode: null,
+  city: null,
+  country: 'Nederland',
+  kvkNumber: null,
+  vatNumber: null,
+  ticketVat: 'laag',
+};
+const VOL: Factuurgegevens = {
   address: 'Kerkstraat 12',
   postalCode: '1234 AB',
   city: 'Muziekdorp',
   country: 'Nederland',
   kvkNumber: '12345678',
   vatNumber: 'NL123456789B01',
+  ticketVat: 'laag',
 };
 
 const toon = (inhoud: ReactElement) =>
@@ -64,6 +74,23 @@ describe('factuurgegevens bij Instellingen', () => {
     expect(api.zetFactuurgegevens).toHaveBeenCalledWith({ ...LEEG, vatNumber: 'nl123456789b01' });
     await waitFor(() => expect(veld).toHaveValue('NL123456789B01'));
     expect(knop).toBeDisabled();
+  });
+
+  it('laat kiezen dat er geen btw op de kaarten zit', async () => {
+    vi.mocked(api.getFactuurgegevens).mockResolvedValue(VOL);
+    vi.mocked(api.zetFactuurgegevens).mockResolvedValue({ ...VOL, ticketVat: 'kor' });
+    toon(<FactuurgegevensSectie />);
+
+    const keuze = screen.getByLabelText('settings.factuurgegevens.ticketVat');
+    await waitFor(() => expect(keuze).toBeEnabled());
+    expect(keuze).toHaveValue('laag');
+    expect(screen.getAllByRole('option')).toHaveLength(4);
+
+    await userEvent.selectOptions(keuze, 'settings.factuurgegevens.regelingen.kor');
+    await userEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    expect(api.zetFactuurgegevens).toHaveBeenCalledWith({ ...VOL, ticketVat: 'kor' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'common.save' })).toBeDisabled());
+    expect(keuze).toHaveValue('kor');
   });
 });
 
@@ -95,6 +122,15 @@ describe('waarschuwing bij Betalingsinstellingen', () => {
       'settings.factuurgegevens.city, settings.factuurgegevens.vatNumber',
     );
     expect(screen.getByRole('link', { name: 'paymentSettings.factuurAanvullen' })).toHaveAttribute('href', '/settings');
+  });
+
+  it('vraagt niet om een btw-nummer als er geen btw op de factuur staat', async () => {
+    stel(true);
+    vi.mocked(api.getFactuurgegevens).mockResolvedValue({ ...VOL, city: null, vatNumber: null, ticketVat: 'geen' });
+    toon(<PaymentSettings />);
+    const melding = await screen.findByText(/paymentSettings.factuurOnvolledig/);
+    expect(melding).toHaveTextContent('settings.factuurgegevens.city');
+    expect(melding).not.toHaveTextContent('vatNumber');
   });
 
   it('zwijgt als alles er is, of als facturen mailen uit staat', async () => {

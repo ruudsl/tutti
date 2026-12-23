@@ -2,10 +2,7 @@ import crypto from 'crypto';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import db from '../database/connection';
 import logger from '../utils/logger';
-import { afzender } from './factuurgegevens';
-
-// VAT rate for cultural events in the Netherlands
-const VAT_RATE = 0.09; // 9%
+import { afzender, btwBij, haalFactuurgegevens, type BtwRegeling } from './factuurgegevens';
 
 // ========================================
 // Interfaces
@@ -46,6 +43,7 @@ export interface Invoice {
   serviceFeeVat: number;
   total: number;
   vatRate: number;
+  vatScheme: BtwRegeling;
   issuedAt: string;
   dueDate: string;
   status: 'draft' | 'issued' | 'paid' | 'cancelled';
@@ -98,6 +96,7 @@ interface FactuurRij {
   subtotal: number;
   vat_amount: number;
   vat_rate: number;
+  vat_scheme: BtwRegeling;
   total: number;
   service_fee: number;
   service_fee_vat: number;
@@ -168,6 +167,7 @@ function naarFactuur(rij: FactuurRij): Invoice {
     serviceFeeVat: rij.service_fee_vat,
     total: rij.total,
     vatRate: rij.vat_rate / 100,
+    vatScheme: rij.vat_scheme,
     issuedAt: rij.issued_at,
     dueDate: rij.due_date,
     status: rij.status,
@@ -186,10 +186,10 @@ function bewaarFactuur(factuur: Invoice): void {
             id, invoice_number, order_id, association_id, concert_id, concert_name,
             buyer_name, buyer_email,
             buyer_company_name, buyer_vat_number, buyer_address, buyer_postal_code, buyer_city, buyer_country,
-            subtotal, vat_amount, vat_rate, total, service_fee, service_fee_vat,
+            subtotal, vat_amount, vat_rate, vat_scheme, total, service_fee, service_fee_vat,
             issued_at, due_date, status, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
   ).run(
     factuur.id,
@@ -209,6 +209,7 @@ function bewaarFactuur(factuur: Invoice): void {
     factuur.subtotal,
     factuur.vatAmount,
     factuur.vatRate * 100,
+    factuur.vatScheme,
     factuur.total,
     factuur.serviceFee,
     factuur.serviceFeeVat,
@@ -337,16 +338,20 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
     throw new Error(`No items found for order: ${orderId}`);
   }
 
+  const regeling = haalFactuurgegevens(order.associationId)?.ticketVat ?? 'laag';
+  const { tarief } = btwBij(regeling);
+
   // Bij het afrekenen geldt total = som(prijs x aantal) + servicekosten; er
   // komt geen btw bovenop. De kaartprijs is dus de prijs inclusief btw, zoals
   // gebruikelijk bij consumentenverkoop. De btw wordt daarom uit het bedrag
   // gerekend en niet erbovenop geteld: anders noemt de factuur negen procent
-  // meer dan de koper heeft betaald.
+  // meer dan de koper heeft betaald. Zonder btw is het tarief nul en blijft het
+  // bedrag gelijk aan wat er betaald is.
   const naarCenten = (bedrag: number): number => Math.round(bedrag * 100) / 100;
 
   const lineItems: InvoiceLineItem[] = orderItems.map((item) => {
     const brutoRegel = naarCenten(item.quantity * item.unitPrice);
-    const nettoRegel = naarCenten(brutoRegel / (1 + VAT_RATE));
+    const nettoRegel = naarCenten(brutoRegel / (1 + tarief));
 
     return {
       description: item.ticketTypeName,
@@ -355,7 +360,7 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
       // stukprijs het regelbedrag oplevert.
       unitPrice: item.quantity > 0 ? naarCenten(nettoRegel / item.quantity) : 0,
       totalPrice: nettoRegel,
-      vatRate: VAT_RATE,
+      vatRate: tarief,
       // Het verschil, niet opnieuw uitgerekend: zo tellen netto en btw altijd
       // precies op tot het brutobedrag.
       vatAmount: naarCenten(brutoRegel - nettoRegel),
@@ -368,13 +373,13 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
   // er betaald is uit de servicekosten - die dan op nul uitkwamen.
   const korting = naarCenten(order.discountAmount ?? 0);
   if (korting > 0) {
-    const nettoKorting = naarCenten(korting / (1 + VAT_RATE));
+    const nettoKorting = naarCenten(korting / (1 + tarief));
     lineItems.push({
       description: order.discountCode ? `Korting (${order.discountCode})` : 'Korting',
       quantity: 1,
       unitPrice: -nettoKorting,
       totalPrice: -nettoKorting,
-      vatRate: VAT_RATE,
+      vatRate: tarief,
       vatAmount: -naarCenten(korting - nettoKorting),
     });
   }
@@ -384,13 +389,13 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
   // servicekosten hieronder, en die zijn iets anders.
   const toeslag = naarCenten(order.paymentFee);
   if (toeslag > 0) {
-    const nettoToeslag = naarCenten(toeslag / (1 + VAT_RATE));
+    const nettoToeslag = naarCenten(toeslag / (1 + tarief));
     lineItems.push({
       description: 'Toeslag betaalmethode',
       quantity: 1,
       unitPrice: nettoToeslag,
       totalPrice: nettoToeslag,
-      vatRate: VAT_RATE,
+      vatRate: tarief,
       vatAmount: naarCenten(toeslag - nettoToeslag),
     });
   }
@@ -401,7 +406,7 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
 
   // Service fee (if any - calculated as difference between order total and ticket subtotal)
   const brutoServicekosten = Math.max(0, naarCenten(order.total - (subtotal + vatAmount)));
-  const serviceFee = naarCenten(brutoServicekosten / (1 + VAT_RATE));
+  const serviceFee = naarCenten(brutoServicekosten / (1 + tarief));
   const serviceFeeVat = naarCenten(brutoServicekosten - serviceFee);
 
   const total = naarCenten(subtotal + vatAmount + serviceFee + serviceFeeVat);
@@ -431,7 +436,8 @@ export async function createInvoice(orderId: string, businessDetails?: BusinessD
     serviceFee,
     serviceFeeVat,
     total,
-    vatRate: VAT_RATE,
+    vatRate: tarief,
+    vatScheme: regeling,
     issuedAt: now.toISOString(),
     dueDate: dueDate.toISOString(),
     status: order.status === 'paid' ? 'paid' : 'issued',
@@ -652,11 +658,14 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
     color: lightGray,
   });
 
+  // Zonder btw geen btw-kolom en geen btw-regel: ook geen nul procent.
+  const metBtw = invoice.vatScheme === 'laag';
+
   // Table headers
   drawText('Omschrijving', colDescription, y, { font: helveticaBold, size: 9 });
   drawText('Aantal', colQuantity, y, { font: helveticaBold, size: 9 });
   drawText('Prijs', colUnitPrice, y, { font: helveticaBold, size: 9 });
-  drawText('BTW', colVat, y, { font: helveticaBold, size: 9 });
+  if (metBtw) drawText('BTW', colVat, y, { font: helveticaBold, size: 9 });
   drawText('Totaal', colTotal, y, { font: helveticaBold, size: 9 });
   y -= 25;
 
@@ -665,7 +674,7 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
     drawText(item.description, colDescription, y, { size: 9, maxWidth: 250 });
     drawText(item.quantity.toString(), colQuantity, y, { size: 9 });
     drawText(formatCurrency(item.unitPrice), colUnitPrice, y, { size: 9 });
-    drawText(`${(item.vatRate * 100).toFixed(0)}%`, colVat, y, { size: 9 });
+    if (metBtw) drawText(`${(item.vatRate * 100).toFixed(0)}%`, colVat, y, { size: 9 });
     drawText(formatCurrency(item.totalPrice), colTotal, y, { size: 9 });
     y -= 18;
   }
@@ -675,7 +684,7 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
     drawText('Servicekosten', colDescription, y, { size: 9 });
     drawText('1', colQuantity, y, { size: 9 });
     drawText(formatCurrency(invoice.serviceFee), colUnitPrice, y, { size: 9 });
-    drawText(`${(VAT_RATE * 100).toFixed(0)}%`, colVat, y, { size: 9 });
+    if (metBtw) drawText(`${(invoice.vatRate * 100).toFixed(0)}%`, colVat, y, { size: 9 });
     drawText(formatCurrency(invoice.serviceFee), colTotal, y, { size: 9 });
     y -= 18;
   }
@@ -694,14 +703,16 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
   const totalsLabelX = width - margin - 150;
   const totalsValueX = width - margin - 50;
 
-  drawText('Subtotaal:', totalsLabelX, y, { size: 10 });
-  drawText(formatCurrency(invoice.subtotal + invoice.serviceFee), totalsValueX, y, { size: 10 });
-  y -= 18;
+  if (metBtw) {
+    drawText('Subtotaal:', totalsLabelX, y, { size: 10 });
+    drawText(formatCurrency(invoice.subtotal + invoice.serviceFee), totalsValueX, y, { size: 10 });
+    y -= 18;
 
-  const totalVat = invoice.vatAmount + invoice.serviceFeeVat;
-  drawText(`BTW (${(VAT_RATE * 100).toFixed(0)}%):`, totalsLabelX, y, { size: 10 });
-  drawText(formatCurrency(totalVat), totalsValueX, y, { size: 10 });
-  y -= 18;
+    const totalVat = invoice.vatAmount + invoice.serviceFeeVat;
+    drawText(`BTW (${(invoice.vatRate * 100).toFixed(0)}%):`, totalsLabelX, y, { size: 10 });
+    drawText(formatCurrency(totalVat), totalsValueX, y, { size: 10 });
+    y -= 18;
+  }
 
   // Total line
   page.drawLine({
@@ -717,8 +728,8 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
   y -= 40;
 
   // ============ FOOTER ============
-  // VAT note
-  drawText('BTW-tarief: 9% (verlaagd tarief voor culturele evenementen in Nederland)', margin, y, {
+  // Het tarief, of waarom er geen btw is berekend
+  drawText(btwBij(invoice.vatScheme).vermelding, margin, y, {
     size: 8,
     color: gray,
   });

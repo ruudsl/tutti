@@ -27,7 +27,7 @@ import type { EmailContent } from '../templates/emails/types';
 import { sendEmail } from '../utils/email';
 import logger from '../utils/logger';
 import { inCenten, uitCenten } from './betaaltoeslag';
-import { afzender } from './factuurgegevens';
+import { afzender, btwBij } from './factuurgegevens';
 import { drukbaar, getInvoice, type Invoice } from './invoices';
 
 export const CREDITFACTUUR_TAAK = 'creditfactuur-versturen';
@@ -170,10 +170,14 @@ export function creditfactuurTekst(credit: Creditfactuur, factuur: Invoice) {
     betreft: `Tickets voor ${factuur.concertName}`,
     bedragen: [
       [credit.description, min(credit.subtotal)],
-      [`BTW (${credit.vat_rate.toFixed(0)}%)`, min(credit.vat_amount)],
+      // De creditfactuur volgt de factuur, niet wat er nu bij de instellingen staat.
+      ...(factuur.vatScheme === 'laag' ? [[`BTW (${credit.vat_rate.toFixed(0)}%)`, min(credit.vat_amount)]] : []),
       ['Totaal', min(credit.total)],
     ],
-    voet: `Bestelnummer: ${credit.order_id}`,
+    voet: [
+      ...(factuur.vatScheme === 'laag' ? [] : [btwBij(factuur.vatScheme).vermelding]),
+      `Bestelnummer: ${credit.order_id}`,
+    ],
   };
 }
 
@@ -252,7 +256,10 @@ export async function maakCreditfactuurPdf(credit: Creditfactuur, factuur: Invoi
   });
 
   y -= 20;
-  schrijf(tekst.voet, marge, { size: 8, grijs: true });
+  for (const regel of tekst.voet) {
+    schrijf(regel, marge, { size: 8, grijs: true });
+    y -= 12;
+  }
 
   return Buffer.from(await pdf.save());
 }

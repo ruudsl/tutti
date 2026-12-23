@@ -71,6 +71,9 @@ export const zetHerinneringen = async (herinneringen: Herinneringen): Promise<vo
 };
 
 /** Adres, KvK- en btw-nummer van de vereniging, zoals ze op haar facturen komen. */
+/** Btw op kaarten: 9%, of geen btw met de reden die op de factuur komt. */
+export type BtwRegeling = 'laag' | 'kor' | 'vrijgesteld' | 'geen';
+
 export interface Factuurgegevens {
   address: string | null;
   postalCode: string | null;
@@ -78,6 +81,7 @@ export interface Factuurgegevens {
   country: string | null;
   kvkNumber: string | null;
   vatNumber: string | null;
+  ticketVat: BtwRegeling;
 }
 
 export const getFactuurgegevens = async (): Promise<Factuurgegevens> => {

@@ -1930,7 +1930,15 @@
       "kvkNumber": "Handelsregisternummer (KvK)",
       "vatNumber": "USt-IdNr.",
       "vatUitleg": "Zum Beispiel NL123456789B01.",
-      "laadFout": "Die Rechnungsangaben konnten nicht geladen werden."
+      "laadFout": "Die Rechnungsangaben konnten nicht geladen werden.",
+      "ticketVat": "Umsatzsteuer auf Karten",
+      "regelingen": {
+        "laag": "9 % Umsatzsteuer, ermäßigter Satz",
+        "kor": "Keine Umsatzsteuer: Kleinunternehmerregelung (KOR)",
+        "vrijgesteld": "Keine Umsatzsteuer: Steuerbefreiung",
+        "geen": "Keine Umsatzsteuer: Der Verein ist kein Umsatzsteuer-Unternehmer"
+      },
+      "ticketVatUitleg": "Ohne Umsatzsteuer steht der Grund auf der Rechnung. Die Auswahl gilt für neue Rechnungen. Wenn Sie nicht wissen, was für den Verein gilt, fragen Sie die Kassenführung oder das Finanzamt."
     },
     "herinneringen": {
       "titel": "Erinnerungen",

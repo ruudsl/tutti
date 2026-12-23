@@ -531,6 +531,7 @@ export const FOUTMELDINGEN: Record<string, string> = {
   ONGELDIGE_EINDDATUM: 'Ongeldige einddatum',
   ONGELDIGE_HANDTEKENING: 'Ongeldige handtekening',
   ONGELDIGE_KAARTSOORT: 'Ongeldige kaartsoort',
+  ONGELDIGE_KEUZE_VOOR_BTW_OP_KAARTEN: 'Ongeldige keuze voor btw op kaarten',
   ONGELDIGE_MFA_CODE: 'Ongeldige MFA code',
   ONGELDIGE_OF_VERLOPEN_RESET_LINK: 'Ongeldige of verlopen reset link',
   ONGELDIGE_OF_VERLOPEN_RESET_LINK_VRAAG_EEN: 'Ongeldige of verlopen reset link. Vraag een nieuwe aan',

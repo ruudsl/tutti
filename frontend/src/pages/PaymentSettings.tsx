@@ -56,9 +56,12 @@ export default function PaymentSettings() {
     queryFn: getFactuurgegevens,
     enabled: facturenAan,
   });
-  // Zonder deze gegevens is een factuur met btw niet volledig.
+  // Zonder deze gegevens is de factuur niet volledig; het btw-nummer telt alleen
+  // als er btw op staat.
   const ontbreekt = factuurgegevens
-    ? (['address', 'postalCode', 'city', 'vatNumber'] as const).filter((veld) => !factuurgegevens[veld])
+    ? (['address', 'postalCode', 'city', 'vatNumber'] as const).filter(
+        (veld) => !factuurgegevens[veld] && (veld !== 'vatNumber' || factuurgegevens.ticketVat === 'laag'),
+      )
     : [];
 
   const { data: mollieStatus } = useQuery({

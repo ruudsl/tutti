@@ -1912,7 +1912,15 @@
       "kvkNumber": "Chamber of Commerce number",
       "vatNumber": "VAT number",
       "vatUitleg": "For example NL123456789B01.",
-      "laadFout": "The invoice details could not be loaded."
+      "laadFout": "The invoice details could not be loaded.",
+      "ticketVat": "VAT on tickets",
+      "regelingen": {
+        "laag": "9% VAT, reduced rate",
+        "kor": "No VAT: small businesses scheme (KOR)",
+        "vrijgesteld": "No VAT: exemption",
+        "geen": "No VAT: the association is not a VAT entrepreneur"
+      },
+      "ticketVatUitleg": "Without VAT, the reason is printed on the invoice. The choice applies to new invoices. If you are not sure what applies to the association, ask the treasurer or the tax authority."
     },
     "herinneringen": {
       "titel": "Reminders",
