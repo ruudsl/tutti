@@ -9,6 +9,8 @@ import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -855,9 +857,12 @@ router.post(
   }),
 );
 
+const wijzigChecklistSchema = verzoek({ content: tekst(2000), isCompleted: vlag() });
+
 router.put(
   '/:taskId/checklist/:itemId',
   authenticateToken,
+  validate(wijzigChecklistSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content, isCompleted } = req.body;
     const associationId = req.user!.associationId;
@@ -1150,11 +1155,14 @@ router.delete(
   }),
 );
 
+const nieuwTemplatesCreateTaskSchema = verzoek({ title: tekst(), assignedTo: id(), dueDate: tekst(40) });
+
 // Create task from template
 router.post(
   '/templates/:id/create-task',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwTemplatesCreateTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     if (!associationId) {

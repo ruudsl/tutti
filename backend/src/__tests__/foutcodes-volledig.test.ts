@@ -19,6 +19,15 @@ const VERTALINGEN = path.resolve(__dirname, '../../../frontend/src/serverfouten'
 /** Staat in de proefmelding op de plek van een wisselende waarde. */
 const INVULLING = '7';
 
+/** Op welke plek de bouwstenen uit utils/velden.ts hun melding krijgen. */
+const SCHEMAMELDINGEN: Record<string, number[]> = {
+  verplicht: [0],
+  keuze: [1, 2],
+  keuzeOfLeeg: [1],
+  lijst: [1],
+  gevuldeLijst: [1],
+};
+
 interface Melding {
   tekst: string;
   waar: string;
@@ -48,6 +57,7 @@ function teksten(knoop: ts.Expression | undefined): string[] {
 function meldingenIn(bestand: string): Melding[] {
   const naam = path.relative(BRON, bestand);
   const bron = ts.createSourceFile(naam, fs.readFileSync(bestand, 'utf8'), ts.ScriptTarget.Latest, true);
+  const metSchemavelden = /from '[^']*utils\/velden'/.test(bron.text);
   const gevonden: Melding[] = [];
   const voeg = (knoop: ts.Expression | undefined) => {
     for (const tekst of teksten(knoop)) {
@@ -63,6 +73,9 @@ function meldingenIn(bestand: string): Melding[] {
     } else if (ts.isCallExpression(knoop)) {
       const naamAanroep = knoop.expression.getText();
       if (/^errors\.\w+$/.test(naamAanroep)) voeg(knoop.arguments[0]);
+      // De meldingen in een schema, zie utils/velden.ts.
+      const plaatsen = metSchemavelden ? (SCHEMAMELDINGEN[naamAanroep] ?? []) : [];
+      for (const plaats of plaatsen) voeg(knoop.arguments[plaats]);
       const antwoord = knoop.arguments[0];
       // `res.json({ error: ... })` zonder ApiError ertussen.
       if (/\.json$/.test(naamAanroep) && antwoord && ts.isObjectLiteralExpression(antwoord)) {

@@ -7,6 +7,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../../middleware/au
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { validate } from '../../middleware/validate';
+import { getal, id, langeTekst, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
 
 const router = Router();
 
@@ -49,17 +51,22 @@ router.get(
   }),
 );
 
+const nieuwCostCentersSchema = verzoek({
+  code: verplicht('Code en naam zijn verplicht.', 50),
+  name: verplicht('Code en naam zijn verplicht.'),
+  description: langeTekst(),
+  orchestraId: id(),
+  budgetAmount: getal(),
+});
+
 router.post(
   '/cost-centers',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwCostCentersSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     const { code, name, description, orchestraId, budgetAmount } = req.body;
-
-    if (!code || !name) {
-      throw new ApiError(400, 'Code en naam zijn verplicht.');
-    }
 
     // Een kostenplaats aan een orkest van een andere vereniging hangen laat de
     // naam van dat orkest via GET /cost-centers naar buiten lopen: die route
@@ -117,10 +124,20 @@ router.get(
   }),
 );
 
+const wijzigCostCentersSchema = verzoek({
+  code: tekst(50),
+  name: tekst(),
+  description: langeTekst(),
+  orchestraId: id(),
+  budgetAmount: getal(),
+  isActive: vlag(),
+});
+
 router.put(
   '/cost-centers/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigCostCentersSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
 

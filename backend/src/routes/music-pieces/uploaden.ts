@@ -22,6 +22,8 @@ import { logAuditEvent } from '../audit-logs';
 import { notifyOrchestra } from '../notifications';
 import { leesBestandsnaam } from '../../utils/bestandsnaam';
 import { UPLOAD_DIR, deleteFile } from './hulp';
+import { validate } from '../../middleware/validate';
+import { id, tekst, verzoek } from '../../utils/velden';
 
 const router = Router();
 
@@ -251,6 +253,8 @@ router.post(
   }),
 );
 
+const nieuwUploadSchema = verzoek({ listId: id(), youtubeUrls: tekst(200_000) });
+
 /**
  * @swagger
  * /music-pieces/upload:
@@ -285,6 +289,7 @@ router.post(
   requireRole('admin', 'music_committee'),
   bewaakOpslagVooraf(),
   upload.array('files', 100),
+  validate(nieuwUploadSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const files = req.files as Express.Multer.File[];
 
@@ -447,6 +452,8 @@ router.post(
   }),
 );
 
+const nieuwUploadZipSchema = verzoek({ listId: id() });
+
 /**
  * @swagger
  * /music-pieces/upload-zip:
@@ -476,6 +483,7 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   zipUpload.single('file'),
+  validate(nieuwUploadZipSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const file = req.file;
 

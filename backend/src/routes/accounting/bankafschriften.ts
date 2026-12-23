@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
 import { afrondenOpCenten, eisEigenId, volgendBoekstuknummer } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { validate } from '../../middleware/validate';
+import { id, verplicht, verzoek } from '../../utils/velden';
 
 const router = Router();
 
@@ -358,16 +360,21 @@ router.get(
   }),
 );
 
+const nieuwBankStatementsLinesBookSchema = verzoek({
+  counterAccountId: verplicht('Tegenrekening is verplicht.'),
+  costCenterId: id(),
+});
+
 router.post(
   '/bank-statements/:statementId/lines/:lineId/book',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwBankStatementsLinesBookSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     if (!associationId) throw new ApiError(400, 'Geen vereniging.');
 
     const { counterAccountId, costCenterId } = req.body;
-    if (!counterAccountId) throw new ApiError(400, 'Tegenrekening is verplicht.');
 
     // Zonder deze controle boekt de beheerder van vereniging A op een
     // grootboekrekening van vereniging B: de sleutelcontrole vindt die rij

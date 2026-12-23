@@ -16,6 +16,7 @@ import { sendEmail } from '../utils/email';
 import { getUitnodigingEmail } from '../templates/emails';
 import { taalVan } from '../services/taal';
 import type { Rij } from '../database/rijen';
+import { id, keuze, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -362,16 +363,18 @@ router.get(
   }),
 );
 
+const nieuwSuperAdminSuperAdminsSchema = verzoek({
+  userId: verplicht('User ID is verplicht.'),
+  permissions: z.array(z.string().max(100)).max(100).nullish(),
+});
+
 router.post(
   '/super-admin/super-admins',
   authenticateToken,
   requireSuperAdmin,
+  validate(nieuwSuperAdminSuperAdminsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userId, permissions } = req.body;
-
-    if (!userId) {
-      throw new ApiError(400, 'User ID is verplicht.');
-    }
 
     const user = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
     if (!user) {
@@ -493,15 +496,14 @@ router.get(
   }),
 );
 
+const nieuwSwitchAssociationSchema = verzoek({ associationId: verplicht('Association ID is verplicht.') });
+
 router.post(
   '/switch-association',
   authenticateToken,
+  validate(nieuwSwitchAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { associationId } = req.body;
-
-    if (!associationId) {
-      throw new ApiError(400, 'Association ID is verplicht.');
-    }
 
     // Check if association exists
     const association = db.prepare('SELECT id FROM associations WHERE id = ?').get(associationId);
@@ -1093,12 +1095,15 @@ router.delete(
 
 // ===========================================
 // SHARED EVENTS
+const nieuwEventsShareSchema = verzoek({ targetAssociationId: id(), canEdit: vlag(), canAddMembers: vlag() });
+
 // ===========================================
 
 router.post(
   '/events/:eventId/share',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(nieuwEventsShareSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { targetAssociationId, canEdit, canAddMembers } = req.body;
 
@@ -1240,16 +1245,15 @@ router.get(
   }),
 );
 
+const wijzigMembersRoleSchema = verzoek({ role: keuze(VERENIGINGSROLLEN, 'Ongeldige rol.') });
+
 router.put(
   '/members/:userId/role',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigMembersRoleSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { role } = req.body;
-
-    if (!(VERENIGINGSROLLEN as readonly string[]).includes(role)) {
-      throw new ApiError(400, 'Ongeldige rol.');
-    }
 
     const result = db
       .prepare(

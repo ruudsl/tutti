@@ -6,6 +6,9 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import webpush from 'web-push';
 import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -185,6 +188,17 @@ router.get(
   }),
 );
 
+const wijzigPreferencesSchema = verzoek({
+  newMusic: vlag(),
+  rehearsalChanges: vlag(),
+  seatingUpdates: vlag(),
+  chatMessages: vlag(),
+  practiceReminders: vlag(),
+  concertReminders: vlag(),
+  emailEnabled: vlag(),
+  pushEnabled: vlag(),
+});
+
 /**
  * @swagger
  * /notifications/preferences:
@@ -197,6 +211,7 @@ router.get(
 router.patch(
   '/preferences',
   authenticateToken,
+  validate(wijzigPreferencesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const {
       newMusic,
@@ -261,6 +276,14 @@ router.patch(
   }),
 );
 
+const nieuwPushSubscriptionSchema = verzoek({
+  endpoint: verplicht('Ongeldige push subscription data', 4000),
+  keys: z.object(
+    { p256dh: verplicht('Ongeldige push subscription data'), auth: verplicht('Ongeldige push subscription data') },
+    { error: 'Ongeldige push subscription data' },
+  ),
+});
+
 /**
  * @swagger
  * /notifications/push-subscription:
@@ -273,12 +296,9 @@ router.patch(
 router.post(
   '/push-subscription',
   authenticateToken,
+  validate(nieuwPushSubscriptionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { endpoint, keys } = req.body;
-
-    if (!endpoint || !keys?.p256dh || !keys?.auth) {
-      throw new ApiError(400, 'Ongeldige push subscription data');
-    }
 
     // Check if subscription already exists
     const existing = db
@@ -316,6 +336,8 @@ router.post(
   }),
 );
 
+const verwijderPushSubscriptionSchema = verzoek({ endpoint: verplicht('Endpoint is verplicht', 4000) });
+
 /**
  * @swagger
  * /notifications/push-subscription:
@@ -328,12 +350,9 @@ router.post(
 router.delete(
   '/push-subscription',
   authenticateToken,
+  validate(verwijderPushSubscriptionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { endpoint } = req.body;
-
-    if (!endpoint) {
-      throw new ApiError(400, 'Endpoint is verplicht');
-    }
 
     db.prepare(`DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?`).run(endpoint, req.user!.id);
 

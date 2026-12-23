@@ -5,6 +5,8 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { getSpotifyClient, SpotifyTrackInfo } from '../services/spotify';
 import { getAppleMusicClient, AppleMusicTrackInfo } from '../services/appleMusic';
 import logger from '../utils/logger';
+import { validate } from '../middleware/validate';
+import { tekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -241,6 +243,14 @@ router.get(
   }),
 );
 
+const nieuwMusicTitlesLinksSchema = verzoek({
+  spotify_url: tekst(4000),
+  apple_music_url: tekst(4000),
+  youtube_music_url: tekst(4000),
+  spotify_preview_url: tekst(4000),
+  apple_music_preview_url: tekst(4000),
+});
+
 /**
  * @swagger
  * /streaming/music-titles/{id}/links:
@@ -281,6 +291,7 @@ router.post(
   '/music-titles/:id/links',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwMusicTitlesLinksSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { spotify_url, apple_music_url, youtube_music_url, spotify_preview_url, apple_music_preview_url } = req.body;

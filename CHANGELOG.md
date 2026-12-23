@@ -35,6 +35,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Een formulier zegt wat er niet klopt.** Ontbreekt er iets of staat er een verkeerde waarde, dan zie je welke controle misging in plaats van een algemene serverfout.
 - **Foutmeldingen staan in je eigen taal.** De server gaf ze in het Nederlands, en op ruim honderd plekken in het Engels. Elke melding heeft nu een vaste code en een Engelse en Duitse tekst, ook bij de kaartscanner.
 - **Berichten, contacten en meldingen komen per pagina** in plaats van allemaal tegelijk. Wie de API gebruikt: `GET /posts`, `/contacts`, `/issues` en `/issues/my-issues` geven nu `data` en `pagination`.
 - **De bestelpagina voor kaartkopers.** Wie kaarten koopt, komt na het betalen op een pagina met de stand van de betaling, het bestelnummer en de kaarten. Dat werkt zonder account, en de pagina is later opnieuw te openen.

@@ -13,6 +13,8 @@ import {
   DutchRegion,
   SchoolHoliday,
 } from '../services/holidays';
+import { validate } from '../middleware/validate';
+import { keuzeOfLeeg, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -253,6 +255,14 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  name: verplicht('Naam, startdatum en einddatum zijn verplicht.'),
+  startDate: verplicht('Naam, startdatum en einddatum zijn verplicht.', 40),
+  endDate: verplicht('Naam, startdatum en einddatum zijn verplicht.', 40),
+  region: tekst(),
+  holidayType: tekst(),
+});
+
 /**
  * POST /holidays - Add a custom holiday
  */
@@ -261,15 +271,12 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!req.user!.associationId) {
       throw new ApiError(400, 'Geen vereniging geselecteerd.');
     }
     const { name, startDate, endDate, region, holidayType } = req.body;
-
-    if (!name || !startDate || !endDate) {
-      throw new ApiError(400, 'Naam, startdatum en einddatum zijn verplicht.');
-    }
 
     if (new Date(startDate) > new Date(endDate)) {
       throw new ApiError(400, 'Startdatum moet voor einddatum liggen.');
@@ -331,6 +338,12 @@ router.get(
   }),
 );
 
+const wijzigSettingsSchema = verzoek({
+  region: keuzeOfLeeg(['noord', 'midden', 'zuid'], 'Ongeldige regio. Kies uit: noord, midden, zuid.'),
+  showHolidaysInCalendar: vlag(),
+  autoBlockRehearsals: vlag(),
+});
+
 /**
  * PUT /holidays/settings - Update association holiday settings
  * IMPORTANT: This route must be defined BEFORE /:id routes
@@ -340,19 +353,12 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(wijzigSettingsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!req.user!.associationId) {
       throw new ApiError(400, 'Geen vereniging geselecteerd.');
     }
     const { region, showHolidaysInCalendar, autoBlockRehearsals } = req.body;
-
-    // Validate region if provided
-    if (region) {
-      const validRegions = ['noord', 'midden', 'zuid'];
-      if (!validRegions.includes(region)) {
-        throw new ApiError(400, 'Ongeldige regio. Kies uit: noord, midden, zuid.');
-      }
-    }
 
     // Ensure settings exist
     getOrCreateSettings(req.user!.associationId);
@@ -460,6 +466,14 @@ router.get(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  name: tekst(),
+  startDate: tekst(40),
+  endDate: tekst(40),
+  region: tekst(),
+  holidayType: tekst(),
+});
+
 /**
  * PUT /holidays/:id - Update a custom holiday
  */
@@ -468,6 +482,7 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!req.user!.associationId) {
       throw new ApiError(400, 'Geen vereniging geselecteerd.');

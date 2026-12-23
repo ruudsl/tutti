@@ -35,6 +35,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Formulare sagen, was nicht stimmt.** Fehlt etwas oder ist ein Wert ungültig, sehen Sie, welche Prüfung fehlschlug, statt eines allgemeinen Serverfehlers.
 - **Fehlermeldungen erscheinen in Ihrer Sprache.** Der Server gab sie auf Niederländisch aus, an über hundert Stellen auf Englisch. Jede Meldung hat jetzt einen festen Code und einen englischen und deutschen Text, auch beim Kartenscanner.
 - **Beiträge, Kontakte und Meldungen erscheinen seitenweise** statt alle auf einmal. Für die API: `GET /posts`, `/contacts`, `/issues` und `/issues/my-issues` liefern jetzt `data` und `pagination`.
 - **Eine Bestellseite für Kartenkäufer.** Nach dem Bezahlen kommt der Käufer auf eine Seite mit dem Stand der Zahlung, der Bestellnummer und den Karten. Das geht ohne Konto, und die Seite lässt sich später erneut öffnen.

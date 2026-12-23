@@ -14,6 +14,9 @@ import {
 } from '../services/spond';
 import logger from '../utils/logger';
 import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { id, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -100,6 +103,13 @@ router.get(
   }),
 );
 
+const wijzigConfigSchema = verzoek({
+  username: verplicht('Een e-mailadres is verplicht.'),
+  password: tekst(1000),
+  groupId: id(),
+  syncEnabled: vlag(),
+});
+
 /**
  * PUT /spond/config - Save/update Spond configuration
  */
@@ -108,16 +118,13 @@ router.put(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(wijzigConfigSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { username, password, groupId, syncEnabled } = req.body;
 
     const bestaand = db
       .prepare('SELECT id, username, password_encrypted FROM spond_config WHERE association_id = ?')
       .get(req.user!.associationId) as { id: string; username: string; password_encrypted: string } | undefined;
-
-    if (!username) {
-      throw new ApiError(400, 'Een e-mailadres is verplicht.');
-    }
 
     // Het wachtwoord mag wegblijven zolang er al een koppeling staat voor
     // hetzelfde account. Wie alleen een andere groep kiest, hoefde daarvoor
@@ -245,6 +252,8 @@ router.get(
   }),
 );
 
+const wijzigOrchestraGroupsSchema = verzoek({ spondGroupId: id(), spondGroupName: tekst() });
+
 /**
  * PUT /spond/orchestra-groups/:orchestraId - Set Spond group for an orchestra
  */
@@ -253,6 +262,7 @@ router.put(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(wijzigOrchestraGroupsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { orchestraId } = req.params;
     const { spondGroupId, spondGroupName } = req.body;
@@ -330,6 +340,12 @@ router.get(
   }),
 );
 
+const nieuwMemberLinksSchema = verzoek({
+  spondMemberId: verplicht('Spond member ID en user ID zijn verplicht.'),
+  userId: verplicht('Spond member ID en user ID zijn verplicht.'),
+  spondMemberName: tekst(),
+});
+
 /**
  * POST /spond/member-links - Link a Spond member to a user
  */
@@ -338,12 +354,9 @@ router.post(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(nieuwMemberLinksSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { spondMemberId, userId, spondMemberName } = req.body;
-
-    if (!spondMemberId || !userId) {
-      throw new ApiError(400, 'Spond member ID en user ID zijn verplicht.');
-    }
 
     // Verify user belongs to association
     const user = db
@@ -990,6 +1003,10 @@ router.post(
 // USER ATTENDANCE UPDATE (bidirectional sync)
 // ========================
 
+const wijzigAttendanceSchema = verzoek({
+  accepted: z.boolean({ error: 'Parameter "accepted" (boolean) is verplicht.' }),
+});
+
 /**
  * PUT /spond/attendance/:rehearsalId - Update current user's attendance for a rehearsal
  * This syncs the change to Spond if possible
@@ -997,13 +1014,10 @@ router.post(
 router.put(
   '/attendance/:rehearsalId',
   authenticateToken,
+  validate(wijzigAttendanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { rehearsalId } = req.params;
     const { accepted } = req.body;
-
-    if (typeof accepted !== 'boolean') {
-      throw new ApiError(400, 'Parameter "accepted" (boolean) is verplicht.');
-    }
 
     const status = accepted ? 'accepted' : 'declined';
 

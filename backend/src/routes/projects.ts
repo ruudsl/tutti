@@ -6,6 +6,8 @@ import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHan
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, id, keuze, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -330,20 +332,20 @@ router.patch(
   }),
 );
 
+const wijzigStatusSchema = verzoek({
+  status: keuze(['planning', 'active', 'completed', 'cancelled', 'archived'], 'Ongeldige status'),
+});
+
 // PATCH /projects/:id/status - Update project status
 router.patch(
   '/:id/status',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(wijzigStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { status } = req.body;
     const associationId = req.user!.associationId;
-
-    const validStatuses = ['planning', 'active', 'completed', 'cancelled', 'archived'];
-    if (!validStatuses.includes(status)) {
-      throw new ApiError(400, 'Ongeldige status');
-    }
 
     const result = db
       .prepare(
@@ -459,11 +461,14 @@ router.delete(
   }),
 );
 
+const nieuwConcertsSchema = verzoek({ concertId: id(), sortOrder: getal() });
+
 // POST /projects/:id/concerts - Link concert to project
 router.post(
   '/:id/concerts',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwConcertsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { concertId, sortOrder } = req.body;

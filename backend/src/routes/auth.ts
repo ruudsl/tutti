@@ -40,6 +40,7 @@ import {
   deleteRecoveryCodes,
   consumeRecoveryCode,
 } from '../utils/mfa';
+import { tekst, verplicht, verzoek } from '../utils/velden';
 
 // Rate limiter for login: 5 attempts per 15 minutes per IP
 const loginRateLimiter = rateLimit({
@@ -691,6 +692,8 @@ router.post(
   }),
 );
 
+const nieuwMfaEnableSchema = verzoek({ code: verplicht('Verificatie code is verplicht.', 50) });
+
 /**
  * @swagger
  * /auth/mfa/enable:
@@ -730,12 +733,9 @@ router.post(
 router.post(
   '/mfa/enable',
   authenticateTokenBijTweestapInstellen,
+  validate(nieuwMfaEnableSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatie code is verplicht.');
-    }
 
     const user = db.prepare('SELECT mfa_secret, mfa_enabled FROM users WHERE id = ?').get(req.user!.id) as
       { mfa_secret: string | null; mfa_enabled: boolean } | undefined;
@@ -784,6 +784,11 @@ router.post(
   }),
 );
 
+const nieuwMfaDisableSchema = verzoek({
+  password: verplicht('Wachtwoord is verplicht om MFA uit te schakelen.', 1000),
+  code: tekst(50),
+});
+
 /**
  * @swagger
  * /auth/mfa/disable:
@@ -825,12 +830,9 @@ router.post(
 router.post(
   '/mfa/disable',
   authenticateToken,
+  validate(nieuwMfaDisableSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { password, code } = req.body;
-
-    if (!password) {
-      throw new ApiError(400, 'Wachtwoord is verplicht om MFA uit te schakelen.');
-    }
 
     const user = db
       .prepare('SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = ?')
@@ -923,6 +925,8 @@ router.get(
   }),
 );
 
+const nieuwMfaRecoveryCodesRegenerateSchema = verzoek({ code: verplicht('Verificatie code is verplicht.', 50) });
+
 /**
  * @swagger
  * /auth/mfa/recovery-codes/regenerate:
@@ -964,12 +968,9 @@ router.get(
 router.post(
   '/mfa/recovery-codes/regenerate',
   authenticateToken,
+  validate(nieuwMfaRecoveryCodesRegenerateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatie code is verplicht.');
-    }
 
     const user = db.prepare('SELECT mfa_secret, mfa_enabled FROM users WHERE id = ?').get(req.user!.id) as
       { mfa_secret: string | null; mfa_enabled: boolean } | undefined;
@@ -1009,6 +1010,8 @@ router.post(
   }),
 );
 
+const nieuwForgotPasswordSchema = verzoek({ email: verplicht('E-mailadres is verplicht.') });
+
 /**
  * @swagger
  * /auth/forgot-password:
@@ -1042,12 +1045,9 @@ router.post(
 router.post(
   '/forgot-password',
   passwordResetRateLimiter,
+  validate(nieuwForgotPasswordSchema),
   asyncHandler(async (req, res) => {
     const { email } = req.body;
-
-    if (!email) {
-      throw new ApiError(400, 'E-mailadres is verplicht.');
-    }
 
     // Always return success to prevent email enumeration
     const successMessage =

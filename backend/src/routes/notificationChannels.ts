@@ -28,6 +28,9 @@ import {
   parseWebhookPayload as parseWhatsAppWebhookPayload,
   isWhatsAppConfigured,
 } from '../services/whatsapp';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { lijst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -67,6 +70,19 @@ router.get(
   }),
 );
 
+const wijzigPreferencesSchema = verzoek({
+  emailEnabled: vlag(),
+  pushEnabled: vlag(),
+  whatsappEnabled: vlag(),
+  telegramEnabled: vlag(),
+  newMusic: vlag(),
+  rehearsalChanges: vlag(),
+  seatingUpdates: vlag(),
+  chatMessages: vlag(),
+  practiceReminders: vlag(),
+  concertReminders: vlag(),
+});
+
 /**
  * @swagger
  * /notifications/preferences:
@@ -79,6 +95,7 @@ router.get(
 router.put(
   '/preferences',
   authenticateToken,
+  validate(wijzigPreferencesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const {
       emailEnabled,
@@ -110,6 +127,10 @@ router.put(
   }),
 );
 
+const wijzigPreferencesTypeSchema = verzoek({
+  channels: lijst(z.string().max(50), 'Kanalen moeten als lijst worden opgegeven'),
+});
+
 /**
  * @swagger
  * /notifications/preferences/type/{type}:
@@ -122,6 +143,7 @@ router.put(
 router.put(
   '/preferences/type/:type',
   authenticateToken,
+  validate(wijzigPreferencesTypeSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { type } = req.params;
     const { channels } = req.body;
@@ -139,14 +161,6 @@ router.put(
 
     if (!validTypes.includes(type as NotificationType)) {
       throw new ApiError(400, 'Ongeldig notificatie type');
-    }
-
-    // `channels` komt rechtstreeks uit de aanvraag. Zonder deze controle liep
-    // .filter() stuk op een TypeError en kreeg de client een 500 terug op wat
-    // gewoon een verkeerd ingevulde aanvraag is - inclusief een stacktrace in
-    // de logs.
-    if (!Array.isArray(channels)) {
-      throw new ApiError(400, 'Kanalen moeten als lijst worden opgegeven');
     }
 
     const validChannels: NotificationChannel[] = ['email', 'push', 'whatsapp', 'telegram'];
@@ -314,6 +328,8 @@ router.post(
 
 // ==================== WHATSAPP ====================
 
+const nieuwWhatsappLinkSchema = verzoek({ phoneNumber: verplicht('Telefoonnummer is verplicht', 50) });
+
 /**
  * @swagger
  * /notifications/whatsapp/link:
@@ -326,16 +342,13 @@ router.post(
 router.post(
   '/whatsapp/link',
   authenticateToken,
+  validate(nieuwWhatsappLinkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!isWhatsAppConfigured(req.user!.associationId!)) {
       throw new ApiError(503, 'WhatsApp is niet geconfigureerd');
     }
 
     const { phoneNumber } = req.body;
-
-    if (!phoneNumber) {
-      throw new ApiError(400, 'Telefoonnummer is verplicht');
-    }
 
     // Normalize phone number
     const normalizedNumber = phoneNumber.replace(/[^0-9+]/g, '');
@@ -387,6 +400,8 @@ router.post(
   }),
 );
 
+const nieuwWhatsappVerifySchema = verzoek({ code: verplicht('Verificatiecode is verplicht', 50) });
+
 /**
  * @swagger
  * /notifications/whatsapp/verify:
@@ -399,12 +414,9 @@ router.post(
 router.post(
   '/whatsapp/verify',
   authenticateToken,
+  validate(nieuwWhatsappVerifySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatiecode is verplicht');
-    }
 
     // Find pending verification
     //

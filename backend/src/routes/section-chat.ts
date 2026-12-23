@@ -5,6 +5,8 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -238,6 +240,11 @@ router.get(
   }),
 );
 
+const nieuwChannelsMessagesSchema = verzoek({
+  content: verplicht('Bericht mag niet leeg zijn', 20_000),
+  replyToId: id(),
+});
+
 /**
  * @swagger
  * /section-chat/channels/{id}/messages:
@@ -250,12 +257,9 @@ router.get(
 router.post(
   '/channels/:id/messages',
   authenticateToken,
+  validate(nieuwChannelsMessagesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content, replyToId } = req.body;
-
-    if (!content || content.trim().length === 0) {
-      throw new ApiError(400, 'Bericht mag niet leeg zijn');
-    }
 
     haalToegankelijkKanaal(req, req.params.id);
 
@@ -323,6 +327,8 @@ router.post(
   }),
 );
 
+const wijzigMessagesSchema = verzoek({ content: verplicht('Bericht mag niet leeg zijn', 20_000) });
+
 /**
  * @swagger
  * /section-chat/messages/{id}:
@@ -335,12 +341,9 @@ router.post(
 router.patch(
   '/messages/:id',
   authenticateToken,
+  validate(wijzigMessagesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content } = req.body;
-
-    if (!content || content.trim().length === 0) {
-      throw new ApiError(400, 'Bericht mag niet leeg zijn');
-    }
 
     const message = haalBerichtVanEigenVereniging(req, req.params.id);
 

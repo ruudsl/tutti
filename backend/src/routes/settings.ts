@@ -24,6 +24,7 @@ import { startlijst } from '../services/startlijst';
 import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
 import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
 import type { Rij } from '../database/rijen';
+import { getal, keuzeOfLeeg, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -299,6 +300,13 @@ router.put(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  displayName: z
+    .string({ error: 'displayName moet een tekst zijn.' })
+    .refine((naam) => naam.trim().length <= 100, { error: 'displayName mag maximaal 100 tekens bevatten.' })
+    .optional(),
+});
+
 /**
  * PUT /settings - Update association settings (admin only)
  */
@@ -306,16 +314,9 @@ router.put(
   '/',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { displayName } = req.body;
-
-    if (displayName !== undefined && typeof displayName !== 'string') {
-      throw new ApiError(400, 'displayName moet een tekst zijn.');
-    }
-
-    if (displayName !== undefined && displayName.trim().length > 100) {
-      throw new ApiError(400, 'displayName mag maximaal 100 tekens bevatten.');
-    }
 
     // Alleen schrijven wat het verzoek noemt. Stond hier eerder onvoorwaardelijk,
     // waardoor een PUT zonder displayName - een verzoek dat alleen een ander veld
@@ -565,6 +566,10 @@ router.get(
   }),
 );
 
+const wijzigThemeSchema = verzoek({
+  theme: z.record(z.string(), z.unknown(), { error: 'Ongeldig thema formaat.' }).nullable(),
+});
+
 /**
  * PUT /settings/theme - Update theme (admin only)
  */
@@ -572,12 +577,9 @@ router.put(
   '/theme',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigThemeSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { theme } = req.body;
-
-    if (theme !== null && typeof theme !== 'object') {
-      throw new ApiError(400, 'Ongeldig thema formaat.');
-    }
 
     if (theme !== null) {
       // Validate that only allowed keys are present
@@ -717,6 +719,16 @@ router.get(
   }),
 );
 
+const wijzigSmtpSchema = verzoek({
+  host: verplicht('SMTP host is verplicht.'),
+  port: getal(),
+  secure: vlag(),
+  user: tekst(),
+  password: tekst(1000),
+  from: tekst(),
+  enabled: vlag(),
+});
+
 /**
  * PUT /settings/smtp - Save SMTP configuration (admin only)
  */
@@ -725,12 +737,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigSmtpSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { host, port, secure, user, password, from, enabled } = req.body;
-
-    if (!host || typeof host !== 'string' || !host.trim()) {
-      throw new ApiError(400, 'SMTP host is verplicht.');
-    }
 
     const portNum = Number(port) || 587;
     if (portNum < 1 || portNum > 65535) {
@@ -1010,6 +1019,8 @@ router.get(
   }),
 );
 
+const wijzigTelegramSchema = verzoek({ botToken: tekst(), enabled: vlag() });
+
 /**
  * PUT /settings/telegram - Save Telegram bot configuration (admin only)
  */
@@ -1018,6 +1029,7 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigTelegramSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { botToken, enabled } = req.body as { botToken?: string; enabled?: boolean };
 
@@ -1150,6 +1162,13 @@ router.get(
   }),
 );
 
+const wijzigWhatsappSchema = verzoek({
+  provider: keuzeOfLeeg(['meta', 'twilio'], 'Provider moet "meta" of "twilio" zijn.'),
+  enabled: vlag(),
+  meta: z.object({ phoneNumberId: tekst(), accessToken: tekst(2000) }).nullish(),
+  twilio: z.object({ accountSid: tekst(), authToken: tekst(), whatsappFrom: tekst() }).nullish(),
+});
+
 /**
  * PUT /settings/whatsapp - Save WhatsApp configuration (admin only)
  */
@@ -1158,6 +1177,7 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigWhatsappSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const body = req.body as {
       provider?: 'meta' | 'twilio';
@@ -1165,10 +1185,6 @@ router.put(
       meta?: { phoneNumberId?: string; accessToken?: string };
       twilio?: { accountSid?: string; authToken?: string; whatsappFrom?: string };
     };
-
-    if (body.provider && body.provider !== 'meta' && body.provider !== 'twilio') {
-      throw new ApiError(400, 'Provider moet "meta" of "twilio" zijn.');
-    }
 
     // Preserve existing secrets when the client doesn't send them
     const existing = db
@@ -1307,6 +1323,12 @@ router.get(
   }),
 );
 
+const wijzigGoogleDriveSchema = verzoek({
+  clientId: verplicht('Google Drive Client ID is verplicht.'),
+  apiKey: verplicht('Google Drive API Key is verplicht.'),
+  enabled: vlag(),
+});
+
 /**
  * PUT /settings/google-drive - Save Google Drive picker configuration (admin only)
  */
@@ -1315,15 +1337,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigGoogleDriveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { clientId, apiKey, enabled } = req.body;
-
-    if (!clientId || typeof clientId !== 'string' || !clientId.trim()) {
-      throw new ApiError(400, 'Google Drive Client ID is verplicht.');
-    }
-    if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
-      throw new ApiError(400, 'Google Drive API Key is verplicht.');
-    }
 
     db.prepare(
       `

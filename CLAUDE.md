@@ -78,6 +78,8 @@ Deze staan hier omdat ze in deze repository al eens zijn overtreden.
 ### Routes
 
 8. Validatie met Zod via `validate(schema)`; niet met handgeschreven `if`-reeksen.
+   De bouwstenen (`verzoek`, `verplicht`, `getal`, `keuze`, …) staan in
+   `utils/velden.ts`. Uit hetzelfde schema komt de API-documentatie.
 9. Fouten via `asyncHandler` + `ApiError`; niet met een eigen `try/catch` die
    een `res.status(500)` teruggeeft.
    Elke melding staat met een vaste code in `backend/src/fouten/catalogus.ts`
@@ -107,7 +109,7 @@ Deze staan hier omdat ze in deze repository al eens zijn overtreden.
 
 12. Een module aan- of uitzetten is een drieluik. Alle drie of geen:
     - `backend/src/modules/registry.ts` - dat de module bestaat.
-    - `backend/src/routes/*.ts` - `requireModule` op de bijbehorende routes.
+    - `backend/src/routes/` - `requireModule` op de bijbehorende routes.
     - `frontend/src/utils/modules.ts` - welke paden uit de navigatie verdwijnen.
 13. **Uitzetten verbergt, het verwijdert niets.** Aanzetten geeft de gegevens
     ongewijzigd terug.

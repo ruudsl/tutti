@@ -10,6 +10,8 @@ import db from '../database/connection';
 import logger from '../utils/logger';
 import { isPdf } from '../utils/fileValidation';
 import { zichtbaarParams, zichtbaarVoorwaarde } from '../services/catalogus';
+import { validate } from '../middleware/validate';
+import { langeTekst, tekst, tekstOfGetal, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -132,6 +134,16 @@ router.get(
   }),
 );
 
+const nieuwImportSchema = verzoek({
+  fileUrl: verplicht('Een downloadlink en een titel zijn verplicht.', 4000),
+  title: verplicht('Een downloadlink en een titel zijn verplicht.'),
+  composer: tekst(),
+  arranger: tekst(),
+  instrumentation: langeTekst(),
+  imslpWorkId: tekstOfGetal(),
+  imslpPermalink: tekst(4000),
+});
+
 /**
  * @swagger
  * /imslp/import:
@@ -182,12 +194,9 @@ router.get(
 router.post(
   '/import',
   authenticateToken,
+  validate(nieuwImportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { fileUrl, title, composer, arranger, instrumentation, imslpWorkId, imslpPermalink } = req.body;
-
-    if (!fileUrl || !title) {
-      throw new ApiError(400, 'Een downloadlink en een titel zijn verplicht.');
-    }
 
     const user = req.user!;
 

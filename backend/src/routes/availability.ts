@@ -10,6 +10,9 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, keuze, langeTekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -154,6 +157,15 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  date: verplicht('Datum en status zijn verplicht.').regex(
+    /^\d{4}-\d{2}-\d{2}$/,
+    'Ongeldig datumformaat. Gebruik YYYY-MM-DD.',
+  ),
+  status: keuze(['available', 'unavailable', 'maybe'], 'Ongeldige status.', 'Datum en status zijn verplicht.'),
+  notes: langeTekst(),
+});
+
 /**
  * @swagger
  * /availability:
@@ -186,22 +198,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { date, status, notes } = req.body;
-
-    if (!date || !status) {
-      throw new ApiError(400, 'Datum en status zijn verplicht.');
-    }
-
-    if (!['available', 'unavailable', 'maybe'].includes(status)) {
-      throw new ApiError(400, 'Ongeldige status.');
-    }
-
-    // Validate date format
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(date)) {
-      throw new ApiError(400, 'Ongeldig datumformaat. Gebruik YYYY-MM-DD.');
-    }
 
     // Upsert availability
     const existing = db
@@ -233,6 +232,15 @@ router.post(
     logger.info(`User ${req.user!.id} set availability for ${date}: ${status}`);
   }),
 );
+
+const nieuwBulkSchema = verzoek({
+  dates: gevuldeLijst(z.string().max(40), 'Minimaal één datum is verplicht.', {
+    max: 90,
+    melding: 'Maximaal 90 datums tegelijk.',
+  }),
+  status: keuze(['available', 'unavailable', 'maybe'], 'Ongeldige status.'),
+  notes: langeTekst(),
+});
 
 /**
  * @swagger
@@ -268,20 +276,9 @@ router.post(
 router.post(
   '/bulk',
   authenticateToken,
+  validate(nieuwBulkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { dates, status, notes } = req.body;
-
-    if (!Array.isArray(dates) || dates.length === 0) {
-      throw new ApiError(400, 'Minimaal één datum is verplicht.');
-    }
-
-    if (dates.length > 90) {
-      throw new ApiError(400, 'Maximaal 90 datums tegelijk.');
-    }
-
-    if (!['available', 'unavailable', 'maybe'].includes(status)) {
-      throw new ApiError(400, 'Ongeldige status.');
-    }
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     for (const date of dates) {

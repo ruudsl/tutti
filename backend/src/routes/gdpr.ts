@@ -20,6 +20,7 @@ import {
 } from '../services/avgWissen';
 import { CATEGORIEEN, MAXIMUM_DAGEN, categorieVoor, telCategorie, totaal } from '../services/bewaartermijnen';
 import { LEESMIJ, bestandenVanLid, telPersoonsgegevens, verzamelPersoonsgegevens } from '../services/avgExport';
+import { keuze, langeTekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -114,6 +115,8 @@ router.get(
   }),
 );
 
+const nieuwDeleteRequestSchema = verzoek({ reason: langeTekst() });
+
 /**
  * @swagger
  * /gdpr/delete-request:
@@ -129,6 +132,7 @@ router.get(
 router.post(
   '/delete-request',
   authenticateToken,
+  validate(nieuwDeleteRequestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
 
@@ -208,6 +212,11 @@ router.get(
   }),
 );
 
+const nieuwDeletionRequestsProcessSchema = verzoek({
+  action: keuze(['approve', 'reject'], 'Kies goedkeuren of afwijzen.'),
+  reason: langeTekst(),
+});
+
 /**
  * @swagger
  * /gdpr/deletion-requests/{requestId}/process:
@@ -239,15 +248,12 @@ router.post(
   '/deletion-requests/:requestId/process',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwDeletionRequestsProcessSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { requestId } = req.params;
     const { action, reason } = req.body;
     const adminId = req.user!.id;
     const associationId = req.user!.associationId;
-
-    if (!['approve', 'reject'].includes(action)) {
-      throw new ApiError(400, 'Kies goedkeuren of afwijzen.');
-    }
 
     // Get the deletion request
     const request = db

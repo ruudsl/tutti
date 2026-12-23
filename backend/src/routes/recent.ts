@@ -4,6 +4,8 @@ import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import logger from '../utils/logger';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -66,6 +68,12 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  itemType: verplicht('itemType, itemId en itemTitle zijn verplicht.'),
+  itemId: verplicht('itemType, itemId en itemTitle zijn verplicht.'),
+  itemTitle: verplicht('itemType, itemId en itemTitle zijn verplicht.'),
+});
+
 /**
  * @swagger
  * /recent:
@@ -99,13 +107,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { itemType, itemId, itemTitle } = req.body;
-
-    if (!itemType || !itemId || !itemTitle) {
-      res.status(400).json({ error: 'itemType, itemId en itemTitle zijn verplicht.' });
-      return;
-    }
 
     // Remove existing view of the same item to update timestamp
     db.prepare('DELETE FROM user_recent_views WHERE user_id = ? AND item_type = ? AND item_id = ?').run(

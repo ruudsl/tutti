@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import { bruikbaarVoorwaarde } from '../services/catalogus';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { tekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -395,6 +397,8 @@ router.delete(
   }),
 );
 
+const nieuwDuplicateSchema = verzoek({ name: tekst() });
+
 /**
  * @swagger
  * /stage-layouts/{id}/duplicate:
@@ -407,6 +411,7 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(nieuwDuplicateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const original = db
       .prepare('SELECT * FROM stage_layouts WHERE id = ? AND association_id = ?')

@@ -11,6 +11,8 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, langeTekst, tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -424,6 +426,14 @@ router.get(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  title: tekst(),
+  description: langeTekst(),
+  isPublic: vlag(),
+  musicTitleId: id(),
+  orchestraId: id(),
+});
+
 /**
  * @swagger
  * /audio-recordings/{id}:
@@ -436,6 +446,7 @@ router.get(
 router.patch(
   '/:id',
   authenticateToken,
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const recording = db
       .prepare(

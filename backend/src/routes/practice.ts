@@ -5,6 +5,9 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { createPracticeLogSchema } from '../validation/schemas';
 import logger from '../utils/logger';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { keuze, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -364,6 +367,14 @@ router.get(
   }),
 );
 
+const nieuwGoalsSchema = verzoek({
+  goalType: keuze(['daily', 'weekly'], 'Ongeldig doeltype. Gebruik "daily" of "weekly".'),
+  targetMinutes: z
+    .number({ error: 'Ongeldig aantal minuten (1-1440).' })
+    .min(1, 'Ongeldig aantal minuten (1-1440).')
+    .max(1440, 'Ongeldig aantal minuten (1-1440).'),
+});
+
 /**
  * @swagger
  * /practice/goals:
@@ -394,16 +405,9 @@ router.get(
 router.post(
   '/goals',
   authenticateToken,
+  validate(nieuwGoalsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { goalType, targetMinutes } = req.body;
-
-    if (!['daily', 'weekly'].includes(goalType)) {
-      throw new ApiError(400, 'Ongeldig doeltype. Gebruik "daily" of "weekly".');
-    }
-
-    if (typeof targetMinutes !== 'number' || targetMinutes < 1 || targetMinutes > 1440) {
-      throw new ApiError(400, 'Ongeldig aantal minuten (1-1440).');
-    }
 
     // Upsert the goal
     const existing = db

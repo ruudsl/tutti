@@ -3,8 +3,18 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek, vrij } from '../utils/velden';
 
 const router = Router();
+
+const nieuwLogSchema = verzoek({
+  actionType: verplicht('actionType, entityType en entityId zijn verplicht'),
+  entityType: verplicht('actionType, entityType en entityId zijn verplicht'),
+  entityId: verplicht('actionType, entityType en entityId zijn verplicht'),
+  metadata: vrij(),
+});
 
 /**
  * @swagger
@@ -37,12 +47,9 @@ const router = Router();
 router.post(
   '/log',
   authenticateToken,
+  validate(nieuwLogSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { actionType, entityType, entityId, metadata } = req.body;
-
-    if (!actionType || !entityType || !entityId) {
-      return res.status(400).json({ error: 'actionType, entityType en entityId zijn verplicht' });
-    }
 
     const id = uuidv4();
     db.prepare(

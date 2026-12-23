@@ -19,6 +19,8 @@ import { bijlageKopregel } from '../utils/contentDisposition';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek } from '../utils/velden';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
 
@@ -1028,6 +1030,8 @@ router.post(
   }),
 );
 
+const verwijderTitlesSchema = verzoek({ title: verplicht('Titel is verplicht.') });
+
 /**
  * @swagger
  * /music-lists/{id}/titles:
@@ -1061,12 +1065,9 @@ router.delete(
   '/:id/titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(verwijderTitlesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { title } = req.body;
-
-    if (!title) {
-      throw new ApiError(400, 'Titel is verplicht.');
-    }
 
     // Verify list belongs to user's association
     const list = db

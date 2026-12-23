@@ -13,6 +13,9 @@ import { FileValidationError } from '../utils/errors';
 import db from '../database/connection';
 import logger from '../utils/logger';
 import { leesBestandsnaam } from '../utils/bestandsnaam';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, id, tekst, tekstOfGetal, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -416,17 +419,16 @@ router.get('/download/:filename', authenticateToken, (req: AuthRequest, res: Res
   }
 });
 
+const nieuwDownloadZipSchema = verzoek({ filepaths: gevuldeLijst(z.string().max(2000), 'Geen bestanden opgegeven') });
+
 // Download multiple split PDFs as a zip file
 router.post(
   '/download-zip',
   authenticateToken,
   requireRole('music_committee', 'admin'),
+  validate(nieuwDownloadZipSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { filepaths } = req.body;
-
-    if (!filepaths || !Array.isArray(filepaths) || filepaths.length === 0) {
-      return res.status(400).json({ error: 'Geen bestanden opgegeven' });
-    }
 
     // Validate all files exist
     const validFiles: { tempPath: string; originalName: string }[] = [];
@@ -543,17 +545,26 @@ router.post(
   }),
 );
 
+const nieuwSaveAsMusicPieceSchema = verzoek({
+  filepath: verplicht('Filepath en filename zijn verplicht', 2000),
+  filename: verplicht('Filepath en filename zijn verplicht'),
+  listId: id(),
+  title: tekst(),
+  arranger: tekst(),
+  instrumentId: id(),
+  tuning: tekst(),
+  groupNumber: tekstOfGetal(),
+  clef: tekst(),
+});
+
 // Save a temp PDF as a music piece
 router.post(
   '/save-as-music-piece',
   authenticateToken,
   requireRole('music_committee', 'admin'),
+  validate(nieuwSaveAsMusicPieceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { filepath, filename, listId, title, arranger, instrumentId, tuning, groupNumber, clef } = req.body;
-
-    if (!filepath || !filename) {
-      return res.status(400).json({ error: 'Filepath en filename zijn verplicht' });
-    }
 
     const tempFilePath = eigenTijdelijkBestand(req, filepath);
     if (!tempFilePath) {

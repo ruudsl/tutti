@@ -8,6 +8,9 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import { bewaakOpslag } from '../services/abonnementLimieten';
 import logger from '../utils/logger';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -406,6 +409,8 @@ router.delete(
   }),
 );
 
+const nieuwBulkDismissSchema = verzoek({ ids: gevuldeLijst(z.string().max(200), 'Geen imports geselecteerd.') });
+
 /**
  * @swagger
  * /failed-imports/bulk-dismiss:
@@ -433,12 +438,9 @@ router.post(
   '/bulk-dismiss',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwBulkDismissSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { ids } = req.body;
-
-    if (!Array.isArray(ids) || ids.length === 0) {
-      throw new ApiError(400, 'Geen imports geselecteerd.');
-    }
 
     const placeholders = ids.map(() => '?').join(', ');
     const result = db

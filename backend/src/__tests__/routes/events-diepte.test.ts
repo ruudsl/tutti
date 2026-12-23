@@ -946,8 +946,9 @@ describe('paklijsten', () => {
     const lijst = await maakLijst(id);
     const item = await alsBeheerder('post', `/${id}/packing-lists/${lijst}/items`).send({ itemName: 'Statief' });
 
-    const res = await alsLid('put', `/${id}/packing-lists/${lijst}/items/${item.body.id}`).send({ isPacked: 'ja' });
-    expect(res.status).toBe(200);
+    const pad = `/${id}/packing-lists/${lijst}/items/${item.body.id}`;
+    expect((await alsLid('put', pad).send({})).status).toBe(200);
+    expect((await alsLid('put', pad).send({ isPacked: 'ja' })).status).toBe(400);
 
     const na = await alsLid('get', `/${id}/packing-lists/${lijst}`);
     expect(na.body.items[0].isPacked).toBe(false);

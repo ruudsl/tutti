@@ -15,6 +15,8 @@ import { z } from 'zod';
 import sanitizeHtml from 'sanitize-html';
 import { ontsnapHtml } from '../templates/emails/htmlVeilig';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { tekst, verplicht, verzoek } from '../utils/velden';
 
 const sanitizeForLog = (value: unknown): string =>
   String(value ?? '')
@@ -690,11 +692,14 @@ router.get(
   }),
 );
 
+const nieuwScheduleSchema = verzoek({ scheduledAt: tekst(40) });
+
 // Schedule campaign for sending
 router.post(
   '/:id/schedule',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwScheduleSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { scheduledAt } = req.body;
     const associationId = req.user!.associationId;
@@ -787,21 +792,20 @@ router.post(
   }),
 );
 
+const nieuwTestSchema = verzoek({ email: verplicht('E-mailadres is verplicht.') });
+
 // Send test email
 router.post(
   '/:id/test',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwTestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { email } = req.body;
     const associationId = req.user!.associationId;
 
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
-    }
-
-    if (!email) {
-      throw new ApiError(400, 'E-mailadres is verplicht.');
     }
 
     const campaign = db

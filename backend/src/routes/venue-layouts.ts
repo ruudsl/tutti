@@ -5,6 +5,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { id, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -1015,6 +1017,11 @@ concertSeatsRouter.post(
   }),
 );
 
+const verwijderConcertsSeatsReserveSchema = verzoek({
+  seatIds: z.array(z.string().max(200)).max(5000).nullish(),
+  orderId: id(),
+});
+
 /**
  * @swagger
  * /concerts/{id}/seats/reserve:
@@ -1025,6 +1032,7 @@ concertSeatsRouter.post(
 concertSeatsRouter.delete(
   '/concerts/:id/seats/reserve',
   authenticateToken,
+  validate(verwijderConcertsSeatsReserveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id: concertId } = req.params;
     const { seatIds, orderId } = req.body as { seatIds?: string[]; orderId?: string };

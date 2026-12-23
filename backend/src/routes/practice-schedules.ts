@@ -6,6 +6,9 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import logger from '../utils/logger';
 import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { getal, keuze, langeTekst, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -275,6 +278,20 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  musicTitleId: verplicht('Muziekstuk, orkest en doeldatum zijn verplicht'),
+  orchestraId: verplicht('Muziekstuk, orkest en doeldatum zijn verplicht'),
+  targetDate: verplicht('Muziekstuk, orkest en doeldatum zijn verplicht', 40),
+  priority: getal(),
+  notes: langeTekst(),
+  milestones: z
+    .array(
+      z.object({ title: z.string().min(1).max(500), description: langeTekst(), targetDate: z.string().min(1).max(40) }),
+    )
+    .max(500)
+    .nullish(),
+});
+
 /**
  * @swagger
  * /practice-schedules:
@@ -287,6 +304,7 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     // Only conductors and music committee can create schedules
     if (!SCHEMABEHEERDERS.includes(req.user!.role)) {
@@ -294,10 +312,6 @@ router.post(
     }
 
     const { musicTitleId, orchestraId, targetDate, priority, notes, milestones } = req.body;
-
-    if (!musicTitleId || !orchestraId || !targetDate) {
-      throw new ApiError(400, 'Muziekstuk, orkest en doeldatum zijn verplicht');
-    }
 
     // Zonder deze twee controles kon een schema worden aangemaakt op het orkest
     // en het muziekstuk van een andere vereniging. Het overzicht filtert op de
@@ -362,6 +376,8 @@ router.post(
   }),
 );
 
+const wijzigingSchema = verzoek({ targetDate: tekst(40), priority: getal(), notes: langeTekst() });
+
 /**
  * @swagger
  * /practice-schedules/{id}:
@@ -374,6 +390,7 @@ router.post(
 router.patch(
   '/:id',
   authenticateToken,
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!SCHEMABEHEERDERS.includes(req.user!.role)) {
       throw new ApiError(403, "Geen rechten om oefenschema's te bewerken");
@@ -458,6 +475,12 @@ router.delete(
   }),
 );
 
+const nieuwMilestonesSchema = verzoek({
+  title: verplicht('Titel en doeldatum zijn verplicht'),
+  description: langeTekst(),
+  targetDate: verplicht('Titel en doeldatum zijn verplicht', 40),
+});
+
 /**
  * @swagger
  * /practice-schedules/{id}/milestones:
@@ -470,16 +493,13 @@ router.delete(
 router.post(
   '/:id/milestones',
   authenticateToken,
+  validate(nieuwMilestonesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!SCHEMABEHEERDERS.includes(req.user!.role)) {
       throw new ApiError(403, 'Geen rechten om mijlpalen toe te voegen');
     }
 
     const { title, description, targetDate } = req.body;
-
-    if (!title || !targetDate) {
-      throw new ApiError(400, 'Titel en doeldatum zijn verplicht');
-    }
 
     haalEigenSchema(req, req.params.id);
 
@@ -504,6 +524,13 @@ router.post(
   }),
 );
 
+const wijzigMilestonesSchema = verzoek({
+  title: tekst(),
+  description: langeTekst(),
+  targetDate: tekst(40),
+  isCompleted: vlag(),
+});
+
 /**
  * @swagger
  * /practice-schedules/milestones/{id}:
@@ -516,6 +543,7 @@ router.post(
 router.patch(
   '/milestones/:id',
   authenticateToken,
+  validate(wijzigMilestonesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!SCHEMABEHEERDERS.includes(req.user!.role)) {
       throw new ApiError(403, 'Geen rechten om mijlpalen te bewerken');
@@ -584,6 +612,12 @@ router.delete(
   }),
 );
 
+const nieuwMilestonesSectionProgressSchema = verzoek({
+  instrumentId: verplicht('Instrument en status zijn verplicht'),
+  status: keuze(['pending', 'in_progress', 'completed'], 'Ongeldige status', 'Instrument en status zijn verplicht'),
+  notes: langeTekst(),
+});
+
 /**
  * @swagger
  * /practice-schedules/milestones/{id}/section-progress:
@@ -596,16 +630,9 @@ router.delete(
 router.post(
   '/milestones/:id/section-progress',
   authenticateToken,
+  validate(nieuwMilestonesSectionProgressSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { instrumentId, status, notes } = req.body;
-
-    if (!instrumentId || !status) {
-      throw new ApiError(400, 'Instrument en status zijn verplicht');
-    }
-
-    if (!['pending', 'in_progress', 'completed'].includes(status)) {
-      throw new ApiError(400, 'Ongeldige status');
-    }
 
     haalEigenMijlpaal(req, req.params.id);
     eisBruikbaar('instrument', instrumentId, req.user!.associationId);

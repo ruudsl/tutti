@@ -12,6 +12,7 @@ import { wijzigingsschema } from '../utils/schema';
 import { bijlageKopregel } from '../utils/contentDisposition';
 import { csvRegel } from '../utils/csv';
 import type { Rij } from '../database/rijen';
+import { getal, gevuldeLijst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -145,6 +146,12 @@ router.get(
   }),
 );
 
+const nieuwConcertTypesSchema = verzoek({
+  value: verplicht('Value en label zijn verplicht.'),
+  label: verplicht('Value en label zijn verplicht.'),
+  sortOrder: getal(),
+});
+
 /**
  * @swagger
  * /concerts/concert-types:
@@ -156,12 +163,9 @@ router.post(
   '/concert-types',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwConcertTypesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { value, label, sortOrder } = req.body;
-
-    if (!value || !label) {
-      throw new ApiError(400, 'Value en label zijn verplicht.');
-    }
 
     // Check for duplicate value
     const existing = db
@@ -198,6 +202,8 @@ router.post(
   }),
 );
 
+const wijzigConcertTypesSchema = verzoek({ value: tekst(), label: tekst(), sortOrder: getal() });
+
 /**
  * @swagger
  * /concerts/concert-types/{id}:
@@ -209,6 +215,7 @@ router.put(
   '/concert-types/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigConcertTypesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { value, label, sortOrder } = req.body;
 
@@ -1329,17 +1336,18 @@ router.post(
 // Express matcht op volgorde van registreren, en een parameter matcht ook
 // het letterlijke woord 'reorder'. Stond hij eronder, dan kwam elk verzoek
 // bij de parameter-route uit met id 'reorder' en eindigde het op een 404 -
+const wijzigProgramReorderSchema = verzoek({
+  items: lijst(z.object({ id: z.string().max(200), sortOrder: z.number() }), 'Items array is verplicht.'),
+});
+
 // het herschikken deed dus niets, terwijl het scherm de knop wel toont.
 router.put(
   '/:id/program/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(wijzigProgramReorderSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { items } = req.body; // Array of { id, sortOrder }
-
-    if (!Array.isArray(items)) {
-      throw new ApiError(400, 'Items array is verplicht.');
-    }
+    const { items } = req.body;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1649,6 +1657,10 @@ router.post(
   }),
 );
 
+const nieuwAttendanceBulkSchema = verzoek({
+  userIds: gevuldeLijst(z.string().max(200), 'userIds array is verplicht.'),
+});
+
 /**
  * @swagger
  * /concerts/{id}/attendance/bulk:
@@ -1660,12 +1672,9 @@ router.post(
   '/:id/attendance/bulk',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwAttendanceBulkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userIds } = req.body;
-
-    if (!Array.isArray(userIds) || userIds.length === 0) {
-      throw new ApiError(400, 'userIds array is verplicht.');
-    }
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')

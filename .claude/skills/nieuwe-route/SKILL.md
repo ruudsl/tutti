@@ -15,6 +15,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
+import { langeTekst, verplicht, verzoek } from '../utils/velden';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
 import logger from '../utils/logger';
 
@@ -22,9 +23,10 @@ const router = Router();
 
 const CACHE_PATH = '/api/dingen';
 
-const aanmaakSchema = z.object({
-  naam: z.string().min(1).max(200),
+const aanmaakSchema = verzoek({
+  naam: verplicht('Naam is verplicht.', 200),
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  notities: langeTekst(),
 });
 
 router.get(

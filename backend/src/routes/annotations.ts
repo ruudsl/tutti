@@ -11,6 +11,7 @@ import {
   updateDrawingSchema,
 } from '../validation/schemas';
 import logger from '../utils/logger';
+import { tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -579,6 +580,13 @@ router.get(
   }),
 );
 
+const nieuwStampsSchema = verzoek({
+  name: verplicht('Naam en SVG data zijn verplicht.'),
+  category: tekst(),
+  svgData: verplicht('Naam en SVG data zijn verplicht.', 500_000),
+  isAssociationWide: vlag(),
+});
+
 /**
  * @swagger
  * /annotations/stamps:
@@ -589,12 +597,9 @@ router.get(
 router.post(
   '/stamps',
   authenticateToken,
+  validate(nieuwStampsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { name, category, svgData, isAssociationWide } = req.body;
-
-    if (!name || !svgData) {
-      throw new ApiError(400, 'Naam en SVG data zijn verplicht.');
-    }
 
     const id = uuidv4();
 

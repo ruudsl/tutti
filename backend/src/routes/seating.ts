@@ -8,6 +8,8 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { lijst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -775,6 +777,13 @@ router.delete(
   }),
 );
 
+const wijzigAssignmentsBulkSchema = verzoek({
+  assignments: lijst(
+    z.object({ userId: z.string().max(200), sectionId: z.string().max(200), positionInSection: z.number() }),
+    'Zitplaatsen moeten een array zijn.',
+  ),
+});
+
 /**
  * Bulk update seating assignments (drag and drop)
  */
@@ -782,6 +791,7 @@ router.put(
   '/assignments/bulk/:orchestraId',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(wijzigAssignmentsBulkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { orchestraId } = req.params;
     const { assignments } = req.body as {
@@ -795,10 +805,6 @@ router.put(
 
     if (!orchestra) {
       throw new ApiError(404, 'Orkest niet gevonden.');
-    }
-
-    if (!Array.isArray(assignments)) {
-      throw new ApiError(400, 'Zitplaatsen moeten een array zijn.');
     }
 
     // Eerst alles nalopen, dan pas schrijven. Een sleepactie is een geheel:

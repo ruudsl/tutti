@@ -22,6 +22,8 @@ import {
   CalendarEvent,
 } from '../services/calendarSync';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -327,6 +329,8 @@ router.get(
   }),
 );
 
+const wijzigSettingsSchema = verzoek({ includeRehearsals: vlag(), includeConcerts: vlag(), googleCalendarId: tekst() });
+
 /**
  * @swagger
  * /calendar/settings:
@@ -337,6 +341,7 @@ router.get(
 router.put(
   '/settings',
   authenticateToken,
+  validate(wijzigSettingsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { includeRehearsals, includeConcerts, googleCalendarId } = req.body;
 

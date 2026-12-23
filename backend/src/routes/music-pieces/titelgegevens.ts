@@ -12,6 +12,9 @@ import logger from '../../utils/logger';
 import { beschermdeFetch } from '../../utils/veerkracht';
 import { logAuditEvent } from '../audit-logs';
 import type { Rij } from '../../database/rijen';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate';
+import { getal, langeTekst, tekst, tekstOfGetal, verzoek, vlag } from '../../utils/velden';
 
 const router = Router();
 
@@ -385,6 +388,20 @@ router.get(
   }),
 );
 
+const wijzigTitleMetadataSchema = verzoek({
+  workNumber: tekstOfGetal(),
+  movementNumber: getal(),
+  movementTitle: tekst(),
+  lyricist: tekst(),
+  rights: tekst(2000),
+  source: tekst(2000),
+  instruments: z
+    .array(z.object({ uri: tekst(2000), count: getal(), isOptional: vlag(), notes: langeTekst() }))
+    .max(500)
+    .nullish(),
+  genres: z.array(z.string().max(2000)).max(500).nullish(),
+});
+
 /**
  * @swagger
  * /music-pieces/title-metadata/{titleId}:
@@ -443,6 +460,7 @@ router.patch(
   '/title-metadata/:titleId',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(wijzigTitleMetadataSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { titleId } = req.params;
     const { workNumber, movementNumber, movementTitle, lyricist, rights, source, instruments, genres } = req.body;

@@ -7,6 +7,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../../middleware/au
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { validate } from '../../middleware/validate';
+import { getal, id, langeTekst, tekst, verplicht, verzoek } from '../../utils/velden';
 
 const router = Router();
 
@@ -140,18 +142,24 @@ router.get(
   }),
 );
 
+const nieuwBudgetsSchema = verzoek({
+  name: verplicht('Naam en rekening zijn verplicht.'),
+  amount: getal(),
+  accountId: verplicht('Naam en rekening zijn verplicht.'),
+  costCenterId: id(),
+  fiscalYearId: id(),
+  notes: langeTekst(),
+});
+
 // Create budget
 router.post(
   '/budgets',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(nieuwBudgetsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     const { name, amount, accountId, costCenterId, fiscalYearId, notes } = req.body;
-
-    if (!name || !accountId) {
-      throw new ApiError(400, 'Naam en rekening zijn verplicht.');
-    }
 
     const account = db
       .prepare('SELECT id, account_type FROM accounts WHERE id = ? AND association_id = ?')
@@ -204,11 +212,21 @@ router.post(
   }),
 );
 
+const wijzigBudgetsSchema = verzoek({
+  name: tekst(),
+  amount: getal(),
+  accountId: id(),
+  costCenterId: id(),
+  fiscalYearId: id(),
+  notes: langeTekst(),
+});
+
 // Update budget
 router.put(
   '/budgets/:id',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(wijzigBudgetsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     const { name, amount, accountId, costCenterId, fiscalYearId, notes } = req.body;

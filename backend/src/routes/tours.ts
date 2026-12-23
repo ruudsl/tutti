@@ -5,6 +5,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { keuze, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -453,20 +455,20 @@ router.patch(
   }),
 );
 
+const wijzigStatusSchema = verzoek({
+  status: keuze(['planning', 'confirmed', 'active', 'completed', 'cancelled'], 'Ongeldige status'),
+});
+
 // PATCH /tours/:id/status - Update tour status
 router.patch(
   '/:id/status',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(wijzigStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { status } = req.body;
     const associationId = req.user!.associationId;
-
-    const validStatuses = ['planning', 'confirmed', 'active', 'completed', 'cancelled'];
-    if (!validStatuses.includes(status)) {
-      throw new ApiError(400, 'Ongeldige status');
-    }
 
     const result = db
       .prepare(

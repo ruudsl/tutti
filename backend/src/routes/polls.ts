@@ -11,6 +11,8 @@ import { ontsnapHtml, veiligeLink } from '../templates/emails/htmlVeilig';
 import { z } from 'zod';
 import { nietStemmers } from '../services/peilingStemmers';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, keuze, langeTekst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -684,19 +686,18 @@ router.put(
   }),
 );
 
+const nieuwStatusSchema = verzoek({ status: keuze(['draft', 'active', 'closed', 'archived'], 'Ongeldige status.') });
+
 // Change poll status
 router.post(
   '/:id/status',
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { status } = req.body;
     const associationId = req.user!.associationId;
-
-    if (!['draft', 'active', 'closed', 'archived'].includes(status)) {
-      throw new ApiError(400, 'Ongeldige status.');
-    }
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
@@ -887,18 +888,17 @@ router.post(
 // Express matcht op volgorde van registreren, en een parameter matcht ook
 // het letterlijke woord 'reorder'. Stond hij eronder, dan kwam elk verzoek
 // bij de parameter-route uit met id 'reorder' en eindigde het op een 404 -
+const wijzigOptionsReorderSchema = verzoek({ optionIds: lijst(z.string().max(200), 'optionIds moet een array zijn.') });
+
 // het herschikken deed dus niets, terwijl het scherm de knop wel toont.
 router.put(
   '/:id/options/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(wijzigOptionsReorderSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { optionIds } = req.body;
     const associationId = req.user!.associationId;
-
-    if (!Array.isArray(optionIds)) {
-      throw new ApiError(400, 'optionIds moet een array zijn.');
-    }
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
@@ -1228,16 +1228,15 @@ router.post(
   }),
 );
 
+const wijzigCommentsSchema = verzoek({ content: verplicht('Reactie mag niet leeg zijn.', 20_000) });
+
 // Update comment
 router.put(
   '/:pollId/comments/:commentId',
   authenticateToken,
+  validate(wijzigCommentsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content } = req.body;
-
-    if (!content || content.trim().length === 0) {
-      throw new ApiError(400, 'Reactie mag niet leeg zijn.');
-    }
 
     // Beide id's komen uit de url; zonder de peiling aan de vereniging te
     // binden voldoet een beheerder van een andere vereniging aan de
@@ -1377,11 +1376,14 @@ router.post(
   }),
 );
 
+const nieuwCreateRehearsalSchema = verzoek({ orchestraId: id(), location: tekst(), notes: langeTekst() });
+
 // Auto-create rehearsal from winning date option
 router.post(
   '/:id/create-rehearsal',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwCreateRehearsalSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     if (!associationId) {

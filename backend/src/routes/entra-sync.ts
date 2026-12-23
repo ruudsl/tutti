@@ -13,6 +13,9 @@ import { withTransaction } from '../utils/database';
 import { bruikbaarVoorwaarde } from '../services/catalogus';
 import logger from '../utils/logger';
 import { getAppAccessToken, getMicrosoftConfig, graphFetch } from '../utils/m365';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -239,6 +242,11 @@ router.get(
   }),
 );
 
+const nieuwMappingsSchema = verzoek({
+  jobTitle: verplicht('Job title en instrument zijn verplicht.'),
+  instrumentId: verplicht('Job title en instrument zijn verplicht.'),
+});
+
 /**
  * POST /entra/mappings
  * Create a new job title to instrument mapping
@@ -248,12 +256,9 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(nieuwMappingsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { jobTitle, instrumentId } = req.body;
-
-    if (!jobTitle || !instrumentId) {
-      throw new ApiError(400, 'Job title en instrument zijn verplicht.');
-    }
 
     // Het instrument moet bestaan en bruikbaar zijn: standaard of van deze
     // vereniging, nooit een eigen instrument van een andere vereniging.
@@ -291,6 +296,8 @@ router.post(
   }),
 );
 
+const wijzigMappingsSchema = verzoek({ instrumentId: verplicht('Instrument is verplicht.') });
+
 /**
  * PUT /entra/mappings/:id
  * Update a job title to instrument mapping
@@ -300,12 +307,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigMappingsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { instrumentId } = req.body;
-
-    if (!instrumentId) {
-      throw new ApiError(400, 'Instrument is verplicht.');
-    }
 
     // Het instrument moet bestaan en bruikbaar zijn: standaard of van deze
     // vereniging, nooit een eigen instrument van een andere vereniging.
@@ -468,6 +472,10 @@ router.get(
   }),
 );
 
+const nieuwUsersImportSchema = verzoek({
+  userIds: gevuldeLijst(z.string().max(200), 'Selecteer minimaal één gebruiker om te importeren.'),
+});
+
 /**
  * POST /entra/users/import
  * Import selected users from Entra ID
@@ -477,12 +485,9 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(nieuwUsersImportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userIds } = req.body as { userIds: string[] };
-
-    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
-      throw new ApiError(400, 'Selecteer minimaal één gebruiker om te importeren.');
-    }
 
     const msConfig = getMicrosoftConfig(req.user!.associationId);
     if (!msConfig) {
@@ -606,6 +611,8 @@ router.post(
   }),
 );
 
+const nieuwUsersSyncSchema = verzoek({ createNew: z.boolean().optional() });
+
 /**
  * POST /entra/users/sync
  * Sync all users from Entra ID (update existing, create new if applicable)
@@ -615,6 +622,7 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(nieuwUsersSyncSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { createNew = false } = req.body as { createNew?: boolean };
 

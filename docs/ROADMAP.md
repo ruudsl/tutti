@@ -299,7 +299,7 @@ POST   /api/custom-fields/values/bulk
 
 > **Effort: XL (8+ weken)**
 >
-> **Status: ✅ Geïmplementeerd** — `backend/src/routes/accounting.ts` · `backend/src/services/invoices.ts` · `frontend/src/pages/Accounting.tsx`
+> **Status: ✅ Geïmplementeerd** — `backend/src/routes/accounting/` · `backend/src/services/invoices.ts` · `frontend/src/pages/Accounting.tsx`
 
 ## Wat & waarom
 

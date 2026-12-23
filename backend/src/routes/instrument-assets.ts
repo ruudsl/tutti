@@ -8,6 +8,8 @@ import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, langeTekst, tekst, verzoek } from '../utils/velden';
 
 const sanitizeForLog = (value: unknown): string =>
   String(value)
@@ -1487,12 +1489,15 @@ router.get(
 
 // ===========================================
 // RECORD MAINTENANCE
+const nieuwRecordMaintenanceSchema = verzoek({ date: tekst(40), notes: langeTekst(), cost: getal() });
+
 // ===========================================
 
 router.post(
   '/:id/record-maintenance',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(nieuwRecordMaintenanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { date, notes, cost } = req.body;
 

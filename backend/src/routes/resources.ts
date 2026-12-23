@@ -6,6 +6,8 @@ import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHan
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { langeTekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -786,11 +788,14 @@ router.patch(
   }),
 );
 
+const wijzigBookingsRejectSchema = verzoek({ reason: langeTekst() });
+
 // PATCH /resources/bookings/:id/reject - Reject booking
 router.patch(
   '/bookings/:id/reject',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigBookingsRejectSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { reason } = req.body;

@@ -8,6 +8,8 @@ import { beschermdeFetch } from '../utils/veerkracht';
 import { controleerUitgaandAdres } from '../utils/uitgaandAdres';
 import twilio from 'twilio';
 import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
+import { validate } from '../middleware/validate';
+import { getal, langeTekst, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -124,11 +126,25 @@ router.get(
   },
 );
 
+const wijzigSettingsSchema = verzoek({
+  notification_type: tekst(50),
+  webhook_url: tekst(4000),
+  twilio_account_sid: tekst(),
+  twilio_auth_token: tekst(),
+  twilio_whatsapp_from: tekst(),
+  twilio_whatsapp_to: tekst(),
+  minutes_before: getal(),
+  enabled: vlag(),
+  include_image: vlag(),
+  message_template: langeTekst(),
+});
+
 // Create or update notification settings
 router.put(
   '/settings/:orchestraId',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(wijzigSettingsSchema),
   (req: Request, res: Response) => {
     try {
       const { orchestraId } = req.params;
@@ -625,17 +641,21 @@ router.post(
   }),
 );
 
+const nieuwTestTwilioSchema = verzoek({
+  account_sid: verplicht('Vul alle velden van Twilio in.'),
+  auth_token: verplicht('Vul alle velden van Twilio in.'),
+  whatsapp_from: verplicht('Vul alle velden van Twilio in.'),
+  whatsapp_to: verplicht('Vul alle velden van Twilio in.'),
+});
+
 // Test Twilio connection
 router.post(
   '/test-twilio',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwTestTwilioSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { account_sid, auth_token, whatsapp_from, whatsapp_to } = req.body;
-
-    if (!account_sid || !auth_token || !whatsapp_from || !whatsapp_to) {
-      return res.status(400).json({ error: 'Vul alle velden van Twilio in.' });
-    }
 
     const client = twilio(account_sid, auth_token);
 

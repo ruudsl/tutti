@@ -15,6 +15,9 @@ import logger from '../../utils/logger';
 import { logAuditEvent } from '../audit-logs';
 import { UPLOAD_DIR } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate';
+import { gevuldeLijst, tekst, verplicht, verzoek } from '../../utils/velden';
 
 const router = Router();
 
@@ -40,6 +43,13 @@ function instrumentFilterVoorLid(req: AuthRequest): { sql: string; params: strin
     params: [req.user!.id],
   };
 }
+
+const nieuwBulkDeleteSchema = verzoek({
+  ids: gevuldeLijst(z.string().max(200), 'Geen muziekstukken geselecteerd.', {
+    max: 500,
+    melding: 'Maximaal 500 muziekstukken tegelijk verwijderen.',
+  }),
+});
 
 /**
  * @swagger
@@ -68,16 +78,9 @@ router.post(
   '/bulk-delete',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwBulkDeleteSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { ids } = req.body;
-
-    if (!Array.isArray(ids) || ids.length === 0) {
-      throw new ApiError(400, 'Geen muziekstukken geselecteerd.');
-    }
-
-    if (ids.length > 500) {
-      throw new ApiError(400, 'Maximaal 500 muziekstukken tegelijk verwijderen.');
-    }
 
     // Get all pieces to delete
     const placeholders = ids.map(() => '?').join(', ');
@@ -315,6 +318,14 @@ router.delete(
   }),
 );
 
+const nieuwBatchExportSchema = verzoek({
+  pieceIds: gevuldeLijst(z.string().max(200), 'Geen muziekstukken geselecteerd voor export.', {
+    max: 100,
+    melding: 'Maximaal 100 muziekstukken tegelijk exporteren.',
+  }),
+  includeMetadata: z.boolean().optional(),
+});
+
 /**
  * @swagger
  * /music-pieces/batch-export:
@@ -352,16 +363,9 @@ router.delete(
 router.post(
   '/batch-export',
   authenticateToken,
+  validate(nieuwBatchExportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { pieceIds, includeMetadata = true } = req.body;
-
-    if (!Array.isArray(pieceIds) || pieceIds.length === 0) {
-      throw new ApiError(400, 'Geen muziekstukken geselecteerd voor export.');
-    }
-
-    if (pieceIds.length > 100) {
-      throw new ApiError(400, 'Maximaal 100 muziekstukken tegelijk exporteren.');
-    }
 
     // Get pieces with their metadata
     const placeholders = pieceIds.map(() => '?').join(', ');
@@ -471,6 +475,8 @@ router.post(
   }),
 );
 
+const nieuwBatchExportByTitleSchema = verzoek({ title: verplicht('Titel is verplicht.'), arranger: tekst() });
+
 /**
  * @swagger
  * /music-pieces/batch-export-by-title:
@@ -501,12 +507,9 @@ router.post(
 router.post(
   '/batch-export-by-title',
   authenticateToken,
+  validate(nieuwBatchExportByTitleSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { title, arranger } = req.body;
-
-    if (!title) {
-      throw new ApiError(400, 'Titel is verplicht.');
-    }
 
     // Get all pieces for this title
     let query = `

@@ -14,6 +14,8 @@ import {
   sectiesPerLid,
   verenigingsstandaarden,
 } from '../services/zichtbaarheid';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -612,6 +614,12 @@ router.get(
   }),
 );
 
+const nieuwRecentSchema = verzoek({
+  query: verplicht('Vul een zoekopdracht in.').refine((waarde) => waarde.trim().length >= 2, {
+    error: 'Vul een zoekopdracht in.',
+  }),
+});
+
 /**
  * @swagger
  * /search/recent:
@@ -638,13 +646,10 @@ router.get(
 router.post(
   '/recent',
   authenticateToken,
+  validate(nieuwRecentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { query } = req.body;
     const userId = req.user!.id;
-
-    if (!query || typeof query !== 'string' || query.trim().length < 2) {
-      return res.status(400).json({ error: 'Vul een zoekopdracht in.' });
-    }
 
     const trimmedQuery = query.trim();
 

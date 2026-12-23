@@ -5,6 +5,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler } from '../middleware/errorHandler';
 import { createPaginatedResult, paginaBinnen } from '../utils/database';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, keuze, langeTekst, tekstOfGetal, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -164,6 +166,13 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  musicPieceId: verplicht('Muziekstuk en beschrijving zijn verplicht'),
+  pageNumber: getal(),
+  measureNumber: tekstOfGetal(),
+  description: verplicht('Muziekstuk en beschrijving zijn verplicht', 20_000),
+});
+
 /**
  * @swagger
  * /issues:
@@ -197,12 +206,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { musicPieceId, pageNumber, measureNumber, description } = req.body;
-
-    if (!musicPieceId || !description) {
-      return res.status(400).json({ error: 'Muziekstuk en beschrijving zijn verplicht' });
-    }
 
     // Verify the music piece exists and user has access
     const piece = db
@@ -247,18 +253,20 @@ router.post(
   }),
 );
 
+const wijzigStatusSchema = verzoek({
+  status: keuze(['open', 'in_review', 'resolved', 'rejected'], 'Ongeldige status'),
+  resolutionNotes: langeTekst(),
+});
+
 // Update issue status (music committee/admin only)
 router.patch(
   '/:id/status',
   authenticateToken,
   requireRole('music_committee', 'admin'),
+  validate(wijzigStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { status, resolutionNotes } = req.body;
-
-    if (!status || !['open', 'in_review', 'resolved', 'rejected'].includes(status)) {
-      return res.status(400).json({ error: 'Ongeldige status' });
-    }
 
     // Verify the issue exists and belongs to user's association
     const issue = db

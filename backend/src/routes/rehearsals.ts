@@ -7,6 +7,9 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { notifyOrchestra } from './notifications';
 import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { getal, id, langeTekst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -117,6 +120,14 @@ router.get(
   }),
 );
 
+const nieuwDefaultDaysSchema = verzoek({
+  dayOfWeek: getal(),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  orchestraId: id(),
+});
+
 /**
  * POST /rehearsals/default-days - Add a default rehearsal day
  */
@@ -124,6 +135,7 @@ router.post(
   '/default-days',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwDefaultDaysSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { dayOfWeek, startTime, endTime, location, orchestraId } = req.body;
 
@@ -144,6 +156,14 @@ router.post(
   }),
 );
 
+const wijzigDefaultDaysSchema = verzoek({
+  dayOfWeek: getal(),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  orchestraId: id(),
+});
+
 /**
  * PUT /rehearsals/default-days/:id - Update a default rehearsal day
  */
@@ -151,6 +171,7 @@ router.put(
   '/default-days/:id',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigDefaultDaysSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { dayOfWeek, startTime, endTime, location, orchestraId } = req.body;
@@ -198,6 +219,11 @@ router.delete(
   }),
 );
 
+const nieuwGenerateSchema = verzoek({
+  startDate: verplicht('Begin- en einddatum zijn verplicht.', 40),
+  endDate: verplicht('Begin- en einddatum zijn verplicht.', 40),
+});
+
 /**
  * POST /rehearsals/generate - Generate rehearsals for a date range from default days
  */
@@ -205,12 +231,9 @@ router.post(
   '/generate',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwGenerateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { startDate, endDate } = req.body;
-
-    if (!startDate || !endDate) {
-      throw new ApiError(400, 'Begin- en einddatum zijn verplicht.');
-    }
 
     const defaults = db
       .prepare(
@@ -282,6 +305,15 @@ router.post(
   }),
 );
 
+const nieuwRecurringSchema = verzoek({
+  rrule: verplicht('RRULE, begintijd en eindtijd zijn verplicht.'),
+  startTime: verplicht('RRULE, begintijd en eindtijd zijn verplicht.', 20),
+  endTime: verplicht('RRULE, begintijd en eindtijd zijn verplicht.', 20),
+  location: tekst(),
+  orchestraId: id(),
+  until: tekst(40),
+});
+
 /**
  * POST /rehearsals/recurring - Create recurring rehearsals from an RRULE
  * Body: { rrule: string, startTime: string, endTime: string, location?: string, orchestraId?: string, until?: string }
@@ -292,12 +324,9 @@ router.post(
   '/recurring',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwRecurringSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { rrule, startTime, endTime, location, orchestraId, until } = req.body;
-
-    if (!rrule || !startTime || !endTime) {
-      throw new ApiError(400, 'RRULE, begintijd en eindtijd zijn verplicht.');
-    }
 
     bewaakOrkestVanVereniging(orchestraId, req.user!.associationId);
 
@@ -704,6 +733,16 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  date: tekst(40),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  type: tekst(50),
+  notes: langeTekst(),
+  orchestraId: id(),
+});
+
 /**
  * POST /rehearsals - Create a rehearsal
  */
@@ -711,6 +750,7 @@ router.post(
   '/',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { date, startTime, endTime, location, type, notes, orchestraId } = req.body;
 
@@ -773,6 +813,16 @@ router.post(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  date: tekst(40),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  type: tekst(50),
+  notes: langeTekst(),
+  orchestraId: id(),
+});
+
 /**
  * PUT /rehearsals/:id - Update a rehearsal
  */
@@ -780,6 +830,7 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { date, startTime, endTime, location, type, notes, orchestraId } = req.body;
@@ -889,6 +940,10 @@ router.delete(
 // REHEARSAL PIECES
 // ========================
 
+const wijzigPiecesSchema = verzoek({
+  pieces: lijst(z.object({ title: tekst(), notes: langeTekst() }), 'Stukken moeten een array zijn.'),
+});
+
 /**
  * PUT /rehearsals/:id/pieces - Set pieces for a rehearsal (replaces all)
  */
@@ -896,6 +951,7 @@ router.put(
   '/:id/pieces',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigPiecesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { pieces } = req.body;
@@ -905,10 +961,6 @@ router.put(
       .get(id, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id'> | undefined;
     if (!existing) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
-    }
-
-    if (!Array.isArray(pieces)) {
-      throw new ApiError(400, 'Stukken moeten een array zijn.');
     }
 
     // Delete existing pieces

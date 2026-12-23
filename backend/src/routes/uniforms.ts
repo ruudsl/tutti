@@ -8,6 +8,8 @@ import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal } from '../utils/velden';
 
 const router = Router();
 
@@ -67,6 +69,8 @@ const createUniformItemSchema = z.object({
   purchaseDate: z.string().optional(),
   purchasePrice: z.number().min(0).optional(),
 });
+
+const bulkItemsSchema = createUniformItemSchema.extend({ count: getal() });
 
 const updateUniformItemSchema = wijzigingsschema(createUniformItemSchema);
 
@@ -438,9 +442,9 @@ router.post(
   '/items/bulk',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(bulkItemsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { count, ...itemData } = req.body;
-    const data = createUniformItemSchema.parse(itemData);
+    const { count, ...data } = req.body as z.infer<typeof bulkItemsSchema>;
     const quantity = Math.min(Math.max(1, count || 1), 100); // Max 100 items at once
 
     const ids: string[] = [];

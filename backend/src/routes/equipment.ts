@@ -6,6 +6,8 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, langeTekst, tekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -911,11 +913,14 @@ router.post(
   }),
 );
 
+const wijzigDamageSchema = verzoek({ repairedAt: tekst(40), repairCost: getal(), notes: langeTekst() });
+
 // PATCH /equipment/:id/damage/:reportId - Update damage report (mark as repaired)
 router.patch(
   '/:id/damage/:reportId',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(wijzigDamageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     const { repairedAt, repairCost, notes } = req.body;

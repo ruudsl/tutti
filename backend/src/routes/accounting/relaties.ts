@@ -7,6 +7,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../../middleware/au
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { validate } from '../../middleware/validate';
+import { getal, id, keuze, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
 
 const router = Router();
 
@@ -74,10 +76,31 @@ router.get(
   }),
 );
 
+const nieuwRelationsSchema = verzoek({
+  relationType: keuze(
+    RELATIESOORTEN,
+    `Onbekend relatiesoort. Kies uit: ${RELATIESOORTEN.join(', ')}.`,
+    'Type en naam zijn verplicht.',
+  ),
+  name: verplicht('Type en naam zijn verplicht.'),
+  email: tekst(),
+  phone: tekst(),
+  addressLine: tekst(),
+  postalCode: tekst(),
+  city: tekst(),
+  country: tekst(),
+  iban: tekst(),
+  vatNumber: tekst(),
+  paymentTermDays: getal(),
+  userId: id(),
+  contactId: id(),
+});
+
 router.post(
   '/relations',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwRelationsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     const {
@@ -95,13 +118,6 @@ router.post(
       userId,
       contactId,
     } = req.body;
-
-    if (!relationType || !name) {
-      throw new ApiError(400, 'Type en naam zijn verplicht.');
-    }
-    if (!(RELATIESOORTEN as readonly string[]).includes(relationType)) {
-      throw new ApiError(400, `Onbekend relatiesoort. Kies uit: ${RELATIESOORTEN.join(', ')}.`);
-    }
 
     // Een relatie koppelen aan een lid of contact van een andere vereniging
     // maakt van hun naam- en adresgegevens daar een lek.
@@ -189,10 +205,27 @@ router.get(
   }),
 );
 
+const wijzigRelationsSchema = verzoek({
+  relationType: keuze(RELATIESOORTEN, `Onbekend relatiesoort. Kies uit: ${RELATIESOORTEN.join(', ')}.`).optional(),
+  name: tekst(),
+  email: tekst(),
+  phone: tekst(),
+  addressLine: tekst(),
+  postalCode: tekst(),
+  city: tekst(),
+  country: tekst(),
+  iban: tekst(),
+  vatNumber: tekst(),
+  paymentTermDays: getal(),
+  creditLimit: getal(),
+  isActive: vlag(),
+});
+
 router.put(
   '/relations/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigRelationsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
 
@@ -200,13 +233,6 @@ router.put(
       .prepare('SELECT id FROM accounting_relations WHERE id = ? AND association_id = ?')
       .get(req.params.id, associationId);
     if (!relation) throw new ApiError(404, 'Relatie niet gevonden.');
-
-    // Zelfde reden als bij POST /relations: relation_type gaat hieronder
-    // ongezien de UPDATE in, en een waarde buiten de CHECK-beperking kwam als
-    // 500 naar buiten.
-    if (req.body.relationType !== undefined && !(RELATIESOORTEN as readonly string[]).includes(req.body.relationType)) {
-      throw new ApiError(400, `Onbekend relatiesoort. Kies uit: ${RELATIESOORTEN.join(', ')}.`);
-    }
 
     const updates: string[] = [];
     const params: unknown[] = [];
@@ -240,7 +266,7 @@ router.put(
       'paymentTermDays',
       'creditLimit',
       'isActive',
-    ];
+    ] as const;
 
     fields.forEach((f, i) => {
       if (req.body[bodyFields[i]] !== undefined) {

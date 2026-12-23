@@ -10,6 +10,7 @@ import { createEventSchema, updateEventAttendanceSchema } from '../validation/sc
 import logger from '../utils/logger';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { getal, id, langeTekst, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -1073,9 +1074,19 @@ router.delete(
   }),
 );
 
+const nieuwTransportPassengersSchema = verzoek({
+  userId: id(),
+  passengerName: tekst(),
+  pickupLocation: tekst(),
+  pickupAddress: tekst(),
+  pickupTime: tekst(40),
+  notes: langeTekst(),
+});
+
 router.post(
   '/:eventId/transport/:transportId/passengers',
   authenticateToken,
+  validate(nieuwTransportPassengersSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userId, passengerName, pickupLocation, pickupAddress, pickupTime, notes } = req.body;
 
@@ -1491,9 +1502,15 @@ router.post(
   }),
 );
 
+const wijzigPackingListsItemsSchema = verzoek({
+  isPacked: z.boolean().nullish(),
+  quantityPacked: z.number().nullish(),
+});
+
 router.put(
   '/:eventId/packing-lists/:listId/items/:itemId',
   authenticateToken,
+  validate(wijzigPackingListsItemsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { isPacked, quantityPacked } = req.body;
 
@@ -1730,16 +1747,34 @@ router.get(
   }),
 );
 
+const nieuwPackingTemplatesSchema = verzoek({
+  name: verplicht('Naam is verplicht.'),
+  description: langeTekst(),
+  eventType: tekst(),
+  isDefault: vlag(),
+  items: z
+    .array(
+      z.object({
+        category: tekst(),
+        itemName: z.string().min(1).max(500),
+        quantity: getal(),
+        isRequired: vlag(),
+        responsibleRole: tekst(),
+        notes: langeTekst(),
+        sortOrder: getal(),
+      }),
+    )
+    .max(1000)
+    .nullish(),
+});
+
 router.post(
   '/packing-templates',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(nieuwPackingTemplatesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { name, description, eventType, isDefault, items } = req.body;
-
-    if (!name) {
-      throw new ApiError(400, 'Naam is verplicht.');
-    }
 
     const id = uuidv4();
 
