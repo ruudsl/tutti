@@ -19,6 +19,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { csrfTokenMiddleware, validateCsrfToken, getCsrfToken } from './middleware/csrf';
 import { helmetOpties, permissionsPolicy } from './middleware/beveiligingskoppen';
 import { leegVerzoek } from './middleware/leegVerzoek';
+import { foutInVerzoek } from './middleware/foutInVerzoek';
 
 // Import Swagger
 import { swaggerSpec } from './swagger';
@@ -485,6 +486,9 @@ app.use('/api', concertStageRouter);
 
 // 404 handler for unknown API routes
 app.use('/api/{*pad}', notFoundHandler);
+
+// Vóór het foutenlogboek en Sentry, zie de uitleg bij foutInVerzoek
+app.use(foutInVerzoek);
 
 // Error logging middleware (before error handler)
 app.use(errorLoggerMiddleware);

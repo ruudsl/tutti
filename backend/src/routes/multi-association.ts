@@ -1178,7 +1178,8 @@ router.get(
   authenticateToken,
   requireRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { limit = 50, offset = 0 } = req.query;
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string, 10) || 50));
+    const offset = Math.max(0, parseInt(req.query.offset as string, 10) || 0);
 
     const logs = db
       .prepare(
@@ -1191,7 +1192,7 @@ router.get(
         LIMIT ? OFFSET ?
     `,
       )
-      .all(req.user!.associationId, Number(limit), Number(offset));
+      .all(req.user!.associationId, limit, offset);
 
     res.json(
       (logs as any[]).map((l) => ({
