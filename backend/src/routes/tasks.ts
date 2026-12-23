@@ -157,8 +157,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(LISTS_CACHE_PATH),
+  validate(createTaskListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTaskListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTaskListSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -197,8 +198,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(LISTS_CACHE_PATH),
+  validate(updateTaskListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTaskListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTaskListSchema>;
     const associationId = req.user!.associationId;
 
     const list = db
@@ -644,8 +646,9 @@ router.post(
   '/',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(createTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTaskSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTaskSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -704,8 +707,9 @@ router.put(
   '/:id',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(updateTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTaskSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTaskSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
@@ -824,8 +828,9 @@ router.delete(
 router.post(
   '/:id/checklist',
   authenticateToken,
+  validate(checklistItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = checklistItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof checklistItemSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
@@ -947,8 +952,9 @@ router.delete(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
@@ -1035,8 +1041,9 @@ router.post(
   '/templates',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTemplateSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -1080,8 +1087,9 @@ router.put(
   '/templates/:id',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTemplateSchema>;
     const associationId = req.user!.associationId;
 
     const template = db

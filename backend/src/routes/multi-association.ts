@@ -146,8 +146,9 @@ router.post(
   '/super-admin/associations',
   authenticateToken,
   requireSuperAdmin,
+  validate(createAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssociationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssociationSchema>;
 
     const existing = db.prepare('SELECT id FROM associations WHERE LOWER(name) = LOWER(?)').get(data.name.trim());
 
@@ -627,8 +628,9 @@ router.post(
   '/invitations',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(inviteUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = inviteUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof inviteUserSchema>;
 
     // Niemand deelt een rol uit die hij zelf niet heeft. Een bestuurslid kon
     // hier 'admin' opgeven, zijn eigen tweede account uitnodigen, aannemen en
@@ -956,8 +958,9 @@ router.post(
   '/partnerships',
   authenticateToken,
   requireRole('admin'),
+  validate(partnershipRequestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = partnershipRequestSchema.parse(req.body);
+    const data = req.body as z.infer<typeof partnershipRequestSchema>;
 
     if (data.targetAssociationId === req.user!.associationId) {
       throw new ApiError(400, 'Kan geen partnerschap met eigen vereniging aanvragen.');

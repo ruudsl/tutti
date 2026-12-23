@@ -183,8 +183,9 @@ router.post(
   '/locations',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(createEventLocationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createEventLocationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createEventLocationSchema>;
     const id = uuidv4();
 
     db.prepare(

@@ -10,6 +10,7 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../middleware/opslagquotum';
 import { canViewPage } from '../services/wikiZichtbaarheid';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const uploadsDir = path.join(process.cwd(), 'uploads', 'wiki');
 if (!fs.existsSync(uploadsDir)) {
@@ -282,9 +283,10 @@ router.get(
 router.post(
   '/',
   requireRole('admin', 'music_committee', 'board'),
+  validate(createPageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createPageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPageSchema>;
 
     // Check slug uniqueness
     const existing = db
@@ -333,9 +335,10 @@ router.post(
 router.patch(
   '/:slug',
   requireRole('admin', 'music_committee', 'board'),
+  validate(updatePageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updatePageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePageSchema>;
 
     const page = db
       .prepare(`SELECT id, title, content FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)

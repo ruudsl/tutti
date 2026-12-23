@@ -393,8 +393,9 @@ router.post(
   '/items',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createUniformItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUniformItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUniformItemSchema>;
     eisEigenLid(data.currentUserId, req.user!.associationId);
 
     const id = uuidv4();
@@ -498,8 +499,9 @@ router.put(
   '/items/:id',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(updateUniformItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUniformItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUniformItemSchema>;
 
     const existing = db
       .prepare('SELECT * FROM uniform_items WHERE id = ? AND association_id = ?')
@@ -588,8 +590,9 @@ router.post(
   '/items/:id/assign',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssignmentSchema>;
 
     const item = db
       .prepare('SELECT * FROM uniform_items WHERE id = ? AND association_id = ?')
@@ -645,8 +648,9 @@ router.post(
   '/items/:id/return',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(returnAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = returnAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof returnAssignmentSchema>;
 
     const assignment = db
       .prepare(
@@ -816,8 +820,9 @@ router.post(
   '/sets',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createUniformSetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUniformSetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUniformSetSchema>;
 
     const id = uuidv4();
 
@@ -860,8 +865,9 @@ router.put(
   '/sets/:id',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(updateUniformSetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUniformSetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUniformSetSchema>;
 
     const existing = db
       .prepare('SELECT * FROM uniform_sets WHERE id = ? AND association_id = ?')

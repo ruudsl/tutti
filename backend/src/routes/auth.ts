@@ -588,8 +588,9 @@ router.put(
 router.post(
   '/change-password',
   authenticateTokenBijTijdelijkWachtwoord,
+  validate(changePasswordSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+    const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
 
     const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user!.id) as
       { password_hash: string } | undefined;

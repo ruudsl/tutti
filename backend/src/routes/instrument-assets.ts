@@ -582,9 +582,10 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createAssetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     try {
-      const data = createAssetSchema.parse(req.body);
+      const data = req.body as z.infer<typeof createAssetSchema>;
       const id = uuidv4();
 
       let nextMaintenanceDue: string | null = null;
@@ -666,8 +667,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(updateAssetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAssetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssetSchema>;
 
     const existing = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -791,8 +793,9 @@ router.post(
   '/:id/valuations',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createValuationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createValuationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createValuationSchema>;
 
     const asset = db
       .prepare('SELECT id FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -896,8 +899,9 @@ router.post(
   '/:id/repairs',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createRepairSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createRepairSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createRepairSchema>;
 
     const asset = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1010,8 +1014,9 @@ router.put(
   '/:assetId/repairs/:repairId',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(updateRepairSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateRepairSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateRepairSchema>;
 
     const repair = db
       .prepare(
@@ -1103,8 +1108,9 @@ router.post(
   '/:id/loans',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createLoanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createLoanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createLoanSchema>;
 
     const asset = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1232,8 +1238,9 @@ router.post(
   '/:assetId/loans/:loanId/return',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(returnLoanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = returnLoanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof returnLoanSchema>;
 
     const loan = db
       .prepare(
@@ -1314,8 +1321,9 @@ router.post(
   '/:id/documents',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createDocumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createDocumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createDocumentSchema>;
 
     const asset = db
       .prepare('SELECT id FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')

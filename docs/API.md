@@ -1632,8 +1632,12 @@ Ontbreekt een verplichte kolom, dan `400` met de namen die herkend worden.
 
 ## Swagger Documentation
 
-In development mode, Swagger UI is available at:
+Tijdens het ontwikkelen staat de volledige beschrijving op
+`http://localhost:3001/api/docs`, en als OpenAPI-bestand op
+`http://localhost:3001/api/docs.json`.
 
-```
-http://localhost:3001/api/docs
-```
+Daarin staat elke route. De server bouwt de beschrijving op uit de routes zelf
+(`backend/src/documentatie/openapi.ts`): het pad, de rol, de module en de velden
+van het verzoek komen uit de middleware. Een `@swagger`-blok bij een route voegt
+uitleg en voorbeelden toe. Noemt zo'n blok een pad dat niet bestaat, dan faalt
+`openapi.test.ts`.

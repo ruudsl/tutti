@@ -36,7 +36,7 @@ const router = Router();
 
 /**
  * @swagger
- * /notifications/channels:
+ * /notification-channels/channels:
  *   get:
  *     summary: Get available notification channels
  *     tags: [Notification Channels]
@@ -54,7 +54,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/preferences:
+ * /notification-channels/preferences:
  *   get:
  *     summary: Get user notification preferences
  *     tags: [Notification Channels]
@@ -85,7 +85,7 @@ const wijzigPreferencesSchema = verzoek({
 
 /**
  * @swagger
- * /notifications/preferences:
+ * /notification-channels/preferences:
  *   put:
  *     summary: Update user notification preferences
  *     tags: [Notification Channels]
@@ -133,7 +133,7 @@ const wijzigPreferencesTypeSchema = verzoek({
 
 /**
  * @swagger
- * /notifications/preferences/type/{type}:
+ * /notification-channels/preferences/type/{type}:
  *   put:
  *     summary: Update channels for a specific notification type
  *     tags: [Notification Channels]
@@ -176,7 +176,7 @@ router.put(
 
 /**
  * @swagger
- * /notifications/telegram/link:
+ * /notification-channels/telegram/link:
  *   post:
  *     summary: Generate Telegram link code
  *     tags: [Notification Channels]
@@ -207,7 +207,7 @@ router.post(
 
 /**
  * @swagger
- * /notifications/telegram/status:
+ * /notification-channels/telegram/status:
  *   get:
  *     summary: Get Telegram connection status
  *     tags: [Notification Channels]
@@ -237,7 +237,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/telegram/unlink:
+ * /notification-channels/telegram/unlink:
  *   delete:
  *     summary: Unlink Telegram account
  *     tags: [Notification Channels]
@@ -261,7 +261,7 @@ router.delete(
 
 /**
  * @swagger
- * /notifications/telegram/webhook:
+ * /notification-channels/telegram/webhook:
  *   post:
  *     summary: Telegram webhook endpoint
  *     tags: [Notification Channels]
@@ -300,7 +300,7 @@ router.post(
 
 /**
  * @swagger
- * /notifications/telegram/webhook/{associationId}:
+ * /notification-channels/telegram/webhook/{associationId}:
  *   post:
  *     summary: Telegram webhook endpoint for the bot of one association
  *     tags: [Notification Channels]
@@ -332,7 +332,7 @@ const nieuwWhatsappLinkSchema = verzoek({ phoneNumber: verplicht('Telefoonnummer
 
 /**
  * @swagger
- * /notifications/whatsapp/link:
+ * /notification-channels/whatsapp/link:
  *   post:
  *     summary: Start WhatsApp linking process
  *     tags: [Notification Channels]
@@ -404,7 +404,7 @@ const nieuwWhatsappVerifySchema = verzoek({ code: verplicht('Verificatiecode is 
 
 /**
  * @swagger
- * /notifications/whatsapp/verify:
+ * /notification-channels/whatsapp/verify:
  *   post:
  *     summary: Verify WhatsApp code
  *     tags: [Notification Channels]
@@ -489,7 +489,7 @@ router.post(
 
 /**
  * @swagger
- * /notifications/whatsapp/status:
+ * /notification-channels/whatsapp/status:
  *   get:
  *     summary: Get WhatsApp connection status
  *     tags: [Notification Channels]
@@ -520,7 +520,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/whatsapp/unlink:
+ * /notification-channels/whatsapp/unlink:
  *   delete:
  *     summary: Unlink WhatsApp number
  *     tags: [Notification Channels]
@@ -544,7 +544,7 @@ router.delete(
 
 /**
  * @swagger
- * /notifications/whatsapp/webhook:
+ * /notification-channels/whatsapp/webhook:
  *   get:
  *     summary: WhatsApp webhook verification (GET)
  *     tags: [Notification Channels]
@@ -573,7 +573,7 @@ router.get('/whatsapp/webhook', (req: Request, res: Response) => {
 
 /**
  * @swagger
- * /notifications/whatsapp/webhook:
+ * /notification-channels/whatsapp/webhook:
  *   post:
  *     summary: WhatsApp webhook endpoint (POST)
  *     tags: [Notification Channels]

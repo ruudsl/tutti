@@ -331,8 +331,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(createTourSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTourSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTourSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
     const id = uuidv4();
@@ -385,9 +386,10 @@ router.patch(
   '/:id',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(updateTourSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateTourSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTourSchema>;
     const associationId = req.user!.associationId;
 
     const tour = db
@@ -517,9 +519,10 @@ router.delete(
 router.post(
   '/:id/register',
   authenticateToken,
+  validate(registerParticipantSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = registerParticipantSchema.parse(req.body);
+    const data = req.body as z.infer<typeof registerParticipantSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
 
@@ -614,9 +617,10 @@ router.post(
   '/:id/days',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(tourDaySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = tourDaySchema.parse(req.body);
+    const data = req.body as z.infer<typeof tourDaySchema>;
     const associationId = req.user!.associationId;
 
     const tour = db
@@ -648,9 +652,10 @@ router.post(
   '/:id/days/:dayId/activities',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(activitySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id, dayId } = req.params;
-    const data = activitySchema.parse(req.body);
+    const data = req.body as z.infer<typeof activitySchema>;
     const associationId = req.user!.associationId;
 
     const tour = db
@@ -702,9 +707,10 @@ router.post(
   '/:id/accommodations',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(accommodationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = accommodationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof accommodationSchema>;
     const associationId = req.user!.associationId;
 
     const tour = db
@@ -782,9 +788,10 @@ router.post(
   '/:id/transport',
   authenticateToken,
   requireRole('admin', 'board'),
+  validate(transportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = transportSchema.parse(req.body);
+    const data = req.body as z.infer<typeof transportSchema>;
     const associationId = req.user!.associationId;
 
     const tour = db

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import { createPaginatedResult, paginaBinnen } from '../utils/database';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -171,8 +172,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -208,8 +210,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(updateCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCategorySchema>;
     const associationId = req.user!.associationId;
 
     const category = db
@@ -558,8 +561,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createPostSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPostSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPostSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -646,8 +650,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updatePostSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updatePostSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePostSchema>;
     const associationId = req.user!.associationId;
 
     const post = db
@@ -795,8 +800,9 @@ router.delete(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const post = db

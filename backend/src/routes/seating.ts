@@ -363,8 +363,9 @@ router.post(
   '/sections',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(createSectionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createSectionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createSectionSchema>;
 
     // Verify orchestra belongs to association
     const orchestra = db
@@ -428,9 +429,10 @@ router.put(
   '/sections/:id',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(updateSectionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateSectionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateSectionSchema>;
 
     // Verify section exists and belongs to user's association
     const section = db
@@ -621,8 +623,9 @@ router.post(
   '/assignments',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(createAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssignmentSchema>;
 
     // Verify orchestra belongs to association
     const orchestra = db
@@ -677,9 +680,10 @@ router.put(
   '/assignments/:id',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(updateAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssignmentSchema>;
 
     // Verify assignment exists and belongs to user's association
     const assignment = db
@@ -932,8 +936,9 @@ router.post(
   '/neighbors',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(createNeighborSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createNeighborSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createNeighborSchema>;
 
     // Verify orchestra belongs to association
     const orchestra = db

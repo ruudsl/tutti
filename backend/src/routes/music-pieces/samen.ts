@@ -164,8 +164,9 @@ router.put(
   '/bulk',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(bulkUpdatePiecesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = bulkUpdatePiecesSchema.parse(req.body);
+    const data = req.body as z.infer<typeof bulkUpdatePiecesSchema>;
 
     if (data.pieceIds.length === 0) {
       throw new ApiError(400, 'Geen muziekstukken geselecteerd.');
@@ -268,8 +269,9 @@ router.delete(
   '/bulk',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(bulkDeletePiecesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = bulkDeletePiecesSchema.parse(req.body);
+    const data = req.body as z.infer<typeof bulkDeletePiecesSchema>;
 
     if (data.pieceIds.length === 0) {
       throw new ApiError(400, 'Geen muziekstukken geselecteerd.');

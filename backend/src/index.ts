@@ -128,6 +128,7 @@ import { optionalAuth } from './middleware/auth';
 
 // Import recovery
 import failedImportsRoutes from './routes/failed-imports';
+import { bouwOpenApi, type Beschrijving } from './documentatie/openapi';
 
 // Initialize Sentry error monitoring (must be called before app is created)
 initSentry();
@@ -401,17 +402,18 @@ app.use('/api', concertSeatsRouter); // /concerts/:id/seats en /concerts/:id/sea
 
 // Swagger API documentation
 if (config.isDevelopment) {
+  const beschrijving = bouwOpenApi(app, swaggerSpec as Beschrijving);
   app.use(
     '/api/docs',
     swaggerUi.serve,
-    swaggerUi.setup(swaggerSpec, {
+    swaggerUi.setup(beschrijving, {
       customCss: '.swagger-ui .topbar { display: none }',
       customSiteTitle: 'Harmonie API Docs',
     }),
   );
   app.get('/api/docs.json', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    res.send(swaggerSpec);
+    res.send(beschrijving);
   });
 }
 

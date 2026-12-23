@@ -141,8 +141,9 @@ router.put(
   '/title-meta',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateTitleMetaSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTitleMetaSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTitleMetaSchema>;
     eisBruikbaar('genre', data.genreIds, req.user!.associationId);
 
     let titleId: string;

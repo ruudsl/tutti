@@ -516,8 +516,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createPollSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPollSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPollSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -602,8 +603,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updatePollSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updatePollSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePollSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -846,8 +848,9 @@ router.post(
   '/:id/options',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addOptionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addOptionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addOptionSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db
@@ -1011,8 +1014,9 @@ router.post(
   '/:id/vote',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(voteSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = voteSchema.parse(req.body);
+    const data = req.body as z.infer<typeof voteSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db
@@ -1173,8 +1177,9 @@ router.get(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db

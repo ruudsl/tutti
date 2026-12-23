@@ -107,8 +107,9 @@ router.post(
   '/categories',
   authenticateToken,
   requireRole('admin'),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     const id = uuidv4();
 
@@ -139,8 +140,9 @@ router.put(
   '/categories/reorder',
   authenticateToken,
   requireRole('admin'),
+  validate(reorderCategoriesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { categoryIds } = reorderCategoriesSchema.parse(req.body);
+    const { categoryIds } = req.body as z.infer<typeof reorderCategoriesSchema>;
     const associationId = req.user!.associationId;
 
     const eigen = db
@@ -170,8 +172,9 @@ router.patch(
   '/categories/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updateCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCategorySchema>;
     const { id } = req.params;
     const associationId = req.user!.associationId;
 
@@ -456,8 +459,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin'),
+  validate(createResourceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createResourceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createResourceSchema>;
     const associationId = req.user!.associationId;
     const id = uuidv4();
 
@@ -496,9 +500,10 @@ router.patch(
   '/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updateResourceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateResourceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateResourceSchema>;
     const associationId = req.user!.associationId;
 
     const resource = db
@@ -609,9 +614,10 @@ router.post(
   '/:id/availability',
   authenticateToken,
   requireRole('admin'),
+  validate(availabilitySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = availabilitySchema.parse(req.body);
+    const data = req.body as z.infer<typeof availabilitySchema>;
     const associationId = req.user!.associationId;
 
     const resource = db
@@ -684,8 +690,9 @@ router.delete(
 router.post(
   '/bookings',
   authenticateToken,
+  validate(createBookingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createBookingSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createBookingSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
 

@@ -159,8 +159,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(TEMPLATES_CACHE_PATH),
+  validate(createTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTemplateSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -188,8 +189,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(TEMPLATES_CACHE_PATH),
+  validate(updateTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTemplateSchema>;
     const associationId = req.user!.associationId;
 
     const template = db
@@ -388,8 +390,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createCampaignSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCampaignSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCampaignSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -440,8 +443,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateCampaignSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCampaignSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCampaignSchema>;
     const associationId = req.user!.associationId;
 
     const campaign = db

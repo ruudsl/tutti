@@ -17,6 +17,7 @@ import {
 import logger from '../utils/logger';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -142,8 +143,9 @@ router.put(
   '/my-settings',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(updateUserPrivacySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUserPrivacySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUserPrivacySchema>;
     const userId = req.user!.id;
     const associationId = req.user!.associationId;
 
@@ -311,8 +313,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateAssociationDefaultsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAssociationDefaultsSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssociationDefaultsSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -409,8 +412,9 @@ router.get(
 router.post(
   '/consent',
   authenticateToken,
+  validate(consentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = consentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof consentSchema>;
     const userId = req.user!.id;
 
     const existing = db

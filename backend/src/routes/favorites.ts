@@ -5,6 +5,8 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { addFavoriteSchema } from '../validation/schemas';
 import logger from '../utils/logger';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -83,8 +85,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(addFavoriteSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addFavoriteSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addFavoriteSchema>;
 
     // Check if title exists and belongs to user's association
     const title = db

@@ -16,6 +16,7 @@ import {
   runMaintenanceCheck,
 } from '../services/maintenanceAlerts';
 import db from '../database/connection';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -142,8 +143,9 @@ router.post(
   '/log',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(logMaintenanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = logMaintenanceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof logMaintenanceSchema>;
 
     // Verify equipment belongs to user's association
     const equipment = db

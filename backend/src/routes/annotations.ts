@@ -12,6 +12,7 @@ import {
 } from '../validation/schemas';
 import logger from '../utils/logger';
 import { tekst, verplicht, verzoek, vlag } from '../utils/velden';
+import type { z } from 'zod';
 
 const router = Router();
 
@@ -174,8 +175,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(createAnnotationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAnnotationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAnnotationSchema>;
 
     eisEigenStuk(data.musicPieceId, req.user!.associationId);
 
@@ -249,8 +251,9 @@ router.post(
 router.put(
   '/:id',
   authenticateToken,
+  validate(updateAnnotationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAnnotationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAnnotationSchema>;
 
     // Verify annotation exists and belongs to user
     const annotation = db

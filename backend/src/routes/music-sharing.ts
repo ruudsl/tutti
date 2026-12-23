@@ -30,6 +30,7 @@ import {
   titelVanPartij,
   wisselKoppelcodeIn,
 } from '../services/muziekDelen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -671,8 +672,9 @@ router.post(
   '/wanted',
   authenticateToken,
   beheerder,
+  validate(oproepSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const gegevens = oproepSchema.parse(req.body);
+    const gegevens = req.body as z.infer<typeof oproepSchema>;
     const id = uuidv4();
 
     db.prepare(

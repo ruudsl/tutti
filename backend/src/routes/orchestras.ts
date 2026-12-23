@@ -9,6 +9,8 @@ import logger from '../utils/logger';
 import { bewaakOrkestLimiet } from '../services/abonnementLimieten';
 import { logAuditEvent } from './audit-logs';
 import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -179,8 +181,9 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(createOrchestraSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createOrchestraSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createOrchestraSchema>;
 
     // Check if orchestra name already exists in this association
     const existing = db
@@ -258,8 +261,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateOrchestraSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateOrchestraSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateOrchestraSchema>;
 
     const orchestra = db
       .prepare('SELECT id FROM orchestras WHERE id = ? AND association_id = ?')

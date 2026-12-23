@@ -144,8 +144,9 @@ router.post(
   '/categories',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     const id = uuidv4();
 
@@ -487,8 +488,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createEquipmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createEquipmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createEquipmentSchema>;
     const associationId = req.user!.associationId;
     const id = uuidv4();
 
@@ -546,9 +548,10 @@ router.patch(
   '/:id',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(updateEquipmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateEquipmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateEquipmentSchema>;
     const associationId = req.user!.associationId;
 
     const equipment = db
@@ -623,8 +626,9 @@ router.post(
   '/loans',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(loanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = loanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof loanSchema>;
     const associationId = req.user!.associationId;
     const createdBy = req.user!.id;
 
@@ -690,9 +694,10 @@ router.patch(
   '/loans/:id/return',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(returnLoanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = returnLoanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof returnLoanSchema>;
     const returnedTo = req.user!.id;
     const associationId = req.user!.associationId;
 
@@ -733,9 +738,10 @@ router.post(
   '/:id/maintenance',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(maintenanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = maintenanceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof maintenanceSchema>;
     const associationId = req.user!.associationId;
     const createdBy = req.user!.id;
 
@@ -849,9 +855,10 @@ router.get(
 router.post(
   '/:id/damage',
   authenticateToken,
+  validate(createDamageReportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createDamageReportSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createDamageReportSchema>;
 
     const item = db
       .prepare(

@@ -5,6 +5,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -118,9 +119,10 @@ router.get(
 router.post(
   '/',
   requireRole('admin', 'music_committee'),
+  validate(createOutfitSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createOutfitSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createOutfitSchema>;
 
     const id = uuidv4();
     const now = new Date().toISOString();
@@ -158,9 +160,10 @@ router.post(
 router.patch(
   '/:id',
   requireRole('admin', 'music_committee'),
+  validate(updateOutfitSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateOutfitSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateOutfitSchema>;
 
     const outfit = db
       .prepare(
@@ -312,9 +315,10 @@ const reorderOutfitsSchema = z.object({
 router.put(
   '/reorder',
   requireRole('admin', 'music_committee'),
+  validate(reorderOutfitsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = reorderOutfitsSchema.parse(req.body);
+    const data = req.body as z.infer<typeof reorderOutfitsSchema>;
 
     // Verify all outfits belong to this association
     const placeholders = data.outfitIds.map(() => '?').join(',');

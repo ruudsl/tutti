@@ -7,6 +7,7 @@ import { eisBruikbaar } from '../services/catalogus';
 import { z } from 'zod';
 import logger from '../logging/logger';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -270,8 +271,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(createExternalMusicianSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createExternalMusicianSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createExternalMusicianSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
     eisBruikbaar(
@@ -341,9 +343,10 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateExternalMusicianSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateExternalMusicianSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateExternalMusicianSchema>;
     const associationId = req.user!.associationId;
 
     const musician = db
@@ -484,9 +487,10 @@ router.post(
   '/:id/instruments',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(addInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = addInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addInstrumentSchema>;
     const associationId = req.user!.associationId;
 
     const musician = db

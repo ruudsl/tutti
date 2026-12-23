@@ -122,7 +122,7 @@ describe('velden die een route uit het verzoek leest', () => {
   it('staan allemaal in het schema van die route', { timeout: 180_000 }, () => {
     const { routes, meldingen } = ontbrekendeVelden();
 
-    expect(routes).toBeGreaterThan(120);
+    expect(routes).toBeGreaterThan(280);
     // De proefroute moet gevonden worden; anders ziet deze controle niets meer.
     expect(meldingen).toContain('proef-ontbrekend-veld.ts: budget (2339)');
     expect(meldingen.filter((melding) => !melding.startsWith('proef-'))).toEqual([]);

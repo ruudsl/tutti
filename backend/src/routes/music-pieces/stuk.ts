@@ -13,6 +13,8 @@ import logger from '../../utils/logger';
 import { logAuditEvent } from '../audit-logs';
 import { UPLOAD_DIR } from './hulp';
 import type { Rij } from '../../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../../middleware/validate';
 
 const router = Router();
 
@@ -44,8 +46,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateMusicPieceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateMusicPieceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateMusicPieceSchema>;
 
     const piece = db
       .prepare('SELECT id FROM music_pieces WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -296,8 +299,9 @@ router.post(
   '/:id/share',
   authenticateToken,
   requireRole('admin'),
+  validate(shareMusicPieceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = shareMusicPieceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof shareMusicPieceSchema>;
 
     const piece = db
       .prepare('SELECT id FROM music_pieces WHERE id = ? AND association_id = ? AND deleted_at IS NULL')

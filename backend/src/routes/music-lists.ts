@@ -21,6 +21,7 @@ import { logAuditEvent } from './audit-logs';
 import type { Rij } from '../database/rijen';
 import { validate } from '../middleware/validate';
 import { verplicht, verzoek } from '../utils/velden';
+import type { z } from 'zod';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
 
@@ -228,8 +229,9 @@ router.put(
   '/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(reorderMusicListsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = reorderMusicListsSchema.parse(req.body);
+    const data = req.body as z.infer<typeof reorderMusicListsSchema>;
 
     // Verify orchestra belongs to user's association
     const orchestra = db
@@ -546,8 +548,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createMusicListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createMusicListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createMusicListSchema>;
 
     // Verify orchestra belongs to user's association
     const orchestra = db
@@ -644,8 +647,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateMusicListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateMusicListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateMusicListSchema>;
 
     const list = db
       .prepare(
@@ -846,8 +850,9 @@ router.post(
   '/:id/pieces',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addPieceToListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addPieceToListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addPieceToListSchema>;
 
     // Verify list belongs to user's association
     const list = db
@@ -981,8 +986,9 @@ router.post(
   '/:id/titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addTitleToListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addTitleToListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addTitleToListSchema>;
 
     // Verify list belongs to user's association
     const list = db
@@ -1418,8 +1424,9 @@ router.put(
   '/:id/reorder-titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(reorderPiecesInListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = reorderPiecesInListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof reorderPiecesInListSchema>;
 
     // Verify list belongs to user's association
     const list = db

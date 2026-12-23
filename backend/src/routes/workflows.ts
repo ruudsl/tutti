@@ -13,6 +13,7 @@ import {
 import { controleerTijdstip } from '../services/workflowPlanner';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -217,9 +218,10 @@ router.get(
 // POST /api/workflows - Create workflow
 router.post(
   '/',
+  validate(createWorkflowSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createWorkflowSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createWorkflowSchema>;
     data.triggers.forEach(eisGeldigDatumveld);
     data.triggers.forEach(eisGeldigTijdstip);
 
@@ -292,9 +294,10 @@ router.post(
 // PATCH /api/workflows/:id - Update workflow
 router.patch(
   '/:id',
+  validate(updateWorkflowSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateWorkflowSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateWorkflowSchema>;
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
@@ -366,9 +369,10 @@ router.delete(
 // POST /api/workflows/:id/triggers - Add trigger
 router.post(
   '/:id/triggers',
+  validate(triggerSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = triggerSchema.parse(req.body);
+    const data = req.body as z.infer<typeof triggerSchema>;
     eisGeldigDatumveld(data);
     eisGeldigTijdstip(data);
 
@@ -411,9 +415,10 @@ router.post(
 // trigger-id zegt op zichzelf niets over de vereniging.
 router.patch(
   '/:id/triggers/:triggerId',
+  validate(updateTriggerSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateTriggerSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTriggerSchema>;
 
     const trigger = db
       .prepare(
@@ -513,9 +518,10 @@ router.delete(
 // POST /api/workflows/:id/actions - Add action
 router.post(
   '/:id/actions',
+  validate(actionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = actionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof actionSchema>;
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
@@ -552,9 +558,10 @@ router.post(
 // PATCH /api/workflows/:id/actions/:actionId - Update action (zie de trigger hierboven)
 router.patch(
   '/:id/actions/:actionId',
+  validate(updateActionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateActionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateActionSchema>;
 
     const action = db
       .prepare(

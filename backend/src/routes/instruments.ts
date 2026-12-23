@@ -17,6 +17,8 @@ import {
   zichtbaarVoorwaarde,
 } from '../services/catalogus';
 import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 /**
  * Instrumenten: een standaardlijst voor de hele installatie, plus eigen
@@ -186,8 +188,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createInstrumentSchema>;
 
     const tuningValue = data.tuning || null;
     const clefValue = data.clef || 'sol';
@@ -275,8 +278,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateInstrumentSchema>;
 
     beheerbaarInstrument(req, req.params.id);
 
@@ -404,8 +408,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(addAliasSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addAliasSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addAliasSchema>;
 
     beheerbaarInstrument(req, req.params.id);
 

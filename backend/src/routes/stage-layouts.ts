@@ -231,8 +231,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(createLayoutSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createLayoutSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createLayoutSchema>;
 
     const id = uuidv4();
 
@@ -289,8 +290,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(updateLayoutSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateLayoutSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateLayoutSchema>;
 
     const existing = db
       .prepare('SELECT * FROM stage_layouts WHERE id = ? AND association_id = ?')
@@ -573,8 +575,9 @@ concertStageRouter.put(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(saveConcertStageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = saveConcertStageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof saveConcertStageSchema>;
 
     // Verify concert belongs to association
     const concert = db

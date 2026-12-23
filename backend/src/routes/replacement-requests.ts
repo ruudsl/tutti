@@ -7,6 +7,7 @@ import { eisBruikbaar } from '../services/catalogus';
 import { z } from 'zod';
 import logger from '../logging/logger';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -283,8 +284,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(createRequestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createRequestSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createRequestSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
 
@@ -372,9 +374,10 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateRequestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateRequestSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateRequestSchema>;
     const associationId = req.user!.associationId;
 
     const request = db
@@ -469,9 +472,10 @@ router.post(
   '/:id/invite',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(inviteSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = inviteSchema.parse(req.body);
+    const data = req.body as z.infer<typeof inviteSchema>;
     const associationId = req.user!.associationId;
 
     const request = db
@@ -564,9 +568,10 @@ router.put(
   '/:id/assignments/:assignmentId',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id, assignmentId } = req.params;
-    const data = updateAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssignmentSchema>;
     const associationId = req.user!.associationId;
 
     const request = db

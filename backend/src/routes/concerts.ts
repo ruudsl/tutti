@@ -1278,8 +1278,9 @@ router.post(
   '/:id/program',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createProgramItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createProgramItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createProgramItemSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1372,8 +1373,9 @@ router.put(
   '/:id/program/:programId',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateProgramItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateProgramItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateProgramItemSchema>;
 
     const item = db
       .prepare(
@@ -1532,8 +1534,9 @@ router.post(
   '/:id/media',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createMediaSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createMediaSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createMediaSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1602,8 +1605,9 @@ router.post(
   '/:id/attendance',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createAttendanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAttendanceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAttendanceSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')

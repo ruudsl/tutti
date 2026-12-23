@@ -10,6 +10,7 @@ import { logAuditEvent } from './audit-logs';
 import { controleerPatroon, toetsPatroon } from '../utils/veiligeRegex';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -238,8 +239,9 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(createFieldDefinitionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createFieldDefinitionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createFieldDefinitionSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -311,8 +313,9 @@ router.patch(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateFieldDefinitionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateFieldDefinitionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateFieldDefinitionSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -545,8 +548,9 @@ router.get(
 router.post(
   '/values',
   authenticateToken,
+  validate(setFieldValueSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = setFieldValueSchema.parse(req.body);
+    const data = req.body as z.infer<typeof setFieldValueSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');

@@ -239,8 +239,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(createProjectSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createProjectSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createProjectSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
     const id = uuidv4();
@@ -274,9 +275,10 @@ router.patch(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateProjectSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateProjectSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateProjectSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -395,9 +397,10 @@ router.post(
   '/:id/members',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(addMemberSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = addMemberSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addMemberSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -627,9 +630,10 @@ router.post(
   '/:id/rehearsals',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(koppelRepetitieSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = koppelRepetitieSchema.parse(req.body);
+    const data = req.body as z.infer<typeof koppelRepetitieSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -704,9 +708,10 @@ router.post(
   '/:id/setlist',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(setlistItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = setlistItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof setlistItemSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -777,9 +782,10 @@ router.put(
   '/:id/setlist/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(herordenSetlistSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = herordenSetlistSchema.parse(req.body);
+    const data = req.body as z.infer<typeof herordenSetlistSchema>;
     const associationId = req.user!.associationId;
 
     const project = db

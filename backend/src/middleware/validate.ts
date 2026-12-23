@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { ZodType } from 'zod';
+import { metKenmerk } from '../documentatie/kenmerken';
 
 type ValidationTarget = 'body' | 'query' | 'params';
 
@@ -17,7 +18,7 @@ type ValidationTarget = 'body' | 'query' | 'params';
  *   router.get('/', validate(listQuerySchema, 'query'), handler);
  */
 export function validate(schema: ZodType, target: ValidationTarget = 'body'): RequestHandler {
-  return (req: Request, res: Response, next: NextFunction): void => {
+  const controle = (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req[target]);
 
     if (!result.success) {
@@ -36,6 +37,7 @@ export function validate(schema: ZodType, target: ValidationTarget = 'body'): Re
 
     next();
   };
+  return metKenmerk(controle, { schema: { doel: target, zod: schema } });
 }
 
 export default validate;

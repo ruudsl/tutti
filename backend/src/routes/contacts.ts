@@ -10,6 +10,7 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -173,8 +174,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -214,8 +216,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(updateCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -538,8 +541,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createContactSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, createContactSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof createContactSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -616,8 +620,9 @@ router.patch(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateContactSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, updateContactSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof updateContactSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -879,8 +884,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createContactPersonSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, createContactPersonSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof createContactPersonSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -931,8 +937,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateContactPersonSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, updateContactPersonSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof updateContactPersonSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');

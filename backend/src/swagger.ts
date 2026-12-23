@@ -106,7 +106,17 @@ Authorization: Bearer <your-token>
         Error: {
           type: 'object',
           properties: {
-            error: { type: 'string', description: 'Foutmelding', example: 'Niet gevonden.' },
+            error: { type: 'string', description: 'Foutmelding in het Nederlands', example: 'Niet gevonden.' },
+            code: {
+              type: 'string',
+              description:
+                'Vaste code van de melding, om op te vertalen of te reageren. Ontbreekt bij een vrije tekst.',
+            },
+            gegevens: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+              description: 'De waarden die in de melding zijn ingevuld',
+            },
           },
           required: ['error'],
         },

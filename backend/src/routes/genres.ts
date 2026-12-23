@@ -13,6 +13,8 @@ import {
   zichtbaarParams,
   zichtbaarVoorwaarde,
 } from '../services/catalogus';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 /**
  * Genres: een standaardlijst voor de hele installatie, plus eigen genres per
@@ -108,8 +110,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createGenreSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const naam = createGenreSchema.parse(req.body).name.trim();
+    const naam = (req.body as z.infer<typeof createGenreSchema>).name.trim();
     const associationId = req.user!.associationId ?? null;
     if (!associationId && !isSuperbeheerder(req.user!.id)) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -137,8 +140,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateGenreSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const naam = updateGenreSchema.parse(req.body).name.trim();
+    const naam = (req.body as z.infer<typeof updateGenreSchema>).name.trim();
     beheerbaarGenre(req, req.params.id);
 
     if (naamBezet(req, naam, req.params.id)) {

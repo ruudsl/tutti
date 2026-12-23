@@ -239,8 +239,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(createPracticeLogSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPracticeLogSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPracticeLogSchema>;
 
     // Check if title exists and belongs to user's association
     const title = db

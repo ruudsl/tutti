@@ -8,6 +8,7 @@ import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -338,8 +339,9 @@ router.post(
   '/policies',
   authenticateToken,
   requireRole('admin'),
+  validate(createPolicySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPolicySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPolicySchema>;
     const id = uuidv4();
 
     db.prepare(
@@ -387,8 +389,9 @@ router.put(
   '/policies/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updatePolicySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updatePolicySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePolicySchema>;
 
     const existing = db
       .prepare('SELECT id FROM instrument_insurance_policies WHERE id = ? AND association_id = ?')
@@ -478,8 +481,9 @@ router.post(
   '/policies/:policyId/coverage',
   authenticateToken,
   requireRole('admin'),
+  validate(addCoverageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addCoverageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addCoverageSchema>;
 
     const policy = db
       .prepare('SELECT id FROM instrument_insurance_policies WHERE id = ? AND association_id = ?')
@@ -704,8 +708,9 @@ router.post(
   '/claims',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createClaimSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createClaimSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createClaimSchema>;
 
     const policy = db
       .prepare('SELECT id FROM instrument_insurance_policies WHERE id = ? AND association_id = ?')
@@ -764,8 +769,9 @@ router.put(
   '/claims/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updateClaimSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateClaimSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateClaimSchema>;
 
     const claim = db
       .prepare(
