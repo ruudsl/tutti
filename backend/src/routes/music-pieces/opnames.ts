@@ -110,7 +110,7 @@ router.post(
 
     if (!title) {
       // Delete uploaded file
-      await deleteFile(req.file.path);
+      await deleteFile(MP3_UPLOAD_DIR, req.file.path);
       throw new ApiError(404, 'Titel niet gevonden.');
     }
 
@@ -119,8 +119,7 @@ router.post(
 
     // Delete old MP3 file if exists
     if (title.mp3_file_path) {
-      const oldPath = path.join(MP3_UPLOAD_DIR, title.mp3_file_path);
-      await deleteFile(oldPath);
+      await deleteFile(MP3_UPLOAD_DIR, title.mp3_file_path);
     }
 
     // Update title with new MP3 path
@@ -195,8 +194,7 @@ router.delete(
     }
 
     // Delete MP3 file
-    const filePath = path.join(MP3_UPLOAD_DIR, title.mp3_file_path);
-    await deleteFile(filePath);
+    await deleteFile(MP3_UPLOAD_DIR, title.mp3_file_path);
 
     // Clear MP3 path from database
     db.prepare(

@@ -16,7 +16,6 @@ import { getAppAccessToken, getMicrosoftConfig, graphFetch, setupEmailForwarding
 import { logAuditEvent } from './audit-logs';
 import multer from 'multer';
 import type { Rij } from '../database/rijen';
-import { z } from 'zod';
 import { validate } from '../middleware/validate';
 import { id, tekst, verplicht, verzoek, vlag, vlagInFormulier, vrij } from '../utils/velden';
 

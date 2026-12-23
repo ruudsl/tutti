@@ -645,7 +645,6 @@ export async function generateInvoicePDF(invoiceId: string): Promise<Buffer> {
   y -= 40;
 
   // ============ LINE ITEMS TABLE ============
-  const tableTop = y;
   const colDescription = margin;
   const colQuantity = width - margin - 300;
   const colUnitPrice = width - margin - 200;

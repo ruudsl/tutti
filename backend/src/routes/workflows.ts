@@ -88,7 +88,7 @@ const createWorkflowSchema = z.object({
   isActive: z.boolean().optional(),
   runOncePerEntity: z.boolean().optional(),
   triggers: z.array(triggerSchema).min(1),
-  actions: z.array(actionSchema).min(1),
+  actions: z.array(actionSchema).min(1).max(100),
 });
 
 const updateWorkflowSchema = z.object({
@@ -270,8 +270,7 @@ router.post(
     }
 
     // Insert actions
-    for (let i = 0; i < data.actions.length; i++) {
-      const action = data.actions[i];
+    for (const [i, action] of data.actions.entries()) {
       db.prepare(
         `
       INSERT INTO workflow_actions (id, workflow_id, action_type, action_order, config, conditions)

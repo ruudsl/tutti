@@ -27,10 +27,6 @@ const updateSectionSchema = z.object({
   instrumentIds: z.array(z.string().uuid()).optional(),
 });
 
-const updateSectionInstrumentsSchema = z.object({
-  instrumentIds: z.array(z.string().uuid()),
-});
-
 const createAssignmentSchema = z.object({
   orchestraId: z.string().uuid(),
   userId: z.string().uuid(),

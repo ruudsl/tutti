@@ -304,7 +304,7 @@ router.post(
     // begint), dus die worden bij een afwijzing meteen opgeruimd.
     const doellijst = listId ? eigenMuzieklijst(req, listId) : undefined;
     if (listId && !doellijst) {
-      await Promise.all(files.map((bestand) => deleteFile(bestand.path)));
+      await Promise.all(files.map((bestand) => deleteFile(UPLOAD_DIR, bestand.path)));
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
     }
 
@@ -321,7 +321,7 @@ router.post(
       if (isPdf(header)) {
         validFiles.push(file);
       } else {
-        await deleteFile(file.path);
+        await deleteFile(UPLOAD_DIR, file.path);
         errors.push({
           filename: file.originalname,
           error: 'Bestand is geen geldige PDF.',
@@ -580,7 +580,7 @@ router.post(
           weggeschreven.reduce((som, { grootte }) => som + grootte, 0),
         );
       } catch (err) {
-        await Promise.all(weggeschreven.map(({ newFilename }) => deleteFile(path.join(UPLOAD_DIR, newFilename))));
+        await Promise.all(weggeschreven.map(({ newFilename }) => deleteFile(UPLOAD_DIR, newFilename)));
         throw err;
       }
 
@@ -639,10 +639,10 @@ router.post(
           }
         });
       } catch (err) {
-        await Promise.all(weggeschreven.map(({ newFilename }) => deleteFile(path.join(UPLOAD_DIR, newFilename))));
+        await Promise.all(weggeschreven.map(({ newFilename }) => deleteFile(UPLOAD_DIR, newFilename)));
         throw err;
       }
-      await Promise.all(zonderRij.map((naam) => deleteFile(path.join(UPLOAD_DIR, naam))));
+      await Promise.all(zonderRij.map((naam) => deleteFile(UPLOAD_DIR, naam)));
 
       logger.info(`ZIP upload: ${results.length} success, ${errors.length} errors`, {
         uploadedBy: req.user!.id,
@@ -675,7 +675,7 @@ router.post(
       });
     } finally {
       // Cleanup: delete the uploaded ZIP file
-      await deleteFile(file.path);
+      await deleteFile(UPLOAD_DIR, file.path);
     }
   }),
 );

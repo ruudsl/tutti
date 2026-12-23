@@ -11,6 +11,7 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../../middleware/opslagquotum';
 import { bijlageKopregel } from '../../utils/contentDisposition';
 import logger from '../../utils/logger';
+import { bestandInMap } from '../../utils/bestandInMap';
 import { logAuditEvent } from '../audit-logs';
 import {
   parseMusicXML,
@@ -116,6 +117,7 @@ router.post(
     if (!req.file) {
       throw new ApiError(400, 'MusicXML bestand is verplicht.');
     }
+    const bestand = bestandInMap(MUSICXML_UPLOAD_DIR, req.file.path);
 
     // Check if title exists and belongs to user's association
     const title = db
@@ -128,7 +130,7 @@ router.post(
       { id: string; title: string; composer: string | null; arranger: string | null } | undefined;
 
     if (!title) {
-      await fs.promises.unlink(req.file.path).catch(() => {});
+      await fs.promises.unlink(bestand).catch(() => {});
       throw new ApiError(404, 'Titel niet gevonden.');
     }
 
@@ -141,12 +143,12 @@ router.post(
     );
 
     // Read and parse MusicXML
-    const xmlContent = await fs.promises.readFile(req.file.path, 'utf-8');
+    const xmlContent = await fs.promises.readFile(bestand, 'utf-8');
 
     // Check if it's compressed MusicXML
-    const fileBuffer = await fs.promises.readFile(req.file.path);
+    const fileBuffer = await fs.promises.readFile(bestand);
     if (isCompressedMusicXML(fileBuffer)) {
-      await fs.promises.unlink(req.file.path).catch(() => {});
+      await fs.promises.unlink(bestand).catch(() => {});
       throw new ApiError(
         400,
         'Gecomprimeerde MusicXML (.mxl) wordt nog niet ondersteund. Upload een ongecomprimeerd .xml of .musicxml bestand.',
@@ -156,14 +158,14 @@ router.post(
     // Validate before parsing
     const validationErrors = validateMusicXML(xmlContent);
     if (validationErrors.length > 0) {
-      await fs.promises.unlink(req.file.path).catch(() => {});
+      await fs.promises.unlink(bestand).catch(() => {});
       throw new ApiError(400, `Ongeldig MusicXML bestand: ${validationErrors.map((e) => e.message).join(', ')}`);
     }
 
     // Parse MusicXML
     const parseResult = parseMusicXML(xmlContent);
     if (!parseResult.success || !parseResult.data) {
-      await fs.promises.unlink(req.file.path).catch(() => {});
+      await fs.promises.unlink(bestand).catch(() => {});
       throw new ApiError(400, `MusicXML parsing mislukt: ${parseResult.errors.map((e) => e.message).join(', ')}`);
     }
 
@@ -253,7 +255,7 @@ router.post(
     }
 
     // Delete the uploaded file (we stored the content in the database)
-    await fs.promises.unlink(req.file.path).catch(() => {});
+    await fs.promises.unlink(bestand).catch(() => {});
 
     logger.info(`MusicXML uploaded for title: ${titleId}`, {
       filename: req.file.originalname,

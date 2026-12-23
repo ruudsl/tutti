@@ -245,9 +245,7 @@ router.put(
     // Update positions in transaction
     withTransaction(() => {
       const update = db.prepare('UPDATE music_lists SET position = ? WHERE id = ? AND orchestra_id = ?');
-      for (let i = 0; i < data.listIds.length; i++) {
-        update.run(i, data.listIds[i], data.orchestraId);
-      }
+      data.listIds.forEach((id, positie) => update.run(positie, id, data.orchestraId));
     });
 
     logger.info(`Music lists reordered for orchestra ${data.orchestraId}`, { reorderedBy: req.user!.id });
@@ -1446,8 +1444,7 @@ router.put(
 
     // Update positions for all pieces in this list based on title order
     withTransaction(() => {
-      for (let i = 0; i < data.titleOrder.length; i++) {
-        const title = data.titleOrder[i];
+      for (const [positie, title] of data.titleOrder.entries()) {
         // Update all pieces with this title to have this position
         db.prepare(
           `
@@ -1458,7 +1455,7 @@ router.put(
                     SELECT id FROM music_pieces WHERE title = ? AND association_id = ?
                 )
             `,
-        ).run(i, req.params.id, title, req.user!.associationId);
+        ).run(positie, req.params.id, title, req.user!.associationId);
       }
     });
 

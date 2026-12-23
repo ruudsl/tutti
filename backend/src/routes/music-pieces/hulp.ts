@@ -2,6 +2,7 @@
 
 import path from 'path';
 import fs from 'fs';
+import { bestandInMap } from '../../utils/bestandInMap';
 import logger from '../../utils/logger';
 
 // Setup upload directory
@@ -11,15 +12,15 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-// Delete file safely (async)
-
-export async function deleteFile(filePath: string): Promise<void> {
+/** Wist een bestand uit `map`; alleen de bestandsnaam telt. Lukt het niet, dan staat dat in het logboek. */
+export async function deleteFile(map: string, bestand: string): Promise<void> {
   try {
+    const filePath = bestandInMap(map, bestand);
     if (fs.existsSync(filePath)) {
       await fs.promises.unlink(filePath);
       logger.info(`File deleted: ${filePath}`);
     }
   } catch (error) {
-    logger.error(`Failed to delete file: ${filePath}`, { error });
+    logger.error(`Failed to delete file: ${bestand}`, { error });
   }
 }

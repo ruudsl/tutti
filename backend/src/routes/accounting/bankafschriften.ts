@@ -144,7 +144,10 @@ router.post(
       // penningmeester en gaat zo de CSV-export in, en het breekt het zoeken op
       // omschrijving. Elk MT940-veld begint met een dubbele punt, twee cijfers
       // en soms een letter, dus daar stopt de omschrijving.
-      const descriptionRegex = /:86:(.*?)(?=:\d{2}[A-Z]?:|$)/gs;
+      const descriptions = data.content
+        .split(/(?=:\d{2}[A-Z]?:)/)
+        .filter((veld) => veld.startsWith(':86:'))
+        .map((veld) => veld.slice(':86:'.length).replace(/\n/g, ' ').trim());
 
       let match;
       const amounts: Array<{ date: string; type: string; amount: number }> = [];
@@ -157,11 +160,6 @@ router.post(
           type,
           amount: type === 'D' ? -bedrag : bedrag,
         });
-      }
-
-      const descriptions: string[] = [];
-      while ((match = descriptionRegex.exec(data.content)) !== null) {
-        descriptions.push(match[1].replace(/\n/g, ' ').trim());
       }
 
       for (let i = 0; i < amounts.length; i++) {

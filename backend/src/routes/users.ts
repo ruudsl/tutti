@@ -18,7 +18,7 @@ import {
   verenigingsstandaarden,
 } from '../services/zichtbaarheid';
 import { createUserSchema, updateUserSchema } from '../validation/schemas';
-import { withTransaction, getPaginationParams, createPaginatedResult } from '../utils/database';
+import { withTransaction, createPaginatedResult } from '../utils/database';
 import { readFileHeader } from '../utils/fileValidation';
 import { bestandInMap } from '../utils/bestandInMap';
 import { FileValidationError } from '../utils/errors';

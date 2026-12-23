@@ -3,7 +3,6 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
-import logger from '../utils/logger';
 import { validate } from '../middleware/validate';
 import { verplicht, verzoek } from '../utils/velden';
 
