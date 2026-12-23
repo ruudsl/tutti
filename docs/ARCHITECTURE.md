@@ -222,7 +222,7 @@ Alles staat in één database, `harmonie-offline`, via `idb` (`frontend/src/lib/
 
 - Precache: App shell, fonts, icons
 - Runtime cache: API responses, PDFs
-- Offline fallback page
+- Zonder verbinding, of na vijf seconden zonder antwoord, opent elke pagina uit de bewaarde `index.html`
 
 ## Security Measures
 

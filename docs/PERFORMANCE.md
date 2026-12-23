@@ -227,6 +227,10 @@ build: {
 
 The service worker (`frontend/src/sw-custom.ts`) implements multiple caching strategies:
 
+Paginaverzoeken gaan eerst naar de server; zonder verbinding of na vijf seconden
+komt de bewaarde `index.html`. Paden onder `/api/` en `/uploads/` en losse
+bestanden vallen daarbuiten.
+
 ### Network-First (Default API)
 
 For data that should be fresh but fallback to cache:

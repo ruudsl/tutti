@@ -48,6 +48,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 ### Gerepareerd
 
 - **De zip van een muzieklijst houdt de volgorde van de lijst aan.** Op een drukke server konden de bestanden door elkaar staan. Dat geldt ook voor de zip met gesplitste partijen.
+- **Zonder internet opent elke pagina van de app.** Alleen de startpagina deed dat; herladen op een andere pagina, of een snelkoppeling op het app-icoon, gaf de foutpagina van de browser. Je ziet wat er eerder is opgehaald.
 - **Een verborgen profielfoto is overal verborgen.** De foto volgt nu dezelfde keuze als de ledenlijst.
 - **Verkochte kaarten blijven in de boekhouding.** Een verwijderd concert met betaalde bestellingen wordt niet meer na dertig dagen gewist.
 - Het tabblad **Meest gespeeld** bij de uitvoeringen heeft weer een pictogram.
