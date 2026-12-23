@@ -53,6 +53,15 @@ updates:
       - dependency-name: 'jsdom'
         versions:
           - '30.1.0'
+      # TypeScript staat er twee keer in. `@typescript/native` is versie 7 en
+      # doet de typecontrole en de build. `typescript` blijft op 6.0: versie 7
+      # heeft de oude programmeerinterface niet meer, en typescript-eslint en
+      # onze eigen tests die broncode lezen gebruiken die. Getest op
+      # 2026-12-23. Weghalen zodra typescript-eslint versie 7 ondersteunt en de
+      # tests zijn omgeschreven.
+      - dependency-name: 'typescript'
+        versions:
+          - '>=6.1.0'
     commit-message:
       prefix: 'chore(deps)'
     labels:

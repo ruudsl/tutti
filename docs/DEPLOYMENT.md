@@ -35,7 +35,7 @@
    `--include=dev` is geen overbodigheid. Hieronder staat `NODE_ENV` op
    `production`, en daarmee laat `npm install` de devDependencies weg. De
    build is `tsc`, en typescript staat juist daar. Zonder deze vlag valt de
-   build om met `tsc: not found` — en pas bij de eerstvolgende schone
+   build om omdat de compiler ontbreekt — en pas bij de eerstvolgende schone
    install, dus lang nadat je de instelling koos.
 
 5. **Add Environment Variables:**

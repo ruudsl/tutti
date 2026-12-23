@@ -25,7 +25,7 @@ services:
     # --include=dev is geen overbodigheid: NODE_ENV hieronder staat op
     # production, en daarmee laat npm de devDependencies weg. De build is
     # `tsc`, en typescript staat juist daar. Zonder deze vlag valt de build
-    # om met `tsc: not found`, en pas bij de eerstvolgende schone install.
+    # om omdat de compiler ontbreekt, en pas bij de eerstvolgende schone install.
     buildCommand: cp ../CHANGELOG*.md . && npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
