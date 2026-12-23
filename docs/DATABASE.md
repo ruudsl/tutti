@@ -1036,6 +1036,34 @@ refunded until someone has checked.
 
 ---
 
+#### ticket_credit_notes
+
+One credit note per refund, for orders whose buyer received an invoice. Amounts
+are stored as positive numbers; the PDF prints them with a minus sign.
+
+| Column         | Type     | Description                                 |
+| -------------- | -------- | ------------------------------------------- |
+| id             | TEXT     | Primary key (UUID)                          |
+| association_id | TEXT     | FK to associations                          |
+| order_id       | TEXT     | FK to ticket_orders                         |
+| invoice_id     | TEXT     | FK to ticket_invoices, the invoice credited |
+| refund_id      | TEXT     | FK to ticket_refunds, unique                |
+| credit_number  | TEXT     | CR-YYYYMMDD-0001, unique per association    |
+| description    | TEXT     | What was refunded                           |
+| subtotal       | REAL     | Amount excluding VAT                        |
+| vat_amount     | REAL     | VAT                                         |
+| vat_rate       | REAL     | VAT percentage                              |
+| total          | REAL     | Refunded amount including VAT               |
+| issued_at      | TEXT     | Issue date                                  |
+| sent_at        | TEXT     | When it was emailed; empty if not yet       |
+| created_at     | DATETIME | Creation timestamp                          |
+
+**Foreign Keys:** all four references use ON DELETE CASCADE.
+
+**Indexes:** `idx_ticket_credit_notes_order`, `idx_ticket_credit_notes_invoice`
+
+---
+
 #### discount_codes
 
 Vouchers and discount codes.

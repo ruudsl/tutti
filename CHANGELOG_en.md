@@ -11,6 +11,7 @@ All notable changes to this application are documented here.
 - **Deleting a member goes further.** Recordings and the name in attendance and transport are removed as well.
 - **Surcharge per payment method.** If the association passes on transaction costs, the buyer sees what each method costs and the amount is included in the total, on the invoice and in the sales overview. Check beforehand which surcharges are legally allowed.
 - **Email an invoice after payment.** Switch it on under **Payment settings**; off by default.
+- **Credit note for a refund.** If the buyer received an invoice and you refund tickets, an amount or everything, a credit note follows automatically, with its own number and a reference to the invoice.
 - **Refund individual tickets or an amount**, no longer only the whole order. Never more than was paid.
 - **A Stripe account per association**, next to Mollie, and **a webhook of its own for the Telegram bot**. Save an existing Telegram bot once more.
 - **Undeliverable email addresses** are listed under **Settings** as soon as the mail server permanently rejects one.

@@ -2980,7 +2980,7 @@
     "switchedToTest": "Gewijzigd naar test modus",
     "keyDeleted": "API-sleutel verwijderd",
     "facturen": "Factuur mailen na betaling",
-    "facturenUitleg": "Wanneer ingeschakeld krijgt de koper van concertkaarten na betaling een factuur als pdf. Dit geldt voor bestellingen die vanaf dan betaald worden.",
+    "facturenUitleg": "Wanneer ingeschakeld krijgt de koper van concertkaarten na betaling een factuur als pdf. Dit geldt voor bestellingen die vanaf dan betaald worden. Betaal je later kaarten terug, dan krijgt de koper vanzelf een creditfactuur.",
     "stripe": {
       "uitleg": "Koppel een eigen Stripe-account als je geen Mollie gebruikt. Zodra je koppelt, gaan nieuwe betalingen via Stripe.",
       "webhookAdres": "Webhook-adres",

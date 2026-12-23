@@ -3328,7 +3328,7 @@
     "switchedToTest": "In Test-Modus gewechselt",
     "keyDeleted": "API-Schlüssel gelöscht",
     "facturen": "Rechnung nach der Zahlung mailen",
-    "facturenUitleg": "Wenn aktiviert, erhalten Käufer von Konzertkarten nach der Zahlung eine Rechnung als PDF. Das gilt für Bestellungen, die ab dann bezahlt werden.",
+    "facturenUitleg": "Wenn aktiviert, erhalten Käufer von Konzertkarten nach der Zahlung eine Rechnung als PDF. Das gilt für Bestellungen, die ab dann bezahlt werden. Erstatten Sie später Karten, erhält der Käufer automatisch eine Gutschrift.",
     "stripe": {
       "uitleg": "Verbinde ein eigenes Stripe-Konto, wenn du Mollie nicht nutzt. Sobald es verbunden ist, laufen neue Zahlungen über Stripe.",
       "webhookAdres": "Webhook-Adresse",

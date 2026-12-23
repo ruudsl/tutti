@@ -1271,6 +1271,32 @@ CREATE TABLE IF NOT EXISTS ticket_refunds (
 CREATE INDEX IF NOT EXISTS idx_ticket_refunds_order ON ticket_refunds(order_id);
 CREATE INDEX IF NOT EXISTS idx_ticket_refunds_association ON ticket_refunds(association_id);
 
+-- Creditfactuur bij een terugbetaling, als de koper een factuur kreeg
+CREATE TABLE IF NOT EXISTS ticket_credit_notes (
+    id TEXT PRIMARY KEY,
+    association_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    invoice_id TEXT NOT NULL,
+    refund_id TEXT NOT NULL UNIQUE,
+    credit_number TEXT NOT NULL,
+    description TEXT NOT NULL,
+    subtotal REAL NOT NULL,
+    vat_amount REAL NOT NULL,
+    vat_rate REAL NOT NULL,
+    total REAL NOT NULL,
+    issued_at TEXT NOT NULL,
+    sent_at TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES ticket_orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (invoice_id) REFERENCES ticket_invoices(id) ON DELETE CASCADE,
+    FOREIGN KEY (refund_id) REFERENCES ticket_refunds(id) ON DELETE CASCADE,
+    UNIQUE (association_id, credit_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ticket_credit_notes_order ON ticket_credit_notes(order_id);
+CREATE INDEX IF NOT EXISTS idx_ticket_credit_notes_invoice ON ticket_credit_notes(invoice_id);
+
 -- Order line items
 CREATE TABLE IF NOT EXISTS ticket_order_items (
     id TEXT PRIMARY KEY,

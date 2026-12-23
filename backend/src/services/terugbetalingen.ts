@@ -22,6 +22,7 @@ import crypto from 'crypto';
 import db from '../database/connection';
 import { ApiError } from '../middleware/errorHandler';
 import { inCenten, uitCenten } from './betaaltoeslag';
+import { planCreditfacturen } from './creditfacturen';
 import { kaartsoortenVanCode, zetKortingscodeTerug, type KortingscodeRij } from './kortingscodes';
 import { createRefund, TERUGBETALING_ONBEKEND } from './payments';
 import { releaseTickets } from './ticketing';
@@ -304,7 +305,7 @@ export async function betaalTerug(
       throw new ApiError(500, uitkomst.error || 'De terugbetaling kon niet worden gestart.');
     }
 
-    return verwerk(bestelling, terugbetalingId, uitkomst.refundId, centen, kaarten, alles);
+    return verwerk(bestelling, associationId, terugbetalingId, uitkomst.refundId, centen, kaarten, alles);
   } catch (error) {
     if (terugbetalingId) zetPoging(terugbetalingId, 'unknown');
     geefVrij();
@@ -358,6 +359,7 @@ function zetPoging(id: string, status: 'failed' | 'unknown'): void {
 /** Het geld is terug: bestelling, kaarten, plekken en kortingscode bijwerken. */
 function verwerk(
   bestelling: BestellingRij,
+  associationId: string,
   terugbetalingId: string,
   kenmerk: string | undefined,
   centen: number,
@@ -393,6 +395,9 @@ function verwerk(
     // Een gekozen stoel hangt aan de bestelling en niet aan een kaart; hij komt
     // dus pas vrij als alles terug is.
     if (alles) db.prepare('DELETE FROM concert_seat_reservations WHERE order_id = ?').run(bestelling.id);
+
+    // Kreeg de koper een factuur, dan hoort hier een creditfactuur bij.
+    planCreditfacturen(bestelling.id, associationId);
   })();
 
   return {

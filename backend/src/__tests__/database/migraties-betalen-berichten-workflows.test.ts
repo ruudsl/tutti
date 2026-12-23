@@ -1,6 +1,6 @@
 /**
- * Migraties 20261222100000 t/m 20261222160000: toeslag en factuur bij een
- * kaartbestelling, gedeeltelijk terugbetalen, Stripe en Telegram per
+ * Migraties 20261222100000 t/m 20261223120000: toeslag, factuur en creditfactuur
+ * bij een kaartbestelling, gedeeltelijk terugbetalen, Stripe en Telegram per
  * vereniging, onbezorgbare adressen en workflows die vanzelf lopen.
  *
  * Elke migratie moet terug kunnen, twee keer kunnen draaien, en voor een
@@ -18,6 +18,7 @@ import * as stripe from '../../migrations/20261222130000_stripe_per_vereniging';
 import * as telegram from '../../migrations/20261222140000_telegram_webhook_per_vereniging';
 import * as onbezorgbaar from '../../migrations/20261222150000_onbezorgbare_adressen';
 import * as workflows from '../../migrations/20261222160000_workflows_vanzelf';
+import * as creditfacturen from '../../migrations/20261223120000_creditfacturen';
 import { createTestAssociation, createTestUser } from '../testUtils';
 
 const kolommen = (tabel: string) =>
@@ -47,6 +48,7 @@ const MIGRATIES = [
     migratie: workflows,
     erbij: ['workflow_triggers.automatic_since', 'workflow_triggers.last_run_slot'],
   },
+  { naam: 'creditfacturen', migratie: creditfacturen, erbij: ['ticket_credit_notes.refund_id'] },
 ];
 
 describe.each(MIGRATIES)('migratie $naam', ({ migratie, erbij }) => {

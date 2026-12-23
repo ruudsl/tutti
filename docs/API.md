@@ -439,7 +439,8 @@ Content-Type: application/json
 
 `refund-options` geeft wat er nog terug kan (`remaining`) en per kaart wat de
 koper ervoor betaalde. Terugbetaalde kaarten zijn meteen ongeldig en geven hun
-plek terug. Meer terugbetalen dan er nog staat kan niet.
+plek terug. Meer terugbetalen dan er nog staat kan niet. Kreeg de koper een
+factuur, dan volgt er per terugbetaling vanzelf een creditfactuur per mail.
 
 ### Betaalinstellingen en Stripe
 
