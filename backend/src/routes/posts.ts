@@ -8,6 +8,9 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import { createPaginatedResult, paginaBinnen } from '../utils/database';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -109,7 +112,7 @@ function canUserSeePost(post: any, user: any): boolean {
     const userOrchestras = db
       .prepare('SELECT orchestra_id FROM user_orchestras WHERE user_id = ?')
       .all(user.id)
-      .map((r: any) => r.orchestra_id);
+      .map((r) => r.orchestra_id);
 
     const hasMatch = targetOrchestras.some((o: string) => userOrchestras.includes(o));
     if (!hasMatch) {
@@ -149,7 +152,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
@@ -169,8 +172,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -206,8 +210,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(updateCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCategorySchema>;
     const associationId = req.user!.associationId;
 
     const category = db
@@ -229,7 +234,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -305,15 +310,8 @@ router.get(
     const { status, category, search, featured, pinned } = req.query;
     const isAdmin = ['admin', 'music_committee'].includes(req.user!.role);
 
-    let query = `
-        SELECT p.*,
-            u.first_name || ' ' || u.last_name AS author_name,
-            (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id AND pc.deleted_at IS NULL) AS comment_count
-        FROM posts p
-        LEFT JOIN users u ON p.created_by = u.id
-        WHERE p.association_id = ?
-    `;
-    const params: any[] = [associationId];
+    let waar = ' FROM posts p WHERE p.association_id = ?';
+    const params: unknown[] = [associationId];
 
     if (!isAdmin) {
       // De publicatiedatum wordt vergeleken met een ISO-tijdstip, niet met
@@ -330,39 +328,60 @@ router.get(
       // lid buiten het overzicht, en kwam pas na middernacht UTC tevoorschijn -
       // dan verschilt de datum en gaat de vergelijking wel over het jaartal.
       // Juist het nieuwste bericht was dus het bericht dat niemand zag.
-      query += " AND p.status = 'published' AND (p.published_at IS NULL OR p.published_at <= ?)";
+      waar += " AND p.status = 'published' AND (p.published_at IS NULL OR p.published_at <= ?)";
       params.push(new Date().toISOString());
     } else if (status) {
-      query += ' AND p.status = ?';
+      waar += ' AND p.status = ?';
       params.push(status);
     }
 
     if (category) {
-      query += ' AND EXISTS (SELECT 1 FROM post_category_mapping pcm WHERE pcm.post_id = p.id AND pcm.category_id = ?)';
+      waar += ' AND EXISTS (SELECT 1 FROM post_category_mapping pcm WHERE pcm.post_id = p.id AND pcm.category_id = ?)';
       params.push(category);
     }
 
     if (search) {
-      query += ' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?)';
+      waar += ' AND (p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ?)';
       params.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     if (featured === 'true') {
-      query += ' AND p.is_featured = 1';
+      waar += ' AND p.is_featured = 1';
     }
 
     if (pinned === 'true') {
-      query += ' AND p.is_pinned = 1';
+      waar += ' AND p.is_pinned = 1';
     }
 
-    query += ' ORDER BY p.is_pinned DESC, p.published_at DESC NULLS LAST, p.created_at DESC';
+    // De doelgroep van een bericht staat als JSON in de rij, dus of een lid het
+    // mag zien is niet in SQL te tellen. Eerst dus alleen de ids en de
+    // doelgroep, en daarna de inhoud van de berichten op deze pagina.
+    const zichtbaar = (
+      db
+        .prepare(
+          `SELECT p.id, p.target_orchestras, p.target_roles ${waar}
+           ORDER BY p.is_pinned DESC, p.published_at DESC NULLS LAST, p.created_at DESC, p.id`,
+        )
+        .all(...params) as { id: string; target_orchestras: string | null; target_roles: string | null }[]
+    ).filter((p) => isAdmin || canUserSeePost(p, req.user!));
+    const { page, limit, offset } = paginaBinnen(req.query, zichtbaar.length);
+    const postIds = zichtbaar.slice(offset, offset + limit).map((p) => p.id);
 
-    const posts = db.prepare(query).all(...params);
-
-    const visiblePosts = posts.filter((p: any) => isAdmin || canUserSeePost(p, req.user!));
+    const perId = new Map<string, any>();
+    if (postIds.length > 0) {
+      const rijen = db
+        .prepare(
+          `SELECT p.*, u.first_name || ' ' || u.last_name AS author_name,
+                  (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id AND pc.deleted_at IS NULL) AS comment_count
+           FROM posts p LEFT JOIN users u ON p.created_by = u.id
+           WHERE p.association_id = ? AND p.id IN (${postIds.map(() => '?').join(',')})`,
+        )
+        .all(associationId, ...postIds) as (Rij<'posts'> & { author_name: string | null; comment_count: number })[];
+      for (const rij of rijen) perId.set(rij.id, rij);
+    }
+    const visiblePosts = postIds.map((id) => perId.get(id));
 
     // Get categories and read status for all visible posts in two batch queries
-    const postIds = visiblePosts.map((p: any) => p.id);
     const categoriesByPost = new Map<string, any[]>();
     const readPostIds = new Set<string>();
 
@@ -378,7 +397,8 @@ router.get(
             WHERE pcm.post_id IN (${placeholders})
         `,
         )
-        .all(...postIds) as any[];
+        .all(...postIds) as (Pick<Rij<'post_categories'>, 'id' | 'name' | 'slug' | 'color'> &
+        Pick<Rij<'post_category_mapping'>, 'post_id'>)[];
 
       for (const row of allCategories) {
         const list = categoriesByPost.get(row.post_id) || [];
@@ -393,14 +413,14 @@ router.get(
             WHERE user_id = ? AND post_id IN (${placeholders})
         `,
         )
-        .all(req.user!.id, ...postIds) as any[];
+        .all(req.user!.id, ...postIds) as Pick<Rij<'post_reads'>, 'post_id'>[];
 
       for (const row of readRows) {
         readPostIds.add(row.post_id);
       }
     }
 
-    const result = visiblePosts.map((p: any) => {
+    const result = visiblePosts.map((p) => {
       const categories = categoriesByPost.get(p.id) || [];
       const isRead = readPostIds.has(p.id);
 
@@ -425,7 +445,7 @@ router.get(
       };
     });
 
-    res.json(result);
+    res.json(createPaginatedResult(result, zichtbaar.length, page, limit));
   }),
 );
 
@@ -541,8 +561,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createPostSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPostSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPostSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -629,13 +650,14 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updatePostSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updatePostSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePostSchema>;
     const associationId = req.user!.associationId;
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -648,7 +670,7 @@ router.put(
     controleerCategorieen(data.categoryIds ?? [], post.association_id);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -757,7 +779,7 @@ router.delete(
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -778,13 +800,14 @@ router.delete(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const post = db
       .prepare('SELECT * FROM posts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'posts'> | undefined;
 
     if (!post) {
       throw new ApiError(404, 'Bericht niet gevonden.');
@@ -835,7 +858,8 @@ router.post(
     `,
     ).run(commentId, req.params.id, req.user!.id, data.content, data.parentId || null, now, now);
 
-    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as any;
+    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as
+      Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
     res.status(201).json({
       id: commentId,
@@ -869,7 +893,7 @@ router.delete(
          JOIN posts p ON pc.post_id = p.id
          WHERE pc.id = ? AND pc.post_id = ? AND p.association_id = ? AND pc.deleted_at IS NULL`,
       )
-      .get(req.params.commentId, req.params.postId, req.user!.associationId) as any;
+      .get(req.params.commentId, req.params.postId, req.user!.associationId) as Rij<'post_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -905,7 +929,7 @@ export async function processScheduledPosts(): Promise<number> {
         WHERE status = 'scheduled' AND published_at <= ?
     `,
     )
-    .all(now) as any[];
+    .all(now) as Pick<Rij<'posts'>, 'id' | 'title' | 'association_id' | 'created_by'>[];
 
   if (scheduledPosts.length === 0) {
     return 0;

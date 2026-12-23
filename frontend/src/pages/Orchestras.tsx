@@ -291,7 +291,7 @@ export default function Orchestras() {
                   </h3>
                   {selectedOrchestra.members?.length > 0 ? (
                     <div className="tags mb-2">
-                      {selectedOrchestra.members.map((member: any) => (
+                      {selectedOrchestra.members.map((member) => (
                         <span key={member.id} className="tag">
                           {member.firstName} {member.lastName}
                         </span>
@@ -312,7 +312,7 @@ export default function Orchestras() {
 
                   {selectedOrchestra.lists?.length > 0 ? (
                     <div>
-                      {selectedOrchestra.lists.map((list: any) => (
+                      {selectedOrchestra.lists.map((list) => (
                         <div
                           key={list.id}
                           className="flex justify-between items-center"

@@ -7,6 +7,9 @@ import { withTransaction, getPaginationParams, createPaginatedResult } from '../
 import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, langeTekst, tekst, verzoek } from '../utils/velden';
 
 const sanitizeForLog = (value: unknown): string =>
   String(value)
@@ -275,7 +278,7 @@ router.get(
     const condition = req.query.condition as string | undefined;
 
     let whereClause = 'WHERE a.association_id = ? AND a.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(a.name) LIKE ? OR LOWER(a.instrument_type) LIKE ? OR LOWER(a.serial_number) LIKE ? OR LOWER(a.barcode) LIKE ?)`;
@@ -315,7 +318,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const items = rows.map((row: any) => ({
+    const items = rows.map((row) => ({
       ...mapAssetRow(row),
       assignedUser: row.assigned_to_user_id
         ? {
@@ -349,7 +352,15 @@ router.get(
         WHERE association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as {
+      total: number;
+      available: number | null;
+      on_loan: number | null;
+      in_repair: number | null;
+      in_storage: number | null;
+      total_value: number | null;
+      total_replacement_value: number | null;
+    };
 
     const byCategory = db
       .prepare(
@@ -424,7 +435,7 @@ router.get(
       .all(req.user!.associationId, days);
 
     res.json(
-      items.map((row: any) => ({
+      items.map((row) => ({
         ...mapAssetRow(row),
         assignedUser: row.assigned_to_user_id
           ? {
@@ -452,7 +463,9 @@ router.get(
         WHERE a.id = ? AND a.association_id = ? AND a.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'instrument_assets'> & { first_name: string | null; last_name: string | null; email: string | null })
+      | undefined;
 
     if (!row) {
       throw new ApiError(404, 'Instrument niet gevonden');
@@ -514,7 +527,7 @@ router.get(
             email: row.email,
           }
         : null,
-      valuations: valuations.map((v: any) => ({
+      valuations: valuations.map((v) => ({
         id: v.id,
         valuationDate: v.valuation_date,
         valuationType: v.valuation_type,
@@ -524,7 +537,7 @@ router.get(
         conditionAtValuation: v.condition_at_valuation,
         notes: v.notes,
       })),
-      repairs: repairs.map((r: any) => ({
+      repairs: repairs.map((r) => ({
         id: r.id,
         repairType: r.repair_type,
         priority: r.priority,
@@ -535,7 +548,7 @@ router.get(
         reportedDate: r.reported_date,
         completedDate: r.completed_date,
       })),
-      loans: loans.map((l: any) => ({
+      loans: loans.map((l) => ({
         id: l.id,
         borrower: { id: l.borrower_user_id, firstName: l.first_name, lastName: l.last_name },
         loanType: l.loan_type,
@@ -544,7 +557,7 @@ router.get(
         actualReturnDate: l.actual_return_date,
         status: l.status,
       })),
-      documents: documents.map((d: any) => ({
+      documents: documents.map((d) => ({
         id: d.id,
         documentType: d.document_type,
         title: d.title,
@@ -569,9 +582,10 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createAssetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     try {
-      const data = createAssetSchema.parse(req.body);
+      const data = req.body as z.infer<typeof createAssetSchema>;
       const id = uuidv4();
 
       let nextMaintenanceDue: string | null = null;
@@ -653,8 +667,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(updateAssetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAssetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssetSchema>;
 
     const existing = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -778,8 +793,9 @@ router.post(
   '/:id/valuations',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createValuationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createValuationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createValuationSchema>;
 
     const asset = db
       .prepare('SELECT id FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -855,7 +871,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      valuations.map((v: any) => ({
+      valuations.map((v) => ({
         id: v.id,
         valuationDate: v.valuation_date,
         valuationType: v.valuation_type,
@@ -883,12 +899,13 @@ router.post(
   '/:id/repairs',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createRepairSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createRepairSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createRepairSchema>;
 
     const asset = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'instrument_assets'> | undefined;
 
     if (!asset) {
       throw new ApiError(404, 'Instrument niet gevonden');
@@ -965,7 +982,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      repairs.map((r: any) => ({
+      repairs.map((r) => ({
         id: r.id,
         repairType: r.repair_type,
         priority: r.priority,
@@ -997,8 +1014,9 @@ router.put(
   '/:assetId/repairs/:repairId',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(updateRepairSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateRepairSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateRepairSchema>;
 
     const repair = db
       .prepare(
@@ -1008,7 +1026,7 @@ router.put(
         WHERE r.id = ? AND a.association_id = ?
     `,
       )
-      .get(req.params.repairId, req.user!.associationId) as any;
+      .get(req.params.repairId, req.user!.associationId) as Rij<'instrument_repairs'> | undefined;
 
     if (!repair) {
       throw new ApiError(404, 'Reparatie niet gevonden');
@@ -1090,12 +1108,13 @@ router.post(
   '/:id/loans',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createLoanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createLoanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createLoanSchema>;
 
     const asset = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'instrument_assets'> | undefined;
 
     if (!asset) {
       throw new ApiError(404, 'Instrument niet gevonden');
@@ -1186,7 +1205,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      loans.map((l: any) => ({
+      loans.map((l) => ({
         id: l.id,
         borrower: {
           id: l.borrower_user_id,
@@ -1219,8 +1238,9 @@ router.post(
   '/:assetId/loans/:loanId/return',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(returnLoanSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = returnLoanSchema.parse(req.body);
+    const data = req.body as z.infer<typeof returnLoanSchema>;
 
     const loan = db
       .prepare(
@@ -1230,7 +1250,7 @@ router.post(
         WHERE l.id = ? AND a.association_id = ? AND l.status = 'active'
     `,
       )
-      .get(req.params.loanId, req.user!.associationId) as any;
+      .get(req.params.loanId, req.user!.associationId) as Rij<'instrument_loans'> | undefined;
 
     if (!loan) {
       throw new ApiError(404, 'Uitleen niet gevonden of al teruggebracht');
@@ -1301,8 +1321,9 @@ router.post(
   '/:id/documents',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(createDocumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createDocumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createDocumentSchema>;
 
     const asset = db
       .prepare('SELECT id FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1372,7 +1393,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      documents.map((d: any) => ({
+      documents.map((d) => ({
         id: d.id,
         documentType: d.document_type,
         title: d.title,
@@ -1458,7 +1479,7 @@ router.get(
       .all(req.params.id, limit, offset);
 
     res.json(
-      history.map((h: any) => ({
+      history.map((h) => ({
         id: h.id,
         eventType: h.event_type,
         eventDate: h.event_date,
@@ -1476,18 +1497,21 @@ router.get(
 
 // ===========================================
 // RECORD MAINTENANCE
+const nieuwRecordMaintenanceSchema = verzoek({ date: tekst(40), notes: langeTekst(), cost: getal() });
+
 // ===========================================
 
 router.post(
   '/:id/record-maintenance',
   authenticateToken,
   requireRole('admin', 'equipment_committee'),
+  validate(nieuwRecordMaintenanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { date, notes, cost } = req.body;
 
     const asset = db
       .prepare('SELECT * FROM instrument_assets WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'instrument_assets'> | undefined;
 
     if (!asset) {
       throw new ApiError(404, 'Instrument niet gevonden');

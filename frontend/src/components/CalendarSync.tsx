@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { showSuccess, showError } from '../utils/toast';
 import { ConfirmDialog } from './ConfirmDialog';
+import { foutmelding } from '../utils/foutmelding';
 
 interface CalendarSettings {
   feedUrl: string;
@@ -33,7 +34,7 @@ export function CalendarSync() {
   const [confirmAction, setConfirmAction] = useState<null | 'regenerate' | 'disconnect'>(null);
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings();
 
     // Handle OAuth callback results
     const calendarConnected = searchParams.get('calendar_connected');
@@ -43,7 +44,7 @@ export function CalendarSync() {
       showSuccess(t('calendar.googleConnected'));
       searchParams.delete('calendar_connected');
       setSearchParams(searchParams);
-      loadSettings();
+      void loadSettings();
     }
 
     if (calendarError) {
@@ -65,7 +66,7 @@ export function CalendarSync() {
     try {
       const data = await getCalendarSettings();
       setSettings(data);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to load calendar settings:', error);
       // Zonder melding toont dit scherm een leeg feed-veld en de knop "koppel
       // Google", precies alsof het lid nog niets had ingesteld. Dat is niet te
@@ -94,8 +95,8 @@ export function CalendarSync() {
       const data = await regenerateCalendarFeed();
       setSettings((prev) => (prev ? { ...prev, feedUrl: data.feedUrl } : null));
       showSuccess(t('calendar.feedRegenerated'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('common.error'));
+    } catch (error) {
+      showError(foutmelding(error, t('common.error')));
     } finally {
       setIsRegenerating(false);
       setConfirmAction(null);
@@ -110,8 +111,8 @@ export function CalendarSync() {
       await updateCalendarSettings({ [setting]: newValue });
       setSettings((prev) => (prev ? { ...prev, [setting]: newValue } : null));
       showSuccess(t('calendar.settingsUpdated'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('common.error'));
+    } catch (error) {
+      showError(foutmelding(error, t('common.error')));
     }
   };
 
@@ -119,8 +120,8 @@ export function CalendarSync() {
     try {
       const { authUrl } = await startGoogleAuth();
       window.location.href = authUrl;
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('calendar.errors.notConfigured'));
+    } catch (error) {
+      showError(foutmelding(error, t('calendar.errors.notConfigured')));
     }
   };
 
@@ -132,8 +133,8 @@ export function CalendarSync() {
         prev ? { ...prev, googleConnected: false, googleCalendarId: null, lastSync: null } : null,
       );
       showSuccess(t('calendar.googleDisconnected'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('common.error'));
+    } catch (error) {
+      showError(foutmelding(error, t('common.error')));
     }
   };
 
@@ -142,9 +143,9 @@ export function CalendarSync() {
     try {
       const result = await syncGoogleCalendar();
       showSuccess(result.message);
-      loadSettings();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('common.error'));
+      void loadSettings();
+    } catch (error) {
+      showError(foutmelding(error, t('common.error')));
     } finally {
       setIsSyncing(false);
     }

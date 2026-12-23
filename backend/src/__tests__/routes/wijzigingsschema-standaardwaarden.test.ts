@@ -31,6 +31,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { routebestanden } from '../routebestanden';
 
 const ROUTES_MAP = path.join(__dirname, '../../routes');
 const VALIDATIE_MAP = path.join(__dirname, '../../validation');
@@ -76,11 +77,7 @@ function standaardwaardenOpTopniveau(inhoud: string): number {
 }
 
 function lees(map: string): { naam: string; bron: string }[] {
-  return fs
-    .readdirSync(map)
-    .filter((n) => n.endsWith('.ts'))
-    .sort()
-    .map((naam) => ({ naam, bron: fs.readFileSync(path.join(map, naam), 'utf-8') }));
+  return routebestanden(map).map((naam) => ({ naam, bron: fs.readFileSync(path.join(map, naam), 'utf-8') }));
 }
 
 const bestanden = [...lees(ROUTES_MAP), ...lees(VALIDATIE_MAP)];

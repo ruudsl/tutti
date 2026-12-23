@@ -599,60 +599,31 @@ useEffect(() => {
 
 ## Offline Support Hooks
 
-### useOffline
-
-Network status and offline data sync.
-
-```typescript
-import { useOffline, useOfflineData } from '../hooks/useOffline';
-
-const {
-  isOnline,
-  isOffline,
-  pendingChanges,
-  conflicts,
-  hasConflicts,
-  isSyncing,
-  forceSync,
-  resolveConflict,
-  clearOfflineData,
-} = useOffline();
-
-// Offline-first data loading
-const { data, isLoading, error, isFromCache } = useOfflineData(
-  fetchOnline, // Function to fetch from server
-  getCached, // Function to get from IndexedDB
-  cacheData, // Function to save to IndexedDB
-  [dependency], // Deps array
-);
-```
-
-### useOfflineMutation
-
-Queue mutations while offline.
-
-```typescript
-import { useOfflineMutation, usePendingMutationsCount } from '../hooks/useOfflineMutation';
-
-const mutation = useOfflineMutation((data) => api.updateItem(data), {
-  onSuccess: (data) => showSuccess('Saved'),
-  onError: (error) => showError(error.message),
-  invalidateKeys: [['items']],
-  mutationKey: 'updateItem',
-});
-
-// Check pending offline mutations
-const pendingCount = usePendingMutationsCount();
-```
-
 ### useOfflineData
 
-Offline-first data fetching with caching.
+De stand van de offline synchronisatie. Telt wat er nog naar de server moet en verstuurt dat bij het openen en zodra de verbinding terugkomt.
 
 ```typescript
-import { useOfflineData } from '../hooks/useOfflineData';
+import { useOfflineData, useSyncStatus } from '../hooks/useOfflineData';
 
-const { data, isLoading, isFromCache } = useOfflineData(musicPieceId);
+const { syncState, syncAll, syncEntity, clearOfflineData } = useOfflineData();
+
+// Alleen de stand, voor een melder in beeld
+const { isOnline, isSyncing, pendingMutations, lastSyncAt, error } = useSyncStatus();
+```
+
+`pendingMutations` is het aantal wijzigingen van de ingelogde gebruiker in de wachtrij. `clearOfflineData` wist alles, ook wat nog niet is verstuurd.
+
+De opslag staat in `lib/offlineStorage.ts`, de wachtrij en de annotaties in `lib/offlineDb.ts`. Tekeningen gaan de wachtrij in met `bewaarVerschil(vorige, volgende)`: die vergelijkt twee lijsten en legt per verschil een wijziging vast. Uitloggen op verzoek van de gebruiker gaat met `useUitloggen()`, niet rechtstreeks met `logout()`; die verstuurt eerst wat er wacht en vraagt het als dat niet lukt.
+
+### useOnlineStatus
+
+Of de browser denkt online te zijn. Staat in een eigen bestand, zodat de opslaglaag niet meekomt.
+
+```typescript
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+
+const isOnline = useOnlineStatus();
 ```
 
 ---

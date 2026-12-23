@@ -5,6 +5,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { id, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -256,7 +258,7 @@ router.get(
       | undefined;
 
     if (!layout) {
-      throw new ApiError(404, 'Venue layout not found');
+      throw new ApiError(404, 'Zaalindeling niet gevonden.');
     }
 
     // Get all seats for this layout
@@ -341,7 +343,7 @@ router.put(
       .get(id, req.user!.associationId);
 
     if (!existing) {
-      throw new ApiError(404, 'Venue layout not found');
+      throw new ApiError(404, 'Zaalindeling niet gevonden.');
     }
 
     // Check if layout is in use by any concert
@@ -446,7 +448,7 @@ router.put(
         if (bezet.length > 0) {
           throw new ApiError(
             409,
-            `Cannot delete seats with active reservations: ${bezet.map((s) => `${s.row_name}${s.seat_number}`).join(', ')}`,
+            `Deze stoelen zijn gereserveerd en niet te verwijderen: ${bezet.map((s) => `${s.row_name}${s.seat_number}`).join(', ')}`,
           );
         }
 
@@ -535,7 +537,7 @@ router.delete(
       .get(id, req.user!.associationId) as { id: string; name: string } | undefined;
 
     if (!existing) {
-      throw new ApiError(404, 'Venue layout not found');
+      throw new ApiError(404, 'Zaalindeling niet gevonden.');
     }
 
     // Check if layout is in use by any concert
@@ -548,7 +550,10 @@ router.delete(
       .all(id) as { id: string; name: string }[];
 
     if (inUse.length > 0) {
-      throw new ApiError(409, `Layout is in use by ${inUse.length} concert(s): ${inUse.map((c) => c.name).join(', ')}`);
+      throw new ApiError(
+        409,
+        `Deze zaalindeling is in gebruik bij ${inUse.length} concert(en): ${inUse.map((c) => c.name).join(', ')}`,
+      );
     }
 
     // Delete layout (seats will cascade)
@@ -590,7 +595,7 @@ router.post(
       .get(id, req.user!.associationId);
 
     if (!existing) {
-      throw new ApiError(404, 'Venue layout not found');
+      throw new ApiError(404, 'Zaalindeling niet gevonden.');
     }
 
     const { seats, deleteOtherSeats } = validation.data;
@@ -677,7 +682,7 @@ router.post(
         if (reserved.length > 0) {
           throw new ApiError(
             409,
-            `Cannot delete seats with active reservations: ${reserved.map((s) => `${s.row_name}${s.seat_number}`).join(', ')}`,
+            `Deze stoelen zijn gereserveerd en niet te verwijderen: ${reserved.map((s) => `${s.row_name}${s.seat_number}`).join(', ')}`,
           );
         }
 
@@ -775,11 +780,11 @@ concertSeatsRouter.get(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     if (!concert.venue_layout_id || !concert.is_seated_event) {
-      throw new ApiError(400, 'This concert does not have assigned seating');
+      throw new ApiError(400, 'Dit concert heeft geen vaste plaatsen.');
     }
 
     // Get all seats with their reservation status
@@ -927,11 +932,11 @@ concertSeatsRouter.post(
       | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     if (!concert.venue_layout_id || !concert.is_seated_event) {
-      throw new ApiError(400, 'This concert does not have assigned seating');
+      throw new ApiError(400, 'Dit concert heeft geen vaste plaatsen.');
     }
 
     // Verify all seats exist and belong to the concert's layout
@@ -946,7 +951,7 @@ concertSeatsRouter.post(
       .all(...seatIds, concert.venue_layout_id) as { id: string }[];
 
     if (seats.length !== seatIds.length) {
-      throw new ApiError(400, "One or more seats do not exist or do not belong to this concert's layout");
+      throw new ApiError(400, 'Een of meer stoelen bestaan niet of horen niet bij de zaalindeling van dit concert.');
     }
 
     // Check if any seats are already reserved/sold
@@ -975,7 +980,7 @@ concertSeatsRouter.post(
     if (unavailable.length > 0) {
       throw new ApiError(
         409,
-        `Seats not available: ${unavailable.map((s) => `${s.row_name}${s.seat_number} (${s.status})`).join(', ')}`,
+        `Deze stoelen zijn niet beschikbaar: ${unavailable.map((s) => `${s.row_name}${s.seat_number} (${s.status})`).join(', ')}`,
       );
     }
 
@@ -1012,6 +1017,11 @@ concertSeatsRouter.post(
   }),
 );
 
+const verwijderConcertsSeatsReserveSchema = verzoek({
+  seatIds: z.array(z.string().max(200)).max(5000).nullish(),
+  orderId: id(),
+});
+
 /**
  * @swagger
  * /concerts/{id}/seats/reserve:
@@ -1022,6 +1032,7 @@ concertSeatsRouter.post(
 concertSeatsRouter.delete(
   '/concerts/:id/seats/reserve',
   authenticateToken,
+  validate(verwijderConcertsSeatsReserveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id: concertId } = req.params;
     const { seatIds, orderId } = req.body as { seatIds?: string[]; orderId?: string };
@@ -1036,7 +1047,7 @@ concertSeatsRouter.delete(
       .get(concertId, req.user!.associationId) as { id: string; name: string } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     let result;
@@ -1064,7 +1075,7 @@ concertSeatsRouter.delete(
         )
         .run(concertId, ...seatIds);
     } else {
-      throw new ApiError(400, 'Either seatIds or orderId is required');
+      throw new ApiError(400, 'Geef stoelen of een bestelling op.');
     }
 
     logger.info(`Seat reservations released for concert ${concert.name}`, {

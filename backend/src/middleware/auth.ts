@@ -6,6 +6,7 @@ import logger from '../utils/logger';
 import { hashToken, findSessionByTokenHash, registerSession, updateSessionActivityByHash } from '../utils/sessionStore';
 import { verifyDownloadToken, DownloadTokenPayload, controleerBronToken, Bronsoort } from '../utils/downloadToken';
 import { moetTweestapInstellen } from '../services/tweestapVerplicht';
+import { metKenmerk } from '../documentatie/kenmerken';
 
 export interface UserPayload {
   id: string;
@@ -309,9 +310,10 @@ const GEEN_UITZONDERING: Uitzondering = { wachtwoord: false, tweestap: false };
  * dat is, en het lid nog binnen mag (beoordeelLid).
  */
 export function authenticateBronDownload(soort: Bronsoort, bronUitVerzoek: (req: Request) => string) {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
+  const aanmelden = (req: AuthRequest, res: Response, next: NextFunction) => {
     authenticeer(req, res, next, GEEN_UITZONDERING, { soort, id: bronUitVerzoek(req) });
   };
+  return metKenmerk(aanmelden, { aangemeld: true });
 }
 
 /** De bron die een downloadroute aanbiedt, voor een brontoken in de URL. */
@@ -444,7 +446,7 @@ function authenticeer(
 }
 
 export function requireRole(...roles: string[]) {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
+  const bewaker = (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Niet geauthenticeerd.' });
     }
@@ -455,6 +457,7 @@ export function requireRole(...roles: string[]) {
 
     next();
   };
+  return metKenmerk(bewaker, { aangemeld: true, rollen: roles });
 }
 
 /**
@@ -514,7 +517,7 @@ export function requireMinRole(minRole: 'admin' | 'music_committee' | 'conductor
     member: 1,
   };
 
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
+  const bewaker = (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Niet geauthenticeerd.' });
     }
@@ -528,13 +531,14 @@ export function requireMinRole(minRole: 'admin' | 'music_committee' | 'conductor
 
     next();
   };
+  return metKenmerk(bewaker, { aangemeld: true, minimaleRol: minRole });
 }
 
 /**
  * Check if user is section leader for a specific instrument section
  */
 export function requireSectionLeader(getInstrumentId: (req: AuthRequest) => string | undefined) {
-  return async (req: AuthRequest, res: Response, next: NextFunction) => {
+  const bewaker = async (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Niet geauthenticeerd.' });
     }
@@ -562,6 +566,7 @@ export function requireSectionLeader(getInstrumentId: (req: AuthRequest) => stri
 
     return res.status(403).json({ error: 'Je kunt alleen je eigen sectie beheren.' });
   };
+  return metKenmerk(bewaker, { aangemeld: true, minimaleRol: 'section_leader' });
 }
 
 /**
@@ -632,3 +637,13 @@ export function optionalAuth(req: AuthRequest, res: Response, next: NextFunction
 
   next();
 }
+
+// Voor de API-documentatie, zie documentatie/openapi.ts.
+for (const aanmelden of [
+  authenticateToken,
+  authenticateTokenBijTijdelijkWachtwoord,
+  authenticateTokenBijTweestapInstellen,
+]) {
+  metKenmerk(aanmelden, { aangemeld: true });
+}
+metKenmerk(requireSuperAdmin, { aangemeld: true, superbeheerder: true });

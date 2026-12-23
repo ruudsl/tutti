@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getSessions, revokeSession, revokeAllSessions } from '../api';
 import { queryKeys } from '../lib/queryClient';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 export function SessionsManager() {
   const { t } = useTranslation();
@@ -21,8 +22,8 @@ export function SessionsManager() {
       queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
       showSuccess(t('sessions.revoked'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Error revoking session');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Error revoking session'));
     },
   });
 
@@ -33,8 +34,8 @@ export function SessionsManager() {
       showSuccess(`${t('sessions.allRevoked')} (${data.revokedCount})`);
       setConfirmRevokeAll(false);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Error revoking sessions');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Error revoking sessions'));
     },
   });
 

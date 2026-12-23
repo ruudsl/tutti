@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useDebounce } from './useDebounce';
 import {
@@ -175,7 +176,7 @@ export function useSearch(initialQuery = '', filters: SearchFilters = {}) {
 
       try {
         await bewaarZoekopdracht(searchQuery);
-        fetchRecentSearches();
+        void fetchRecentSearches();
       } catch {
         // Ignore errors when saving recent search
       }
@@ -240,13 +241,13 @@ export function useSearch(initialQuery = '', filters: SearchFilters = {}) {
 
   // Search when debounced query changes
   useEffect(() => {
-    search(debouncedQuery, stableFilters);
-    fetchSuggestions(debouncedQuery);
+    void search(debouncedQuery, stableFilters);
+    void fetchSuggestions(debouncedQuery);
   }, [debouncedQuery, stableFilters, search, fetchSuggestions]);
 
   // Load recent searches on mount
   useEffect(() => {
-    fetchRecentSearches();
+    void fetchRecentSearches();
   }, [fetchRecentSearches]);
 
   // Cleanup on unmount
@@ -309,12 +310,17 @@ export function useSearch(initialQuery = '', filters: SearchFilters = {}) {
  * ```
  */
 export function useSearchCategoryLabels() {
+  const { t } = useTranslation();
   return {
-    music: { label: 'Muziek', icon: 'music' },
-    member: { label: 'Leden', icon: 'user' },
-    orchestra: { label: 'Orkesten', icon: 'orchestra' },
-    list: { label: 'Lijsten', icon: 'list' },
-    rehearsal: { label: 'Repetities', icon: 'calendar' },
-    settings: { label: 'Instellingen', icon: 'settings' },
+    music: { label: t('search.typeMusic'), icon: 'music' },
+    member: { label: t('search.typeMember'), icon: 'user' },
+    orchestra: { label: t('search.typeOrchestra'), icon: 'orchestra' },
+    list: { label: t('search.typeList'), icon: 'list' },
+    rehearsal: { label: t('search.typeRehearsal'), icon: 'calendar' },
+    concert: { label: t('search.typeConcert'), icon: 'calendar' },
+    task: { label: t('search.typeTask'), icon: 'check' },
+    wiki: { label: t('search.typeWiki'), icon: 'file' },
+    post: { label: t('search.typePost'), icon: 'message' },
+    settings: { label: t('search.typeSettings'), icon: 'settings' },
   };
 }

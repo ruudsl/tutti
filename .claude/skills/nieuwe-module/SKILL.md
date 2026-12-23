@@ -36,7 +36,7 @@ bewaakt dat elke module een pad heeft.
 
 ## 2. De routes afsluiten (backend)
 
-In elke `backend/src/routes/*.ts` die bij de module hoort:
+In elk bestand onder `backend/src/routes/` dat bij de module hoort:
 
 ```ts
 import { requireModule } from '../middleware/requireModule';

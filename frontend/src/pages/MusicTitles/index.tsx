@@ -1,4 +1,5 @@
 import { useReducer, useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useMusicTitles } from '../../hooks/useMusicTitles';
@@ -25,6 +26,7 @@ import { ImslpSearch } from '../../components/ImslpSearch';
 import { initialState, musicTitlesReducer } from './musicTitlesReducer';
 import { TitleRow } from './TitleRow';
 import { TitleMetaModal } from './TitleMetaModal';
+import { foutmelding } from '../../utils/foutmelding';
 
 // Number of table rows rendered per incremental batch
 const TITLES_BATCH_SIZE = 100;
@@ -75,6 +77,13 @@ export default function MusicTitles() {
     imslpSearchTitle,
     showStreamingEditor,
   } = state;
+
+  // Vanuit het algemene zoekvenster: /titles?search=...
+  const { key: verwijzing, search: query } = useLocation();
+  useEffect(() => {
+    const term = new URLSearchParams(query).get('search');
+    if (term !== null) dispatch({ type: 'SET_SEARCH', payload: term });
+  }, [verwijzing, query]);
 
   // Debounce search for API calls
   const debouncedSearch = useDebounce(search, 300);
@@ -147,10 +156,10 @@ export default function MusicTitles() {
     try {
       const data = await searchMusicaInfo(editingTitle.title);
       dispatch({ type: 'MUSICAINFO_SEARCH_SUCCESS', payload: { results: data.results, searchUrl: data.searchUrl } });
-    } catch (error: any) {
+    } catch (error) {
       dispatch({
         type: 'MUSICAINFO_SEARCH_ERROR',
-        payload: error.response?.data?.error || t('titles.musicaInfoError'),
+        payload: foutmelding(error, t('titles.musicaInfoError')),
       });
     }
   }, [editingTitle, t]);
@@ -161,10 +170,10 @@ export default function MusicTitles() {
       try {
         const detail = await getMusicaInfoDetail(artnr);
         dispatch({ type: 'MUSICAINFO_LOAD_DETAIL_SUCCESS', payload: detail });
-      } catch (error: any) {
+      } catch (error) {
         dispatch({
           type: 'MUSICAINFO_LOAD_DETAIL_ERROR',
-          payload: error.response?.data?.error || t('titles.musicaInfoError'),
+          payload: foutmelding(error, t('titles.musicaInfoError')),
         });
       }
     },
@@ -182,8 +191,8 @@ export default function MusicTitles() {
     try {
       const meta = await getYouTubeMeta(titleMetaForm.youtubeUrl);
       dispatch({ type: 'SET_YOUTUBE_META', payload: { title: meta.title, author: meta.author } });
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('titles.errorFetchYouTube'));
+    } catch (error) {
+      showError(foutmelding(error, t('titles.errorFetchYouTube')));
     } finally {
       dispatch({ type: 'SET_FETCHING_YOUTUBE', payload: false });
     }
@@ -214,9 +223,9 @@ export default function MusicTitles() {
           try {
             await uploadTitleMp3(result.id, pendingMp3File);
             showSuccess(t('titles.metadataSaved') + ' + MP3');
-          } catch (mp3Error: any) {
+          } catch (mp3Error) {
             showSuccess(t('titles.metadataSaved'));
-            showError(t('titles.errorUploadMp3') + ': ' + (mp3Error.response?.data?.error || t('errors.generic')));
+            showError(t('titles.errorUploadMp3') + ': ' + foutmelding(mp3Error, t('errors.generic')));
           }
         } else {
           showSuccess(t('titles.metadataSaved'));
@@ -224,8 +233,8 @@ export default function MusicTitles() {
 
         dispatch({ type: 'CLOSE_EDIT_MODAL' });
         refetch();
-      } catch (error: any) {
-        showError(error.response?.data?.error || t('titles.errorSaveMetadata'));
+      } catch (error) {
+        showError(foutmelding(error, t('titles.errorSaveMetadata')));
       } finally {
         dispatch({ type: 'SET_SAVING', payload: false });
       }
@@ -243,8 +252,8 @@ export default function MusicTitles() {
         const result = await uploadTitleMp3(editingTitle.id, file);
         dispatch({ type: 'SET_CURRENT_MP3_PATH', payload: result.mp3FilePath });
         showSuccess(t('titles.mp3Uploaded'));
-      } catch (error: any) {
-        showError(error.response?.data?.error || t('titles.errorUploadMp3'));
+      } catch (error) {
+        showError(foutmelding(error, t('titles.errorUploadMp3')));
       } finally {
         dispatch({ type: 'SET_UPLOADING_MP3', payload: false });
         if (mp3InputRef.current) {
@@ -264,8 +273,8 @@ export default function MusicTitles() {
       await deleteTitleMp3(editingTitle.id);
       dispatch({ type: 'SET_CURRENT_MP3_PATH', payload: null });
       showSuccess(t('titles.mp3Deleted'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('titles.errorDeleteMp3'));
+    } catch (error) {
+      showError(foutmelding(error, t('titles.errorDeleteMp3')));
     }
   }, [editingTitle?.id, currentMp3Path, t, confirmDialog]);
 

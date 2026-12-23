@@ -445,6 +445,15 @@ describe('refundOrder', () => {
 
     expect(laatsteVerzoek().body).toEqual({});
   });
+
+  it('stuurt losse kaarten of een bedrag mee', async () => {
+    antwoordMet({ success: true, message: '' });
+    await refundOrder('o1', '', { ticketIds: ['k1'] });
+    expect(laatsteVerzoek().body).toEqual({ reason: '', ticketIds: ['k1'] });
+
+    await refundOrder('o1', '', { amount: 5 });
+    expect(laatsteVerzoek().body).toEqual({ reason: '', amount: 5 });
+  });
 });
 
 describe('mockPayment', () => {

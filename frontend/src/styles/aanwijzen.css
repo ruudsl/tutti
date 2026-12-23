@@ -1,0 +1,148 @@
+/* Wat er verandert als je iets aanwijst. */
+
+/* ============================================
+   HOVER STATES - CONSISTENT INTERACTIVE EFFECTS
+   ============================================ */
+
+/* Universal transition for interactive elements */
+.interactive,
+a,
+button,
+[role='button'],
+input[type='submit'],
+input[type='button'],
+.clickable {
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+/* Card hover effects */
+.card-hover,
+.music-card,
+.event-card,
+.member-card,
+.dashboard-widget {
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.card-hover:hover,
+.music-card:hover,
+.event-card:hover,
+.member-card:hover,
+.dashboard-widget:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+/* Subtle scale effect for icon buttons */
+.btn-icon:hover:not(:disabled),
+.icon-button:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.btn-icon:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Link hover effects */
+a:not(.btn):not(.nav-link):not(.sidebar-direct-link):not(.sidebar-sub-link) {
+  transition:
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+a:not(.btn):not(.nav-link):not(.sidebar-direct-link):not(.sidebar-sub-link):hover {
+  opacity: 0.8;
+}
+
+/* List item hover effects */
+.list-item-hover,
+.selectable-item {
+  transition: background-color var(--transition-fast);
+}
+
+.list-item-hover:hover,
+.selectable-item:hover {
+  background-color: var(--surface-hover);
+}
+
+/* Ghost button hover */
+.btn-ghost {
+  background: transparent;
+  color: var(--text-light);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* Danger button hover */
+.btn-danger:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+/* Success button hover */
+.btn-success:hover:not(:disabled) {
+  background: #16a34a;
+}
+
+/* Input focus/hover states */
+.form-control:hover:not(:focus):not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+/* Checkbox/Radio hover */
+.form-check-input:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+/* Tab hover effects */
+.tab-button:hover:not(.active):not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* Dropdown item hover */
+.dropdown-item:hover,
+.menu-item:hover {
+  background: var(--surface-hover);
+}
+
+/* Avatar hover for interactive avatars */
+.avatar-interactive:hover {
+  transform: scale(1.05);
+  box-shadow: var(--shadow-md);
+}
+
+/* Chip/Tag hover */
+.chip:hover,
+.tag:hover {
+  background: var(--surface-hover);
+}
+
+/* Dark mode hover adjustments */
+[data-theme='dark'] .card-hover:hover,
+[data-theme='dark'] .music-card:hover,
+[data-theme='dark'] .event-card:hover,
+[data-theme='dark'] .member-card:hover,
+[data-theme='dark'] .dashboard-widget:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .list-item-hover:hover,
+[data-theme='dark'] .selectable-item:hover,
+[data-theme='dark'] .dropdown-item:hover,
+[data-theme='dark'] .menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}

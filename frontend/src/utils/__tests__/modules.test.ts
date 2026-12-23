@@ -125,3 +125,23 @@ describe('isLocationHidden', () => {
     expect(isLocationHidden('/', NONE)).toBe(false);
   });
 });
+
+describe('pagina’s van een concert die bij een module horen', () => {
+  it.each([
+    ['/concerts/c1/stage', 'stage'],
+    ['/concerts/c1/guest-list', 'ticketing'],
+  ])('verbergt %s alleen zonder de module %s', (pad, module) => {
+    expect(isLocationHidden(pad, ALL)).toBe(false);
+    expect(
+      isLocationHidden(
+        pad,
+        ALL.filter((sleutel) => sleutel !== module),
+      ),
+    ).toBe(true);
+  });
+
+  it('laat het concert zelf staan, ook met alle modules uit', () => {
+    expect(isLocationHidden('/concerts', NONE)).toBe(false);
+    expect(isLocationHidden('/concerts/c1', NONE)).toBe(false);
+  });
+});

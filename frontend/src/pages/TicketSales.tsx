@@ -2,9 +2,10 @@ import { currentLocale } from '../utils/locale';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { getTicketSales, getPaymentDetails, exportTicketSalesCsv, refundOrder } from '../api';
+import { getTicketSales, getPaymentDetails, exportTicketSalesCsv } from '../api';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Modal } from '../components/Modal';
+import { TerugbetaalVenster } from '../components/TerugbetaalVenster';
 import { FormField } from '../components/FormField';
 import { SkeletonTable } from '../components/Skeleton';
 import { showSuccess, showError } from '../utils/toast';
@@ -29,8 +30,6 @@ export default function TicketSales() {
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
   const [loadingPaymentDetails, setLoadingPaymentDetails] = useState(false);
   const [showRefundConfirm, setShowRefundConfirm] = useState(false);
-  const [refundReason, setRefundReason] = useState('');
-  const [isRefunding, setIsRefunding] = useState(false);
 
   // Fetch concerts for filter dropdown
   const { data: concertsData } = useConcerts();
@@ -86,24 +85,6 @@ export default function TicketSales() {
       showError(getErrorMessage(error));
     } finally {
       setLoadingPaymentDetails(false);
-    }
-  };
-
-  const handleRefund = async () => {
-    if (!selectedOrder) return;
-
-    setIsRefunding(true);
-    try {
-      await refundOrder(selectedOrder.id, refundReason);
-      showSuccess(t('tickets.refundSuccess'));
-      setShowRefundConfirm(false);
-      setSelectedOrder(null);
-      setRefundReason('');
-      refetch();
-    } catch (error) {
-      showError(getErrorMessage(error));
-    } finally {
-      setIsRefunding(false);
     }
   };
 
@@ -306,7 +287,14 @@ export default function TicketSales() {
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{order.buyerEmail}</div>
                     </td>
                     <td>{order.ticketCount}</td>
-                    <td style={{ fontWeight: 500 }}>{formatCurrency(order.total)}</td>
+                    <td style={{ fontWeight: 500 }}>
+                      {formatCurrency(order.total)}
+                      {order.status === 'paid' && !!order.refundedAmount && (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>
+                          {t('tickets.bestelling.deelsTerugbetaald')}: {formatCurrency(order.refundedAmount)}
+                        </div>
+                      )}
+                    </td>
                     <td>{getStatusBadge(order.status)}</td>
                     <td>
                       {order.paymentMethod ? (
@@ -480,6 +468,14 @@ export default function TicketSales() {
                   ))}
                 </tbody>
                 <tfoot>
+                  {!!selectedOrder.paymentFee && (
+                    <tr>
+                      <td colSpan={3} style={{ textAlign: 'right' }}>
+                        {t('tickets.betaaltoeslag')}:
+                      </td>
+                      <td style={{ textAlign: 'right' }}>{formatCurrency(selectedOrder.paymentFee)}</td>
+                    </tr>
+                  )}
                   <tr>
                     <td colSpan={3} style={{ textAlign: 'right', fontWeight: 'bold' }}>
                       {t('tickets.total')}:
@@ -542,45 +538,16 @@ export default function TicketSales() {
 
       {/* Refund Confirmation Modal */}
       {showRefundConfirm && selectedOrder && (
-        <Modal
-          title={t('tickets.confirmRefund')}
-          onClose={() => {
+        <TerugbetaalVenster
+          bestelling={selectedOrder}
+          formatCurrency={formatCurrency}
+          onSluit={() => setShowRefundConfirm(false)}
+          onTerugbetaald={() => {
             setShowRefundConfirm(false);
-            setRefundReason('');
+            setSelectedOrder(null);
+            refetch();
           }}
-          size="medium"
-        >
-          <p>
-            {t('tickets.refundWarning', {
-              amount: formatCurrency(selectedOrder.total),
-              buyer: selectedOrder.buyerName,
-            })}
-          </p>
-          <FormField label={t('tickets.refundReason')}>
-            <textarea
-              className="form-control"
-              rows={3}
-              value={refundReason}
-              onChange={(e) => setRefundReason(e.target.value)}
-              placeholder={t('tickets.refundReasonPlaceholder')}
-            />
-          </FormField>
-          <div className="flex justify-end gap-2 mt-3">
-            <button
-              className="btn btn-outline"
-              onClick={() => {
-                setShowRefundConfirm(false);
-                setRefundReason('');
-              }}
-              disabled={isRefunding}
-            >
-              {t('common.cancel')}
-            </button>
-            <button className="btn btn-danger" onClick={handleRefund} disabled={isRefunding}>
-              {isRefunding ? t('common.processing') : t('tickets.refund')}
-            </button>
-          </div>
-        </Modal>
+        />
       )}
     </div>
   );

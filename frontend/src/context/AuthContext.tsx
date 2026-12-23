@@ -3,6 +3,7 @@ import type { User, LoginResponse } from '../types';
 import { login as apiLogin, logout as apiLogout, getProfile } from '../api/auth';
 import { clearPersistedCache } from '../lib/queryClient';
 import { clearDownloadTokenCache } from '../utils/downloadUrl';
+import { pasTaalvoorkeurToe } from '../utils/taalvoorkeur';
 
 interface AuthContextType {
   user: User | null;
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .then((freshUser) => {
             if (mounted) {
               setUser(freshUser);
+              void pasTaalvoorkeurToe(freshUser.taal);
               try {
                 localStorage.setItem('user', JSON.stringify(freshUser));
               } catch {
@@ -91,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('token', response.token);
       localStorage.setItem('user', JSON.stringify(response.user));
       setUser(response.user);
+      void pasTaalvoorkeurToe(response.user.taal);
     }
 
     return response;
@@ -134,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // En de offline opslag, want die overleefde het uitloggen.
     //
-    // Beide databases hebben een vaste naam en geen enkel record draagt een
+    // De database heeft een vaste naam en de bewaarde gegevens dragen geen
     // gebruiker- of verenigingsid. Wie na het uitloggen als lid van een andere
     // vereniging inlogt, hield daardoor het repertoire, de repetities, de
     // favorieten, het profiel en de annotaties van zijn voorganger. Op een
@@ -146,25 +149,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // zijn eigen token, en aan de serverkant is dat niet van echt te
     // onderscheiden.
     //
+    // `clearAllData` wist ook de database van voor december 2026, als die op
+    // dit apparaat nog niet was overgezet.
+    //
     // Bewust zonder await: uitloggen mag niet blijven hangen op een database
     // die niet meewerkt. Een fout bij het opruimen wordt gelogd, niet
     // doorgegeven - de gebruiker is dan hoe dan ook uitgelogd.
     //
-    // De twee opruimmodules worden hier pas opgehaald en niet bovenaan
-    // geïmporteerd. Ze trekken allebei dexie mee - 94 KB IndexedDB-laag - en
+    // De opslagmodule wordt hier pas opgehaald en niet bovenaan geïmporteerd.
     // AuthContext zit in het schild dat iedereen binnenhaalt, ook wie alleen
-    // het inlogscherm ziet. Uitloggen is het enige moment waarop ze nodig
-    // zijn, en dan is een extra verzoek niet erg.
-    void Promise.allSettled([
-      import('../lib/offlineStorage').then((m) => m.clearAllData()),
-      import('../lib/offlineDb').then((m) => m.wisAlleOfflineGegevens()),
-    ]).then((uitkomsten) => {
-      for (const uitkomst of uitkomsten) {
-        if (uitkomst.status === 'rejected') {
-          console.error('Offline gegevens konden niet worden gewist bij uitloggen:', uitkomst.reason);
-        }
-      }
-    });
+    // het inlogscherm ziet. Uitloggen is het enige moment waarop hij hier nodig
+    // is, en dan is een extra verzoek niet erg.
+    import('../lib/offlineStorage')
+      .then((m) => m.clearAllData())
+      .catch((fout: unknown) => {
+        console.error('Offline gegevens konden niet worden gewist bij uitloggen:', fout);
+      });
 
     setUser(null);
   };

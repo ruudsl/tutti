@@ -374,6 +374,10 @@ frontend/src/
       useFavorites.test.ts
   lib/
     __tests__/
+      nepIdb.ts              # nabootsing van IndexedDB voor de offline opslag
+      offlineDb.test.ts
+      offlineStorage.test.ts
+      oudeOfflineDb.test.ts
       pdfCache.test.ts
   utils/
     __tests__/

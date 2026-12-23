@@ -15,6 +15,10 @@ const typeIcons: Record<string, string> = {
   orchestra: '\u266B',
   list: '\u2630',
   rehearsal: '\u2315',
+  concert: '\u2605',
+  task: '\u2713',
+  wiki: '\u00B6',
+  post: '\u2709',
   settings: '\u2699',
 };
 
@@ -80,7 +84,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   // Handle result selection
   const handleSelect = useCallback(
     (result: SearchResult) => {
-      saveRecentSearch(query);
+      void saveRecentSearch(query);
       navigate(result.path);
       onClose();
     },
@@ -207,6 +211,10 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
                 <option value="list">{t('search.typeList', 'Lijsten')}</option>
                 <option value="orchestra">{t('search.typeOrchestra', 'Orkesten')}</option>
                 <option value="rehearsal">{t('search.typeRehearsal', 'Repetities')}</option>
+                <option value="concert">{t('search.typeConcert')}</option>
+                <option value="task">{t('search.typeTask')}</option>
+                <option value="wiki">{t('search.typeWiki')}</option>
+                <option value="post">{t('search.typePost')}</option>
               </select>
             </div>
           </div>

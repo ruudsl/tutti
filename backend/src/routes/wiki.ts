@@ -8,6 +8,9 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../middleware/opslagquotum';
+import { canViewPage } from '../services/wikiZichtbaarheid';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const uploadsDir = path.join(process.cwd(), 'uploads', 'wiki');
 if (!fs.existsSync(uploadsDir)) {
@@ -58,13 +61,6 @@ const updatePageSchema = z.object({
 });
 
 // Check if user can view page based on visibility
-function canViewPage(userRole: string, visibility: string): boolean {
-  if (visibility === 'public' || visibility === 'members') return true;
-  if (visibility === 'committee' && ['admin', 'music_committee', 'conductor', 'board'].includes(userRole)) return true;
-  if (visibility === 'admin' && userRole === 'admin') return true;
-  return false;
-}
-
 /**
  * Haal een pagina op en controleer meteen of deze rol hem mag zien.
  *
@@ -82,11 +78,11 @@ function haalZichtbarePagina(req: AuthRequest, kolommen = 'id'): any {
     .get(req.user!.associationId, req.params.slug) as any;
 
   if (!pagina) {
-    throw new ApiError(404, 'Page not found');
+    throw new ApiError(404, 'Pagina niet gevonden.');
   }
 
   if (!canViewPage(req.user!.role, pagina.visibility)) {
-    throw new ApiError(403, 'No access to this page');
+    throw new ApiError(403, 'Je hebt geen toegang tot deze pagina.');
   }
 
   return pagina;
@@ -212,11 +208,11 @@ router.get(
       .get(associationId, req.params.slug) as any;
 
     if (!page) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     if (!canViewPage(userRole, page.visibility)) {
-      throw new ApiError(403, 'No access to this page');
+      throw new ApiError(403, 'Je hebt geen toegang tot deze pagina.');
     }
 
     // Increment view count
@@ -287,16 +283,17 @@ router.get(
 router.post(
   '/',
   requireRole('admin', 'music_committee', 'board'),
+  validate(createPageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createPageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPageSchema>;
 
     // Check slug uniqueness
     const existing = db
       .prepare(`SELECT id FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)
       .get(associationId, data.slug);
     if (existing) {
-      throw new ApiError(409, 'A page with this slug already exists');
+      throw new ApiError(409, 'Er bestaat al een pagina met dit adres.');
     }
 
     const id = uuidv4();
@@ -338,15 +335,16 @@ router.post(
 router.patch(
   '/:slug',
   requireRole('admin', 'music_committee', 'board'),
+  validate(updatePageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updatePageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePageSchema>;
 
     const page = db
       .prepare(`SELECT id, title, content FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)
-      .get(associationId, req.params.slug) as any;
+      .get(associationId, req.params.slug) as Pick<Rij<'wiki_pages'>, 'id' | 'title' | 'content'> | undefined;
     if (!page) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     const now = new Date().toISOString();
@@ -355,7 +353,7 @@ router.patch(
     if (data.content !== undefined || data.title !== undefined) {
       const versionCount = db
         .prepare(`SELECT COUNT(*) as count FROM wiki_page_versions WHERE page_id = ?`)
-        .get(page.id) as any;
+        .get(page.id) as { count: number };
       const newVersionNumber = versionCount.count + 1;
 
       db.prepare(
@@ -375,7 +373,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -450,7 +448,7 @@ router.delete(
       .run(verwijderdOp, uuidv4().slice(0, 8), associationId, req.params.slug);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     res.json({ message: 'Page deleted' });
@@ -476,7 +474,7 @@ router.get(
       .all(page.id);
 
     res.json(
-      versions.map((v: any) => ({
+      versions.map((v) => ({
         id: v.id,
         versionNumber: v.version_number,
         title: v.title,
@@ -504,10 +502,11 @@ router.get(
     WHERE v.id = ? AND v.page_id = ?
   `,
       )
-      .get(req.params.versionId, page.id) as any;
+      .get(req.params.versionId, page.id) as
+      (Rij<'wiki_page_versions'> & { created_by_name: string | null }) | undefined;
 
     if (!version) {
-      throw new ApiError(404, 'Version not found');
+      throw new ApiError(404, 'Versie niet gevonden.');
     }
 
     res.json({
@@ -532,16 +531,16 @@ router.post(
 
     const page = db
       .prepare(`SELECT id, title, content FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)
-      .get(associationId, req.params.slug) as any;
+      .get(associationId, req.params.slug) as Pick<Rij<'wiki_pages'>, 'id' | 'title' | 'content'> | undefined;
     if (!page) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     const version = db
       .prepare(`SELECT * FROM wiki_page_versions WHERE id = ? AND page_id = ?`)
-      .get(req.params.versionId, page.id) as any;
+      .get(req.params.versionId, page.id) as Rij<'wiki_page_versions'> | undefined;
     if (!version) {
-      throw new ApiError(404, 'Version not found');
+      throw new ApiError(404, 'Versie niet gevonden.');
     }
 
     const now = new Date().toISOString();
@@ -549,7 +548,7 @@ router.post(
     // Create new version for the restore
     const versionCount = db
       .prepare(`SELECT COUNT(*) as count FROM wiki_page_versions WHERE page_id = ?`)
-      .get(page.id) as any;
+      .get(page.id) as { count: number };
     const newVersionNumber = versionCount.count + 1;
 
     db.prepare(
@@ -597,7 +596,7 @@ router.get(
       .all(page.id);
 
     res.json(
-      attachments.map((a: any) => ({
+      attachments.map((a) => ({
         id: a.id,
         filename: a.file_path,
         originalFilename: a.file_name,
@@ -621,13 +620,13 @@ router.post(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const page = db
       .prepare(`SELECT id FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)
-      .get(req.user!.associationId, req.params.slug) as any;
+      .get(req.user!.associationId, req.params.slug) as Pick<Rij<'wiki_pages'>, 'id'> | undefined;
     if (!page) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     if (!req.file) {
-      throw new ApiError(400, 'No file uploaded');
+      throw new ApiError(400, 'Geen bestand ontvangen.');
     }
 
     await bewaakOpslagNaUpload(req, uploadsDir);
@@ -657,16 +656,16 @@ router.delete(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const page = db
       .prepare(`SELECT id FROM wiki_pages WHERE association_id = ? AND slug = ? AND deleted_at IS NULL`)
-      .get(req.user!.associationId, req.params.slug) as any;
+      .get(req.user!.associationId, req.params.slug) as Pick<Rij<'wiki_pages'>, 'id'> | undefined;
     if (!page) {
-      throw new ApiError(404, 'Page not found');
+      throw new ApiError(404, 'Pagina niet gevonden.');
     }
 
     const attachment = db
       .prepare(`SELECT file_path FROM wiki_attachments WHERE id = ? AND page_id = ?`)
-      .get(req.params.attachmentId, page.id) as any;
+      .get(req.params.attachmentId, page.id) as Pick<Rij<'wiki_attachments'>, 'file_path'> | undefined;
     if (!attachment) {
-      throw new ApiError(404, 'Attachment not found');
+      throw new ApiError(404, 'Bijlage niet gevonden.');
     }
 
     // Verwijder het bestand van schijf.

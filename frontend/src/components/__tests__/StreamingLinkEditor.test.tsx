@@ -43,6 +43,8 @@ const opslaan = vi.mocked(updateStreamingLinks);
 const status = vi.mocked(getStreamingStatus);
 
 /** Elk geluid dat het venster probeert af te spelen, zonder echte speler. */
+/** Wat `play()` teruggeeft; de browser geeft altijd een promise. */
+let speelAf: () => Promise<void> = () => Promise.resolve();
 const geluiden: { src: string; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> }[] = [];
 
 function nummer(overschrijving: Partial<Record<string, unknown>> = {}) {
@@ -85,6 +87,7 @@ function toon(eigenschappen: Partial<Parameters<typeof StreamingLinkEditor>[0]> 
 beforeEach(() => {
   vi.clearAllMocks();
   geluiden.length = 0;
+  speelAf = () => Promise.resolve();
   status.mockResolvedValue({ spotify: true, appleMusic: true });
   opslaan.mockResolvedValue({ message: 'ok', links: {} } as never);
 
@@ -94,7 +97,7 @@ beforeEach(() => {
       volume = 1;
       onended: (() => void) | null = null;
       onerror: (() => void) | null = null;
-      play = vi.fn();
+      play = vi.fn(() => speelAf());
       pause = vi.fn();
       constructor(public src: string) {
         geluiden.push(this as never);
@@ -391,6 +394,19 @@ describe('StreamingLinkEditor - zoeken bij de diensten', () => {
     await gebruiker.click(await screen.findByRole('button', { name: '⏹' }));
     expect(geluiden[0].pause).toHaveBeenCalled();
     expect(await screen.findByRole('button', { name: '▶' })).toBeInTheDocument();
+  });
+
+  it('blijft niet op afspelen staan als de browser het voorbeeld weigert', async () => {
+    const gebruiker = userEvent.setup();
+    speelAf = () => Promise.reject(new Error('NotSupportedError'));
+    zoeken.mockResolvedValue({ results: [nummer({ previewUrl: 'https://p.scdn.co/nr-1.mp3' })] });
+    toon();
+
+    await gebruiker.click(screen.getByRole('button', { name: 'common.search' }));
+    await gebruiker.click(await screen.findByRole('button', { name: '▶' }));
+
+    expect(await screen.findByRole('button', { name: '▶' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '⏹' })).not.toBeInTheDocument();
   });
 
   it('zet geen afspeelknop bij een nummer zonder voorbeeld', async () => {

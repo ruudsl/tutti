@@ -9,6 +9,9 @@ import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import { bruikbaarVoorwaarde } from '../services/catalogus';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { tekst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -109,7 +112,7 @@ router.get(
     const includeTemplates = req.query.includeTemplates === 'true';
 
     let whereClause = 'WHERE sl.association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (!includeTemplates) {
       whereClause += ' AND sl.is_template = 0';
@@ -131,7 +134,7 @@ router.get(
       .all(...params);
 
     res.json(
-      layouts.map((layout: any) => ({
+      layouts.map((layout) => ({
         id: layout.id,
         name: layout.name,
         description: layout.description,
@@ -177,7 +180,9 @@ router.get(
     WHERE sl.id = ? AND sl.association_id = ?
   `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'stage_layouts'> & { created_by_first_name: string | null; created_by_last_name: string | null })
+      | undefined;
 
     if (!layout) {
       throw new ApiError(404, 'Podiumindeling niet gevonden.');
@@ -226,8 +231,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(createLayoutSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createLayoutSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createLayoutSchema>;
 
     const id = uuidv4();
 
@@ -284,8 +290,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(updateLayoutSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateLayoutSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateLayoutSchema>;
 
     const existing = db
       .prepare('SELECT * FROM stage_layouts WHERE id = ? AND association_id = ?')
@@ -392,6 +399,8 @@ router.delete(
   }),
 );
 
+const nieuwDuplicateSchema = verzoek({ name: tekst() });
+
 /**
  * @swagger
  * /stage-layouts/{id}/duplicate:
@@ -404,10 +413,11 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(nieuwDuplicateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const original = db
       .prepare('SELECT * FROM stage_layouts WHERE id = ? AND association_id = ?')
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'stage_layouts'> | undefined;
 
     if (!original) {
       throw new ApiError(404, 'Podiumindeling niet gevonden.');
@@ -490,7 +500,7 @@ concertStageRouter.get(
     SELECT id, name, date FROM concerts WHERE id = ? AND association_id = ?
   `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'concerts'>, 'id' | 'name' | 'date'> | undefined;
 
     if (!concert) {
       throw new ApiError(404, 'Concert niet gevonden.');
@@ -505,7 +515,10 @@ concertStageRouter.get(
     WHERE csa.concert_id = ?
   `,
       )
-      .get(req.params.id) as any;
+      .get(req.params.id) as
+      | (Rij<'concert_stage_assignments'> &
+          Pick<Rij<'stage_layouts'>, 'layout_data' | 'stage_width' | 'stage_depth'> & { layout_name: string })
+      | undefined;
 
     if (!assignment) {
       res.json({
@@ -562,8 +575,9 @@ concertStageRouter.put(
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
   cacheInvalidator(CACHE_PATTERN),
+  validate(saveConcertStageSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = saveConcertStageSchema.parse(req.body);
+    const data = req.body as z.infer<typeof saveConcertStageSchema>;
 
     // Verify concert belongs to association
     const concert = db
@@ -598,7 +612,7 @@ concertStageRouter.put(
     SELECT id FROM concert_stage_assignments WHERE concert_id = ?
   `,
       )
-      .get(req.params.id) as any;
+      .get(req.params.id) as Pick<Rij<'concert_stage_assignments'>, 'id'> | undefined;
 
     const assignmentsJson = JSON.stringify(data.assignments);
     const safeConcertId = req.params.id.replace(/[\r\n]/g, '');
@@ -694,7 +708,8 @@ concertStageRouter.get(
     SELECT id, name, date, location FROM concerts WHERE id = ? AND association_id = ?
   `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      Pick<Rij<'concerts'>, 'id' | 'name' | 'date' | 'location'> | undefined;
 
     if (!concert) {
       throw new ApiError(404, 'Concert niet gevonden.');
@@ -709,7 +724,9 @@ concertStageRouter.get(
     WHERE csa.concert_id = ?
   `,
       )
-      .get(req.params.id) as any;
+      .get(req.params.id) as
+      | (Rij<'concert_stage_assignments'> & Pick<Rij<'stage_layouts'>, 'layout_data'> & { layout_name: string })
+      | undefined;
 
     if (!assignment) {
       throw new ApiError(404, 'Geen podiumindeling gevonden voor dit concert.');

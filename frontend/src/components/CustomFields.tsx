@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EntityType, FieldType, FieldValueMeta, getFieldValues, setFieldValues } from '../api/custom-fields';
 import { showSuccess, showError } from '../utils/toast';
 import { formatDate, formatDateTime } from '../utils/dateFormat';
+import { foutmelding } from '../utils/foutmelding';
 
 interface CustomFieldRendererProps {
   entityType: EntityType;
@@ -69,7 +70,7 @@ export function CustomFieldRenderer({
 }
 
 interface FieldValueDisplayProps {
-  value: any;
+  value: unknown;
   type: FieldType;
   options?: string[];
 }
@@ -81,48 +82,47 @@ function FieldValueDisplay({ value, type }: FieldValueDisplayProps) {
     return <span className="text-base-content/40">-</span>;
   }
 
+  const tekst = Array.isArray(value) ? value.join(', ') : String(value);
+
   switch (type) {
     case 'boolean':
       return <span>{value ? t('common.yes') : t('common.no')}</span>;
 
     case 'date':
-      return <span>{formatDate(value)}</span>;
+      return <span>{formatDate(tekst)}</span>;
 
     case 'datetime':
-      return <span>{formatDateTime(value)}</span>;
+      return <span>{formatDateTime(tekst)}</span>;
 
     case 'multiselect':
-      if (Array.isArray(value)) {
-        return <span>{value.join(', ')}</span>;
-      }
-      return <span>{value}</span>;
+      return <span>{tekst}</span>;
 
     case 'url':
       return (
-        <a href={value} target="_blank" rel="noopener noreferrer" className="link link-primary">
-          {value}
+        <a href={tekst} target="_blank" rel="noopener noreferrer" className="link link-primary">
+          {tekst}
         </a>
       );
 
     case 'email':
       return (
-        <a href={`mailto:${value}`} className="link link-primary">
-          {value}
+        <a href={`mailto:${tekst}`} className="link link-primary">
+          {tekst}
         </a>
       );
 
     case 'phone':
       return (
-        <a href={`tel:${value}`} className="link link-primary">
-          {value}
+        <a href={`tel:${tekst}`} className="link link-primary">
+          {tekst}
         </a>
       );
 
     case 'textarea':
-      return <span className="whitespace-pre-wrap">{value}</span>;
+      return <span className="whitespace-pre-wrap">{tekst}</span>;
 
     default:
-      return <span>{String(value)}</span>;
+      return <span>{tekst}</span>;
   }
 }
 
@@ -145,13 +145,13 @@ export function CustomFieldFormSection({
 }: CustomFieldFormSectionProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [localValues, setLocalValues] = useState<Record<string, any>>({});
+  const [localValues, setLocalValues] = useState<Record<string, unknown>>({});
   const [hasChanges, setHasChanges] = useState(false);
 
   // De laatst ingevulde waarden, buiten de tekening om. De tijdklok van het
   // vanzelf opslaan leest hieruit, want wat in de sluiting van `handleChange`
   // staat is een momentopname van voor de wijziging.
-  const laatsteWaarden = useRef<Record<string, any>>({});
+  const laatsteWaarden = useRef<Record<string, unknown>>({});
   const opslaanKlok = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -181,19 +181,19 @@ export function CustomFieldFormSection({
   }, []);
 
   const saveMutation = useMutation({
-    mutationFn: (values: Record<string, any>) => setFieldValues(entityType, entityId, values),
+    mutationFn: (values: Record<string, unknown>) => setFieldValues(entityType, entityId, values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['custom-field-values', entityType, entityId] });
       showSuccess(t('customFields.saved'));
       setHasChanges(false);
       onSaved?.();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('customFields.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('customFields.errorSave')));
     },
   });
 
-  const handleChange = (key: string, value: any) => {
+  const handleChange = (key: string, value: unknown) => {
     const volgende = { ...laatsteWaarden.current, [key]: value };
     laatsteWaarden.current = volgende;
     setLocalValues(volgende);
@@ -277,8 +277,8 @@ export function CustomFieldFormSection({
 interface FieldInputProps {
   fieldKey: string;
   meta: FieldValueMeta;
-  value: any;
-  onChange: (value: any) => void;
+  value: unknown;
+  onChange: (value: unknown) => void;
   disabled?: boolean;
 }
 
@@ -287,6 +287,9 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
 
   const inputId = `custom-field-${fieldKey}`;
   const isRequired = meta.required;
+  // Een waarde komt als losse JSON uit de database; een invoerveld wil tekst of een getal.
+  const invoer = typeof value === 'string' || typeof value === 'number' ? value : '';
+  const tekstwaarde = String(invoer);
 
   const baseInputClass = 'input input-bordered w-full';
   const baseSelectClass = 'select select-bordered w-full';
@@ -310,7 +313,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
               meta.type === 'email' ? 'email' : meta.type === 'url' ? 'url' : meta.type === 'phone' ? 'tel' : 'text'
             }
             className={baseInputClass}
-            value={value || ''}
+            value={invoer}
             onChange={(e) => onChange(e.target.value)}
             required={isRequired}
             disabled={disabled}
@@ -330,7 +333,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
           <textarea
             id={inputId}
             className="textarea textarea-bordered w-full"
-            value={value || ''}
+            value={invoer}
             onChange={(e) => onChange(e.target.value)}
             required={isRequired}
             disabled={disabled}
@@ -352,7 +355,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
             id={inputId}
             type="number"
             className={baseInputClass}
-            value={value ?? ''}
+            value={invoer}
             onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
             required={isRequired}
             disabled={disabled}
@@ -373,7 +376,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
             id={inputId}
             type="date"
             className={baseInputClass}
-            value={value ? value.split('T')[0] : ''}
+            value={tekstwaarde.split('T')[0]}
             onChange={(e) => onChange(e.target.value || null)}
             required={isRequired}
             disabled={disabled}
@@ -394,7 +397,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
             id={inputId}
             type="datetime-local"
             className={baseInputClass}
-            value={value ? value.slice(0, 16) : ''}
+            value={tekstwaarde.slice(0, 16)}
             onChange={(e) => onChange(e.target.value || null)}
             required={isRequired}
             disabled={disabled}
@@ -431,7 +434,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
           <select
             id={inputId}
             className={baseSelectClass}
-            value={value || ''}
+            value={invoer}
             onChange={(e) => onChange(e.target.value || null)}
             required={isRequired}
             disabled={disabled}
@@ -493,7 +496,7 @@ function FieldInput({ fieldKey, meta, value, onChange, disabled }: FieldInputPro
             id={inputId}
             type="text"
             className={baseInputClass}
-            value={value || ''}
+            value={invoer}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
           />

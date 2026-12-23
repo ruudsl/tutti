@@ -6,6 +6,7 @@ import type { ImslpWork, ImslpWorkDetail, ImslpScore } from '../api';
 import { showSuccess, showError } from '../utils/toast';
 import { Modal } from './Modal';
 import { FormField } from './FormField';
+import { foutmelding } from '../utils/foutmelding';
 
 interface ImslpSearchProps {
   onClose: () => void;
@@ -39,8 +40,8 @@ export function ImslpSearch({ onClose, initialQuery = '', initialComposer = '', 
       const result = await searchImslp(query.trim(), composer.trim() || undefined);
       setWorks(result.works);
       setSearchUrl(result.searchUrl);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.searchError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.searchError')));
     } finally {
       setSearching(false);
     }
@@ -51,8 +52,8 @@ export function ImslpSearch({ onClose, initialQuery = '', initialComposer = '', 
     try {
       const details = await getImslpWorkDetails(work.id);
       setSelectedWork(details);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.loadError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.loadError')));
     } finally {
       setLoadingWorkId(null);
     }
@@ -78,8 +79,8 @@ export function ImslpSearch({ onClose, initialQuery = '', initialComposer = '', 
       if (onImportSuccess) {
         onImportSuccess({ title: result.title, pieceId: result.musicPieceId });
       }
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('imslp.importError'));
+    } catch (error) {
+      showError(foutmelding(error, t('imslp.importError')));
     } finally {
       setImportingScoreId(null);
     }
@@ -258,7 +259,7 @@ export function ImslpSearch({ onClose, initialQuery = '', initialComposer = '', 
                         disabled={loadingWorkId === work.id}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectWork(work);
+                          void handleSelectWork(work);
                         }}
                       >
                         {loadingWorkId === work.id ? '...' : t('imslp.viewScores')}

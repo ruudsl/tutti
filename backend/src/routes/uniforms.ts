@@ -7,6 +7,9 @@ import { withTransaction, getPaginationParams, createPaginatedResult } from '../
 import logger from '../utils/logger';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal } from '../utils/velden';
 
 const router = Router();
 
@@ -67,6 +70,8 @@ const createUniformItemSchema = z.object({
   purchasePrice: z.number().min(0).optional(),
 });
 
+const bulkItemsSchema = createUniformItemSchema.extend({ count: getal() });
+
 const updateUniformItemSchema = wijzigingsschema(createUniformItemSchema);
 
 const createUniformSetSchema = z.object({
@@ -125,7 +130,7 @@ router.get(
     }
 
     let whereClause = `WHERE ui.association_id = ? AND ui.status = 'available'`;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     whereClause += ` AND ui.size_standard = ?`;
     params.push(size);
@@ -147,7 +152,7 @@ router.get(
       .all(...params);
 
     res.json(
-      items.map((item: any) => ({
+      items.map((item) => ({
         id: item.id,
         itemType: item.item_type,
         sizeStandard: item.size_standard,
@@ -175,7 +180,7 @@ router.get(
     const itemType = req.query.itemType as string | undefined;
 
     let whereClause = `WHERE ui.association_id = ? AND ui.status = 'available'`;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (itemType) {
       whereClause += ` AND ui.item_type = ?`;
@@ -195,7 +200,7 @@ router.get(
       .all(...params);
 
     res.json(
-      results.map((r: any) => ({
+      results.map((r) => ({
         itemType: r.item_type,
         sizeStandard: r.size_standard,
         count: r.count,
@@ -224,7 +229,7 @@ router.get(
     const size = req.query.size as string | undefined;
 
     let whereClause = 'WHERE ui.association_id = ?';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(ui.notes) LIKE ? OR LOWER(ui.color) LIKE ?)`;
@@ -268,7 +273,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const result = items.map((item: any) => ({
+    const result = items.map((item) => ({
       id: item.id,
       itemType: item.item_type,
       sizeStandard: item.size_standard,
@@ -316,7 +321,9 @@ router.get(
         WHERE ui.id = ? AND ui.association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Rij<'uniform_items'> & { first_name: string | null; last_name: string | null; email: string | null })
+      | undefined;
 
     if (!item) {
       throw new ApiError(404, 'Uniform onderdeel niet gevonden.');
@@ -357,7 +364,7 @@ router.get(
         : null,
       createdAt: item.created_at,
       updatedAt: item.updated_at,
-      assignmentHistory: assignmentHistory.map((a: any) => ({
+      assignmentHistory: assignmentHistory.map((a) => ({
         id: a.id,
         user: {
           id: a.user_id,
@@ -386,8 +393,9 @@ router.post(
   '/items',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createUniformItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUniformItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUniformItemSchema>;
     eisEigenLid(data.currentUserId, req.user!.associationId);
 
     const id = uuidv4();
@@ -435,9 +443,9 @@ router.post(
   '/items/bulk',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(bulkItemsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { count, ...itemData } = req.body;
-    const data = createUniformItemSchema.parse(itemData);
+    const { count, ...data } = req.body as z.infer<typeof bulkItemsSchema>;
     const quantity = Math.min(Math.max(1, count || 1), 100); // Max 100 items at once
 
     const ids: string[] = [];
@@ -491,8 +499,9 @@ router.put(
   '/items/:id',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(updateUniformItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUniformItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUniformItemSchema>;
 
     const existing = db
       .prepare('SELECT * FROM uniform_items WHERE id = ? AND association_id = ?')
@@ -581,12 +590,13 @@ router.post(
   '/items/:id/assign',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssignmentSchema>;
 
     const item = db
       .prepare('SELECT * FROM uniform_items WHERE id = ? AND association_id = ?')
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'uniform_items'> | undefined;
 
     if (!item) {
       throw new ApiError(404, 'Uniform onderdeel niet gevonden.');
@@ -638,8 +648,9 @@ router.post(
   '/items/:id/return',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(returnAssignmentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = returnAssignmentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof returnAssignmentSchema>;
 
     const assignment = db
       .prepare(
@@ -651,7 +662,7 @@ router.post(
         LIMIT 1
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'uniform_assignments'> | undefined;
 
     if (!assignment) {
       throw new ApiError(404, 'Geen actieve uitgifte gevonden.');
@@ -713,7 +724,7 @@ router.get(
       .all(req.user!.associationId);
 
     // Get requirements for all sets in one batch query
-    const setIds = sets.map((s: any) => s.id);
+    const setIds = sets.map((s) => s.id);
     const requirementsBySet = new Map<string, any[]>();
 
     if (setIds.length > 0) {
@@ -724,7 +735,7 @@ router.get(
             SELECT * FROM uniform_set_requirements WHERE set_id IN (${placeholders})
         `,
         )
-        .all(...setIds) as any[];
+        .all(...setIds) as Rij<'uniform_set_requirements'>[];
 
       for (const row of allRequirements) {
         const list = requirementsBySet.get(row.set_id) || [];
@@ -733,14 +744,14 @@ router.get(
       }
     }
 
-    const result = sets.map((set: any) => {
+    const result = sets.map((set) => {
       const requirements = requirementsBySet.get(set.id) || [];
 
       return {
         id: set.id,
         name: set.name,
         description: set.description,
-        requirements: requirements.map((r: any) => ({
+        requirements: requirements.map((r) => ({
           id: r.id,
           itemType: r.item_type,
           quantity: r.quantity,
@@ -770,7 +781,7 @@ router.get(
         SELECT * FROM uniform_sets WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'uniform_sets'> | undefined;
 
     if (!set) {
       throw new ApiError(404, 'Uniform set niet gevonden.');
@@ -788,7 +799,7 @@ router.get(
       id: set.id,
       name: set.name,
       description: set.description,
-      requirements: requirements.map((r: any) => ({
+      requirements: requirements.map((r) => ({
         id: r.id,
         itemType: r.item_type,
         quantity: r.quantity,
@@ -809,8 +820,9 @@ router.post(
   '/sets',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(createUniformSetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUniformSetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUniformSetSchema>;
 
     const id = uuidv4();
 
@@ -853,8 +865,9 @@ router.put(
   '/sets/:id',
   authenticateToken,
   requireRole('admin', 'uniforms_committee'),
+  validate(updateUniformSetSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUniformSetSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUniformSetSchema>;
 
     const existing = db
       .prepare('SELECT * FROM uniform_sets WHERE id = ? AND association_id = ?')
@@ -945,7 +958,7 @@ router.get(
       .all(req.params.userId, req.user!.associationId);
 
     res.json(
-      items.map((item: any) => ({
+      items.map((item) => ({
         id: item.id,
         itemType: item.item_type,
         sizeStandard: item.size_standard,

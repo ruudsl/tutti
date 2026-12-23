@@ -11,6 +11,7 @@ import {
 } from '../api/privacy-settings';
 import { Icon } from './Icon';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 const CURRENT_CONSENT_VERSION = '1.0';
 
@@ -78,8 +79,8 @@ export function PrivacyConsentGate({ children }: PrivacyConsentGateProps) {
       queryClient.invalidateQueries({ queryKey: ['privacy-consent-check'] });
       setStep('privacy');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('privacy.errorConsent'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('privacy.errorConsent')));
     },
   });
 
@@ -90,8 +91,8 @@ export function PrivacyConsentGate({ children }: PrivacyConsentGateProps) {
       showSuccess(t('privacy.saved'));
       setStep('done');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('privacy.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('privacy.errorSave')));
     },
   });
 

@@ -1,4 +1,5 @@
 import api from './client';
+import type { PaginatedResponse } from '../types';
 
 export interface PieceIssue {
   id: string;
@@ -26,13 +27,17 @@ export interface IssueStats {
   rejected: number;
 }
 
-export const getIssues = async (filters?: { status?: string; pieceId?: string }): Promise<PieceIssue[]> => {
+export const getIssues = async (filters?: {
+  status?: string;
+  pieceId?: string;
+  page?: number;
+}): Promise<PaginatedResponse<PieceIssue>> => {
   const { data } = await api.get('/issues', { params: filters });
   return data;
 };
 
-export const getMyIssues = async (): Promise<PieceIssue[]> => {
-  const { data } = await api.get('/issues/my-issues');
+export const getMyIssues = async (page?: number): Promise<PaginatedResponse<PieceIssue>> => {
+  const { data } = await api.get('/issues/my-issues', { params: { page } });
   return data;
 };
 

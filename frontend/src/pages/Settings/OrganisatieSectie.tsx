@@ -4,7 +4,7 @@ import { updateSettings } from '../../api';
 import { useVerversSettings } from '../../hooks/useSettings';
 import { showSuccess, showError } from '../../utils/toast';
 import type { AssociationSettings } from '../../types';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 /**
  * De naam van de vereniging, zoals die in de kop van de app verschijnt.

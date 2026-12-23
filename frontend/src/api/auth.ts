@@ -22,6 +22,11 @@ export const getProfile = async (): Promise<User> => {
   return data;
 };
 
+/** Bewaar de taal waarin het lid de app en de mail wil hebben. */
+export const bewaarTaal = async (taal: string): Promise<void> => {
+  await api.put('/auth/taal', { taal });
+};
+
 export const changePassword = async (currentPassword: string, newPassword: string): Promise<void> => {
   await api.post('/auth/change-password', { currentPassword, newPassword });
 };

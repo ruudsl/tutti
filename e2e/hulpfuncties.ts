@@ -26,6 +26,26 @@ export const E2E_TWEEDE_ORKEST_NAAM = 'E2E Tweede Orkest';
 export const E2E_REPETITIE_AANWEZIGHEID_ID = 'e2e0a17e-0000-4000-8000-000000000001';
 export const E2E_REPETITIE_OVERZICHT_ID = 'e2e0a17e-0000-4000-8000-000000000002';
 
+/**
+ * De tweede vereniging uit de seed, met alle modules aan en één account per
+ * rol. Zelfde wachtwoord als de beheerder hierboven.
+ */
+export const E2E_BEHEERDER_EMAIL = 'e2e-beheerder@test.local';
+export const E2E_MUZIEKCOMMISSIE_EMAIL = 'e2e-muziekcommissie@test.local';
+export const E2E_DIRIGENT_EMAIL = 'e2e-dirigent@test.local';
+export const E2E_LID_EMAIL = 'e2e-lid@test.local';
+export const E2E_MUZIEKSTUK_TITEL = 'E2E Suite';
+
+/** Het concert met kaartverkoop, en de code waarmee een bestelling niets kost. */
+export const E2E_KAARTCONCERT_ID = 'e2e0a17e-0000-4000-8000-000000000070';
+export const E2E_KAARTCONCERT_NAAM = 'E2E Kaartconcert';
+export const E2E_KAARTSOORT_NAAM = 'E2E Volwassene';
+export const E2E_KORTINGSCODE = 'E2EGRATIS';
+
+/** Een concert met een kaartsoort in "E2E Vereniging", waar kaartverkoop uit staat. */
+export const E2E_CONCERT_ZONDER_VERKOOP_ID = 'e2e0a17e-0000-4000-8000-000000000080';
+export const E2E_CONCERT_ZONDER_VERKOOP_NAAM = 'E2E Concert zonder kaartverkoop';
+
 /** Inlog-/verzendknop in nl/en/de. */
 export const LOGIN_KNOP = /inloggen|log ?in|sign in|anmelden/i;
 

@@ -22,6 +22,8 @@ vi.mock('../../context/AuthContext', () => ({
   }),
 }));
 
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
+
 vi.mock('../../context/ModulesContext', () => ({
   useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => false, refresh: vi.fn() }),
 }));

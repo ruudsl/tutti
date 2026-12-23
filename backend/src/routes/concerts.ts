@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
 import { bijlageKopregel } from '../utils/contentDisposition';
 import { csvRegel } from '../utils/csv';
+import type { Rij } from '../database/rijen';
+import { getal, gevuldeLijst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -133,7 +135,7 @@ router.get(
       .all(req.user!.associationId);
 
     res.json({
-      types: types.map((t: any) => ({
+      types: types.map((t) => ({
         id: t.id,
         value: t.value,
         label: t.label,
@@ -143,6 +145,12 @@ router.get(
     });
   }),
 );
+
+const nieuwConcertTypesSchema = verzoek({
+  value: verplicht('Value en label zijn verplicht.'),
+  label: verplicht('Value en label zijn verplicht.'),
+  sortOrder: getal(),
+});
 
 /**
  * @swagger
@@ -155,12 +163,9 @@ router.post(
   '/concert-types',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwConcertTypesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { value, label, sortOrder } = req.body;
-
-    if (!value || !label) {
-      throw new ApiError(400, 'Value en label zijn verplicht.');
-    }
 
     // Check for duplicate value
     const existing = db
@@ -197,6 +202,8 @@ router.post(
   }),
 );
 
+const wijzigConcertTypesSchema = verzoek({ value: tekst(), label: tekst(), sortOrder: getal() });
+
 /**
  * @swagger
  * /concerts/concert-types/{id}:
@@ -208,6 +215,7 @@ router.put(
   '/concert-types/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigConcertTypesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { value, label, sortOrder } = req.body;
 
@@ -392,16 +400,16 @@ router.get(
 
     res.json({
       totalConcerts: totalConcerts.count,
-      concertsPerYear: concertsPerYear.map((r: any) => ({
+      concertsPerYear: concertsPerYear.map((r) => ({
         year: r.year,
         count: r.count,
       })),
-      mostPlayedPieces: mostPlayedPieces.map((r: any) => ({
+      mostPlayedPieces: mostPlayedPieces.map((r) => ({
         title: r.title,
         playCount: r.play_count,
         lastPlayed: r.last_played,
       })),
-      concertsPerType: concertsPerType.map((r: any) => ({
+      concertsPerType: concertsPerType.map((r) => ({
         type: r.concert_type,
         count: r.count,
       })),
@@ -440,7 +448,8 @@ router.get(
         FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      Pick<Rij<'concerts'>, 'id' | 'name' | 'date' | 'concert_type' | 'location'> | undefined;
 
     if (!concert) {
       throw new ApiError(404, 'Concert niet gevonden.');
@@ -491,7 +500,8 @@ router.get(
         WHERE c.association_id = ? AND c.concert_type = ? AND c.date < date('now')
     `,
       )
-      .get(req.user!.associationId, req.user!.associationId, concert.concert_type) as any;
+      .get(req.user!.associationId, req.user!.associationId, concert.concert_type) as
+      { total_concerts: number; total_attendances: number; member_count: number } | undefined;
 
     // Get stats by day of week
     const dayStats = db
@@ -505,7 +515,7 @@ router.get(
         WHERE c.association_id = ? AND strftime('%w', c.date) = ? AND c.date < date('now')
     `,
       )
-      .get(req.user!.associationId, String(dayOfWeek)) as any;
+      .get(req.user!.associationId, String(dayOfWeek)) as { total_concerts: number; total_attendances: number };
 
     // Get stats by season (Q1-Q4)
     const quarter = Math.ceil(month / 3);
@@ -522,7 +532,7 @@ router.get(
           AND c.date < date('now')
     `,
       )
-      .get(req.user!.associationId, quarter) as any;
+      .get(req.user!.associationId, quarter) as { total_concerts: number; total_attendances: number };
 
     for (const member of members) {
       // Get member's historical attendance
@@ -542,7 +552,7 @@ router.get(
           req.user!.associationId,
           member.id,
           `${member.first_name} ${member.last_name}`,
-        ) as any;
+        ) as { total_concerts: number; attended_concerts: number };
 
       // Base probability from personal history
       const personalRate =
@@ -680,7 +690,7 @@ router.get(
       title,
       playCount: history.length,
       lastPlayed: history.length > 0 ? (history[0] as any).date : null,
-      history: history.map((h: any) => ({
+      history: history.map((h) => ({
         concertId: h.id,
         concertName: h.concert_name,
         date: h.date,
@@ -851,7 +861,7 @@ router.get(
     const concertType = req.query.concertType as string | undefined;
 
     let whereClause = 'WHERE c.association_id = ? AND c.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(c.name) LIKE ? OR LOWER(c.location) LIKE ?)`;
@@ -894,7 +904,7 @@ router.get(
       )
       .all(...params, limit, offset);
 
-    const result = concerts.map((concert: any) => ({
+    const result = concerts.map((concert) => ({
       id: concert.id,
       name: concert.name,
       date: concert.date,
@@ -955,7 +965,7 @@ router.get(
       )
       .all(req.user!.associationId);
 
-    res.json(years.map((y: any) => y.year));
+    res.json(years.map((y) => y.year));
   }),
 );
 
@@ -979,7 +989,8 @@ router.get(
         WHERE c.id = ? AND c.association_id = ? AND c.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      (Rij<'concerts'> & { created_by_first_name: string | null; created_by_last_name: string | null }) | undefined;
 
     if (!concert) {
       throw new ApiError(404, 'Concert niet gevonden.');
@@ -1054,7 +1065,7 @@ router.get(
         : null,
       createdAt: concert.created_at,
       updatedAt: concert.updated_at,
-      program: program.map((p: any) => ({
+      program: program.map((p) => ({
         id: p.id,
         musicTitleId: p.music_title_id,
         title: p.title,
@@ -1066,7 +1077,7 @@ router.get(
         youtubeUrl: p.youtube_url,
         durationSeconds: p.duration_seconds,
       })),
-      media: media.map((m: any) => ({
+      media: media.map((m) => ({
         id: m.id,
         mediaType: m.media_type,
         url: m.url,
@@ -1081,7 +1092,7 @@ router.get(
           : null,
         createdAt: m.created_at,
       })),
-      attendance: attendance.map((a: any) => ({
+      attendance: attendance.map((a) => ({
         id: a.id,
         user: a.user_id
           ? {
@@ -1267,8 +1278,9 @@ router.post(
   '/:id/program',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createProgramItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createProgramItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createProgramItemSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1325,17 +1337,18 @@ router.post(
 // Express matcht op volgorde van registreren, en een parameter matcht ook
 // het letterlijke woord 'reorder'. Stond hij eronder, dan kwam elk verzoek
 // bij de parameter-route uit met id 'reorder' en eindigde het op een 404 -
+const wijzigProgramReorderSchema = verzoek({
+  items: lijst(z.object({ id: z.string().max(200), sortOrder: z.number() }), 'Items array is verplicht.'),
+});
+
 // het herschikken deed dus niets, terwijl het scherm de knop wel toont.
 router.put(
   '/:id/program/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(wijzigProgramReorderSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { items } = req.body; // Array of { id, sortOrder }
-
-    if (!Array.isArray(items)) {
-      throw new ApiError(400, 'Items array is verplicht.');
-    }
+    const { items } = req.body;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1360,8 +1373,9 @@ router.put(
   '/:id/program/:programId',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateProgramItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateProgramItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateProgramItemSchema>;
 
     const item = db
       .prepare(
@@ -1460,7 +1474,7 @@ router.get(
         SELECT * FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'concerts'> | undefined;
 
     if (!concert) {
       throw new ApiError(404, 'Concert niet gevonden.');
@@ -1480,7 +1494,7 @@ router.get(
     text += `-`.repeat(40) + `\n`;
 
     let currentSet = '';
-    program.forEach((item: any, index: number) => {
+    program.forEach((item, index: number) => {
       if (item.part_of_set && item.part_of_set !== currentSet) {
         currentSet = item.part_of_set;
         text += `\n${currentSet}\n`;
@@ -1520,8 +1534,9 @@ router.post(
   '/:id/media',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createMediaSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createMediaSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createMediaSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1590,8 +1605,9 @@ router.post(
   '/:id/attendance',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createAttendanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAttendanceSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAttendanceSchema>;
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
@@ -1645,6 +1661,10 @@ router.post(
   }),
 );
 
+const nieuwAttendanceBulkSchema = verzoek({
+  userIds: gevuldeLijst(z.string().max(200), 'userIds array is verplicht.'),
+});
+
 /**
  * @swagger
  * /concerts/{id}/attendance/bulk:
@@ -1656,12 +1676,9 @@ router.post(
   '/:id/attendance/bulk',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwAttendanceBulkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userIds } = req.body;
-
-    if (!Array.isArray(userIds) || userIds.length === 0) {
-      throw new ApiError(400, 'userIds array is verplicht.');
-    }
 
     const concert = db
       .prepare('SELECT id FROM concerts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')

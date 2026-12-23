@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import DOMPurify from 'dompurify';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from '../components/Icon';
@@ -21,6 +21,8 @@ import {
 } from '../api/posts';
 import { showSuccess, showError } from '../utils/toast';
 import { SkeletonTable } from '../components/Skeleton';
+import { usePagina } from '../hooks/usePagina';
+import { Pagination } from '../components/Pagination';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
@@ -28,6 +30,8 @@ import { formatDateTime } from '../utils/dateFormat';
 import { PostCategoriesManager } from '../components/PostCategoriesManager';
 import { useConfirm } from '../hooks/useConfirm';
 import { useDebounce } from '../hooks/useDebounce';
+import { useZoektermUitUrl } from '../hooks/useZoektermUitUrl';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<PostStatus, string> = {
   draft: 'badge-secondary',
@@ -45,7 +49,7 @@ export default function Posts() {
 
   const [filterStatus, setFilterStatus] = useState<PostStatus | ''>('');
   const [filterCategory, setFilterCategory] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useZoektermUitUrl();
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -58,20 +62,25 @@ export default function Posts() {
   // blijft alleen de term over waar de gebruiker bij stilvalt.
   const gedebouncedeZoekterm = useDebounce(searchTerm, 300);
 
+  const [pagina, setPagina] = usePagina(JSON.stringify([filterStatus, filterCategory, gedebouncedeZoekterm]));
+
   const {
-    data: posts = [],
+    data: lijst,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['posts', filterStatus, filterCategory, gedebouncedeZoekterm],
+    queryKey: ['posts', filterStatus, filterCategory, gedebouncedeZoekterm, pagina],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getPosts({
         status: filterStatus || undefined,
         category: filterCategory || undefined,
         search: gedebouncedeZoekterm || undefined,
+        page: pagina,
       }),
   });
+  const posts = lijst?.data ?? [];
 
   const { data: categories = [] } = useQuery({
     queryKey: ['post-categories'],
@@ -91,8 +100,8 @@ export default function Posts() {
       showSuccess(t('posts.deleted'));
       setSelectedPost(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorDelete')));
     },
   });
 
@@ -269,6 +278,16 @@ export default function Posts() {
         </div>
       )}
 
+      {lijst && (
+        <Pagination
+          page={lijst.pagination.page}
+          totalPages={lijst.pagination.totalPages}
+          total={lijst.pagination.total}
+          limit={lijst.pagination.limit}
+          onPageChange={setPagina}
+        />
+      )}
+
       {/* Post Detail Modal */}
       {selectedPost && postDetail && (
         <PostDetailModal
@@ -345,8 +364,8 @@ function PostDetailModal({
       setNewComment('');
       showSuccess(t('posts.commentAdded'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorComment'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorComment')));
     },
   });
 
@@ -523,8 +542,8 @@ function CreatePostModal({
       showSuccess(t('posts.created'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorCreate')));
     },
   });
 
@@ -733,8 +752,8 @@ function EditPostModal({
       showSuccess(t('posts.updated'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('posts.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('posts.errorUpdate')));
     },
   });
 

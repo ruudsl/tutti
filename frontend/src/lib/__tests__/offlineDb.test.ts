@@ -1,124 +1,40 @@
 /**
- * Tests voor de Dexie-laag met de synchronisatiewachtrij en conflictafhandeling.
+ * Tests voor de annotaties en de wachtrij waarmee ze naar de server gaan.
  *
- * Dexie zelf heeft een echte IndexedDB nodig en die is er niet in jsdom, dus
- * mocken we de module met in-memory tabellen. De nabootsing houdt zich aan de
- * semantiek waar deze code op leunt:
- *   - `update` past alleen een bestaand record aan en maakt er nooit een nieuw
- *     aan (een 'create'-synchronisatie op een verdwenen record verstomt dus);
- *   - `add` weigert een dubbele sleutel;
- *   - lezen levert kopieën, zodat een test niet per ongeluk de opslag muteert.
+ * `idb` is vervangen door een nabootsing in het geheugen (nepIdb.ts); verzoeken
+ * gaan door de echte api-client en worden pas bij de adapter afgevangen.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { installeerFetchAdapter, type NepAntwoord, type NepFetch } from '../../api/__tests__/fetchAlsAdapter';
+import type { Annotation } from '../../components/PdfAnnotation/types';
+import { nepIdb } from './nepIdb';
 
-const dexieFake = vi.hoisted(() => {
-  const kopie = <T>(waarde: T): T => (waarde && typeof waarde === 'object' ? { ...(waarde as object) } : waarde) as T;
+vi.mock('idb', () => import('./nepIdb'));
+vi.mock('../../utils/toast', () => ({ showError: vi.fn() }));
+vi.mock('i18next', () => ({ default: { t: (sleutel: string, o?: { count?: number }) => `${sleutel}:${o?.count}` } }));
 
-  class FakeCollection {
-    constructor(private rijen: any[]) {}
-    filter(predicaat: (rij: any) => boolean) {
-      return new FakeCollection(this.rijen.filter(predicaat));
-    }
-    async toArray() {
-      return this.rijen.map(kopie);
-    }
-    async count() {
-      return this.rijen.length;
-    }
-  }
-
-  class FakeTable {
-    rijen = new Map<string, any>();
-
-    async add(item: any) {
-      if (this.rijen.has(item.id)) {
-        const fout = new Error('Key already exists');
-        fout.name = 'ConstraintError';
-        throw fout;
-      }
-      this.rijen.set(item.id, kopie(item));
-      return item.id;
-    }
-    async put(item: any) {
-      this.rijen.set(item.id, kopie(item));
-      return item.id;
-    }
-    async get(id: string) {
-      const gevonden = this.rijen.get(id);
-      return gevonden === undefined ? undefined : kopie(gevonden);
-    }
-    async update(id: string, wijzigingen: Record<string, unknown>) {
-      const huidig = this.rijen.get(id);
-      if (!huidig) return 0;
-      this.rijen.set(id, { ...huidig, ...wijzigingen, id });
-      return 1;
-    }
-    async delete(id: string) {
-      this.rijen.delete(id);
-    }
-    async count() {
-      return this.rijen.size;
-    }
-    async toArray() {
-      return [...this.rijen.values()].map(kopie);
-    }
-    orderBy(veld: string) {
-      const gesorteerd = [...this.rijen.values()].sort((a, b) =>
-        String(a[veld]) < String(b[veld]) ? -1 : String(a[veld]) > String(b[veld]) ? 1 : 0,
-      );
-      return new FakeCollection(gesorteerd);
-    }
-    filter(predicaat: (rij: any) => boolean) {
-      return new FakeCollection([...this.rijen.values()]).filter(predicaat);
-    }
-    where(veld: string) {
-      const rijen = [...this.rijen.values()];
-      return {
-        equals: (waarde: unknown) => new FakeCollection(rijen.filter((rij) => rij[veld] === waarde)),
-      };
-    }
-  }
-
-  class FakeDexie {
-    constructor(public dbNaam: string) {}
-    version(_versie: number) {
-      const zelf = this as unknown as Record<string, FakeTable>;
-      return {
-        stores: (schema: Record<string, string>) => {
-          for (const tabelNaam of Object.keys(schema)) {
-            zelf[tabelNaam] = new FakeTable();
-          }
-          return { upgrade: () => undefined };
-        },
-      };
-    }
-  }
-
-  return { FakeDexie, FakeTable };
-});
-
-vi.mock('dexie', () => ({
-  default: dexieFake.FakeDexie,
-  Dexie: dexieFake.FakeDexie,
-  Table: class {},
-}));
-
+import { SyncManager, syncManager, bewaarVerschil, leesLokaleStand, legLokaalOver } from '../offlineDb';
 import {
-  offlineDb,
-  SyncManager,
-  syncManager,
-  cacheMusicPiece,
-  getCachedMusicPiece,
-  getCachedMusicPieces,
-  saveAnnotationOffline,
-  getAnnotationsForPiece,
+  bijWachtrijWijziging,
+  closeDB,
+  getDB,
+  type ConflictRecord,
+  type OfflineAnnotation,
   type SyncQueueItem,
-} from '../offlineDb';
+} from '../offlineStorage';
+import { showError } from '../../utils/toast';
 
-const API = 'http://localhost:3001/api';
+const API = '/api';
+const DB = 'harmonie-offline';
 
 function zetOnline(online: boolean) {
   Object.defineProperty(navigator, 'onLine', { value: online, configurable: true });
+}
+
+/** Zet ook de gedeelde syncManager om; die luistert naar het venster. */
+function zetVerbinding(online: boolean) {
+  zetOnline(online);
+  window.dispatchEvent(new Event(online ? 'online' : 'offline'));
 }
 
 /** Een SyncManager die de opgegeven online-status als startpunt neemt. */
@@ -127,145 +43,318 @@ function maakManager(online = true): SyncManager {
   return new SyncManager();
 }
 
-function antwoord(status: number, body: unknown = {}) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as unknown as Response;
+function antwoord(status: number, body: unknown = {}): NepAntwoord {
+  return { ok: status >= 200 && status < 300, status, statusText: '', json: async () => body };
 }
+
+const annotatie = (id = 'a1', extra: Partial<Annotation> = {}): Annotation => ({
+  id,
+  musicPieceId: 'p1',
+  pageNumber: 1,
+  annotationType: 'freehand',
+  data: { points: [{ x: 1, y: 2 }], color: '#ff0000', width: 2, opacity: 1 },
+  color: '#ff0000',
+  strokeWidth: 2,
+  opacity: 1,
+  isShared: false,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  ...extra,
+});
 
 const wachtrijItem = (overrides: Partial<SyncQueueItem> = {}): SyncQueueItem => ({
   id: 'q1',
-  entityType: 'musicPiece',
-  entityId: 'p1',
+  entityType: 'annotation',
+  entityId: 'a1',
   action: 'update',
-  data: JSON.stringify({ title: 'Bolero' }),
+  data: JSON.stringify({ color: '#00ff00' }),
   createdAt: '2026-01-01T10:00:00.000Z',
   retryCount: 0,
   ...overrides,
 });
 
-let fetchMock: ReturnType<typeof vi.fn>;
+// Rechtstreeks in en uit de opslag, buiten de code onder test om.
+const zetInRij = async (overrides: Partial<SyncQueueItem> = {}) =>
+  void (await (await getDB()).add('syncQueue', wachtrijItem(overrides)));
+const zetLokaal = async (id: string, extra: Partial<OfflineAnnotation> = {}) => {
+  const { createdAt: _c, updatedAt: _u, data, ...rest } = annotatie(id);
+  await (
+    await getDB()
+  ).put('annotations', {
+    ...rest,
+    data: JSON.stringify(data),
+    version: 1,
+    lastModified: '2026-01-01',
+    syncStatus: 'pending',
+    ...extra,
+  });
+};
+const lokaal = (id: string) =>
+  (nepIdb.rijen(DB, 'annotations') as unknown as OfflineAnnotation[]).find((a) => a.id === id);
+const rij = () =>
+  (nepIdb.rijen(DB, 'syncQueue') as unknown as SyncQueueItem[]).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+const acties = () => rij().map((item) => `${item.action} ${item.entityId}`);
+const conflicten = () => nepIdb.rijen(DB, 'conflicts') as unknown as ConflictRecord[];
+const verzoeken = () => fetchMock.mock.calls.map(([url, { method }]) => `${method} ${url}`);
+
+function logIn(id: string) {
+  localStorage.setItem('token', `token-van-${id}`);
+  localStorage.setItem('user', JSON.stringify({ id }));
+}
+
+let fetchMock: ReturnType<typeof vi.fn<NepFetch>>;
+let herstelAdapter: () => void;
 
 beforeEach(async () => {
-  for (const tabel of [
-    offlineDb.musicPieces,
-    offlineDb.annotations,
-    offlineDb.rehearsals,
-    offlineDb.practiceLogs,
-    offlineDb.syncQueue,
-    offlineDb.conflicts,
-  ]) {
-    (tabel as unknown as { rijen: Map<string, unknown> }).rijen.clear();
-  }
+  // Eerst zonder verbinding: een test zet hem aan als er verstuurd moet worden.
+  zetVerbinding(false);
+  await closeDB();
+  nepIdb.reset();
   localStorage.clear();
-  zetOnline(true);
-  fetchMock = vi.fn().mockResolvedValue(antwoord(200, {}));
-  vi.stubGlobal('fetch', fetchMock);
+  localStorage.setItem('token', 'abc123');
+  vi.mocked(showError).mockClear();
+  fetchMock = vi.fn<NepFetch>().mockResolvedValue(antwoord(200, {}));
+  herstelAdapter = installeerFetchAdapter(fetchMock);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  herstelAdapter();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 // =============================================================================
-// Online-status
+// Wijzigingen bewaren
 // =============================================================================
 
-describe('online-status', () => {
-  it('neemt de status van de browser over bij het aanmaken', () => {
-    expect(maakManager(true).getIsOnline()).toBe(true);
-    expect(maakManager(false).getIsOnline()).toBe(false);
-  });
-
-  it('meldt luisteraars wanneer de verbinding wegvalt en terugkomt', () => {
-    const manager = maakManager(true);
-    const gemeld: boolean[] = [];
-    manager.onConnectionChange((online) => gemeld.push(online));
-
-    window.dispatchEvent(new Event('offline'));
-    window.dispatchEvent(new Event('online'));
-
-    expect(gemeld).toEqual([false, true]);
-    expect(manager.getIsOnline()).toBe(true);
-  });
-
-  it('stopt met melden na afmelden', () => {
-    const manager = maakManager(true);
-    const gemeld: boolean[] = [];
-    const afmelden = manager.onConnectionChange((online) => gemeld.push(online));
-
-    afmelden();
-    window.dispatchEvent(new Event('offline'));
-
-    expect(gemeld).toEqual([]);
-  });
-});
-
-// =============================================================================
-// Wachtrij vullen
-// =============================================================================
-
-describe('queueChange', () => {
-  it('legt de wijziging vast met een eigen id, tijdstempel en retryCount 0', async () => {
-    const manager = maakManager(false);
+describe('bewaarVerschil', () => {
+  it('bewaart een nieuwe annotatie en zet hem met eigen id en tijdstip in de rij', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-06-01T12:00:00.000Z'));
+    vi.setSystemTime(new Date('2036-06-01T12:00:00.000Z'));
+    logIn('lid-a');
 
-    await manager.queueChange('annotation', 'a1', 'create', { kleur: 'rood' });
+    await bewaarVerschil([], [annotatie()]);
 
-    const [item] = await offlineDb.syncQueue.toArray();
+    expect(lokaal('a1')).toMatchObject({ musicPieceId: 'p1', color: '#ff0000', syncStatus: 'pending' });
+    const [item] = rij();
     expect(item).toMatchObject({
       entityType: 'annotation',
       entityId: 'a1',
       action: 'create',
-      data: JSON.stringify({ kleur: 'rood' }),
-      createdAt: '2026-06-01T12:00:00.000Z',
+      createdAt: '2036-06-01T12:00:00.000Z',
       retryCount: 0,
+      gebruikerId: 'lid-a',
     });
     expect(item.id).toEqual(expect.any(String));
-  });
-
-  it('laat data leeg wanneer er geen gegevens meegaan', async () => {
-    const manager = maakManager(false);
-
-    await manager.queueChange('musicPiece', 'p1', 'delete');
-
-    expect((await offlineDb.syncQueue.toArray())[0].data).toBeUndefined();
-  });
-
-  it('houdt de wijziging in de rij zolang de gebruiker offline is', async () => {
-    const manager = maakManager(false);
-
-    await manager.queueChange('rehearsal', 'r1', 'update', { notes: 'later' });
-
+    expect(JSON.parse(item.data!)).toEqual({
+      id: 'a1',
+      musicPieceId: 'p1',
+      pageNumber: 1,
+      annotationType: 'freehand',
+      data: JSON.stringify(annotatie().data),
+      color: '#ff0000',
+      strokeWidth: 2,
+      opacity: 1,
+      isShared: false,
+    });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(await manager.getPendingChangesCount()).toBe(1);
   });
 
-  it('probeert direct te versturen wanneer de gebruiker online is', async () => {
-    const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Bolero', syncStatus: 'pending' } as never);
+  it('zet voor een bestaande annotatie alleen de verandering in de rij', async () => {
+    const a = annotatie();
 
-    // queueChange wacht bewust niet op het verzenden: de aanroeper is meteen
-    // klaar en het legen van de rij gebeurt op de achtergrond.
-    await manager.queueChange('musicPiece', 'p1', 'update', { title: 'Bolero' });
+    await bewaarVerschil([a], [{ ...a, color: '#0000ff' }]);
 
-    await vi.waitFor(async () => expect(await manager.getPendingChangesCount()).toBe(0));
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/music-pieces/p1`, expect.objectContaining({ method: 'PUT' }));
+    expect(acties()).toEqual(['update a1']);
+    expect(JSON.parse(rij()[0].data!)).toMatchObject({ color: '#0000ff' });
+    expect(lokaal('a1')).toMatchObject({ color: '#0000ff', syncStatus: 'pending' });
   });
 
-  it('geeft elke wijziging een eigen sleutel, ook bij hetzelfde item', async () => {
-    const manager = maakManager(false);
+  it('zet een verwijdering zonder gegevens in de rij en haalt de lokale kopie weg', async () => {
+    await zetLokaal('a1', { syncStatus: 'synced' });
 
-    await manager.queueChange('annotation', 'a1', 'update', { v: 1 });
-    await manager.queueChange('annotation', 'a1', 'update', { v: 2 });
+    await bewaarVerschil([annotatie()], []);
 
-    expect(await manager.getPendingChangesCount()).toBe(2);
+    expect(acties()).toEqual(['delete a1']);
+    expect(rij()[0].data).toBeUndefined();
+    expect(lokaal('a1')).toBeUndefined();
+  });
+
+  it('doet niets als er inhoudelijk niets veranderd is', async () => {
+    const a = annotatie();
+    await getDB();
+
+    await bewaarVerschil([a], [a]);
+    await bewaarVerschil([a], [{ ...a, updatedAt: 'later' }]);
+
+    expect(rij()).toEqual([]);
+  });
+
+  it('houdt de volgorde aan, ook als alles in dezelfde milliseconde gebeurt', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2036-06-02T12:00:00.000Z'));
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => annotatie(id));
+
+    await bewaarVerschil([a, b, c], []); // alles wissen
+    await bewaarVerschil([], [a, b, c]); // ongedaan maken
+
+    expect(acties()).toEqual(['delete a', 'delete b', 'delete c', 'create a', 'create b', 'create c']);
+  });
+
+  it('streept aanmaken en verwijderen weg als er nooit iets verstuurd is', async () => {
+    const a = annotatie();
+    await bewaarVerschil([], [a]);
+    await bewaarVerschil([a], [{ ...a, color: '#0000ff' }]);
+
+    await bewaarVerschil([{ ...a, color: '#0000ff' }], []);
+
+    expect(rij()).toEqual([]);
+    expect(lokaal('a1')).toBeUndefined();
+  });
+
+  it('streept niet weg wat de server al kan hebben', async () => {
+    // Het antwoord op het aanmaken ging verloren: de server heeft hem misschien.
+    zetVerbinding(true);
+    fetchMock.mockRejectedValue(new Error('verbinding weg'));
+    const a = annotatie();
+    await bewaarVerschil([], [a]);
+    await vi.waitFor(() => expect(rij()[0].retryCount).toBe(1));
+    zetVerbinding(false);
+
+    await bewaarVerschil([a], []);
+
+    expect(acties()).toEqual(['create a1', 'delete a1']);
+  });
+
+  it('laat de verwijdering op de server staan als het terugzetten weer ongedaan wordt gemaakt', async () => {
+    const a = annotatie();
+    await bewaarVerschil([a], []);
+    await bewaarVerschil([], [a]);
+
+    await bewaarVerschil([a], []);
+
+    expect(acties()).toEqual(['delete a1']);
+  });
+
+  it('neemt een wijziging op in het aanmaken zolang dat nog niet verstuurd is', async () => {
+    const a = annotatie();
+    await bewaarVerschil([], [a]);
+
+    await bewaarVerschil([a], [{ ...a, color: '#0000ff' }]);
+
+    expect(acties()).toEqual(['create a1']);
+    expect(JSON.parse(rij()[0].data!)).toMatchObject({ id: 'a1', color: '#0000ff' });
+  });
+
+  it('wijzigt of verwijdert nooit een gedeelde annotatie van een ander', async () => {
+    const vanAnder = annotatie('x1', { isOwn: false, isShared: true });
+    await getDB();
+
+    await bewaarVerschil([vanAnder], []);
+    await bewaarVerschil([vanAnder], [{ ...vanAnder, color: '#0000ff' }]);
+    await bewaarVerschil([], [vanAnder]);
+
+    expect(rij()).toEqual([]);
+    expect(nepIdb.rijen(DB, 'annotations')).toEqual([]);
+  });
+
+  it('verstuurt met verbinding meteen, ook wat er tijdens het versturen bij komt', async () => {
+    zetVerbinding(true);
+    let laatLos: (a: NepAntwoord) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise((klaar) => (laatLos = klaar)));
+    const [a, b] = [annotatie('a'), annotatie('b')];
+
+    await bewaarVerschil([], [a]);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await bewaarVerschil([a], [a, b]);
+    laatLos(antwoord(201));
+
+    await vi.waitFor(() => expect(rij()).toEqual([]));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+// =============================================================================
+// Laden
+// =============================================================================
+
+describe('laden: de server met lokaal werk eroverheen', () => {
+  const laad = async (server: Annotation[] | null) => legLokaalOver(server, await leesLokaleStand('p1', 1));
+  const ids = (lijst: Annotation[]) => lijst.map((a) => a.id);
+
+  beforeEach(() => zetOnline(true));
+
+  it('toont niet-verstuurd werk ook als de server er niets van weet', async () => {
+    await bewaarVerschil([], [annotatie('nieuw')]);
+
+    const lijst = await laad([annotatie('s1')]);
+
+    expect(ids(lijst)).toEqual(['s1', 'nieuw']);
+    expect(lijst[1].data).toEqual(annotatie().data);
+  });
+
+  it('laat een niet-verstuurde wijziging voorgaan op de versie van de server', async () => {
+    await bewaarVerschil([annotatie('s1')], [annotatie('s1', { color: '#0000ff' })]);
+
+    expect((await laad([annotatie('s1')]))[0].color).toBe('#0000ff');
+  });
+
+  it('laat gegumd werk niet terugkomen zolang de server het nog heeft', async () => {
+    await bewaarVerschil([annotatie('s1'), annotatie('s2')], [annotatie('s2')]);
+
+    expect(ids(await laad([annotatie('s1'), annotatie('s2')]))).toEqual(['s2']);
+  });
+
+  it('toont het weer als het gummen ongedaan is gemaakt', async () => {
+    await bewaarVerschil([annotatie('s1')], []);
+    await bewaarVerschil([], [annotatie('s1')]);
+
+    expect(ids(await laad([annotatie('s1')]))).toEqual(['s1']);
+    expect(ids(await laad([]))).toEqual(['s1']);
+  });
+
+  it('volgt de server voor wat al verstuurd is', async () => {
+    // Op een ander apparaat weggegumd: de lokale kopie telt dan niet meer.
+    await zetLokaal('weg', { syncStatus: 'synced' });
+    await zetLokaal('s1', { syncStatus: 'synced', color: '#0000ff' });
+
+    const lijst = await laad([annotatie('s1')]);
+
+    expect(ids(lijst)).toEqual(['s1']);
+    expect(lijst[0].color).toBe('#ff0000');
+  });
+
+  it('gebruikt alles wat lokaal staat als de server niet antwoordt', async () => {
+    await zetLokaal('verstuurd', { syncStatus: 'synced' });
+    await bewaarVerschil([], [annotatie('nieuw')]);
+
+    expect(ids(await laad(null)).sort()).toEqual(['nieuw', 'verstuurd']);
+  });
+
+  it('vult zonder verbinding een oud antwoord uit de cache aan', async () => {
+    await zetLokaal('verstuurd', { syncStatus: 'synced' });
+    zetOnline(false);
+
+    expect(ids(await laad([]))).toEqual(['verstuurd']);
+  });
+
+  it('kijkt alleen naar deze bladzijde van dit stuk', async () => {
+    await zetLokaal('blad2', { pageNumber: 2 });
+    await zetLokaal('stuk2', { musicPieceId: 'p2' });
+
+    expect(await laad(null)).toEqual([]);
+  });
+
+  it('toont niets van een ander lid op hetzelfde apparaat', async () => {
+    logIn('lid-a');
+    await bewaarVerschil([], [annotatie('van-a')]);
+    await bewaarVerschil([annotatie('s1')], []);
+
+    logIn('lid-b');
+
+    expect(await laad(null)).toEqual([]);
+    expect(ids(await laad([annotatie('s1')]))).toEqual(['s1']);
   });
 });
 
@@ -274,9 +363,18 @@ describe('queueChange', () => {
 // =============================================================================
 
 describe('processSyncQueue - verzenden', () => {
+  it('verstuurt wat er wacht zodra de verbinding terugkomt', async () => {
+    await zetInRij({ action: 'delete' });
+
+    zetVerbinding(true);
+
+    await vi.waitFor(() => expect(rij()).toEqual([]));
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
   it('doet niets zolang de gebruiker offline is', async () => {
     const manager = maakManager(false);
-    await offlineDb.syncQueue.add(wachtrijItem());
+    await zetInRij();
 
     await manager.processSyncQueue();
 
@@ -284,122 +382,95 @@ describe('processSyncQueue - verzenden', () => {
     expect(await manager.getPendingChangesCount()).toBe(1);
   });
 
-  it('haalt een geslaagde wijziging uit de rij', async () => {
+  it('stopt met versturen zodra de verbinding wegvalt', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Bolero', version: 1 } as never);
-    await offlineDb.syncQueue.add(wachtrijItem());
+    window.dispatchEvent(new Event('offline'));
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    expect(await manager.getPendingChangesCount()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('verstuurt POST op de basisroute voor een nieuw item', async () => {
+  it('maakt een tekening aan op de tekenroute, met het eigen id', async () => {
     const manager = maakManager(true);
-    await offlineDb.annotations.put({ id: 'a1', musicPieceId: 'p1' } as never);
-    await offlineDb.syncQueue.add(wachtrijItem({ entityType: 'annotation', entityId: 'a1', action: 'create' }));
+    await zetLokaal('a1');
+    await zetInRij({ action: 'create', data: '{"musicPieceId":"p1"}' });
 
     await manager.processSyncQueue();
 
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/annotations`, expect.objectContaining({ method: 'POST' }));
+    const [url, opties] = fetchMock.mock.calls[0];
+    expect([opties.method, url]).toEqual(['POST', `${API}/annotations/drawing`]);
+    expect(JSON.parse(opties.body as string)).toEqual({ musicPieceId: 'p1', id: 'a1' });
+    expect(rij()).toEqual([]);
+    expect(lokaal('a1')?.syncStatus).toBe('synced');
   });
 
-  it('verstuurt PUT op de itemroute voor een wijziging', async () => {
+  it('werkt bij op de tekenroute en verwijdert op de gewone route', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1' } as never);
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'update' }));
+    await zetInRij({ id: 'q1', action: 'update' });
+    await zetInRij({ id: 'q2', entityId: 'a2', action: 'delete', createdAt: '2026-01-02' });
 
     await manager.processSyncQueue();
 
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/music-pieces/p1`, expect.objectContaining({ method: 'PUT' }));
+    expect(verzoeken()).toEqual([`PUT ${API}/annotations/drawing/a1`, `DELETE ${API}/annotations/a2`]);
   });
 
-  it('verstuurt DELETE op de itemroute voor een verwijdering', async () => {
+  it('verstuurt een oefensessie uit de oude database naar /practice', async () => {
     const manager = maakManager(true);
-    await offlineDb.syncQueue.add(wachtrijItem({ entityType: 'practiceLog', entityId: 'l1', action: 'delete' }));
+    await zetInRij({ entityType: 'practiceLog', entityId: 'l1', action: 'delete' });
 
     await manager.processSyncQueue();
 
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/practice/logs/l1`, expect.objectContaining({ method: 'DELETE' }));
+    expect(verzoeken()).toEqual([`DELETE ${API}/practice/l1`]);
   });
 
-  it('stuurt het opgeslagen token mee', async () => {
-    localStorage.setItem('token', 'abc123');
+  it('stuurt het token mee en de gegevens als json', async () => {
     const manager = maakManager(true);
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    expect(fetchMock.mock.calls[0][1].headers).toEqual({
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer abc123',
-    });
+    const [, opties] = fetchMock.mock.calls[0];
+    expect(opties.headers).toMatchObject({ Authorization: 'Bearer abc123', 'Content-Type': 'application/json' });
+    expect(opties.body).toBe(JSON.stringify({ color: '#00ff00' }));
   });
 
   it('verstuurt de wijzigingen op volgorde van aanmaken', async () => {
     const manager = maakManager(true);
-    await offlineDb.syncQueue.add(
-      wachtrijItem({ id: 'q-laat', entityId: 'laat', action: 'delete', createdAt: '2026-01-03T00:00:00.000Z' }),
-    );
-    await offlineDb.syncQueue.add(
-      wachtrijItem({ id: 'q-vroeg', entityId: 'vroeg', action: 'delete', createdAt: '2026-01-01T00:00:00.000Z' }),
-    );
+    await zetInRij({ id: 'q-a', entityId: 'laat', action: 'delete', createdAt: '2026-01-03' });
+    await zetInRij({ id: 'q-b', entityId: 'vroeg', action: 'delete', createdAt: '2026-01-01' });
 
     await manager.processSyncQueue();
 
-    expect(fetchMock.mock.calls.map((aanroep) => aanroep[0])).toEqual([
-      `${API}/music-pieces/vroeg`,
-      `${API}/music-pieces/laat`,
-    ]);
+    expect(verzoeken()).toEqual([`DELETE ${API}/annotations/vroeg`, `DELETE ${API}/annotations/laat`]);
   });
 
-  it('schrijft het serverantwoord terug op het lokale record', async () => {
+  it('overschrijft een nieuwere lokale versie niet als een eerdere wijziging aankomt', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Oud', version: 1, syncStatus: 'pending' } as never);
-    fetchMock.mockResolvedValue(antwoord(200, { title: 'Nieuw van server', version: 7 }));
-    await offlineDb.syncQueue.add(wachtrijItem());
-
-    await manager.processSyncQueue();
-
-    expect(await offlineDb.musicPieces.get('p1')).toMatchObject({
-      title: 'Nieuw van server',
-      version: 7,
-      syncStatus: 'synced',
+    const a = annotatie();
+    fetchMock.mockImplementationOnce(async () => {
+      await bewaarVerschil([a], [{ ...a, color: '#0000ff' }]);
+      return antwoord(201, { color: '#ff0000' });
     });
-  });
-
-  it('valt terug op versie 1 als de server geen versie meestuurt', async () => {
-    const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', version: 3, syncStatus: 'pending' } as never);
-    fetchMock.mockResolvedValue(antwoord(200, { title: 'Bolero' }));
-    await offlineDb.syncQueue.add(wachtrijItem());
+    fetchMock.mockResolvedValue(antwoord(500));
+    await zetLokaal('a1');
+    await zetInRij({ action: 'create' });
 
     await manager.processSyncQueue();
 
-    expect((await offlineDb.musicPieces.get('p1'))?.version).toBe(1);
-  });
-
-  it('laat het lokale record staan na een geslaagde verwijdering', async () => {
-    // VASTGELEGD GEDRAG: syncItem raakt de lokale tabel niet aan bij 'delete'.
-    // De aanroeper moet zelf lokaal opruimen, anders blijft een verwijderd stuk
-    // offline zichtbaar.
-    const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Bolero' } as never);
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
-
-    await manager.processSyncQueue();
-
-    expect(await offlineDb.musicPieces.get('p1')).toBeDefined();
+    expect(lokaal('a1')).toMatchObject({ color: '#0000ff', syncStatus: 'pending' });
   });
 
   it('draait niet twee keer tegelijk', async () => {
     const manager = maakManager(true);
-    let losmaken: (waarde: Response) => void = () => undefined;
-    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => (losmaken = resolve)));
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
+    let losmaken: (waarde: NepAntwoord) => void = () => undefined;
+    fetchMock.mockImplementation(() => new Promise<NepAntwoord>((resolve) => (losmaken = resolve)));
+    await zetInRij({ action: 'delete' });
 
     const eerste = manager.processSyncQueue();
     await manager.processSyncQueue(); // moet meteen terugkeren
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     losmaken(antwoord(200, {}));
     await eerste;
 
@@ -411,74 +482,194 @@ describe('processSyncQueue - verzenden', () => {
 // Mislukte synchronisatie
 // =============================================================================
 
-describe('processSyncQueue - mislukte synchronisatie', () => {
+describe('processSyncQueue - tijdelijk mislukt', () => {
   it('houdt de wijziging in de rij en telt een poging op bij een serverfout', async () => {
     const manager = maakManager(true);
     fetchMock.mockResolvedValue(antwoord(500, {}));
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    const [item] = await offlineDb.syncQueue.toArray();
-    expect(item.retryCount).toBe(1);
+    expect(rij()[0].retryCount).toBe(1);
+    expect(showError).not.toHaveBeenCalled();
   });
 
-  it('houdt de wijziging in de rij bij een netwerkfout', async () => {
+  it('houdt alles in de rij bij een netwerkfout en probeert de rest dan niet', async () => {
     const manager = maakManager(true);
     fetchMock.mockRejectedValue(new Error('Network down'));
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
+    await zetInRij({ id: 'q1' });
+    await zetInRij({ id: 'q2', entityId: 'a2', createdAt: '2026-01-02' });
 
     await manager.processSyncQueue();
 
-    expect((await offlineDb.syncQueue.toArray())[0].retryCount).toBe(1);
+    expect(rij().map((item) => item.retryCount)).toEqual([1, 0]);
   });
 
-  it('gooit een wijziging ook bij een 400 niet weg', async () => {
-    // In tegenstelling tot de losse wachtrij in offlineStorage blijft een
-    // afgekeurde wijziging hier bewaard tot vijf pogingen op zijn.
+  it('verstuurt alsnog wat eerder op vijf pogingen was blijven steken', async () => {
+    // Zo staan annotaties van voor december 2026 in de rij: ze gingen naar een
+    // route die ze altijd afkeurde, en werden na vijf keer niet meer verstuurd.
     const manager = maakManager(true);
-    fetchMock.mockResolvedValue(antwoord(400, {}));
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete' }));
+    await zetLokaal('a1');
+    await zetInRij({ action: 'create', retryCount: 5 });
 
     await manager.processSyncQueue();
 
-    expect(await manager.getPendingChangesCount()).toBe(1);
+    expect(verzoeken()).toEqual([`POST ${API}/annotations/drawing`]);
+    expect(rij()).toEqual([]);
   });
 
-  it('probeert het bij vier eerdere pogingen nog een keer', async () => {
+  it('verstuurt ook wat in de oude database op vijf pogingen stond', async () => {
+    const { createdAt: _c, updatedAt: _u, data, ...rest } = annotatie();
+    const opgeslagen = { ...rest, data: JSON.stringify(data), version: 1, lastModified: 'toen', syncStatus: 'pending' };
+    nepIdb.zetNeer('HarmonieOfflineDB', 10, {
+      annotations: [opgeslagen],
+      syncQueue: [{ ...wachtrijItem({ action: 'create', retryCount: 5, data: JSON.stringify(opgeslagen) }) }],
+      conflicts: [],
+    });
     const manager = maakManager(true);
-    fetchMock.mockResolvedValue(antwoord(500, {}));
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete', retryCount: 4 }));
 
     await manager.processSyncQueue();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect((await offlineDb.syncQueue.toArray())[0].retryCount).toBe(5);
-  });
-
-  it('slaat een wijziging met vijf pogingen over maar laat hem wel in de rij staan', async () => {
-    // BEKEND MANKEMENT: opgegeven wijzigingen worden nooit opgeruimd of gemeld.
-    // Ze tellen eeuwig mee in getPendingChangesCount, dus de teller in de
-    // interface blijft hangen zonder dat de gebruiker er iets aan kan doen.
-    const manager = maakManager(true);
-    await offlineDb.syncQueue.add(wachtrijItem({ action: 'delete', retryCount: 5 }));
-
-    await manager.processSyncQueue();
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(await manager.getPendingChangesCount()).toBe(1);
+    expect(verzoeken()).toEqual([`POST ${API}/annotations/drawing`]);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toMatchObject({ id: 'a1', musicPieceId: 'p1' });
+    expect(rij()).toEqual([]);
+    expect(lokaal('a1')?.syncStatus).toBe('synced');
   });
 
   it('laat één mislukte wijziging de rest van de rij niet blokkeren', async () => {
     const manager = maakManager(true);
     fetchMock.mockResolvedValueOnce(antwoord(500, {})).mockResolvedValueOnce(antwoord(200, {}));
-    await offlineDb.syncQueue.add(wachtrijItem({ id: 'q1', action: 'delete', createdAt: '2026-01-01T00:00:00.000Z' }));
-    await offlineDb.syncQueue.add(wachtrijItem({ id: 'q2', action: 'delete', createdAt: '2026-01-02T00:00:00.000Z' }));
+    await zetInRij({ id: 'q1', entityId: 'a1', createdAt: '2026-01-01' });
+    await zetInRij({ id: 'q2', entityId: 'a2', createdAt: '2026-01-02' });
 
     await manager.processSyncQueue();
 
-    const resterend = await offlineDb.syncQueue.toArray();
-    expect(resterend.map((item) => item.id)).toEqual(['q1']);
+    expect(rij().map((item) => item.id)).toEqual(['q1']);
+  });
+
+  it('laat een latere wijziging van dezelfde annotatie niet inhalen', async () => {
+    // Anders komt de verwijdering aan vóór het aanmaken, en staat de gegumde
+    // tekening er voorgoed.
+    const manager = maakManager(true);
+    fetchMock.mockResolvedValue(antwoord(503));
+    await zetInRij({ id: 'q1', action: 'create', createdAt: '2026-01-01' });
+    await zetInRij({ id: 'q2', action: 'delete', createdAt: '2026-01-02' });
+
+    await manager.processSyncQueue();
+    expect(verzoeken()).toEqual([`POST ${API}/annotations/drawing`]);
+
+    fetchMock.mockResolvedValue(antwoord(200));
+    await manager.processSyncQueue();
+    expect(verzoeken().slice(1)).toEqual([`POST ${API}/annotations/drawing`, `DELETE ${API}/annotations/a1`]);
+    expect(rij()).toEqual([]);
+  });
+});
+
+describe('processSyncQueue - afgekeurd door de server', () => {
+  it.each([400, 403, 404, 413, 422])(
+    'haalt een met %i afgekeurde tekening uit de rij maar bewaart hem',
+    async (status) => {
+      const manager = maakManager(true);
+      fetchMock.mockResolvedValue(antwoord(status));
+      await zetLokaal('a1');
+      await zetInRij({ action: 'create' });
+
+      await manager.processSyncQueue();
+
+      expect(rij()).toEqual([]);
+      expect(lokaal('a1')?.syncStatus).toBe('rejected');
+      // En hij blijft zichtbaar, ook met een server die hem niet kent.
+      expect(legLokaalOver([], await leesLokaleStand('p1', 1)).map((a) => a.id)).toEqual(['a1']);
+    },
+  );
+
+  it('meldt het één keer, met het aantal annotaties', async () => {
+    const manager = maakManager(true);
+    fetchMock.mockResolvedValue(antwoord(400));
+    await zetInRij({ id: 'q1', entityId: 'a1', action: 'create', createdAt: '2026-01-01' });
+    await zetInRij({ id: 'q2', entityId: 'a2', action: 'create', createdAt: '2026-01-02' });
+    await zetInRij({ id: 'q3', entityId: 'a2', action: 'update', createdAt: '2026-01-03' });
+
+    await manager.processSyncQueue();
+    await manager.processSyncQueue();
+
+    expect(vi.mocked(showError).mock.calls).toEqual([['sync.afgekeurd:2']]);
+  });
+
+  it('ziet een verwijdering die 404 geeft als gelukt', async () => {
+    const manager = maakManager(true);
+    fetchMock.mockResolvedValue(antwoord(404));
+    await zetInRij({ action: 'delete' });
+
+    await manager.processSyncQueue();
+
+    expect(rij()).toEqual([]);
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it.each(['WACHTWOORD_WIJZIGEN_VERPLICHT', 'TWEESTAP_INSTELLEN_VERPLICHT'])(
+    'ziet een 403 met %s niet als afkeuring',
+    async (code) => {
+      const manager = maakManager(true);
+      fetchMock.mockResolvedValue(antwoord(403, { code }));
+      await zetInRij({ action: 'create' });
+
+      await manager.processSyncQueue();
+
+      expect(rij()[0].retryCount).toBe(0);
+      expect(showError).not.toHaveBeenCalled();
+    },
+  );
+});
+
+// =============================================================================
+// Verlopen sessie
+// =============================================================================
+
+describe('processSyncQueue - verlopen sessie', () => {
+  it('laat bij een 401 alles staan zonder een poging te tellen', async () => {
+    const manager = maakManager(true);
+    fetchMock.mockResolvedValue(antwoord(401));
+    await zetInRij({ id: 'q1', createdAt: '2026-01-01T00:00:00.000Z' });
+    await zetInRij({ id: 'q2', createdAt: '2026-01-02T00:00:00.000Z' });
+
+    await manager.processSyncQueue();
+
+    expect(rij().map((item) => [item.id, item.retryCount])).toEqual([
+      ['q1', 0],
+      ['q2', 0],
+    ]);
+    // De rest zou op hetzelfde stuklopen.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('blijft alles bewaren, hoe vaak het ook gebeurt, en verstuurt na opnieuw inloggen', async () => {
+    const manager = maakManager(true);
+    fetchMock.mockResolvedValue(antwoord(401));
+    logIn('lid-a');
+    await zetInRij({ gebruikerId: 'lid-a' });
+    for (let i = 0; i < 6; i++) {
+      logIn('lid-a');
+      await manager.processSyncQueue();
+    }
+    expect(rij()[0].retryCount).toBe(0);
+
+    fetchMock.mockResolvedValue(antwoord(200));
+    logIn('lid-a');
+    await manager.processSyncQueue();
+
+    expect(rij()).toEqual([]);
+  });
+
+  it('probeert niets te versturen zolang er niemand is ingelogd', async () => {
+    const manager = maakManager(true);
+    localStorage.clear();
+    await zetInRij();
+
+    await manager.processSyncQueue();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rij()[0].retryCount).toBe(0);
   });
 });
 
@@ -487,344 +678,156 @@ describe('processSyncQueue - mislukte synchronisatie', () => {
 // =============================================================================
 
 describe('conflicten', () => {
-  const conflictAntwoord = antwoord(409, { serverData: { title: 'Servertitel', version: 9 } });
+  const conflictAntwoord = antwoord(409, { serverData: { color: '#0000ff', version: 9 } });
 
   it('legt bij een 409 zowel de lokale als de serverversie vast', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Mijn titel', version: 2 } as never);
+    await zetLokaal('a1');
     fetchMock.mockResolvedValue(conflictAntwoord);
-    await offlineDb.syncQueue.add(wachtrijItem());
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    const [conflict] = await offlineDb.conflicts.toArray();
-    expect(JSON.parse(conflict.localData)).toMatchObject({ id: 'p1', title: 'Mijn titel' });
-    expect(JSON.parse(conflict.serverData)).toEqual({ title: 'Servertitel', version: 9 });
+    const [conflict] = conflicten();
+    expect(JSON.parse(conflict.localData)).toMatchObject({ id: 'a1', color: '#ff0000' });
+    expect(JSON.parse(conflict.serverData)).toEqual({ color: '#0000ff', version: 9 });
     expect(conflict.resolved).toBe(false);
   });
 
   it('markeert het lokale record als conflict en haalt de wijziging uit de rij', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Mijn titel', syncStatus: 'pending' } as never);
+    await zetLokaal('a1');
     fetchMock.mockResolvedValue(conflictAntwoord);
-    await offlineDb.syncQueue.add(wachtrijItem());
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    expect((await offlineDb.musicPieces.get('p1'))?.syncStatus).toBe('conflict');
+    expect(lokaal('a1')?.syncStatus).toBe('conflict');
     expect(await manager.getPendingChangesCount()).toBe(0);
   });
 
   it('bewaart een leeg serverantwoord als de server geen serverData meestuurt', async () => {
     const manager = maakManager(true);
-    await offlineDb.musicPieces.put({ id: 'p1' } as never);
+    await zetLokaal('a1');
     fetchMock.mockResolvedValue(antwoord(409, {}));
-    await offlineDb.syncQueue.add(wachtrijItem());
+    await zetInRij();
 
     await manager.processSyncQueue();
 
-    expect(JSON.parse((await offlineDb.conflicts.toArray())[0].serverData)).toEqual({});
+    expect(JSON.parse(conflicten()[0].serverData)).toEqual({});
   });
 
-  it('toont alleen onopgeloste conflicten', async () => {
+  it('bewaart bij een ander soort wijziging wat er verstuurd zou worden', async () => {
     const manager = maakManager(true);
-    await offlineDb.conflicts.add({
-      id: 'c1',
-      entityType: 'musicPiece',
-      entityId: 'p1',
-      localData: '{}',
-      serverData: '{}',
-      conflictedAt: '2026-01-01',
-      resolved: false,
-    });
-    await offlineDb.conflicts.add({
-      id: 'c2',
-      entityType: 'musicPiece',
-      entityId: 'p2',
-      localData: '{}',
-      serverData: '{}',
-      conflictedAt: '2026-01-01',
-      resolved: true,
-    });
+    fetchMock.mockResolvedValue(conflictAntwoord);
+    await zetInRij({ entityType: 'rehearsal', entityId: 'r1', data: '{"notes":"later"}' });
 
-    expect((await manager.getConflicts()).map((c) => c.id)).toEqual(['c1']);
-  });
+    await manager.processSyncQueue();
 
-  async function maakConflict(serverData = JSON.stringify({ title: 'Servertitel', version: 9 })) {
-    await offlineDb.musicPieces.put({ id: 'p1', title: 'Mijn titel', syncStatus: 'conflict', version: 2 } as never);
-    await offlineDb.conflicts.add({
-      id: 'c1',
-      entityType: 'musicPiece',
-      entityId: 'p1',
-      localData: JSON.stringify({ id: 'p1', title: 'Mijn titel', version: 2 }),
-      serverData,
-      conflictedAt: '2026-01-01T00:00:00.000Z',
-      resolved: false,
-    });
-  }
-
-  it('neemt bij "useServer" de serverversie over en zet de status op synced', async () => {
-    const manager = maakManager(false);
-    await maakConflict();
-
-    await manager.resolveConflict('c1', 'useServer');
-
-    expect(await offlineDb.musicPieces.get('p1')).toMatchObject({
-      title: 'Servertitel',
-      version: 9,
-      syncStatus: 'synced',
-    });
-    expect((await offlineDb.conflicts.get('c1'))?.resolved).toBe(true);
-    expect(await manager.getPendingChangesCount()).toBe(0);
-  });
-
-  it('zet bij "useLocal" de eigen versie opnieuw in de rij met forceOverwrite', async () => {
-    const manager = maakManager(false);
-    await maakConflict();
-
-    await manager.resolveConflict('c1', 'useLocal');
-
-    const [item] = await offlineDb.syncQueue.toArray();
-    expect(item.action).toBe('update');
-    expect(JSON.parse(item.data!)).toMatchObject({ title: 'Mijn titel', forceOverwrite: true });
-  });
-
-  it('laat bij "useLocal" de lokale status op conflict staan', async () => {
-    // BEKEND MANKEMENT: de merge-tak zet syncStatus terug op 'pending', maar de
-    // useLocal-tak doet dat niet. Het record blijft dus als conflict getoond
-    // terwijl de wijziging alweer onderweg is naar de server.
-    const manager = maakManager(false);
-    await maakConflict();
-
-    await manager.resolveConflict('c1', 'useLocal');
-
-    expect((await offlineDb.musicPieces.get('p1'))?.syncStatus).toBe('conflict');
-  });
-
-  it('slaat bij "merge" de samengevoegde versie op als pending en zet hem in de rij', async () => {
-    const manager = maakManager(false);
-    await maakConflict();
-
-    await manager.resolveConflict('c1', 'merge', { title: 'Samengevoegd', version: 9 });
-
-    expect(await offlineDb.musicPieces.get('p1')).toMatchObject({
-      title: 'Samengevoegd',
-      syncStatus: 'pending',
-    });
-    expect(JSON.parse((await offlineDb.syncQueue.toArray())[0].data!)).toMatchObject({ title: 'Samengevoegd' });
-  });
-
-  it('doet niets bij "merge" zonder samengevoegde gegevens, maar markeert het conflict wél als opgelost', async () => {
-    // BEKEND MANKEMENT: het conflict verdwijnt uit de lijst terwijl het record
-    // op 'conflict' blijft staan en niemand er meer bij kan.
-    const manager = maakManager(false);
-    await maakConflict();
-
-    await manager.resolveConflict('c1', 'merge');
-
-    expect((await offlineDb.musicPieces.get('p1'))?.syncStatus).toBe('conflict');
-    expect((await offlineDb.conflicts.get('c1'))?.resolved).toBe(true);
-    expect(await manager.getPendingChangesCount()).toBe(0);
-  });
-
-  it('doet niets bij een onbekend conflict', async () => {
-    const manager = maakManager(false);
-
-    await expect(manager.resolveConflict('bestaat-niet', 'useServer')).resolves.toBeUndefined();
-    expect(await manager.getPendingChangesCount()).toBe(0);
-  });
-
-  it('laat een kapotte serverData-JSON doorschieten en het conflict onopgelost', async () => {
-    // BEKEND MANKEMENT: JSON.parse zit niet in een try/catch. Een vervuild
-    // conflictrecord maakt het conflict onoplosbaar en de fout komt ongefilterd
-    // bij de aanroeper terecht.
-    const manager = maakManager(false);
-    await maakConflict('{kapot json');
-
-    await expect(manager.resolveConflict('c1', 'useServer')).rejects.toThrow();
-    expect((await offlineDb.conflicts.get('c1'))?.resolved).toBe(false);
-  });
-
-  it('doet niets bij een conflict over een onbekend soort gegevens', async () => {
-    const manager = maakManager(false);
-    await offlineDb.conflicts.add({
-      id: 'c1',
-      entityType: 'onbekend',
-      entityId: 'x1',
-      localData: '{}',
-      serverData: '{}',
-      conflictedAt: '2026-01-01',
-      resolved: false,
-    });
-
-    await manager.resolveConflict('c1', 'useServer');
-
-    expect((await offlineDb.conflicts.get('c1'))?.resolved).toBe(false);
+    expect(JSON.parse(conflicten()[0].localData)).toEqual({ notes: 'later' });
+    expect(rij()).toEqual([]);
   });
 });
 
 // =============================================================================
-// Cachehulpjes
+// Twee leden op één apparaat
 // =============================================================================
 
-describe('cacheMusicPiece', () => {
-  it('leest zowel camelCase- als snake_case-velden van de server', async () => {
-    await cacheMusicPiece({ id: 'p1', title: 'Bolero', title_id: 't1', pdf_url: '/a.pdf' });
+describe('twee leden op één apparaat', () => {
+  it('verstuurt het werk van een lid niet onder de naam van een ander', async () => {
+    // De sessie van A verloopt en B logt in, zonder dat A heeft uitgelogd.
+    logIn('lid-a');
+    await bewaarVerschil([], [annotatie()]);
 
-    expect(await getCachedMusicPiece('p1')).toMatchObject({
-      id: 'p1',
-      titleId: 't1',
-      pdfUrl: '/a.pdf',
-    });
-  });
-
-  it('geeft camelCase voorrang boven snake_case', async () => {
-    await cacheMusicPiece({ id: 'p1', title: 'Bolero', titleId: 't-camel', title_id: 't-snake' });
-
-    expect((await getCachedMusicPiece('p1'))?.titleId).toBe('t-camel');
-  });
-
-  it('markeert een gecachet stuk als synced met versie 1 als de server niets meldt', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-07-01T00:00:00.000Z'));
-
-    await cacheMusicPiece({ id: 'p1', title: 'Bolero' });
-
-    expect(await getCachedMusicPiece('p1')).toMatchObject({
-      version: 1,
-      syncStatus: 'synced',
-      lastModified: '2026-07-01T00:00:00.000Z',
-    });
-  });
-
-  it('bewaart de meegegeven blobs bij het stuk', async () => {
-    const pdf = new Blob(['pdf'], { type: 'application/pdf' });
-    const thumb = new Blob(['png'], { type: 'image/png' });
-
-    await cacheMusicPiece({ id: 'p1', title: 'Bolero' }, pdf, thumb);
-
-    const opgeslagen = await getCachedMusicPiece('p1');
-    expect(opgeslagen?.pdfBlob).toBe(pdf);
-    expect(opgeslagen?.thumbnailBlob).toBe(thumb);
-  });
-
-  it('overschrijft een eerder gecachet stuk in plaats van te stapelen', async () => {
-    await cacheMusicPiece({ id: 'p1', title: 'Oud' });
-    await cacheMusicPiece({ id: 'p1', title: 'Nieuw' });
-
-    const alles = await getCachedMusicPieces();
-    expect(alles).toHaveLength(1);
-    expect(alles[0].title).toBe('Nieuw');
-  });
-
-  it('geeft undefined bij een onbekend stuk', async () => {
-    expect(await getCachedMusicPiece('bestaat-niet')).toBeUndefined();
-  });
-});
-
-describe('annotaties', () => {
-  const annotatie = (overrides: Record<string, unknown> = {}) => ({
-    id: 'a1',
-    musicPieceId: 'p1',
-    pageNumber: 1,
-    annotationType: 'freehand' as const,
-    data: '{"punten":[]}',
-    color: '#ff0000',
-    strokeWidth: 2,
-    opacity: 1,
-    isShared: false,
-    ...overrides,
-  });
-
-  it('slaat de annotatie op en zet hem meteen in de synchronisatiewachtrij', async () => {
-    zetOnline(false);
-
-    const opgeslagen = await saveAnnotationOffline(annotatie());
-
-    expect(opgeslagen).toMatchObject({ id: 'a1', version: 1, syncStatus: 'pending' });
-    expect(await offlineDb.annotations.get('a1')).toMatchObject({ musicPieceId: 'p1', color: '#ff0000' });
-    const [item] = await offlineDb.syncQueue.toArray();
-    expect(item).toMatchObject({ entityType: 'annotation', entityId: 'a1', action: 'create' });
-  });
-
-  it('markeert een annotatie ook online als pending, want de server heeft hem nog niet bevestigd', async () => {
-    zetOnline(true);
-
-    const opgeslagen = await saveAnnotationOffline(annotatie({ id: 'a2' }));
-
-    expect(opgeslagen.syncStatus).toBe('pending');
-  });
-
-  it('haalt alleen de annotaties van het gevraagde stuk op', async () => {
-    zetOnline(false);
-    await saveAnnotationOffline(annotatie({ id: 'a1', musicPieceId: 'p1' }));
-    await saveAnnotationOffline(annotatie({ id: 'a2', musicPieceId: 'p2' }));
-
-    expect((await getAnnotationsForPiece('p1')).map((a) => a.id)).toEqual(['a1']);
-  });
-
-  it('filtert daarnaast op paginanummer', async () => {
-    zetOnline(false);
-    await saveAnnotationOffline(annotatie({ id: 'a1', pageNumber: 1 }));
-    await saveAnnotationOffline(annotatie({ id: 'a2', pageNumber: 2 }));
-
-    expect((await getAnnotationsForPiece('p1', 2)).map((a) => a.id)).toEqual(['a2']);
-    expect(await getAnnotationsForPiece('p1', 99)).toEqual([]);
-  });
-
-  it('geeft een lege lijst voor een stuk zonder annotaties', async () => {
-    expect(await getAnnotationsForPiece('onbekend')).toEqual([]);
-  });
-});
-
-// =============================================================================
-// Verenigingsgrens
-// =============================================================================
-
-describe('verenigingsgrens', () => {
-  it('gebruikt één database zonder vereniging in de naam of in de sleutels', () => {
-    // BEKEND MANKEMENT: de database heet altijd 'HarmonieOfflineDB' en geen
-    // enkel record draagt een vereniging- of gebruiker-id. Er is bovendien geen
-    // opruimfunctie: uitloggen laat gecachete partijen, annotaties en repetities
-    // van de vorige vereniging gewoon staan.
-    expect((offlineDb as unknown as { dbNaam: string }).dbNaam).toBe('HarmonieOfflineDB');
-    expect(typeof (offlineDb as unknown as Record<string, unknown>).clearAllData).toBe('undefined');
-  });
-
-  it('laat gecachete gegevens van de vorige gebruiker staan als alleen localStorage wordt geleegd', async () => {
-    await cacheMusicPiece({ id: 'p-a', title: 'Repertoire van vereniging A' });
-    zetOnline(false);
-    await saveAnnotationOffline({
-      id: 'a-a',
-      musicPieceId: 'p-a',
-      pageNumber: 1,
-      annotationType: 'text',
-      data: 'geheime notitie',
-      color: '#000',
-      strokeWidth: 1,
-      opacity: 1,
-      isShared: false,
-    });
-
-    localStorage.clear();
-
-    expect(await getCachedMusicPieces()).toHaveLength(1);
-    expect(await getAnnotationsForPiece('p-a')).toHaveLength(1);
-  });
-
-  it('houdt de synchronisatiewachtrij van de vorige gebruiker in stand', async () => {
-    // De rij wordt bij uitloggen niet geleegd, dus de eerstvolgende gebruiker
-    // verstuurt de wijzigingen van zijn voorganger met zíjn token.
-    const manager = maakManager(false);
-    await manager.queueChange('annotation', 'a-a', 'create', { data: 'notitie van A' });
-
-    localStorage.clear();
-    localStorage.setItem('token', 'token-van-gebruiker-B');
-    zetOnline(true);
-    const nieuweManager = new SyncManager();
+    logIn('lid-b');
+    const nieuweManager = maakManager(true);
     await nieuweManager.processSyncQueue();
 
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer token-van-gebruiker-B');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rij()).toHaveLength(1);
+    expect(await nieuweManager.getPendingChangesCount()).toBe(0);
+
+    logIn('lid-a');
+    expect(await nieuweManager.getPendingChangesCount()).toBe(1);
+    await nieuweManager.processSyncQueue();
+
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer token-van-lid-a');
+    expect(rij()).toEqual([]);
+  });
+
+  it('stopt met versturen als er halverwege wordt uitgelogd', async () => {
+    const manager = maakManager(true);
+    await zetInRij({ id: 'q1', createdAt: '2026-01-01T00:00:00.000Z' });
+    await zetInRij({ id: 'q2', entityId: 'a2', createdAt: '2026-01-02T00:00:00.000Z' });
+    fetchMock.mockImplementation(async () => {
+      await (await getDB()).clear('syncQueue');
+      return antwoord(500);
+    });
+
+    await manager.processSyncQueue();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // De mislukte wijziging komt ook niet terug door het tellen van de poging.
+    expect(rij()).toEqual([]);
+  });
+
+  it('verstuurt een wijziging zonder bekende maker wel', async () => {
+    // Zo komen ze uit de oude database; van wie ze zijn, is niet meer te zien.
+    const manager = maakManager(true);
+    logIn('lid-b');
+    await zetInRij();
+
+    await manager.processSyncQueue();
+
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer token-van-lid-b');
+  });
+});
+
+describe('meldingen over de wachtrij', () => {
+  it('meldt het als er iets bij komt en als er iets verstuurd is', async () => {
+    const luisteraar = vi.fn();
+    const afmelden = bijWachtrijWijziging(luisteraar);
+
+    await bewaarVerschil([], [annotatie()]);
+    expect(luisteraar).toHaveBeenCalledTimes(1);
+
+    zetVerbinding(true);
+    await vi.waitFor(() => expect(rij()).toEqual([]));
+    await vi.waitFor(() => expect(luisteraar.mock.calls.length).toBeGreaterThan(1));
+    afmelden();
+  });
+});
+
+describe('verstuurVoorUitloggen', () => {
+  it('verstuurt de rij en meldt dat er niets overblijft', async () => {
+    const manager = maakManager(true);
+    await zetInRij();
+
+    expect(await manager.verstuurVoorUitloggen(1000)).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('wacht ook op een ronde die al bezig was', async () => {
+    const manager = maakManager(true);
+    await zetInRij();
+    void manager.processSyncQueue();
+
+    expect(await manager.verstuurVoorUitloggen(1000)).toBe(0);
+  });
+
+  it('meldt zonder verbinding meteen wat er nog staat', async () => {
+    const manager = maakManager(false);
+    await zetInRij();
+
+    expect(await manager.verstuurVoorUitloggen(60_000)).toBe(1);
+  });
+
+  it('wacht niet langer dan de grens op een server die niet antwoordt', async () => {
+    const manager = maakManager(true);
+    fetchMock.mockImplementation(() => new Promise(() => undefined));
+    await zetInRij();
+
+    expect(await manager.verstuurVoorUitloggen(20)).toBe(1);
   });
 });
 

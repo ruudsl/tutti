@@ -152,7 +152,7 @@ export function PdfViewer({
     getAnnotations(musicPieceId)
       .then((data) => {
         // Map API response (annotationType-based) to our simplified PdfAnnotation shape
-        const mapped: PdfAnnotation[] = (data as any[]).map((a) => ({
+        const mapped: PdfAnnotation[] = data.map((a) => ({
           id: a.id,
           pageNumber: a.pageNumber,
           content: a.content || '',
@@ -195,7 +195,7 @@ export function PdfViewer({
         yPosition: 0,
         content: newAnnotationText.trim(),
         color: newAnnotationColor,
-      } as any);
+      });
 
       const newAnnotation: PdfAnnotation = {
         id: result.id,
@@ -278,7 +278,7 @@ export function PdfViewer({
       }
     };
 
-    loadPdf();
+    void loadPdf();
 
     return () => {
       cancelled = true;
@@ -384,7 +384,7 @@ export function PdfViewer({
   // Re-render on page or zoom change
   useEffect(() => {
     if (pdfDoc) {
-      renderPage(currentPage);
+      void renderPage(currentPage);
     }
   }, [pdfDoc, currentPage, renderPage]);
 
@@ -906,7 +906,7 @@ export function PdfViewer({
               rows={3}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                  handleAddAnnotation();
+                  void handleAddAnnotation();
                 }
               }}
             />

@@ -13,6 +13,10 @@ import {
   SpondLoginError,
 } from '../services/spond';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { id, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -81,7 +85,9 @@ router.get(
         WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | Pick<Rij<'spond_config'>, 'id' | 'username' | 'group_id' | 'sync_enabled' | 'last_sync' | 'created_at'>
+      | undefined;
 
     if (!config) {
       return res.json({ configured: false });
@@ -97,6 +103,13 @@ router.get(
   }),
 );
 
+const wijzigConfigSchema = verzoek({
+  username: verplicht('Een e-mailadres is verplicht.'),
+  password: tekst(1000),
+  groupId: id(),
+  syncEnabled: vlag(),
+});
+
 /**
  * PUT /spond/config - Save/update Spond configuration
  */
@@ -105,16 +118,13 @@ router.put(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(wijzigConfigSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { username, password, groupId, syncEnabled } = req.body;
 
     const bestaand = db
       .prepare('SELECT id, username, password_encrypted FROM spond_config WHERE association_id = ?')
       .get(req.user!.associationId) as { id: string; username: string; password_encrypted: string } | undefined;
-
-    if (!username) {
-      throw new ApiError(400, 'Een e-mailadres is verplicht.');
-    }
 
     // Het wachtwoord mag wegblijven zolang er al een koppeling staat voor
     // hetzelfde account. Wie alleen een andere groep kiest, hoefde daarvoor
@@ -201,7 +211,7 @@ router.get(
         SELECT username, password_encrypted FROM spond_config WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as Pick<Rij<'spond_config'>, 'username' | 'password_encrypted'> | undefined;
 
     if (!config) {
       throw new ApiError(400, 'Spond is niet geconfigureerd.');
@@ -242,6 +252,8 @@ router.get(
   }),
 );
 
+const wijzigOrchestraGroupsSchema = verzoek({ spondGroupId: id(), spondGroupName: tekst() });
+
 /**
  * PUT /spond/orchestra-groups/:orchestraId - Set Spond group for an orchestra
  */
@@ -250,6 +262,7 @@ router.put(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(wijzigOrchestraGroupsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { orchestraId } = req.params;
     const { spondGroupId, spondGroupName } = req.body;
@@ -273,7 +286,8 @@ router.put(
       return res.json({ message: 'Spond-groep verwijderd voor dit orkest.' });
     }
 
-    const existing = db.prepare('SELECT id FROM spond_orchestra_groups WHERE orchestra_id = ?').get(orchestraId) as any;
+    const existing = db.prepare('SELECT id FROM spond_orchestra_groups WHERE orchestra_id = ?').get(orchestraId) as
+      Pick<Rij<'spond_orchestra_groups'>, 'id'> | undefined;
 
     if (existing) {
       db.prepare(
@@ -326,6 +340,12 @@ router.get(
   }),
 );
 
+const nieuwMemberLinksSchema = verzoek({
+  spondMemberId: verplicht('Spond member ID en user ID zijn verplicht.'),
+  userId: verplicht('Spond member ID en user ID zijn verplicht.'),
+  spondMemberName: tekst(),
+});
+
 /**
  * POST /spond/member-links - Link a Spond member to a user
  */
@@ -334,12 +354,9 @@ router.post(
   authenticateToken,
   requireModule('spond'),
   requireRole('admin'),
+  validate(nieuwMemberLinksSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { spondMemberId, userId, spondMemberName } = req.body;
-
-    if (!spondMemberId || !userId) {
-      throw new ApiError(400, 'Spond member ID en user ID zijn verplicht.');
-    }
 
     // Verify user belongs to association
     const user = db
@@ -357,7 +374,7 @@ router.post(
         SELECT id FROM spond_member_links WHERE association_id = ? AND spond_member_id = ?
     `,
       )
-      .get(req.user!.associationId, spondMemberId) as any;
+      .get(req.user!.associationId, spondMemberId) as Pick<Rij<'spond_member_links'>, 'id'> | undefined;
 
     if (existing) {
       db.prepare(
@@ -446,7 +463,10 @@ router.post(
         ORDER BY orchestra_id, date
     `,
       )
-      .all(req.user!.associationId, today, endDate) as any[];
+      .all(req.user!.associationId, today, endDate) as Pick<
+      Rij<'rehearsals'>,
+      'id' | 'orchestra_id' | 'date' | 'start_time' | 'end_time' | 'spond_event_id'
+    >[];
 
     // Get orchestra-specific Spond group mappings
     const orchestraGroups = db
@@ -757,7 +777,8 @@ router.post(
         WHERE id = ? AND association_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.associationId) as any;
+      .get(rehearsalId, req.user!.associationId) as
+      Pick<Rij<'rehearsals'>, 'id' | 'orchestra_id' | 'date' | 'start_time' | 'spond_event_id'> | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -771,7 +792,8 @@ router.post(
         WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'spond_config'>, 'username' | 'password_encrypted' | 'group_id'> | undefined;
 
     if (!spondConfig) {
       throw new ApiError(400, 'Spond is niet geconfigureerd.');
@@ -786,7 +808,7 @@ router.post(
             SELECT spond_group_id FROM spond_orchestra_groups WHERE orchestra_id = ?
         `,
         )
-        .get(rehearsal.orchestra_id) as any;
+        .get(rehearsal.orchestra_id) as Pick<Rij<'spond_orchestra_groups'>, 'spond_group_id'> | undefined;
       if (orchestraGroup) {
         groupId = orchestraGroup.spond_group_id;
       }
@@ -806,7 +828,7 @@ router.post(
         SELECT spond_member_id, user_id FROM spond_member_links WHERE association_id = ?
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<Rij<'spond_member_links'>, 'spond_member_id' | 'user_id'>[];
     const memberLinkMap = new Map(memberLinks.map((ml) => [ml.spond_member_id, ml.user_id]));
 
     const users = db
@@ -815,7 +837,7 @@ router.post(
         SELECT id, first_name, last_name, email FROM users WHERE association_id = ? AND status = 'active'
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<Rij<'users'>, 'id' | 'first_name' | 'last_name' | 'email'>[];
     const usersByName = new Map<string, string>();
     const usersByEmail = new Map<string, string>();
     for (const u of users) {
@@ -831,7 +853,10 @@ router.post(
         SELECT user_id, expected_email, expected_name FROM pending_spond_links WHERE association_id = ?
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<
+      Rij<'pending_spond_links'>,
+      'user_id' | 'expected_email' | 'expected_name'
+    >[];
     const pendingByEmail = new Map<string, string>();
     const pendingByName = new Map<string, string>();
     for (const p of pendingLinks) {
@@ -978,6 +1003,10 @@ router.post(
 // USER ATTENDANCE UPDATE (bidirectional sync)
 // ========================
 
+const wijzigAttendanceSchema = verzoek({
+  accepted: z.boolean({ error: 'Parameter "accepted" (boolean) is verplicht.' }),
+});
+
 /**
  * PUT /spond/attendance/:rehearsalId - Update current user's attendance for a rehearsal
  * This syncs the change to Spond if possible
@@ -985,13 +1014,10 @@ router.post(
 router.put(
   '/attendance/:rehearsalId',
   authenticateToken,
+  validate(wijzigAttendanceSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { rehearsalId } = req.params;
     const { accepted } = req.body;
-
-    if (typeof accepted !== 'boolean') {
-      throw new ApiError(400, 'Parameter "accepted" (boolean) is verplicht.');
-    }
 
     const status = accepted ? 'accepted' : 'declined';
 
@@ -1004,7 +1030,8 @@ router.put(
         WHERE id = ? AND association_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.associationId) as any;
+      .get(rehearsalId, req.user!.associationId) as
+      Pick<Rij<'rehearsals'>, 'id' | 'spond_event_id' | 'orchestra_id'> | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -1018,7 +1045,7 @@ router.put(
         WHERE user_id = ? AND association_id = ?
     `,
       )
-      .get(req.user!.id, req.user!.associationId) as any;
+      .get(req.user!.id, req.user!.associationId) as Pick<Rij<'spond_member_links'>, 'spond_member_id'> | undefined;
 
     // Get user's full name from database
     const userRecord = db
@@ -1027,7 +1054,7 @@ router.put(
         SELECT first_name, last_name FROM users WHERE id = ?
     `,
       )
-      .get(req.user!.id) as any;
+      .get(req.user!.id) as Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
     const userName = userRecord ? `${userRecord.first_name || ''} ${userRecord.last_name || ''}`.trim() : '';
 
     // Update local attendance record - try multiple lookup strategies
@@ -1039,7 +1066,7 @@ router.put(
         WHERE rehearsal_id = ? AND user_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.id) as any;
+      .get(rehearsalId, req.user!.id) as Pick<Rij<'rehearsal_attendance'>, 'id' | 'spond_member_id'> | undefined;
 
     // 2. By spond_member_id (if user has a Spond link)
     if (!existingAttendance && memberLink?.spond_member_id) {
@@ -1050,7 +1077,8 @@ router.put(
             WHERE rehearsal_id = ? AND spond_member_id = ?
         `,
         )
-        .get(rehearsalId, memberLink.spond_member_id) as any;
+        .get(rehearsalId, memberLink.spond_member_id) as
+        Pick<Rij<'rehearsal_attendance'>, 'id' | 'spond_member_id'> | undefined;
     }
 
     // 3. By member name (fallback for Spond-synced records not yet linked)
@@ -1062,7 +1090,7 @@ router.put(
             WHERE rehearsal_id = ? AND member_name = ? COLLATE NOCASE
         `,
         )
-        .get(rehearsalId, userName) as any;
+        .get(rehearsalId, userName) as Pick<Rij<'rehearsal_attendance'>, 'id' | 'spond_member_id'> | undefined;
     }
 
     // Determine the spond_member_id to use for syncing (from existing record or member link)
@@ -1097,7 +1125,7 @@ router.put(
             WHERE association_id = ?
         `,
         )
-        .get(req.user!.associationId) as any;
+        .get(req.user!.associationId) as Pick<Rij<'spond_config'>, 'username' | 'password_encrypted'> | undefined;
 
       if (spondConfig) {
         try {
@@ -1147,7 +1175,7 @@ router.get(
         SELECT id, spond_event_id FROM rehearsals WHERE id = ? AND association_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.associationId) as any;
+      .get(rehearsalId, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id' | 'spond_event_id'> | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -1161,7 +1189,7 @@ router.get(
         WHERE user_id = ? AND association_id = ?
     `,
       )
-      .get(req.user!.id, req.user!.associationId) as any;
+      .get(req.user!.id, req.user!.associationId) as Pick<Rij<'spond_member_links'>, 'spond_member_id'> | undefined;
 
     // Get user's attendance record - try multiple lookup strategies
     // 1. By user_id
@@ -1172,7 +1200,7 @@ router.get(
         WHERE rehearsal_id = ? AND user_id = ?
     `,
       )
-      .get(rehearsalId, req.user!.id) as any;
+      .get(rehearsalId, req.user!.id) as Pick<Rij<'rehearsal_attendance'>, 'status' | 'spond_member_id'> | undefined;
 
     // 2. By spond_member_id (if user has a Spond link)
     if (!attendance && memberLink?.spond_member_id) {
@@ -1183,7 +1211,8 @@ router.get(
             WHERE rehearsal_id = ? AND spond_member_id = ?
         `,
         )
-        .get(rehearsalId, memberLink.spond_member_id) as any;
+        .get(rehearsalId, memberLink.spond_member_id) as
+        Pick<Rij<'rehearsal_attendance'>, 'status' | 'spond_member_id'> | undefined;
     }
 
     // 3. By member name (fallback for Spond-synced records not yet linked)
@@ -1194,7 +1223,7 @@ router.get(
             SELECT first_name, last_name FROM users WHERE id = ?
         `,
         )
-        .get(req.user!.id) as any;
+        .get(req.user!.id) as Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
       const userName = userRecord ? `${userRecord.first_name || ''} ${userRecord.last_name || ''}`.trim() : '';
       if (userName) {
         attendance = db
@@ -1204,7 +1233,7 @@ router.get(
                 WHERE rehearsal_id = ? AND member_name = ? COLLATE NOCASE
             `,
           )
-          .get(rehearsalId, userName) as any;
+          .get(rehearsalId, userName) as Pick<Rij<'rehearsal_attendance'>, 'status' | 'spond_member_id'> | undefined;
       }
     }
 

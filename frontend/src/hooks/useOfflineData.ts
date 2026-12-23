@@ -1,17 +1,24 @@
 /**
- * Hook for managing offline data synchronization
- * Syncs data from API to IndexedDB when online, reads from IndexedDB when offline.
- * Provides sync status and auto-syncs on app start and "online" events.
+ * De stand van de offline synchronisatie, en de handelingen die erbij horen.
+ *
+ * Telt wat er nog naar de server moet en verstuurt dat zodra er verbinding is.
+ * Daarnaast haalt `syncAll` kopieën van de servergegevens op voor de offline
+ * opslag.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as offlineStorage from '../lib/offlineStorage';
-// Blijft hier herexporteerd zodat bestaande importen werken; de hook zelf
-// staat in een eigen bestand omdat hij anders dexie meesleept.
-export { useOnlineStatus } from './useOnlineStatus';
+import { syncManager } from '../lib/offlineDb';
 import * as api from '../api';
-import type { User, Instrument, Orchestra, MusicPiece, MusicTitle, Rehearsal, Genre } from '../types';
+import type { RecentView } from '../api/recent';
+
+interface OudeWeergave {
+  item_type?: string;
+  item_id?: string;
+  item_title?: string;
+  viewed_at?: string;
+}
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
 
@@ -35,20 +42,6 @@ export interface OfflineDataHook {
   // Sync operations
   syncAll: () => Promise<void>;
   syncEntity: (entity: SyncableEntity) => Promise<void>;
-
-  // Data accessors (will use offline data when offline)
-  getUserProfile: () => Promise<User | undefined>;
-  getMusicPieces: (filters?: { orchestraId?: string; instrumentId?: string; search?: string }) => Promise<MusicPiece[]>;
-  getMusicTitles: (filters?: { search?: string; genreId?: string }) => Promise<MusicTitle[]>;
-  getOrchestras: () => Promise<Orchestra[]>;
-  getInstruments: () => Promise<Instrument[]>;
-  getGenres: () => Promise<Genre[]>;
-  getFavorites: () => Promise<offlineStorage.StoredFavorite[]>;
-  getRecentViews: (type?: string, limit?: number) => Promise<offlineStorage.StoredRecentView[]>;
-  getRehearsals: (filters?: { startDate?: string; endDate?: string; orchestraId?: string }) => Promise<Rehearsal[]>;
-
-  // Pending mutations
-  processPendingMutations: () => Promise<void>;
   clearOfflineData: () => Promise<void>;
 }
 
@@ -135,20 +128,46 @@ export function useOfflineData(): OfflineDataHook {
           null as string | null,
         );
 
-        const pendingCount = (await offlineStorage.getPendingMutations()).length;
-
         setSyncState((prev) => ({
           ...prev,
           lastSyncAt: latestSync,
-          pendingMutations: pendingCount,
         }));
       } catch (error) {
         console.error('Failed to load offline metadata:', error);
       }
     };
 
-    loadMetadata();
+    void loadMetadata();
   }, []);
+
+  // De teller volgt de wachtrij zelf, zodat elke plek die hem toont klopt -
+  // ook als een ander onderdeel iets toevoegt, verstuurt of wist.
+  useEffect(() => {
+    let actief = true;
+    const tel = async () => {
+      try {
+        const pendingMutations = await syncManager.getPendingChangesCount();
+        if (actief) setSyncState((prev) => ({ ...prev, pendingMutations }));
+      } catch (error) {
+        console.error('Offline wachtrij kon niet worden geteld:', error);
+      }
+    };
+
+    void tel();
+    const afmelden = offlineStorage.bijWachtrijWijziging(() => void tel());
+    return () => {
+      actief = false;
+      afmelden();
+    };
+  }, []);
+
+  // Versturen wat er wacht zodra er verbinding is. Ook meteen bij het openen:
+  // na een verlopen sessie is dit het moment waarop er weer is ingelogd.
+  useEffect(() => {
+    if (syncState.isOnline && syncState.status === 'idle') {
+      void syncManager.processSyncQueue();
+    }
+  }, [syncState.isOnline, syncState.status]);
 
   /**
    * Sync a single entity from API to IndexedDB
@@ -209,15 +228,14 @@ export function useOfflineData(): OfflineDataHook {
           case 'favorites': {
             const favorites = await api.getFavorites();
             // Transform API favorites to stored format
-            const storedFavorites: offlineStorage.StoredFavorite[] = favorites.map((f: any) => ({
+            const storedFavorites: offlineStorage.StoredFavorite[] = favorites.map((f) => ({
               id: f.id,
-              musicTitleId: f.id || f.music_title_id,
+              musicTitleId: f.id,
               title: f.title,
               arranger: f.arranger,
-              // De API levert dit veld als `favoritedAt`; zonder die terugval kreeg
-              // elke favoriet het synchronisatiemoment als datum en was de
-              // oorspronkelijke volgorde offline weg.
-              addedAt: f.favoritedAt || f.created_at || new Date().toISOString(),
+              // Zonder `favoritedAt` kreeg elke favoriet het synchronisatiemoment als
+              // datum en was de oorspronkelijke volgorde offline weg.
+              addedAt: f.favoritedAt || new Date().toISOString(),
             }));
             await offlineStorage.saveFavorites(storedFavorites);
             break;
@@ -226,13 +244,16 @@ export function useOfflineData(): OfflineDataHook {
           case 'recentViews': {
             const views = await api.getRecentViews();
             // Transform API views to stored format
-            const storedViews: offlineStorage.StoredRecentView[] = views.map((v: any) => ({
-              id: v.id,
-              itemType: v.itemType || v.item_type,
-              itemId: v.itemId || v.item_id,
-              itemTitle: v.itemTitle || v.item_title,
-              viewedAt: v.viewedAt || v.viewed_at,
-            }));
+            // Oudere antwoorden gebruikten snake_case; beide vormen blijven leesbaar.
+            const storedViews: offlineStorage.StoredRecentView[] = (views as (RecentView & OudeWeergave)[]).map(
+              (v) => ({
+                id: v.id,
+                itemType: (v.itemType || v.item_type) as offlineStorage.StoredRecentView['itemType'],
+                itemId: (v.itemId || v.item_id)!,
+                itemTitle: (v.itemTitle || v.item_title)!,
+                viewedAt: (v.viewedAt || v.viewed_at)!,
+              }),
+            );
             await offlineStorage.saveRecentViews(storedViews);
             break;
           }
@@ -346,236 +367,11 @@ export function useOfflineData(): OfflineDataHook {
     }, 3000);
   }, [syncEntity]);
 
-  /**
-   * Process pending mutations (offline writes)
-   */
-  const processPendingMutations = useCallback(async (): Promise<void> => {
-    if (!navigator.onLine) {
-      return;
-    }
-
-    const pendingMutations = await offlineStorage.getPendingMutations();
-
-    if (pendingMutations.length === 0) {
-      return;
-    }
-
-    setSyncState((prev) => ({
-      ...prev,
-      pendingMutations: pendingMutations.length,
-    }));
-
-    for (const mutation of pendingMutations) {
-      try {
-        // Execute the mutation
-        // This is a simplified version - in production, you'd want more sophisticated retry logic
-        const response = await fetch(mutation.endpoint, {
-          method: mutation.method,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: mutation.data ? JSON.stringify(mutation.data) : undefined,
-        });
-
-        if (response.ok) {
-          // Remove successful mutation
-          if (mutation.id !== undefined) {
-            await offlineStorage.removePendingMutation(mutation.id);
-          }
-        } else if (response.status >= 400 && response.status < 500) {
-          // Client error - remove mutation (won't succeed on retry)
-          if (mutation.id !== undefined) {
-            await offlineStorage.removePendingMutation(mutation.id);
-          }
-        } else {
-          // Server error - increment retry count
-          if (mutation.id !== undefined) {
-            await offlineStorage.updatePendingMutationRetry(mutation.id);
-          }
-        }
-      } catch (error) {
-        console.error('Failed to process mutation:', error);
-        // Increment retry count for network errors
-        if (mutation.id !== undefined) {
-          await offlineStorage.updatePendingMutationRetry(mutation.id);
-        }
-      }
-    }
-
-    // Update pending count
-    const remainingMutations = await offlineStorage.getPendingMutations();
-    setSyncState((prev) => ({
-      ...prev,
-      pendingMutations: remainingMutations.length,
-    }));
-  }, []);
-
-  // Auto-sync when coming back online
-  useEffect(() => {
-    if (syncState.isOnline && syncState.status === 'idle') {
-      processPendingMutations();
-    }
-  }, [syncState.isOnline, syncState.status, processPendingMutations]);
-
-  // Data accessors that prefer online data but fall back to offline
-
-  const getUserProfile = useCallback(async (): Promise<User | undefined> => {
-    if (navigator.onLine) {
-      try {
-        const user = await api.getProfile();
-        await offlineStorage.saveUserProfile(user);
-        return user;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getUserProfile();
-  }, []);
-
-  const getMusicPieces = useCallback(
-    async (filters?: { orchestraId?: string; instrumentId?: string; search?: string }): Promise<MusicPiece[]> => {
-      if (navigator.onLine) {
-        try {
-          const pieces = await api.getMusicPieces(filters);
-          // Only cache if no filters (full list)
-          if (!filters?.orchestraId && !filters?.instrumentId && !filters?.search) {
-            await offlineStorage.saveMusicPieces(pieces);
-          }
-          return pieces;
-        } catch {
-          // Fall through to offline
-        }
-      }
-      return offlineStorage.getMusicPieces(filters);
-    },
-    [],
-  );
-
-  const getMusicTitles = useCallback(async (filters?: { search?: string; genreId?: string }): Promise<MusicTitle[]> => {
-    if (navigator.onLine) {
-      try {
-        const titles = await api.getMusicTitles(filters);
-        // Only cache if no filters
-        if (!filters?.search && !filters?.genreId) {
-          await offlineStorage.saveMusicTitles(titles);
-        }
-        return titles;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getMusicTitles(filters);
-  }, []);
-
-  const getOrchestras = useCallback(async (): Promise<Orchestra[]> => {
-    if (navigator.onLine) {
-      try {
-        const orchestras = await api.getOrchestras();
-        await offlineStorage.saveOrchestras(orchestras);
-        return orchestras;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getOrchestras();
-  }, []);
-
-  const getInstruments = useCallback(async (): Promise<Instrument[]> => {
-    if (navigator.onLine) {
-      try {
-        const instruments = await api.getInstruments();
-        await offlineStorage.saveInstruments(instruments);
-        return instruments;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getInstruments();
-  }, []);
-
-  const getGenres = useCallback(async (): Promise<Genre[]> => {
-    if (navigator.onLine) {
-      try {
-        const genres = await api.getGenres();
-        await offlineStorage.saveGenres(genres);
-        return genres;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getGenres();
-  }, []);
-
-  const getFavorites = useCallback(async (): Promise<offlineStorage.StoredFavorite[]> => {
-    if (navigator.onLine) {
-      try {
-        const favorites = await api.getFavorites();
-        const storedFavorites: offlineStorage.StoredFavorite[] = favorites.map((f: any) => ({
-          id: f.id,
-          musicTitleId: f.id || f.music_title_id,
-          title: f.title,
-          arranger: f.arranger,
-          // Zie syncEntity('favorites'): `favoritedAt` is het veld dat de API stuurt.
-          addedAt: f.favoritedAt || f.created_at || new Date().toISOString(),
-        }));
-        await offlineStorage.saveFavorites(storedFavorites);
-        return storedFavorites;
-      } catch {
-        // Fall through to offline
-      }
-    }
-    return offlineStorage.getFavorites();
-  }, []);
-
-  const getRecentViews = useCallback(
-    async (type?: string, limit?: number): Promise<offlineStorage.StoredRecentView[]> => {
-      if (navigator.onLine) {
-        try {
-          const views = await api.getRecentViews(type, limit);
-          const storedViews: offlineStorage.StoredRecentView[] = views.map((v: any) => ({
-            id: v.id,
-            itemType: v.itemType || v.item_type,
-            itemId: v.itemId || v.item_id,
-            itemTitle: v.itemTitle || v.item_title,
-            viewedAt: v.viewedAt || v.viewed_at,
-          }));
-          // Only cache if no filters
-          if (!type && !limit) {
-            await offlineStorage.saveRecentViews(storedViews);
-          }
-          return storedViews;
-        } catch {
-          // Fall through to offline
-        }
-      }
-      return offlineStorage.getRecentViews(type, limit);
-    },
-    [],
-  );
-
-  const getRehearsals = useCallback(
-    async (filters?: { startDate?: string; endDate?: string; orchestraId?: string }): Promise<Rehearsal[]> => {
-      if (navigator.onLine) {
-        try {
-          const rehearsals = await api.getRehearsals(filters?.startDate, filters?.endDate);
-          await offlineStorage.saveRehearsals(rehearsals);
-          return rehearsals;
-        } catch {
-          // Fall through to offline
-        }
-      }
-      return offlineStorage.getRehearsals(filters);
-    },
-    [],
-  );
-
   const clearOfflineData = useCallback(async (): Promise<void> => {
     await offlineStorage.clearAllData();
     setSyncState((prev) => ({
       ...prev,
       lastSyncAt: null,
-      pendingMutations: 0,
     }));
   }, []);
 
@@ -583,43 +379,8 @@ export function useOfflineData(): OfflineDataHook {
     syncState,
     syncAll,
     syncEntity,
-    getUserProfile,
-    getMusicPieces,
-    getMusicTitles,
-    getOrchestras,
-    getInstruments,
-    getGenres,
-    getFavorites,
-    getRecentViews,
-    getRehearsals,
-    processPendingMutations,
     clearOfflineData,
   };
-}
-
-/**
- * Hook to trigger sync on app start
- */
-export function useAutoSync(enabled: boolean = true): void {
-  const { syncAll, syncState } = useOfflineData();
-  const hasTriggeredSync = useRef(false);
-
-  useEffect(() => {
-    if (!enabled || hasTriggeredSync.current) {
-      return;
-    }
-
-    // Only sync if online
-    if (syncState.isOnline && syncState.status === 'idle') {
-      hasTriggeredSync.current = true;
-      // Delay sync slightly to let the app settle
-      const timeout = setTimeout(() => {
-        syncAll();
-      }, 2000);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [enabled, syncAll, syncState.isOnline, syncState.status]);
 }
 
 /**

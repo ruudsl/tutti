@@ -13,7 +13,7 @@ export function PWAUpdatePrompt() {
       if (registration) {
         setInterval(
           () => {
-            registration.update();
+            void registration.update();
           },
           12 * 60 * 60 * 1000,
         );

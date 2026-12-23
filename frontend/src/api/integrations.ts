@@ -1,5 +1,12 @@
 import api from './client';
-import type { MicrosoftConfig, SmtpConfig, TelegramConfig, WhatsAppConfig, LoginResponse } from '../types';
+import type {
+  MicrosoftConfig,
+  SmtpConfig,
+  TelegramConfig,
+  UndeliverableAddress,
+  WhatsAppConfig,
+  LoginResponse,
+} from '../types';
 
 // Microsoft Entra ID (SSO)
 export const getMicrosoftEnabled = async (slug?: string): Promise<{ enabled: boolean }> => {
@@ -59,6 +66,20 @@ export const removeSmtpConfig = async (): Promise<void> => {
 
 export const testSmtpConfig = async (): Promise<{ message: string }> => {
   const { data } = await api.post('/settings/smtp/test');
+  return data;
+};
+
+// Onbezorgbare adressen
+export const getUndeliverableAddresses = async (params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<{ items: UndeliverableAddress[]; total: number }> => {
+  const { data } = await api.get('/settings/undeliverable-addresses', { params });
+  return data;
+};
+
+export const clearUndeliverableAddress = async (id: string): Promise<{ message: string }> => {
+  const { data } = await api.delete(`/settings/undeliverable-addresses/${id}`);
   return data;
 };
 

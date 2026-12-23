@@ -16,6 +16,7 @@ import {
 } from '../api';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Modal } from '../components/Modal';
+import { StripeKoppeling } from '../components/StripeKoppeling';
 import { SkeletonTable } from '../components/Skeleton';
 import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
@@ -149,6 +150,9 @@ export default function PaymentSettings() {
   const testConfigured = settings?.testKeyConfigured;
   const activeMode = settings?.mode || 'live';
   const anyKeyConfigured = liveConfigured || testConfigured;
+  // Toeslagen en facturen gelden voor elke dienst waar het geld binnenkomt, ook
+  // als dat Stripe is of een sleutel van de installatie.
+  const ontvangtBetalingen = Boolean(settings?.isConnected || settings?.stripe?.connected || settings?.activeProvider);
 
   return (
     <div>
@@ -403,8 +407,10 @@ export default function PaymentSettings() {
         </div>
       </div>
 
+      {settings?.stripe && <StripeKoppeling stripe={settings.stripe} />}
+
       {/* Payment Method Fees */}
-      {settings?.isConnected && (
+      {ontvangtBetalingen && settings && (
         <div className="card mb-3">
           <div className="card-body">
             <h3 style={{ marginTop: 0 }}>{t('paymentSettings.feesOverview')}</h3>
@@ -477,7 +483,7 @@ export default function PaymentSettings() {
       )}
 
       {/* Pass Fees to Customer */}
-      {settings?.isConnected && (
+      {ontvangtBetalingen && settings && (
         <div className="card">
           <div className="card-body">
             <h3 style={{ marginTop: 0 }}>{t('paymentSettings.feeSettings')}</h3>
@@ -492,6 +498,18 @@ export default function PaymentSettings() {
             </label>
             <p style={{ color: 'var(--text-light)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
               {t('paymentSettings.passFeesToCustomerHelp')}
+            </p>
+            <label className="flex items-center gap-2" style={{ cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.sendTicketInvoices ?? false}
+                onChange={(e) => updateSettingsMutation.mutate({ sendTicketInvoices: e.target.checked })}
+                disabled={updateSettingsMutation.isPending}
+              />
+              <span>{t('paymentSettings.facturen')}</span>
+            </label>
+            <p style={{ color: 'var(--text-light)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+              {t('paymentSettings.facturenUitleg')}
             </p>
           </div>
         </div>

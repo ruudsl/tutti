@@ -11,7 +11,7 @@ import api from './client';
 
 export interface Zoekresultaat {
   id: string;
-  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'settings';
+  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'concert' | 'task' | 'wiki' | 'post' | 'settings';
   title: string;
   subtitle?: string;
   path: string;

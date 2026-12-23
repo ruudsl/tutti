@@ -24,6 +24,7 @@ import { swaggerSpec } from './swagger';
 
 // Import centralized logging
 import logger from './logging/logger';
+import { foutcodes } from './fouten/foutcodes';
 import { requestIdMiddleware, requestLoggerMiddleware, errorLoggerMiddleware } from './logging/requestLogger';
 
 // Import error monitoring (Sentry)
@@ -127,6 +128,7 @@ import { optionalAuth } from './middleware/auth';
 
 // Import recovery
 import failedImportsRoutes from './routes/failed-imports';
+import { bouwOpenApi, type Beschrijving } from './documentatie/openapi';
 
 // Initialize Sentry error monitoring (must be called before app is created)
 initSentry();
@@ -143,6 +145,7 @@ if (config.trustProxy > 0) {
 
 // Add request ID to each request (should be first middleware)
 app.use(requestIdMiddleware);
+app.use(foutcodes);
 
 // Request logging middleware (after request ID)
 app.use(requestLoggerMiddleware);
@@ -399,17 +402,18 @@ app.use('/api', concertSeatsRouter); // /concerts/:id/seats en /concerts/:id/sea
 
 // Swagger API documentation
 if (config.isDevelopment) {
+  const beschrijving = bouwOpenApi(app, swaggerSpec as Beschrijving);
   app.use(
     '/api/docs',
     swaggerUi.serve,
-    swaggerUi.setup(swaggerSpec, {
+    swaggerUi.setup(beschrijving, {
       customCss: '.swagger-ui .topbar { display: none }',
       customSiteTitle: 'Harmonie API Docs',
     }),
   );
   app.get('/api/docs.json', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    res.send(swaggerSpec);
+    res.send(beschrijving);
   });
 }
 
@@ -460,7 +464,7 @@ app.post('/', (req, res) => {
     query: req.query,
     ip: req.ip,
   });
-  res.status(404).json({ error: 'Not found', message: 'POST to root is not a valid endpoint' });
+  res.status(404).json({ error: 'Niet gevonden.', message: 'POST to root is not a valid endpoint' });
 });
 
 // Root-level mount voor de /concerts/:id/stage-routes.
@@ -570,7 +574,7 @@ async function shutdown(signal: string): Promise<void> {
     await new Promise<void>((resolve) => {
       // The callback also fires when the underlying HTTP server is
       // already closed; shutdown proceeds regardless
-      io.close(() => resolve());
+      void io.close(() => resolve());
     });
   }
 
@@ -595,6 +599,6 @@ process.on('SIGINT', () => {
   void shutdown('SIGINT');
 });
 
-startServer();
+void startServer();
 
 export default app;

@@ -34,10 +34,16 @@ const { apiGet, saveOffline, getOffline } = vi.hoisted(() => ({
   getOffline: vi.fn(),
 }));
 
-vi.mock('../../api/client', () => ({ default: { get: apiGet } }));
-vi.mock('../../lib/offlineDb', () => ({
-  saveAnnotationOffline: saveOffline,
-  getAnnotationsForPiece: getOffline,
+vi.mock('../../api/client', async (echt) => ({
+  ...(await echt<typeof import('../../api/client')>()),
+  default: { get: apiGet },
+}));
+// Het samenvoegen met de server is echt; alleen de opslag zelf is nagemaakt.
+// PdfAnnotator.bewaren.test.tsx loopt de hele weg na.
+vi.mock('../../lib/offlineDb', async (echt) => ({
+  ...(await echt<typeof import('../../lib/offlineDb')>()),
+  bewaarVerschil: saveOffline,
+  leesLokaleStand: getOffline,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -107,7 +113,7 @@ function vanServer(id: string, kleur: string, dataAlsTekst = false): Annotation 
 beforeEach(() => {
   vi.clearAllMocks();
   apiGet.mockResolvedValue({ data: [] });
-  getOffline.mockResolvedValue([]);
+  getOffline.mockResolvedValue({ alles: [], gaatVoor: new Set(), verwijderd: new Set() });
   saveOffline.mockResolvedValue(undefined);
   localStorage.clear();
 });
@@ -166,20 +172,11 @@ describe('tekenlaag - laden', () => {
 
   it('valt terug op de offline opslag als de server niet bereikbaar is', async () => {
     apiGet.mockRejectedValue(new Error('geen verbinding'));
-    getOffline.mockResolvedValue([
-      {
-        id: 'offline-1',
-        musicPieceId: 'stuk-1',
-        pageNumber: 3,
-        annotationType: 'freehand',
-        data: JSON.stringify({ points: [], color: '#999999', width: 2, opacity: 1 }),
-        color: '#999999',
-        strokeWidth: 2,
-        opacity: 1,
-        isShared: false,
-        lastModified: 'gisteren',
-      },
-    ]);
+    getOffline.mockResolvedValue({
+      alles: [vanServer('offline-1', '#999999')],
+      gaatVoor: new Set(),
+      verwijderd: new Set(),
+    });
 
     await toonLaag();
 
@@ -289,12 +286,12 @@ describe('tekenlaag - tekenen en bewaren', () => {
 
     expect(opDoek()).toBe('#haal1');
     await waitFor(() => expect(saveOffline).toHaveBeenCalledTimes(1));
-    const bewaard = saveOffline.mock.calls[0][0];
-    expect(bewaard).toMatchObject({ musicPieceId: 'stuk-1', pageNumber: 3, annotationType: 'freehand' });
-    // De tekengegevens gaan als tekst de opslag in.
-    expect(typeof bewaard.data).toBe('string');
-    expect(JSON.parse(bewaard.data)).toMatchObject({ points: [{ x: 1, y: 2 }] });
-    expect(bewaard.id).toEqual(expect.any(String));
+    const [vorige, volgende] = saveOffline.mock.calls[0];
+    expect(vorige).toEqual([]);
+    expect(volgende).toHaveLength(1);
+    expect(volgende[0]).toMatchObject({ musicPieceId: 'stuk-1', pageNumber: 3, annotationType: 'freehand' });
+    expect(volgende[0].data).toMatchObject({ points: [{ x: 1, y: 2 }] });
+    expect(volgende[0].id).toEqual(expect.any(String));
   });
 
   it('laat de haal staan als de offline opslag hem niet aanneemt', async () => {

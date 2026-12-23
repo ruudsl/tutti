@@ -18,7 +18,6 @@ vi.mock('../../api/auth', () => ({
 }));
 vi.mock('../../lib/queryClient', () => ({ clearPersistedCache: vi.fn() }));
 vi.mock('../../lib/offlineStorage', () => ({ clearAllData: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('../../lib/offlineDb', () => ({ wisAlleOfflineGegevens: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../../utils/downloadUrl', () => ({ clearDownloadTokenCache: vi.fn() }));
 
 import { AuthProvider, useAuth } from '../AuthContext';

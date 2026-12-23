@@ -7,6 +7,7 @@
  * ongewijzigd neergezet, zodat de opgeknipte onderdelen er allemaal bij kunnen.
  */
 
+import type { TFunction } from 'i18next';
 import type { CSSProperties } from 'react';
 import { ROLES } from '../../utils/constants';
 
@@ -70,7 +71,7 @@ export function getTypeStyle(type: string): CSSProperties {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function formatDate(dateStr: string, t: any): string {
+export function formatDate(dateStr: string, t: TFunction): string {
   const date = new Date(dateStr + 'T00:00:00');
   const dayName = t(`rehearsals.days.${date.getDay()}`);
   return `${dayName} ${date.getDate()}-${date.getMonth() + 1}-${date.getFullYear()}`;

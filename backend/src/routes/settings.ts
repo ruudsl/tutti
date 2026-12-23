@@ -21,6 +21,10 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import { TWEESTAP_STANDEN, tweestapStand } from '../services/tweestapVerplicht';
 import { startlijst } from '../services/startlijst';
+import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
+import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
+import type { Rij } from '../database/rijen';
+import { getal, keuzeOfLeeg, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -141,7 +145,8 @@ router.get(
         WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'id' | 'name' | 'display_name' | 'logo_path' | 'theme_json'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -247,22 +252,71 @@ router.put(
 );
 
 /**
+ * GET /settings/herinneringen - hoeveel dagen vooraf wie nog niet reageerde een
+ * herinnering krijgt, voor repetities en peilingen. `null` = geen herinnering.
+ * Het versturen zelf staat in scheduler/herinneringen.ts.
+ */
+router.get(
+  '/herinneringen',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const rij = db
+      .prepare('SELECT repetitie_herinnering_dagen, peiling_herinnering_dagen FROM associations WHERE id = ?')
+      .get(req.user!.associationId) as
+      { repetitie_herinnering_dagen: number | null; peiling_herinnering_dagen: number | null } | undefined;
+    if (!rij) throw new ApiError(404, 'Vereniging niet gevonden.');
+    res.json({ repetitie: rij.repetitie_herinnering_dagen, peiling: rij.peiling_herinnering_dagen });
+  }),
+);
+
+const dagenVooraf = z.number().int().min(1).max(14).nullable();
+const herinneringenSchema = z.object({ repetitie: dagenVooraf, peiling: dagenVooraf });
+
+/** PUT /settings/herinneringen - zie hierboven. */
+router.put(
+  '/herinneringen',
+  authenticateToken,
+  requireRole('admin'),
+  validate(herinneringenSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { repetitie, peiling } = req.body as z.infer<typeof herinneringenSchema>;
+    db.prepare(
+      'UPDATE associations SET repetitie_herinnering_dagen = ?, peiling_herinnering_dagen = ? WHERE id = ?',
+    ).run(repetitie, peiling, req.user!.associationId);
+
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'settings',
+      req.user!.associationId || '',
+      'Herinneringen',
+      { repetitie, peiling },
+      req.ip,
+      req.get('user-agent'),
+    );
+
+    res.json({ repetitie, peiling });
+  }),
+);
+
+const wijzigingSchema = verzoek({
+  displayName: z
+    .string({ error: 'displayName moet een tekst zijn.' })
+    .refine((naam) => naam.trim().length <= 100, { error: 'displayName mag maximaal 100 tekens bevatten.' })
+    .optional(),
+});
+
+/**
  * PUT /settings - Update association settings (admin only)
  */
 router.put(
   '/',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { displayName } = req.body;
-
-    if (displayName !== undefined && typeof displayName !== 'string') {
-      throw new ApiError(400, 'displayName moet een tekst zijn.');
-    }
-
-    if (displayName !== undefined && displayName.trim().length > 100) {
-      throw new ApiError(400, 'displayName mag maximaal 100 tekens bevatten.');
-    }
 
     // Alleen schrijven wat het verzoek noemt. Stond hier eerder onvoorwaardelijk,
     // waardoor een PUT zonder displayName - een verzoek dat alleen een ander veld
@@ -320,9 +374,8 @@ router.post(
 
     try {
       // Remove old logo if exists
-      const association = db
-        .prepare('SELECT logo_path FROM associations WHERE id = ?')
-        .get(req.user!.associationId) as any;
+      const association = db.prepare('SELECT logo_path FROM associations WHERE id = ?').get(req.user!.associationId) as
+        Pick<Rij<'associations'>, 'logo_path'> | undefined;
       if (association?.logo_path) {
         const oldPath = path.resolve(association.logo_path);
         if (fs.existsSync(oldPath)) {
@@ -370,9 +423,8 @@ router.delete(
   authenticateToken,
   requireRole('admin'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const association = db
-      .prepare('SELECT logo_path FROM associations WHERE id = ?')
-      .get(req.user!.associationId) as any;
+    const association = db.prepare('SELECT logo_path FROM associations WHERE id = ?').get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'logo_path'> | undefined;
 
     if (association?.logo_path) {
       const filePath = path.resolve(association.logo_path);
@@ -514,6 +566,10 @@ router.get(
   }),
 );
 
+const wijzigThemeSchema = verzoek({
+  theme: z.record(z.string(), z.unknown(), { error: 'Ongeldig thema formaat.' }).nullable(),
+});
+
 /**
  * PUT /settings/theme - Update theme (admin only)
  */
@@ -521,12 +577,9 @@ router.put(
   '/theme',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigThemeSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { theme } = req.body;
-
-    if (theme !== null && typeof theme !== 'object') {
-      throw new ApiError(400, 'Ongeldig thema formaat.');
-    }
 
     if (theme !== null) {
       // Validate that only allowed keys are present
@@ -643,7 +696,12 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | Pick<
+          Rij<'associations'>,
+          'smtp_host' | 'smtp_port' | 'smtp_secure' | 'smtp_user' | 'smtp_from' | 'smtp_enabled'
+        >
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -661,6 +719,16 @@ router.get(
   }),
 );
 
+const wijzigSmtpSchema = verzoek({
+  host: verplicht('SMTP host is verplicht.'),
+  port: getal(),
+  secure: vlag(),
+  user: tekst(),
+  password: tekst(1000),
+  from: tekst(),
+  enabled: vlag(),
+});
+
 /**
  * PUT /settings/smtp - Save SMTP configuration (admin only)
  */
@@ -669,12 +737,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigSmtpSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { host, port, secure, user, password, from, enabled } = req.body;
-
-    if (!host || typeof host !== 'string' || !host.trim()) {
-      throw new ApiError(400, 'SMTP host is verplicht.');
-    }
 
     const portNum = Number(port) || 587;
     if (portNum < 1 || portNum > 65535) {
@@ -686,7 +751,8 @@ router.put(
     await controleerSmtpHost(host);
 
     // Check if there's an existing password stored
-    const existing = db.prepare('SELECT smtp_pass FROM associations WHERE id = ?').get(req.user!.associationId) as any;
+    const existing = db.prepare('SELECT smtp_pass FROM associations WHERE id = ?').get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'smtp_pass'> | undefined;
 
     // Alleen een nieuw wachtwoord vervangt het oude. Het staat versleuteld in
     // de database; het bestaande gaat ongewijzigd terug.
@@ -784,6 +850,47 @@ async function controleerSmtpHost(ruw: string): Promise<SmtpVerbinding> {
   }
 }
 
+const paginaSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+/**
+ * GET /settings/undeliverable-addresses - adressen die de ontvangende
+ * mailserver weigert (services/onbezorgbaar.ts)
+ */
+router.get(
+  '/undeliverable-addresses',
+  authenticateToken,
+  requireRole('admin'),
+  validate(paginaSchema, 'query'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    res.json(onbezorgbareAdressen(req.user!.associationId!, paginaSchema.parse(req.query)));
+  }),
+);
+
+/** DELETE /settings/undeliverable-addresses/:id - de markering wissen */
+router.delete(
+  '/undeliverable-addresses/:id',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const adres = wisOnbezorgbaar(req.user!.associationId!, req.params.id);
+    if (!adres) throw new ApiError(404, 'Adres niet gevonden.');
+    logAuditEvent(
+      req.user!.id,
+      'delete',
+      'settings',
+      req.params.id,
+      'Onbezorgbaar adres',
+      {},
+      req.ip,
+      req.get('user-agent'),
+    );
+    res.json({ success: true });
+  }),
+);
+
 /**
  * POST /settings/smtp/test - Send a test email (admin only)
  */
@@ -800,7 +907,9 @@ router.post(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | Pick<Rij<'associations'>, 'smtp_host' | 'smtp_port' | 'smtp_secure' | 'smtp_user' | 'smtp_pass' | 'smtp_from'>
+      | undefined;
 
     if (!association?.smtp_host) {
       throw new ApiError(400, 'SMTP is niet geconfigureerd. Sla eerst de instellingen op.');
@@ -827,7 +936,7 @@ router.post(
       await testTransporter.verify();
 
       // Send test email to the admin's own email
-      const user = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user!.id) as any;
+      const user = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user!.id) as Pick<Rij<'users'>, 'email'>;
       const fromAddress = association.smtp_from || `"Harmonie App" <${association.smtp_user}>`;
 
       await testTransporter.sendMail({
@@ -886,11 +995,13 @@ router.get(
     const association = db
       .prepare(
         `
-        SELECT telegram_bot_token, telegram_enabled
+        SELECT telegram_bot_token, telegram_enabled, telegram_webhook_set_at
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as { telegram_bot_token: string | null; telegram_enabled: number } | undefined;
+      .get(req.user!.associationId) as
+      | { telegram_bot_token: string | null; telegram_enabled: number; telegram_webhook_set_at: string | null }
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -902,9 +1013,13 @@ router.get(
       tokenPreview: ingesteld ? GEHEIM_MASKER : '',
       configured: ingesteld,
       enabled: !!association.telegram_enabled,
+      // Of Telegram berichten van leden (/start, /stop) bij Tutti aflevert.
+      webhookActive: !!association.telegram_enabled && !!association.telegram_webhook_set_at,
     });
   }),
 );
+
+const wijzigTelegramSchema = verzoek({ botToken: tekst(), enabled: vlag() });
 
 /**
  * PUT /settings/telegram - Save Telegram bot configuration (admin only)
@@ -914,6 +1029,7 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigTelegramSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { botToken, enabled } = req.body as { botToken?: string; enabled?: boolean };
 
@@ -930,6 +1046,9 @@ router.put(
       throw new ApiError(400, 'Een bot token is vereist om Telegram in te schakelen.');
     }
 
+    // De oude bot eerst afmelden: na het vervangen kennen we zijn token niet
+    // meer.
+    await ontkoppelVerenigingsWebhook(req.user!.associationId!);
     db.prepare(
       `
         UPDATE associations
@@ -937,6 +1056,7 @@ router.put(
         WHERE id = ?
     `,
     ).run(finalToken, enabled ? 1 : 0, req.user!.associationId);
+    const webhookActive = enabled ? await koppelVerenigingsWebhook(req.user!.associationId!) : false;
 
     logger.info('Telegram config updated', { associationId: req.user!.associationId, updatedBy: req.user!.id });
     logAuditEvent(
@@ -950,7 +1070,7 @@ router.put(
       req.get('user-agent'),
     );
 
-    res.json({ message: 'Telegram-instellingen opgeslagen.' });
+    res.json({ message: 'Telegram-instellingen opgeslagen.', webhookActive });
   }),
 );
 
@@ -963,6 +1083,7 @@ router.delete(
   requireRole('admin'),
   ipWhitelistMiddleware,
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    await ontkoppelVerenigingsWebhook(req.user!.associationId!);
     db.prepare(
       `
         UPDATE associations
@@ -1041,6 +1162,13 @@ router.get(
   }),
 );
 
+const wijzigWhatsappSchema = verzoek({
+  provider: keuzeOfLeeg(['meta', 'twilio'], 'Provider moet "meta" of "twilio" zijn.'),
+  enabled: vlag(),
+  meta: z.object({ phoneNumberId: tekst(), accessToken: tekst(2000) }).nullish(),
+  twilio: z.object({ accountSid: tekst(), authToken: tekst(), whatsappFrom: tekst() }).nullish(),
+});
+
 /**
  * PUT /settings/whatsapp - Save WhatsApp configuration (admin only)
  */
@@ -1049,6 +1177,7 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigWhatsappSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const body = req.body as {
       provider?: 'meta' | 'twilio';
@@ -1056,10 +1185,6 @@ router.put(
       meta?: { phoneNumberId?: string; accessToken?: string };
       twilio?: { accountSid?: string; authToken?: string; whatsappFrom?: string };
     };
-
-    if (body.provider && body.provider !== 'meta' && body.provider !== 'twilio') {
-      throw new ApiError(400, 'Provider moet "meta" of "twilio" zijn.');
-    }
 
     // Preserve existing secrets when the client doesn't send them
     const existing = db
@@ -1182,7 +1307,8 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'google_drive_client_id' | 'google_drive_api_key' | 'google_drive_enabled'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -1197,6 +1323,12 @@ router.get(
   }),
 );
 
+const wijzigGoogleDriveSchema = verzoek({
+  clientId: verplicht('Google Drive Client ID is verplicht.'),
+  apiKey: verplicht('Google Drive API Key is verplicht.'),
+  enabled: vlag(),
+});
+
 /**
  * PUT /settings/google-drive - Save Google Drive picker configuration (admin only)
  */
@@ -1205,15 +1337,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   ipWhitelistMiddleware,
+  validate(wijzigGoogleDriveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { clientId, apiKey, enabled } = req.body;
-
-    if (!clientId || typeof clientId !== 'string' || !clientId.trim()) {
-      throw new ApiError(400, 'Google Drive Client ID is verplicht.');
-    }
-    if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
-      throw new ApiError(400, 'Google Drive API Key is verplicht.');
-    }
 
     db.prepare(
       `

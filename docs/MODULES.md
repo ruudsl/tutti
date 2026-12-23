@@ -173,9 +173,9 @@ drie uit die twee lijsten.
 
 ### Een router met publieke en afgeschermde routes
 
-`routes/tickets.ts` hangt aan `/api` en bedient paden onder zowel `/tickets` als
+De router `routes/tickets/` hangt aan `/api` en bedient paden onder zowel `/tickets` als
 `/concerts/:id/tickets`. Een prefix-guard bij de mount zou de helft missen,
-dus staat de guard daar bovenin de router zelf:
+dus staat de guard daar in de router zelf:
 
 ```ts
 router.use(optionalAuth, requireModule('ticketing'));

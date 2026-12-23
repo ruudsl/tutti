@@ -101,7 +101,8 @@
     "deselectAll": "Alles deselecteren",
     "dismiss": "Sluiten",
     "showingOf": "Toont {{from}}-{{to}} van {{total}}",
-    "user": "Gebruiker"
+    "user": "Gebruiker",
+    "kopierenMislukt": "Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf."
   },
   "lazyImage": {
     "notLoaded": "Niet geladen"
@@ -394,6 +395,12 @@
       "disabling": "Bezig...",
       "disableSuccess": "MFA is uitgeschakeld.",
       "verplicht": "Je vereniging vraagt tweestapsverificatie. Stel die hieronder in; daarna kun je Tutti weer gewoon gebruiken."
+    },
+    "uitleningen": {
+      "titel": "Geleende bladmuziek",
+      "terugVoor": "Terug voor {{datum}}",
+      "teLaat": "Had terug moeten zijn op {{datum}}",
+      "sinds": "In bruikleen sinds {{datum}}"
     }
   },
   "dashboard": {
@@ -1446,7 +1453,9 @@
       "avgDuration": "Gem. leenduur",
       "days": "dagen",
       "noHistory": "Dit stuk is nog nooit uitgeleend."
-    }
+    },
+    "borrowTo": "Uitlenen aan",
+    "someoneElse": "Iemand van buiten de vereniging"
   },
   "statistics": {
     "title": "Statistieken",
@@ -1611,7 +1620,7 @@
     "namePlaceholder": "Bijv. Najaarsconcert 2024",
     "renameList": "Lijst hernoemen",
     "searchPieces": "Zoek muziekstukken...",
-    "partsAdded": "van {{total}} partijen toegevoegd.",
+    "partsAdded": "{{added}} van {{total}} partijen toegevoegd.",
     "confirmRemoveTitle": "Weet je zeker dat je \"{{title}}\" van de lijst wilt verwijderen?",
     "confirmDeleteList": "Weet je zeker dat je deze lijst wilt verwijderen?",
     "errorCreateList": "Fout bij aanmaken lijst",
@@ -1633,7 +1642,9 @@
     "deleted": "Lijst verwijderd",
     "errorDelete": "De lijst kon niet worden verwijderd",
     "removeTitleTitle": "Titel uit lijst halen",
-    "titleRemoved": "Titel uit de lijst gehaald"
+    "titleRemoved": "Titel uit de lijst gehaald",
+    "errorSaveMetadata": "De gegevens van de titel konden niet worden opgeslagen",
+    "dragToReorder": "Sleep titels om de volgorde te wijzigen"
   },
   "mfa": {
     "title": "Tweestapsverificatie (MFA)",
@@ -1775,7 +1786,9 @@
       "saved": "Telegram-instellingen opgeslagen",
       "deleted": "Telegram-instellingen verwijderd",
       "errorSaving": "Fout bij opslaan Telegram-instellingen",
-      "errorRemoving": "Fout bij verwijderen Telegram-instellingen"
+      "errorRemoving": "Fout bij verwijderen Telegram-instellingen",
+      "webhookAan": "Leden kunnen de bot berichten sturen, bijvoorbeeld om hun account te koppelen.",
+      "webhookUit": "Meldingen versturen werkt, maar Telegram stuurt berichten aan de bot nog niet door. Leden kunnen hun account dan niet koppelen. Sla deze instelling opnieuw op om het nog eens te proberen."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1860,6 +1873,28 @@
       },
       "eerstZelf": "Zet eerst zelf tweestapsverificatie aan (op je profiel); daarna kun je het voor anderen verplicht stellen.",
       "laadFout": "De instelling voor tweestapsverificatie kon niet worden opgehaald."
+    },
+    "herinneringen": {
+      "titel": "Herinneringen",
+      "uitleg": "Leden die nog niet reageerden krijgen één herinnering, op de manier die zij op hun profiel kozen. Er gaat niets uit voor een repetitie of peiling die al voorbij is.",
+      "repetitie": "Repetitie: wie zich nog niet aan- of afmeldde",
+      "peiling": "Peiling: wie nog niet stemde",
+      "uit": "Geen herinnering",
+      "dagen_one": "{{count}} dag vooraf",
+      "dagen_other": "{{count}} dagen vooraf",
+      "laadFout": "De instelling voor herinneringen kon niet worden opgehaald."
+    },
+    "onbezorgbaar": {
+      "titel": "Onbezorgbare e-mailadressen",
+      "uitleg": "De mailserver van de ontvanger weigert deze adressen. Er zit waarschijnlijk een typfout in, of het adres bestaat niet meer. Tutti blijft het proberen; lukt een verzending, dan verdwijnt het adres vanzelf uit deze lijst.",
+      "adres": "Adres",
+      "reden": "Reden",
+      "laatst": "Laatst geweigerd",
+      "wis": "Wissen",
+      "wisAdres": "Markering van {{adres}} wissen",
+      "gewist": "Markering gewist",
+      "wissenMislukt": "De markering kon niet worden gewist",
+      "meer": "Meer tonen"
     }
   },
   "theme": {
@@ -1982,7 +2017,8 @@
       "present": "Aanwezig",
       "absent": "Afwezig",
       "unknown": "Onbekend",
-      "percentage": "Opkomst"
+      "percentage": "Opkomst",
+      "noResponse": "Geen reactie"
     },
     "spond": {
       "title": "Spond-koppeling",
@@ -2540,7 +2576,9 @@
     "setlistBuilder": "Setlist",
     "posterGenerator": "Poster",
     "posterDownloaded": "Poster \"{{title}}\" gedownload als {{format}}",
-    "setlistSaved": "Setlist \"{{name}}\" opgeslagen"
+    "setlistSaved": "Setlist \"{{name}}\" opgeslagen",
+    "ledenGekozen_one": "{{count}} lid gekozen",
+    "ledenGekozen_other": "{{count}} leden gekozen"
   },
   "tickets": {
     "title": "Tickets",
@@ -2581,7 +2619,7 @@
       "applepay": "Apple Pay",
       "googlepay": "Google Pay"
     },
-    "orderComplete": "Bestelling Voltooid!",
+    "orderComplete": "Bestelling voltooid!",
     "confirmationSent": "Een bevestiging is verzonden naar {{email}}.",
     "orderNumber": "Bestelnummer",
     "paymentSuccess": "Betaling geslaagd!",
@@ -2641,7 +2679,7 @@
     "ticketTypeDescription": "Beschrijving",
     "ticketTypeSaleStart": "Verkoop vanaf",
     "ticketTypeSaleEnd": "Verkoop tot",
-    "ticketTypeMaxPerOrder": "Max per Bestelling",
+    "ticketTypeMaxPerOrder": "Max per bestelling",
     "ticketTypeServiceFee": "Servicekosten (EUR)",
     "ticketTypeServiceFeeHelp": "Extra kosten per ticket (bijv. voor transactiekosten)",
     "showServiceFeeSeparate": "Servicekosten apart tonen",
@@ -2676,7 +2714,7 @@
     "quantity": "Aantal",
     "saleStart": "Verkoop vanaf",
     "saleEnd": "Verkoop tot",
-    "maxPerOrder": "Max per Bestelling",
+    "maxPerOrder": "Max per bestelling",
     "ticketTypePlaceholder": "bijv. Normaal, Kind, Student",
     "ticketTypeDescPlaceholder": "bijv. Inclusief drankje",
     "concertNotFound": "Concert niet gevonden",
@@ -2765,6 +2803,34 @@
       "geannuleerd": "De betaling is geannuleerd.",
       "mislukt": "Het afronden is niet gelukt. Ververs de pagina en probeer het opnieuw.",
       "alleenBeheerder": "Er is nog geen betaaldienst ingesteld, dus deze bestelling kan niet echt betaald worden. In een testomgeving rondt een beheerder van de vereniging de betaling hier af; vraag de vereniging of zij de betaling willen bevestigen."
+    },
+    "bestelling": {
+      "titel": "Je bestelling",
+      "wacht": "We wachten op de bevestiging van je betaling. Deze pagina werkt zichzelf bij.",
+      "wachtLang": "Er is nog geen bevestiging van je betaling. Heb je betaald, dan krijg je je kaarten per e-mail zodra de betaling binnen is. Heb je de betaling afgebroken, dan kun je het opnieuw proberen.",
+      "opnieuw": "Opnieuw betalen",
+      "nietBetaald": "Deze bestelling is niet betaald",
+      "nietBetaaldUitleg": "De betaling is afgebroken of de tijd om te betalen is verstreken. Er is niets afgeschreven en de kaarten zijn weer vrij.",
+      "terugbetaald": "Deze bestelling is terugbetaald",
+      "terugbetaaldUitleg": "De kaarten zijn niet meer geldig.",
+      "opnieuwBestellen": "Opnieuw bestellen",
+      "nietGevonden": "Bestelling niet gevonden",
+      "nietGevondenUitleg": "Controleer het adres, of zoek de bevestiging in je e-mail. Bestelde je met een account, log dan met dat account in.",
+      "kaarten": "Je kaarten",
+      "deelsTerugbetaald": "Terugbetaald",
+      "korting": "Korting"
+    },
+    "betaaltoeslag": "Toeslag betaalmethode",
+    "terugbetaling": {
+      "wat": "Wat wil je terugbetalen?",
+      "alles": "Alles wat er nog staat",
+      "kaarten": "Losse kaarten",
+      "bedrag": "Een bedrag",
+      "stand": "Al terugbetaald: {{terug}}. Nog terug te betalen: {{over}}.",
+      "kaartenUitleg": "De gekozen kaarten zijn daarna niet meer geldig en komen weer in de verkoop. Een kaart die al gescand is kan hier niet; betaal dan een bedrag terug.",
+      "bedragVeld": "Bedrag in euro (hoogstens {{over}})",
+      "bedragUitleg": "De kaarten blijven geldig, tenzij je het hele bedrag terugbetaalt.",
+      "onbekend": "Van een eerdere terugbetaling is niet bekend of die gelukt is. Kijk dat na bij je betaaldienst voordat je nog eens terugbetaalt; het bedrag telt hier al mee."
     }
   },
   "ticketDashboard": {
@@ -2912,7 +2978,23 @@
     "noTestKey": "Geen test sleutel geconfigureerd",
     "switchedToLive": "Gewijzigd naar live modus",
     "switchedToTest": "Gewijzigd naar test modus",
-    "keyDeleted": "API-sleutel verwijderd"
+    "keyDeleted": "API-sleutel verwijderd",
+    "facturen": "Factuur mailen na betaling",
+    "facturenUitleg": "Wanneer ingeschakeld krijgt de koper van concertkaarten na betaling een factuur als pdf. Dit geldt voor bestellingen die vanaf dan betaald worden.",
+    "stripe": {
+      "uitleg": "Koppel een eigen Stripe-account als je geen Mollie gebruikt. Zodra je koppelt, gaan nieuwe betalingen via Stripe.",
+      "webhookAdres": "Webhook-adres",
+      "webhookUitleg": "Maak in Stripe een webhook naar dit adres, met de gebeurtenissen checkout.session.completed en checkout.session.expired. Je krijgt dan het webhookgeheim dat je hieronder invult.",
+      "sleutel": "Geheime sleutel",
+      "geheim": "Webhookgeheim",
+      "koppel": "Stripe koppelen",
+      "gekoppeld": "Stripe is gekoppeld",
+      "ontkoppeld": "Stripe is ontkoppeld",
+      "actief": "Gekoppeld met account {{account}}.",
+      "ontkoppelVraag": "Weet je zeker dat je Stripe wilt ontkoppelen? Betalingen die nu lopen worden dan niet meer verwerkt, en eerdere betalingen kun je niet meer vanuit Tutti terugbetalen.",
+      "onbereikbaar": "Stripe is nu niet bereikbaar. Probeer het later opnieuw.",
+      "sleutelOngeldig": "Stripe accepteert deze geheime sleutel niet. Controleer of je hem helemaal hebt overgenomen."
+    }
   },
   "dataExport": {
     "title": "Jouw gegevens",
@@ -2927,7 +3009,14 @@
       "annotations": "PDF-aantekeningen",
       "audioRecordings": "Audio-opnames",
       "issues": "Gemelde problemen",
-      "notificationPreferences": "Notificatie-instellingen"
+      "notificationPreferences": "Notificatie-instellingen",
+      "attendance": "Aanwezigheid",
+      "messages": "Berichten en meldingen",
+      "pollsAndTasks": "Peilingen en taken",
+      "loans": "Geleende spullen",
+      "finance": "Bestellingen en betalingen",
+      "travel": "Reizen en vervoer",
+      "membership": "Lidmaatschap en indeling"
     },
     "totalRecords": "Totaal: {{count}} records",
     "exportTitle": "Download je gegevens",
@@ -3475,7 +3564,8 @@
     "grid": "Tegels",
     "list": "Lijst",
     "chat": "Chat",
-    "sectionChat": "Stemgroepchat"
+    "sectionChat": "Stemgroepchat",
+    "onLoan": "In bruikleen: {{instruments}}"
   },
   "voiceParts": {
     "title": "Partijenverdeling",
@@ -3672,7 +3762,12 @@
     "select": "selecteren",
     "close": "sluiten",
     "deleteRecent": "Verwijderen",
-    "title": "Zoeken"
+    "title": "Zoeken",
+    "typeConcert": "Concerten",
+    "typeTask": "Taken",
+    "typeWiki": "Wiki",
+    "typePost": "Berichten",
+    "typeSettings": "Instellingen"
   },
   "favorites": {
     "addToFavorites": "Toevoegen aan favorieten",
@@ -4235,7 +4330,8 @@
     "testingText": "We testen onze applicatie regelmatig met hulptechnologieën om compatibiliteit te waarborgen.",
     "understandable": "Begrijpelijk",
     "understandableText": "Inhoud is leesbaar en de interface werkt op voorspelbare wijze.",
-    "sortable": "sorteerbaar"
+    "sortable": "sorteerbaar",
+    "paginaBereik": "{{van}}-{{tot}} van {{totaal}}"
   },
   "seatSelection": {
     "title": "Stoelkeuze",
@@ -5331,7 +5427,8 @@
     "triggeredBy": {
       "manual": "Handmatig",
       "schedule": "Schema",
-      "event": "Event"
+      "event": "Event",
+      "date_field": "Datumveld"
     },
     "created": "Workflow aangemaakt",
     "updated": "Workflow bijgewerkt",
@@ -5374,8 +5471,11 @@
     "triggerUpdated": "Trigger bijgewerkt",
     "webhookMethod": "HTTP methode",
     "webhookUrl": "Webhook URL",
-    "nietAutomatisch": "Gaat niet vanzelf af",
-    "nietAutomatischUitleg": "Deze trigger gaat niet vanzelf af. Voer de workflow met de hand uit, of kies een trigger bij een event."
+    "nietAutomatisch": "Loopt nog niet vanzelf",
+    "nietAutomatischUitleg": "Deze trigger is van vóór workflows vanzelf konden lopen. Sla hem opnieuw op om hem te laten lopen, vanaf dat moment. Gemiste keren worden niet ingehaald.",
+    "cronUitleg": "Vijf velden: minuut, uur, dag, maand en weekdag, in Nederlandse tijd. 0 9 * * 1 is elke maandag om 9 uur. De minuut is één vast getal, dus een workflow loopt hoogstens één keer per uur.",
+    "tijdstip": "Tijdstip",
+    "datumveldUitleg": "Loopt één keer per dag voor elke rij waarvan de datum past, om 9 uur of op het gekozen tijdstip. Entiteit is bijvoorbeeld task, concert, rehearsal of member; het datumveld is de naam van de kolom, zoals due_date of date."
   },
   "gdprAdmin": {
     "title": "AVG-beheer",
@@ -5394,7 +5494,7 @@
     "days": "dagen",
     "deletionRequests": "Verwijderverzoeken",
     "lastCleanup": "Laatste opschoning",
-    "noExpiration": "Geen vervaldatum",
+    "noExpiration": "Niet opruimen",
     "noProcessedRequests": "Geen verwerkte verzoeken",
     "notes": "Notities",
     "notesPlaceholder": "Voeg notities toe over deze beslissing...",
@@ -5410,7 +5510,56 @@
     "retention": "Bewaring",
     "retentionSettings": "Bewaarinstellingen",
     "runCleanup": "Opschonen uitvoeren",
-    "settingsSaved": "Instellingen opgeslagen"
+    "settingsSaved": "Instellingen opgeslagen",
+    "retentionIntro": "Kies per soort hoe lang gegevens bewaard blijven. Bij 0 wordt er niets opgeruimd. Anders ruimt Tutti elke dag op wat ouder is dan de gekozen termijn. Dat is niet terug te draaien.",
+    "suggestion": "Voorstel: {{days}} dagen. 0 = niet opruimen.",
+    "tooShort": "Kies minstens {{days}} dagen, of 0 om niet op te ruimen.",
+    "previewTitle": "Bewaartermijnen opslaan?",
+    "previewIntro": "Met deze termijnen wist Tutti bij de eerstvolgende dagelijkse opruiming:",
+    "previewConfirm": "Opslaan en opruimen",
+    "previewRows_one": "{{count}} rij",
+    "previewRows_other": "{{count}} rijen",
+    "groups": {
+      "inloggen": "Inloggen en gebruik",
+      "leden": "Leden",
+      "samen": "Berichten en overleg",
+      "spullen": "Spullen en reizen",
+      "geld": "Geld"
+    },
+    "dataTypes": {
+      "sessions": "Verlopen inlogsessies",
+      "activity_log": "Activiteitenlog",
+      "audit_logs": "Auditlogboek",
+      "recent_views": "Recent bekeken",
+      "meldingen_en_logboeken": "Meldingen en logboeken",
+      "aanwezigheid": "Aanwezigheid",
+      "practice_logs": "Oefengeschiedenis",
+      "audio_recordings": "Audio-opnames",
+      "deleted_users": "Verwijderde accounts",
+      "berichten": "Berichten en reacties",
+      "peilingen_en_taken": "Peilingen en taken",
+      "mailings_en_uitnodigingen": "Mailings en uitnodigingen",
+      "uitleningen_en_reserveringen": "Uitleningen en reserveringen",
+      "reizen_en_vervoer": "Reizen en vervoer",
+      "financieel": "Financiële gegevens"
+    },
+    "dataTypeInfo": {
+      "sessions": "Apparaat en ip-adres van sessies die niet meer geldig zijn.",
+      "activity_log": "Wat leden in Tutti openden en deden.",
+      "audit_logs": "Wie welke wijziging deed, met ip-adres.",
+      "recent_views": "De lijst met laatst geopende onderdelen per lid.",
+      "meldingen_en_logboeken": "Oude meldingen, zoekopdrachten, uitgevoerde automatiseringen en scanpogingen.",
+      "aanwezigheid": "Wie er was bij voorbije repetities, concerten en evenementen, opgegeven beschikbaarheid en invaloproepen zonder vergoeding.",
+      "practice_logs": "Oefensessies van leden.",
+      "audio_recordings": "Opnames van leden, met het geluidsbestand.",
+      "deleted_users": "Accounts die al verwijderd zijn, met alles wat er nog aan hangt.",
+      "berichten": "Chatberichten en reacties. Vastgezette berichten blijven staan.",
+      "peilingen_en_taken": "Gesloten peilingen en afgeronde taken, met stemmen en reacties. Wat nog loopt blijft staan.",
+      "mailings_en_uitnodigingen": "Wie een mailing kreeg en opende, gastenlijsten van voorbije concerten en verlopen uitnodigingen. De mailing zelf blijft.",
+      "uitleningen_en_reserveringen": "Teruggebrachte spullen en voorbije reserveringen. Wat nog uitgeleend is blijft staan.",
+      "reizen_en_vervoer": "Noodcontacten, dieetwensen, kamerindeling en vervoer van voorbije reizen en evenementen.",
+      "financieel": "Bestellingen, facturen, giften, incasso’s en beëindigde lidmaatschappen. De wet vraagt zeven jaar, gerekend vanaf het einde van het boekjaar; Tutti telt daarom een jaar bij de termijn op. Wat nog openstaat blijft staan."
+    }
   },
   "performances": {
     "title": "Uitvoeringen",
@@ -5496,7 +5645,7 @@
     "colorTheme": "Kleurthema",
     "generating": "Genereren...",
     "downloadAsPng": "Downloaden als PNG",
-    "installHtml2canvas": "Installeer html2canvas voor poster downloads: npm install html2canvas"
+    "downloadError": "De poster kon niet worden gemaakt. Probeer het opnieuw."
   },
   "setlistBuilder": {
     "setlistName": "Setlist naam",
@@ -6085,7 +6234,14 @@
     "pending_changes_one": "{{count}} wijziging wacht op synchronisatie",
     "pending_changes_other": "{{count}} wijzigingen wachten op synchronisatie",
     "clear_offline_data": "Offline gegevens wissen",
-    "confirm_clear": "Weet je zeker dat je alle offline gegevens wilt wissen?"
+    "confirm_clear": "Weet je zeker dat je alle offline gegevens wilt wissen?",
+    "afgekeurd_one": "{{count}} aantekening is niet door de server aangenomen. Hij staat alleen nog op dit apparaat.",
+    "afgekeurd_other": "{{count}} aantekeningen zijn niet door de server aangenomen. Ze staan alleen nog op dit apparaat.",
+    "uitloggenTitel": "Nog niet alles is verstuurd",
+    "uitloggenVraag_one": "Er staat {{count}} wijziging op dit apparaat die de server nog niet heeft. Als je uitlogt, ben je die kwijt.",
+    "uitloggenVraag_other": "Er staan {{count}} wijzigingen op dit apparaat die de server nog niet heeft. Als je uitlogt, ben je die kwijt.",
+    "uitloggenKnop": "Toch uitloggen",
+    "uitloggenBlijven": "Ingelogd blijven"
   },
   "achtergrondtaken": {
     "titel": "Achtergrondtaken",

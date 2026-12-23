@@ -11,6 +11,7 @@ import axios from 'axios';
 // De gedeelde i18next-instantie die i18n.ts inricht; hier alleen voor t(), zonder
 // de vertaalbestanden zelf mee te trekken.
 import i18n from 'i18next';
+import { vertaalFoutantwoord } from '../serverfouten';
 
 /** Base URL for API requests, configurable via VITE_API_URL environment variable */
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -71,7 +72,7 @@ export const OPSLAGLIMIET_CODE = 'OPSLAGLIMIET_BEREIKT';
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     // A 401 from the login endpoint itself means "wrong credentials" and must
     // not trigger the logout redirect (the login page shows the error).
     const isLoginRequest = error.config?.url?.includes('/auth/login');
@@ -92,6 +93,9 @@ api.interceptors.response.use(
     const data = error.response?.data;
     if (error.response?.status === 413 && data && typeof data === 'object' && data.code === OPSLAGLIMIET_CODE) {
       data.error = i18n.t('opslag.limietBereikt');
+    } else {
+      // Eén plek voor alle schermen: die lezen `error.response.data.error`.
+      await vertaalFoutantwoord(data);
     }
     return Promise.reject(error);
   },

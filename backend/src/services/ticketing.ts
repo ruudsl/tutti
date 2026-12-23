@@ -232,7 +232,7 @@ export function validateTicket(
     return {
       valid: false,
       status: 'not_found',
-      message: 'Ticket not found',
+      message: 'Kaart niet gevonden.',
     };
   }
 
@@ -250,7 +250,7 @@ export function validateTicket(
         concertDate: ticket.concert_date,
         seatInfo: ticket.seat_info || undefined,
       },
-      message: 'This ticket is for a different concert',
+      message: 'Deze kaart is voor een ander concert.',
     };
   }
 
@@ -269,7 +269,7 @@ export function validateTicket(
         usedAt: ticket.used_at || undefined,
         seatInfo: ticket.seat_info || undefined,
       },
-      message: `Ticket already used at ${ticket.used_at}`,
+      message: `Deze kaart is al gebruikt op ${ticket.used_at}.`,
     };
   }
 
@@ -286,7 +286,7 @@ export function validateTicket(
         concertDate: ticket.concert_date,
         seatInfo: ticket.seat_info || undefined,
       },
-      message: 'Ticket has been cancelled',
+      message: 'Deze kaart is geannuleerd.',
     };
   }
 
@@ -303,7 +303,7 @@ export function validateTicket(
         concertDate: ticket.concert_date,
         seatInfo: ticket.seat_info || undefined,
       },
-      message: 'Ticket has been refunded',
+      message: 'Deze kaart is terugbetaald.',
     };
   }
 
@@ -325,7 +325,7 @@ export function validateTicket(
         concertDate: ticket.concert_date,
         seatInfo: ticket.seat_info || undefined,
       },
-      message: 'Concert has already ended',
+      message: 'Dit concert is al afgelopen.',
     };
   }
 
@@ -342,7 +342,7 @@ export function validateTicket(
       concertDate: ticket.concert_date,
       seatInfo: ticket.seat_info || undefined,
     },
-    message: 'Ticket is valid',
+    message: 'De kaart is geldig.',
   };
 }
 
@@ -390,7 +390,7 @@ export function markTicketAsUsed(
   if (result.changes === 0) {
     return {
       success: false,
-      message: 'Failed to update ticket status',
+      message: 'De status van de kaart kon niet worden bijgewerkt.',
     };
   }
 
@@ -398,7 +398,7 @@ export function markTicketAsUsed(
 
   return {
     success: true,
-    message: 'Ticket validated successfully',
+    message: 'De kaart is geldig en gescand.',
   };
 }
 
@@ -445,14 +445,14 @@ export function reserveTickets(
     const available = getAvailableTickets(ticketTypeId);
     return {
       success: false,
-      message: available === 0 ? 'No tickets available' : `Only ${available} tickets available`,
+      message: available === 0 ? 'Er zijn geen kaarten meer.' : `Nog beschikbaar: ${available}`,
       available,
     };
   }
 
   return {
     success: true,
-    message: 'Tickets reserved',
+    message: 'De kaarten zijn gereserveerd.',
   };
 }
 
@@ -771,14 +771,14 @@ export function initiateTicketTransfer(
   if (!ticket) {
     return {
       success: false,
-      message: 'Ticket not found or you are not the owner',
+      message: 'Kaart niet gevonden, of hij staat niet op jouw naam.',
     };
   }
 
   if (ticket.status !== 'valid') {
     return {
       success: false,
-      message: `Cannot transfer ticket with status: ${ticket.status}`,
+      message: `Een kaart met status ${ticket.status} is niet over te dragen.`,
     };
   }
 
@@ -795,7 +795,7 @@ export function initiateTicketTransfer(
   if (pendingTransfer) {
     return {
       success: false,
-      message: 'A transfer is already pending for this ticket. Please cancel it first.',
+      message: 'Voor deze kaart loopt al een overdracht. Annuleer die eerst.',
     };
   }
 
@@ -817,7 +817,7 @@ export function initiateTicketTransfer(
     success: true,
     transferId,
     transferCode,
-    message: 'Transfer initiated. Please share the transfer code with the recipient.',
+    message: 'De overdracht staat klaar. Geef de code aan de ontvanger.',
     ticket: {
       id: ticket.id,
       code: ticket.qr_code,
@@ -856,14 +856,14 @@ export function completeTicketTransfer(transferCode: string): TransferResult {
   if (!transfer) {
     return {
       success: false,
-      message: 'Invalid transfer code',
+      message: 'Deze overdrachtscode klopt niet.',
     };
   }
 
   if (transfer.status !== 'pending') {
     return {
       success: false,
-      message: `Transfer is ${transfer.status}`,
+      message: `Deze overdracht heeft status ${transfer.status}.`,
     };
   }
 
@@ -872,14 +872,14 @@ export function completeTicketTransfer(transferCode: string): TransferResult {
     db.prepare(`UPDATE ticket_transfers SET status = 'expired' WHERE id = ?`).run(transfer.id);
     return {
       success: false,
-      message: 'Transfer code has expired',
+      message: 'De overdrachtscode is verlopen.',
     };
   }
 
   if (transfer.ticket_status !== 'valid') {
     return {
       success: false,
-      message: 'Ticket is no longer valid for transfer',
+      message: 'Deze kaart is niet meer over te dragen.',
     };
   }
 
@@ -919,7 +919,7 @@ export function completeTicketTransfer(transferCode: string): TransferResult {
   return {
     success: true,
     transferId: transfer.id,
-    message: 'Ticket transferred successfully',
+    message: 'De kaart is overgedragen.',
     ticket: {
       id: transfer.ticket_id,
       code: newQRCode,
@@ -970,7 +970,7 @@ export async function generateDynamicQRCode(ticketId: string): Promise<{ qrCode:
     .get(ticketId) as { id: string; qr_code: string; status: string } | undefined;
 
   if (!ticket) {
-    throw new Error('Ticket not found');
+    throw new Error('Kaart niet gevonden.');
   }
 
   if (ticket.status !== 'valid') {
@@ -1089,7 +1089,7 @@ export function extendOrderReservation(orderId: string): { success: boolean; new
     return {
       success: false,
       newExpiresAt: '',
-      message: 'Order not found',
+      message: 'Bestelling niet gevonden.',
     };
   }
 
@@ -1097,7 +1097,7 @@ export function extendOrderReservation(orderId: string): { success: boolean; new
     return {
       success: false,
       newExpiresAt: '',
-      message: `Cannot extend order with status: ${order.status}`,
+      message: `Een bestelling met status ${order.status} is niet te verlengen.`,
     };
   }
 
@@ -1108,7 +1108,7 @@ export function extendOrderReservation(orderId: string): { success: boolean; new
     return {
       success: false,
       newExpiresAt: '',
-      message: 'Maximum number of extensions reached',
+      message: 'De bestelling is al het maximale aantal keren verlengd.',
     };
   }
 
@@ -1117,7 +1117,7 @@ export function extendOrderReservation(orderId: string): { success: boolean; new
     return {
       success: false,
       newExpiresAt: '',
-      message: 'Order has already expired',
+      message: 'De bestelling is al verlopen.',
     };
   }
 
@@ -1137,6 +1137,6 @@ export function extendOrderReservation(orderId: string): { success: boolean; new
   return {
     success: true,
     newExpiresAt,
-    message: 'Reservation extended by 15 minutes',
+    message: 'De reservering is met 15 minuten verlengd.',
   };
 }

@@ -6,11 +6,29 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { notifyOrchestra } from './notifications';
+import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { getal, id, langeTekst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
 // Roles that can manage rehearsals
 const REHEARSAL_MANAGERS = ['admin', 'music_committee', 'conductor'];
+
+/**
+ * Hoeveel actieve leden van het orkest nog niets lieten weten (zonder orkest:
+ * van de hele vereniging). Spond zet ook een regel voor wie nog niet reageerde,
+ * met status `waiting` of `unknown`; die telt hier dus mee.
+ */
+const GEEN_REACTIE = `(
+              SELECT COUNT(*) FROM users lid
+              WHERE lid.association_id = r.association_id AND lid.status = 'active' AND lid.deleted_at IS NULL
+                AND (r.orchestra_id IS NULL OR EXISTS (
+                  SELECT 1 FROM user_orchestras uo WHERE uo.user_id = lid.id AND uo.orchestra_id = r.orchestra_id))
+                AND NOT EXISTS (
+                  SELECT 1 FROM rehearsal_attendance ra
+                  WHERE ra.rehearsal_id = r.id AND ra.user_id = lid.id AND ra.status IN ('accepted', 'declined')))`;
 
 /**
  * Get orchestra IDs that a user belongs to
@@ -102,6 +120,14 @@ router.get(
   }),
 );
 
+const nieuwDefaultDaysSchema = verzoek({
+  dayOfWeek: getal(),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  orchestraId: id(),
+});
+
 /**
  * POST /rehearsals/default-days - Add a default rehearsal day
  */
@@ -109,6 +135,7 @@ router.post(
   '/default-days',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwDefaultDaysSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { dayOfWeek, startTime, endTime, location, orchestraId } = req.body;
 
@@ -129,6 +156,14 @@ router.post(
   }),
 );
 
+const wijzigDefaultDaysSchema = verzoek({
+  dayOfWeek: getal(),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  orchestraId: id(),
+});
+
 /**
  * PUT /rehearsals/default-days/:id - Update a default rehearsal day
  */
@@ -136,13 +171,14 @@ router.put(
   '/default-days/:id',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigDefaultDaysSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { dayOfWeek, startTime, endTime, location, orchestraId } = req.body;
 
     const existing = db
       .prepare('SELECT id FROM rehearsal_default_days WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsal_default_days'>, 'id'> | undefined;
     if (!existing) {
       throw new ApiError(404, 'Standaard repetitiedag niet gevonden.');
     }
@@ -183,6 +219,11 @@ router.delete(
   }),
 );
 
+const nieuwGenerateSchema = verzoek({
+  startDate: verplicht('Begin- en einddatum zijn verplicht.', 40),
+  endDate: verplicht('Begin- en einddatum zijn verplicht.', 40),
+});
+
 /**
  * POST /rehearsals/generate - Generate rehearsals for a date range from default days
  */
@@ -190,12 +231,9 @@ router.post(
   '/generate',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwGenerateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { startDate, endDate } = req.body;
-
-    if (!startDate || !endDate) {
-      throw new ApiError(400, 'Begin- en einddatum zijn verplicht.');
-    }
 
     const defaults = db
       .prepare(
@@ -205,7 +243,10 @@ router.post(
         WHERE association_id = ?
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<
+      Rij<'rehearsal_default_days'>,
+      'day_of_week' | 'start_time' | 'end_time' | 'location' | 'orchestra_id'
+    >[];
 
     if (defaults.length === 0) {
       throw new ApiError(400, 'Geen standaard repetitiedagen ingesteld.');
@@ -219,7 +260,7 @@ router.post(
         WHERE association_id = ? AND date >= ? AND date <= ?
     `,
       )
-      .all(req.user!.associationId, startDate, endDate) as any[];
+      .all(req.user!.associationId, startDate, endDate) as Pick<Rij<'rehearsals'>, 'date' | 'orchestra_id'>[];
 
     const existingSet = new Set(existingRehearsals.map((r) => `${r.date}|${r.orchestra_id || ''}`));
 
@@ -264,6 +305,15 @@ router.post(
   }),
 );
 
+const nieuwRecurringSchema = verzoek({
+  rrule: verplicht('RRULE, begintijd en eindtijd zijn verplicht.'),
+  startTime: verplicht('RRULE, begintijd en eindtijd zijn verplicht.', 20),
+  endTime: verplicht('RRULE, begintijd en eindtijd zijn verplicht.', 20),
+  location: tekst(),
+  orchestraId: id(),
+  until: tekst(40),
+});
+
 /**
  * POST /rehearsals/recurring - Create recurring rehearsals from an RRULE
  * Body: { rrule: string, startTime: string, endTime: string, location?: string, orchestraId?: string, until?: string }
@@ -274,12 +324,9 @@ router.post(
   '/recurring',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(nieuwRecurringSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { rrule, startTime, endTime, location, orchestraId, until } = req.body;
-
-    if (!rrule || !startTime || !endTime) {
-      throw new ApiError(400, 'RRULE, begintijd en eindtijd zijn verplicht.');
-    }
 
     bewaakOrkestVanVereniging(orchestraId, req.user!.associationId);
 
@@ -326,7 +373,7 @@ router.post(
         WHERE association_id = ? AND date >= ? AND date <= ?
     `,
       )
-      .all(req.user!.associationId, startDateStr, endDateStr) as any[];
+      .all(req.user!.associationId, startDateStr, endDateStr) as Pick<Rij<'rehearsals'>, 'date' | 'orchestra_id'>[];
 
     const existingSet = new Set(existingRehearsals.map((r) => `${r.date}|${r.orchestra_id || ''}`));
 
@@ -389,7 +436,7 @@ router.delete(
     const { futureOnly } = req.query;
 
     let sql = 'DELETE FROM rehearsals WHERE series_id = ? AND association_id = ?';
-    const params: any[] = [seriesId, req.user!.associationId];
+    const params: unknown[] = [seriesId, req.user!.associationId];
 
     if (futureOnly === 'true') {
       sql = "DELETE FROM rehearsals WHERE series_id = ? AND association_id = ? AND date >= date('now')";
@@ -446,7 +493,7 @@ router.get(
         LEFT JOIN orchestras o ON r.orchestra_id = o.id
         WHERE r.association_id = ? AND r.date >= ? AND r.date <= ? AND r.type != 'cancelled'
     `;
-    const params: any[] = [req.user!.associationId, from, to];
+    const params: unknown[] = [req.user!.associationId, from, to];
 
     if (orchestraId) {
       rehearsalQuery += ' AND r.orchestra_id = ?';
@@ -472,7 +519,10 @@ router.get(
         WHERE ra.rehearsal_id IN (${placeholders})
     `,
       )
-      .all(...rehearsalIds) as any[];
+      .all(...rehearsalIds) as Pick<
+      Rij<'rehearsal_attendance'>,
+      'rehearsal_id' | 'member_name' | 'spond_member_id' | 'user_id' | 'status'
+    >[];
 
     // Aggregate per person (use spond_member_id or member_name as key)
     const memberMap = new Map<
@@ -537,6 +587,7 @@ router.get(
             (SELECT COUNT(*) FROM rehearsal_pieces rp WHERE rp.rehearsal_id = r.id) as piece_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'accepted') as accepted_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'declined') as declined_count,
+            ${GEEN_REACTIE} as no_response_count,
             -- De eigen aan- of afmelding, zodat een lid dat vanuit de lijst
             -- kan doen in plaats van eerst de repetitie te moeten openen.
             (SELECT ra.status FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.user_id = ?) as my_status
@@ -546,7 +597,7 @@ router.get(
         WHERE r.association_id = ?
         AND r.date >= date('now')
     `;
-    const params: any[] = [req.user!.id, req.user!.associationId];
+    const params: unknown[] = [req.user!.id, req.user!.associationId];
 
     // Filter by user's orchestras for non-managers
     if (!isManager) {
@@ -588,6 +639,7 @@ router.get(
             (SELECT COUNT(*) FROM rehearsal_pieces rp WHERE rp.rehearsal_id = r.id) as piece_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'accepted') as accepted_count,
             (SELECT COUNT(*) FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.status = 'declined') as declined_count,
+            ${GEEN_REACTIE} as no_response_count,
             -- De eigen aan- of afmelding, zodat een lid dat vanuit de lijst
             -- kan doen in plaats van eerst de repetitie te moeten openen.
             (SELECT ra.status FROM rehearsal_attendance ra WHERE ra.rehearsal_id = r.id AND ra.user_id = ?) as my_status
@@ -596,7 +648,7 @@ router.get(
         LEFT JOIN orchestras o ON r.orchestra_id = o.id
         WHERE r.association_id = ?
     `;
-    const params: any[] = [req.user!.id, req.user!.associationId];
+    const params: unknown[] = [req.user!.id, req.user!.associationId];
 
     // Filter by user's orchestras for non-managers
     if (!isManager) {
@@ -648,7 +700,8 @@ router.get(
         WHERE r.id = ? AND r.association_id = ?
     `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Rij<'rehearsals'> & { created_by_name: string | null; orchestra_name: string | null }) | undefined;
 
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
@@ -680,6 +733,16 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  date: tekst(40),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  type: tekst(50),
+  notes: langeTekst(),
+  orchestraId: id(),
+});
+
 /**
  * POST /rehearsals - Create a rehearsal
  */
@@ -687,6 +750,7 @@ router.post(
   '/',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { date, startTime, endTime, location, type, notes, orchestraId } = req.body;
 
@@ -749,6 +813,16 @@ router.post(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  date: tekst(40),
+  startTime: tekst(20),
+  endTime: tekst(20),
+  location: tekst(),
+  type: tekst(50),
+  notes: langeTekst(),
+  orchestraId: id(),
+});
+
 /**
  * PUT /rehearsals/:id - Update a rehearsal
  */
@@ -756,13 +830,15 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { date, startTime, endTime, location, type, notes, orchestraId } = req.body;
 
     const existing = db
       .prepare('SELECT id, orchestra_id, date as existing_date FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Pick<Rij<'rehearsals'>, 'id' | 'orchestra_id'> & { existing_date: string }) | undefined;
     if (!existing) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
     }
@@ -846,7 +922,7 @@ router.delete(
     // First verify the rehearsal exists and belongs to this association
     const rehearsal = db
       .prepare('SELECT id FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id'> | undefined;
     if (!rehearsal) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
     }
@@ -864,6 +940,10 @@ router.delete(
 // REHEARSAL PIECES
 // ========================
 
+const wijzigPiecesSchema = verzoek({
+  pieces: lijst(z.object({ title: tekst(), notes: langeTekst() }), 'Stukken moeten een array zijn.'),
+});
+
 /**
  * PUT /rehearsals/:id/pieces - Set pieces for a rehearsal (replaces all)
  */
@@ -871,19 +951,16 @@ router.put(
   '/:id/pieces',
   authenticateToken,
   requireRole(...REHEARSAL_MANAGERS),
+  validate(wijzigPiecesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { pieces } = req.body;
 
     const existing = db
       .prepare('SELECT id FROM rehearsals WHERE id = ? AND association_id = ?')
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as Pick<Rij<'rehearsals'>, 'id'> | undefined;
     if (!existing) {
       throw new ApiError(404, 'Repetitie niet gevonden.');
-    }
-
-    if (!Array.isArray(pieces)) {
-      throw new ApiError(400, 'Stukken moeten een array zijn.');
     }
 
     // Delete existing pieces

@@ -10,6 +10,8 @@ import config from '../config';
 import logger from '../utils/logger';
 import { graphFetch } from '../utils/m365';
 import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
+import type { Rij } from '../database/rijen';
+import { verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -247,18 +249,20 @@ router.get(
   }),
 );
 
+const nieuwCallbackSchema = verzoek({
+  code: verplicht('Code en state zijn verplicht.', 10_000),
+  state: verplicht('Code en state zijn verplicht.'),
+});
+
 /**
  * POST /auth/microsoft/callback
  * Exchange authorization code for token and login/match user
  */
 router.post(
   '/callback',
+  validate(nieuwCallbackSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { code, state } = req.body;
-
-    if (!code || !state) {
-      throw new ApiError(400, 'Code en state zijn verplicht.');
-    }
 
     // Verify state
     const storedState = stateStore.get(state);
@@ -434,7 +438,8 @@ router.get(
         FROM associations WHERE id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      Pick<Rij<'associations'>, 'microsoft_client_id' | 'microsoft_tenant_id' | 'microsoft_enabled'> | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');

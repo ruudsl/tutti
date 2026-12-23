@@ -393,7 +393,7 @@ describe('betaalinstellingen', () => {
 
       const antwoord = await alsBeheerder('get', '/mollie/test');
       expect(antwoord.body.connected).toBe(false);
-      expect(antwoord.body.error).toContain('no longer valid');
+      expect(antwoord.body.error).toContain('niet meer geldig');
       expect(instellingenRij().is_connected).toBe(0);
     });
 

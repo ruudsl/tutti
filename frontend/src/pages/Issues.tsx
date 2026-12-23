@@ -1,6 +1,6 @@
 import { currentLocale } from '../utils/locale';
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../hooks/useConfirm';
 import { useAuth } from '../context/AuthContext';
@@ -8,10 +8,13 @@ import { Icon } from '../components/Icon';
 import { getIssues, getMyIssues, getIssueStats, updateIssueStatus, deleteIssue, type PieceIssue } from '../api';
 import { showSuccess, showError } from '../utils/toast';
 import { SkeletonTable } from '../components/Skeleton';
+import { usePagina } from '../hooks/usePagina';
+import { Pagination } from '../components/Pagination';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
 import { FormField } from '../components/FormField';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<string, string> = {
   open: 'badge-warning',
@@ -32,11 +35,16 @@ export default function Issues() {
 
   const isMusicCommittee = user?.role === ROLES.MUSIC_COMMITTEE || user?.role === ROLES.ADMIN;
 
+  const [pagina, setPagina] = usePagina(filterStatus);
+
   // Fetch issues based on user role
-  const { data: issues = [], isLoading: issuesLoading } = useQuery({
-    queryKey: ['issues', filterStatus, isMusicCommittee],
-    queryFn: () => (isMusicCommittee ? getIssues({ status: filterStatus || undefined }) : getMyIssues()),
+  const { data: lijst, isLoading: issuesLoading } = useQuery({
+    queryKey: ['issues', filterStatus, isMusicCommittee, pagina],
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      isMusicCommittee ? getIssues({ status: filterStatus || undefined, page: pagina }) : getMyIssues(pagina),
   });
+  const issues = lijst?.data ?? [];
 
   // Fetch stats for music committee
   const { data: stats } = useQuery({
@@ -56,8 +64,8 @@ export default function Issues() {
       setSelectedIssue(null);
       setResolutionNotes('');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('issues.errorUpdateStatus'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('issues.errorUpdateStatus')));
     },
   });
 
@@ -69,8 +77,8 @@ export default function Issues() {
       queryClient.invalidateQueries({ queryKey: ['issue-stats'] });
       showSuccess(t('issues.deleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('issues.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('issues.errorDelete')));
     },
   });
 
@@ -113,7 +121,7 @@ export default function Issues() {
       <div className="page-header">
         <h1>
           {t('issues.title')}
-          <span className="badge badge-primary badge-title-count">{issues.length}</span>
+          <span className="badge badge-primary badge-title-count">{lijst?.pagination.total ?? 0}</span>
         </h1>
       </div>
 
@@ -290,6 +298,16 @@ export default function Issues() {
           )}
         </div>
       </div>
+
+      {lijst && (
+        <Pagination
+          page={lijst.pagination.page}
+          totalPages={lijst.pagination.totalPages}
+          total={lijst.pagination.total}
+          limit={lijst.pagination.limit}
+          onPageChange={setPagina}
+        />
+      )}
 
       {/* Resolution Modal */}
       {selectedIssue && (

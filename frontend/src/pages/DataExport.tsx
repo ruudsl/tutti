@@ -18,6 +18,13 @@ const categoryIcons: Record<string, IconName> = {
   audioRecordings: 'mic',
   issues: 'pencil',
   notificationPreferences: 'bell',
+  attendance: 'calendar',
+  messages: 'message',
+  pollsAndTasks: 'check',
+  loans: 'package',
+  finance: 'creditCard',
+  travel: 'truck',
+  membership: 'users',
 };
 
 export default function DataExport() {

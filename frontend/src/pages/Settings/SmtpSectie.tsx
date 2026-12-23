@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSmtpConfig, saveSmtpConfig, removeSmtpConfig, testSmtpConfig } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 /**
  * De uitgaande mailserver.

@@ -49,7 +49,7 @@ function lui<T extends ComponentType<any>>(laad: () => Promise<{ default: T }>) 
 // duurder dan het lijkt. Layout sleept het hele ingelogde schild mee -
 // GlobalSearch, NotificationCenter, QuickActionsMenu, RecentItems,
 // Breadcrumbs, OnboardingTour, SyncStatusIndicator - en via
-// SyncStatusIndicator ook dexie, de IndexedDB-laag van 94 KB. Al die code
+// SyncStatusIndicator ook de IndexedDB-laag. Al die code
 // stond in de hoofdbundel en werd dus ook gedownload en ontleed door iemand
 // die alleen nog maar het inlogscherm te zien krijgt.
 //
@@ -173,6 +173,7 @@ const PublicTicketSale = lui(() => import('./pages/PublicTicketSale'));
 const PublicCalendar = lui(() => import('./pages/PublicCalendar'));
 const InfoScreen = lui(() => import('./pages/InfoScreen'));
 const MockPayment = lui(() => import('./pages/MockPayment'));
+const TicketBestelling = lui(() => import('./pages/TicketBestelling'));
 const TicketTransfer = lui(() => import('./pages/TicketTransfer'));
 const AcceptTransfer = lui(() => import('./pages/AcceptTransfer'));
 const UitnodigingAannemen = lui(() => import('./pages/UitnodigingAannemen'));
@@ -308,6 +309,8 @@ function AppRoutes() {
         <Route path="/share-target" element={<ShareTarget />} />
         {/* Public ticket sale page - accessible without login */}
         <Route path="/tickets/:concertId" element={<PublicTicketSale />} />
+        {/* Hier komt een koper terug na het betalen; ook zonder account */}
+        <Route path="/tickets/orders/:orderId" element={<TicketBestelling />} />
         {/* Mock payment page for development */}
         <Route path="/tickets/orders/:orderId/mock-payment" element={<MockPayment />} />
         {/* Accept ticket transfer - accessible without login (handles redirect) */}

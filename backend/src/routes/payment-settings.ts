@@ -6,7 +6,10 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { z } from 'zod';
 import logger from '../utils/logger';
 import { beschermdeFetch } from '../utils/veerkracht';
-import { encrypt, decrypt, isEncrypted } from '../utils/encryption';
+import { encrypt, decrypt, isEncrypted, versleutelGeheim } from '../utils/encryption';
+import { validate } from '../middleware/validate';
+import { getPaymentProvider } from '../services/payments';
+import { logAuditEvent } from './audit-logs';
 
 const router = Router();
 
@@ -27,6 +30,7 @@ const DEFAULT_MOLLIE_FEES: Record<string, number> = {
 // Validation schemas
 const updateSettingsSchema = z.object({
   passFeesToCustomer: z.boolean().optional(),
+  sendTicketInvoices: z.boolean().optional(),
 });
 
 const updateFeeSchema = z.object({
@@ -42,6 +46,20 @@ const connectMollieSchema = z.object({
 const setModeSchema = z.object({
   mode: z.enum(['live', 'test']),
 });
+
+const koppelStripeSchema = z.object({
+  secretKey: z.string().trim().min(1, 'Secret key is required').max(255),
+  webhookSecret: z.string().trim().min(1, 'Webhook signing secret is required').max(255),
+});
+
+/**
+ * Het adres dat een vereniging in haar Stripe-account als webhook opgeeft. De
+ * vereniging staat in het pad, zodat de handtekening met háár geheim wordt
+ * gecontroleerd.
+ */
+function stripeWebhookAdres(associationId: string): string {
+  return `${process.env.API_URL || 'http://localhost:3000'}/api/tickets/webhooks/payment/stripe/${associationId}`;
+}
 
 /**
  * Detect mode from API key prefix.
@@ -94,7 +112,7 @@ router.get(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'No association configured');
+      throw new ApiError(400, 'Geen vereniging ingesteld.');
     }
 
     // Get or create payment settings
@@ -115,6 +133,10 @@ router.get(
           mollie_test_api_key_encrypted: string | null;
           mollie_mode: string | null;
           pass_fees_to_customer: number;
+          send_ticket_invoices: number;
+          stripe_account_id: string | null;
+          stripe_secret_key_encrypted: string | null;
+          stripe_connected_at: string | null;
           is_connected: number;
           can_receive_payments: number;
           can_receive_payouts: number;
@@ -142,6 +164,10 @@ router.get(
         mollie_test_api_key_encrypted: null,
         mollie_mode: 'live',
         pass_fees_to_customer: 0,
+        send_ticket_invoices: 0,
+        stripe_account_id: null,
+        stripe_secret_key_encrypted: null,
+        stripe_connected_at: null,
         is_connected: 0,
         can_receive_payments: 0,
         can_receive_payouts: 0,
@@ -193,6 +219,16 @@ router.get(
       liveProfileId: settings.mollie_profile_id,
       testProfileId: settings.mollie_test_profile_id,
       passFeesToCustomer: settings.pass_fees_to_customer === 1,
+      sendTicketInvoices: settings.send_ticket_invoices === 1,
+      // Waar een betaling nu heen gaat; ook gevuld als de vereniging zelf
+      // niets koppelde en de installatie een sleutel heeft.
+      activeProvider: getPaymentProvider(associationId),
+      stripe: {
+        connected: !!settings.stripe_secret_key_encrypted,
+        accountId: settings.stripe_account_id,
+        connectedAt: settings.stripe_connected_at,
+        webhookUrl: stripeWebhookAdres(associationId),
+      },
       connectedAt: settings.connected_at,
       fees: fees.map((f) => ({
         method: f.method,
@@ -219,7 +255,7 @@ router.put(
       throw new ApiError(400, validation.error.issues[0].message);
     }
 
-    const { passFeesToCustomer } = validation.data;
+    const { passFeesToCustomer, sendTicketInvoices } = validation.data;
 
     zorgVoorInstellingen(associationId!);
 
@@ -232,6 +268,25 @@ router.put(
         `,
       ).run(passFeesToCustomer ? 1 : 0, associationId);
     }
+    if (sendTicketInvoices !== undefined) {
+      db.prepare(
+        `
+            UPDATE payment_settings
+            SET send_ticket_invoices = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE association_id = ?
+        `,
+      ).run(sendTicketInvoices ? 1 : 0, associationId);
+    }
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'settings',
+      associationId!,
+      'Betaalinstellingen',
+      { passFeesToCustomer, sendTicketInvoices },
+      req.ip,
+      req.get('user-agent'),
+    );
 
     res.json({ success: true });
   }),
@@ -264,7 +319,7 @@ router.put(
       .get(associationId, method);
 
     if (!existing) {
-      throw new ApiError(404, 'Payment method not found');
+      throw new ApiError(404, 'Betaalmethode niet gevonden.');
     }
 
     const updates: string[] = ['customer_fee = ?', 'updated_at = CURRENT_TIMESTAMP'];
@@ -318,7 +373,7 @@ router.post(
       });
 
       if (!orgResponse.ok) {
-        throw new ApiError(400, 'Invalid Mollie API key');
+        throw new ApiError(400, 'Deze Mollie-sleutel is ongeldig.');
       }
 
       const orgData = (await orgResponse.json()) as {
@@ -350,6 +405,7 @@ router.post(
                 SET mollie_test_profile_id = ?,
                     mollie_test_api_key_encrypted = ?,
                     mollie_mode = 'test',
+                    provider = 'mollie',
                     is_connected = 1,
                     can_receive_payments = ?,
                     can_receive_payouts = 1,
@@ -365,6 +421,7 @@ router.post(
                 SET mollie_profile_id = ?,
                     mollie_api_key_encrypted = ?,
                     mollie_mode = 'live',
+                    provider = 'mollie',
                     is_connected = 1,
                     can_receive_payments = ?,
                     can_receive_payouts = 1,
@@ -391,7 +448,7 @@ router.post(
     } catch (error) {
       if (error instanceof ApiError) throw error;
       logger.error('Failed to connect Mollie:', error);
-      throw new ApiError(500, 'Failed to connect to Mollie');
+      throw new ApiError(500, 'Verbinden met Mollie is mislukt.');
     }
   }),
 );
@@ -465,7 +522,7 @@ router.delete(
     const mode = req.params.mode;
 
     if (mode !== 'live' && mode !== 'test') {
-      throw new ApiError(400, 'Invalid mode. Use live or test.');
+      throw new ApiError(400, 'Kies live of test.');
     }
 
     zorgVoorInstellingen(associationId!);
@@ -559,6 +616,104 @@ router.post(
     ).run(associationId);
 
     logger.info(`Mollie disconnected for association ${associationId}`);
+
+    res.json({ success: true });
+  }),
+);
+
+/**
+ * De Stripe-koppeling van deze vereniging.
+ *
+ * De sleutel en het webhookgeheim horen bij elkaar: zonder dat geheim komt een
+ * betaling wel binnen, maar kan Tutti de melding niet vertrouwen en krijgt de
+ * koper geen kaarten. Daarom gaan ze samen in één stap. Geen van beide komt
+ * ooit terug in een antwoord.
+ */
+router.post(
+  '/stripe/connect',
+  authenticateToken,
+  requireRole('admin'),
+  validate(koppelStripeSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const associationId = req.user!.associationId!;
+    const { secretKey, webhookSecret } = req.body as z.infer<typeof koppelStripeSchema>;
+
+    let antwoord: globalThis.Response;
+    try {
+      antwoord = await beschermdeFetch('stripe', 'https://api.stripe.com/v1/account', {
+        headers: { Authorization: `Basic ${Buffer.from(`${secretKey}:`).toString('base64')}` },
+      });
+    } catch (error) {
+      logger.error('Stripe-koppeling controleren mislukt', { associationId, error });
+      throw new ApiError(502, 'Stripe is niet bereikbaar.', true, 'STRIPE_ONBEREIKBAAR');
+    }
+    if (!antwoord.ok) {
+      throw new ApiError(400, 'Deze geheime Stripe-sleutel is ongeldig.', true, 'STRIPE_SLEUTEL_ONGELDIG');
+    }
+    const account = (await antwoord.json()) as {
+      id: string;
+      charges_enabled?: boolean;
+      business_profile?: { name?: string | null } | null;
+    };
+
+    zorgVoorInstellingen(associationId);
+    db.prepare(
+      `UPDATE payment_settings
+       SET provider = 'stripe', stripe_account_id = ?, stripe_secret_key_encrypted = ?,
+           stripe_webhook_secret_encrypted = ?, stripe_connected_at = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE association_id = ?`,
+    ).run(
+      account.id,
+      versleutelGeheim(secretKey),
+      versleutelGeheim(webhookSecret),
+      new Date().toISOString(),
+      associationId,
+    );
+
+    logAuditEvent(
+      req.user!.id,
+      'update',
+      'settings',
+      associationId,
+      'Stripe-koppeling',
+      { connected: true, accountId: account.id },
+      req.ip,
+      req.get('user-agent'),
+    );
+
+    res.json({
+      success: true,
+      accountId: account.id,
+      accountName: account.business_profile?.name ?? null,
+      canReceivePayments: account.charges_enabled !== false,
+      webhookUrl: stripeWebhookAdres(associationId),
+    });
+  }),
+);
+
+router.delete(
+  '/stripe',
+  authenticateToken,
+  requireRole('admin'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const associationId = req.user!.associationId!;
+    db.prepare(
+      `UPDATE payment_settings
+       SET provider = 'mollie', stripe_account_id = NULL, stripe_secret_key_encrypted = NULL,
+           stripe_webhook_secret_encrypted = NULL, stripe_connected_at = NULL, updated_at = CURRENT_TIMESTAMP
+       WHERE association_id = ?`,
+    ).run(associationId);
+
+    logAuditEvent(
+      req.user!.id,
+      'delete',
+      'settings',
+      associationId,
+      'Stripe-koppeling',
+      { connected: false },
+      req.ip,
+      req.get('user-agent'),
+    );
 
     res.json({ success: true });
   }),
@@ -684,7 +839,7 @@ router.get(
           connected: false,
           canReceivePayments: false,
           canReceivePayouts: false,
-          error: 'API key is no longer valid',
+          error: 'Deze API-sleutel is niet meer geldig.',
         });
       }
 
@@ -721,7 +876,7 @@ router.get(
         connected: false,
         canReceivePayments: false,
         canReceivePayouts: false,
-        error: 'Failed to connect to Mollie',
+        error: 'Verbinden met Mollie is mislukt.',
       });
     }
   }),

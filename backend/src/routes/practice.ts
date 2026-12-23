@@ -5,6 +5,9 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { createPracticeLogSchema } from '../validation/schemas';
 import logger from '../utils/logger';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { keuze, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -49,7 +52,7 @@ router.get(
         JOIN music_titles mt ON pl.music_title_id = mt.id
         WHERE pl.user_id = ?
     `;
-    const params: any[] = [req.user!.id];
+    const params: unknown[] = [req.user!.id];
 
     if (musicTitleId) {
       query += ' AND pl.music_title_id = ?';
@@ -69,7 +72,7 @@ router.get(
     const logs = db.prepare(query).all(...params);
 
     res.json(
-      logs.map((l: any) => ({
+      logs.map((l) => ({
         id: l.id,
         durationMinutes: l.duration_minutes,
         notes: l.notes,
@@ -194,7 +197,7 @@ router.get(
       weekMinutes: weekTime.total,
       monthMinutes: monthTime.total,
       currentStreak: streak,
-      mostPracticed: mostPracticed.map((p: any) => ({
+      mostPracticed: mostPracticed.map((p) => ({
         id: p.id,
         title: p.title,
         arranger: p.arranger,
@@ -236,8 +239,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(createPracticeLogSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPracticeLogSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPracticeLogSchema>;
 
     // Check if title exists and belongs to user's association
     const title = db
@@ -348,7 +352,7 @@ router.get(
       .get(req.user!.id, weekStartStr) as { minutes: number };
 
     res.json({
-      goals: goals.map((g: any) => ({
+      goals: goals.map((g) => ({
         id: g.id,
         goalType: g.goal_type,
         targetMinutes: g.target_minutes,
@@ -363,6 +367,14 @@ router.get(
     });
   }),
 );
+
+const nieuwGoalsSchema = verzoek({
+  goalType: keuze(['daily', 'weekly'], 'Ongeldig doeltype. Gebruik "daily" of "weekly".'),
+  targetMinutes: z
+    .number({ error: 'Ongeldig aantal minuten (1-1440).' })
+    .min(1, 'Ongeldig aantal minuten (1-1440).')
+    .max(1440, 'Ongeldig aantal minuten (1-1440).'),
+});
 
 /**
  * @swagger
@@ -394,16 +406,9 @@ router.get(
 router.post(
   '/goals',
   authenticateToken,
+  validate(nieuwGoalsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { goalType, targetMinutes } = req.body;
-
-    if (!['daily', 'weekly'].includes(goalType)) {
-      throw new ApiError(400, 'Ongeldig doeltype. Gebruik "daily" of "weekly".');
-    }
-
-    if (typeof targetMinutes !== 'number' || targetMinutes < 1 || targetMinutes > 1440) {
-      throw new ApiError(400, 'Ongeldig aantal minuten (1-1440).');
-    }
 
     // Upsert the goal
     const existing = db

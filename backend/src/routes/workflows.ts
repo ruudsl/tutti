@@ -10,7 +10,10 @@ import {
   processDateFieldWorkflows,
   controleerDatumveld,
 } from '../services/workflowEngine';
+import { controleerTijdstip } from '../services/workflowPlanner';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -59,13 +62,33 @@ function eisGeldigDatumveld(trigger: {
   if (fout) throw new ApiError(400, fout);
 }
 
+/**
+ * Een trigger die vanzelf loopt heeft een tijdstip nodig dat klopt; anders
+ * wacht de beheerder op iets dat nooit komt. Zie services/workflowPlanner.ts.
+ */
+function eisGeldigTijdstip(trigger: {
+  triggerType?: string | null;
+  scheduleCron?: string | null;
+  timeOfDay?: string | null;
+}): void {
+  if (!looptVanzelf(trigger.triggerType)) return;
+  if (trigger.triggerType === 'schedule' && !trigger.scheduleCron && !trigger.timeOfDay) {
+    throw new ApiError(400, 'Een trigger op schema heeft een schema of een tijd nodig.');
+  }
+  const cron = trigger.triggerType === 'schedule' ? trigger.scheduleCron : null;
+  const fout = controleerTijdstip(cron, trigger.timeOfDay);
+  if (fout) throw new ApiError(400, fout);
+}
+
+const looptVanzelf = (soort?: string | null) => soort === 'schedule' || soort === 'date_field';
+
 const createWorkflowSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   isActive: z.boolean().optional(),
   runOncePerEntity: z.boolean().optional(),
   triggers: z.array(triggerSchema).min(1),
-  actions: z.array(actionSchema).min(1),
+  actions: z.array(actionSchema).min(1).max(100),
 });
 
 const updateWorkflowSchema = z.object({
@@ -99,7 +122,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      workflows.map((w: any) => ({
+      workflows.map((w) => ({
         id: w.id,
         name: w.name,
         description: w.description,
@@ -132,10 +155,10 @@ router.get(
     WHERE w.id = ? AND w.association_id = ? AND w.deleted_at IS NULL
   `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'workflows'> & { created_by_name: string | null }) | undefined;
 
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const triggers = db
@@ -164,7 +187,7 @@ router.get(
       createdByName: workflow.created_by_name,
       createdAt: workflow.created_at,
       updatedAt: workflow.updated_at,
-      triggers: triggers.map((t: any) => ({
+      triggers: triggers.map((t) => ({
         id: t.id,
         triggerType: t.trigger_type,
         eventName: t.event_name,
@@ -176,8 +199,11 @@ router.get(
         timeOfDay: t.time_of_day,
         conditions: t.conditions ? JSON.parse(t.conditions) : null,
         isActive: !!t.is_active,
+        // Vanaf wanneer hij vanzelf loopt; null bij een trigger van voor die
+        // functie, tot een beheerder hem opnieuw opslaat.
+        automaticSince: t.automatic_since ?? null,
       })),
-      actions: actions.map((a: any) => ({
+      actions: actions.map((a) => ({
         id: a.id,
         actionType: a.action_type,
         actionOrder: a.action_order,
@@ -192,10 +218,12 @@ router.get(
 // POST /api/workflows - Create workflow
 router.post(
   '/',
+  validate(createWorkflowSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = createWorkflowSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createWorkflowSchema>;
     data.triggers.forEach(eisGeldigDatumveld);
+    data.triggers.forEach(eisGeldigTijdstip);
 
     const workflowId = uuidv4();
     const now = new Date().toISOString();
@@ -222,8 +250,8 @@ router.post(
     for (const trigger of data.triggers) {
       db.prepare(
         `
-      INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions, automatic_since)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       ).run(
         uuidv4(),
@@ -237,12 +265,12 @@ router.post(
         trigger.daysAfter || 0,
         trigger.timeOfDay || null,
         trigger.conditions ? JSON.stringify(trigger.conditions) : null,
+        looptVanzelf(trigger.triggerType) ? now : null,
       );
     }
 
     // Insert actions
-    for (let i = 0; i < data.actions.length; i++) {
-      const action = data.actions[i];
+    for (const [i, action] of data.actions.entries()) {
       db.prepare(
         `
       INSERT INTO workflow_actions (id, workflow_id, action_type, action_order, config, conditions)
@@ -265,19 +293,20 @@ router.post(
 // PATCH /api/workflows/:id - Update workflow
 router.patch(
   '/:id',
+  validate(updateWorkflowSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateWorkflowSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateWorkflowSchema>;
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -302,6 +331,14 @@ router.patch(
 
     db.prepare(`UPDATE workflows SET ${updates.join(', ')} WHERE id = ?`).run(...values);
 
+    // Weer aangezet: de triggers tellen vanaf nu. Een trigger die nog nooit
+    // vanzelf mocht lopen, mag dat hierdoor niet ineens wel.
+    if (data.isActive) {
+      db.prepare(
+        'UPDATE workflow_triggers SET automatic_since = ? WHERE workflow_id = ? AND automatic_since IS NOT NULL',
+      ).run(new Date().toISOString(), req.params.id);
+    }
+
     res.json({ message: 'Workflow updated' });
   }),
 );
@@ -321,7 +358,7 @@ router.delete(
       .run(new Date().toISOString(), req.params.id, associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     res.json({ message: 'Workflow deleted' });
@@ -331,24 +368,26 @@ router.delete(
 // POST /api/workflows/:id/triggers - Add trigger
 router.post(
   '/:id/triggers',
+  validate(triggerSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = triggerSchema.parse(req.body);
+    const data = req.body as z.infer<typeof triggerSchema>;
     eisGeldigDatumveld(data);
+    eisGeldigTijdstip(data);
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const id = uuidv4();
 
     db.prepare(
       `
-    INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workflow_triggers (id, workflow_id, trigger_type, event_name, schedule_cron, date_field_entity, date_field_name, days_before, days_after, time_of_day, conditions, automatic_since)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `,
     ).run(
       id,
@@ -362,6 +401,7 @@ router.post(
       data.daysAfter || 0,
       data.timeOfDay || null,
       data.conditions ? JSON.stringify(data.conditions) : null,
+      looptVanzelf(data.triggerType) ? new Date().toISOString() : null,
     );
 
     res.status(201).json({ id, message: 'Trigger added' });
@@ -374,21 +414,30 @@ router.post(
 // trigger-id zegt op zichzelf niets over de vereniging.
 router.patch(
   '/:id/triggers/:triggerId',
+  validate(updateTriggerSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateTriggerSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTriggerSchema>;
 
     const trigger = db
       .prepare(
-        `SELECT t.id, t.trigger_type, t.date_field_entity, t.date_field_name FROM workflow_triggers t
+        `SELECT t.id, t.trigger_type, t.date_field_entity, t.date_field_name, t.schedule_cron, t.time_of_day
+         FROM workflow_triggers t
          JOIN workflows w ON t.workflow_id = w.id
          WHERE t.id = ? AND w.id = ? AND w.association_id = ? AND w.deleted_at IS NULL`,
       )
       .get(req.params.triggerId, req.params.id, associationId) as
-      | { id: string; trigger_type: string; date_field_entity: string | null; date_field_name: string | null }
+      | {
+          id: string;
+          trigger_type: string;
+          date_field_entity: string | null;
+          date_field_name: string | null;
+          schedule_cron: string | null;
+          time_of_day: string | null;
+        }
       | undefined;
     if (!trigger) {
-      throw new ApiError(404, 'Trigger not found');
+      throw new ApiError(404, 'Startmoment niet gevonden.');
     }
 
     // Controleer de trigger zoals hij na deze wijziging wordt, niet alleen de
@@ -398,9 +447,15 @@ router.patch(
       dateFieldEntity: data.dateFieldEntity !== undefined ? data.dateFieldEntity : trigger.date_field_entity,
       dateFieldName: data.dateFieldName !== undefined ? data.dateFieldName : trigger.date_field_name,
     });
+    const soort = data.triggerType ?? trigger.trigger_type;
+    eisGeldigTijdstip({
+      triggerType: soort,
+      scheduleCron: data.scheduleCron !== undefined ? data.scheduleCron : trigger.schedule_cron,
+      timeOfDay: data.timeOfDay !== undefined ? data.timeOfDay : trigger.time_of_day,
+    });
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const zet = (kolom: string, waarde: any) => {
       updates.push(`${kolom} = ?`);
@@ -420,6 +475,9 @@ router.patch(
     // Een verzoek zonder velden laat de trigger staan zoals hij is; een lege
     // SET-lijst zou een SQL-fout geven.
     if (updates.length > 0) {
+      // Opslaan is het moment waarop de beheerder zegt dat hij vanzelf mag
+      // lopen, en vanaf dan pas: niets van daarvoor wordt ingehaald.
+      zet('automatic_since', looptVanzelf(soort) ? new Date().toISOString() : null);
       db.prepare(`UPDATE workflow_triggers SET ${updates.join(', ')} WHERE id = ?`).run(
         ...values,
         req.params.triggerId,
@@ -449,7 +507,7 @@ router.delete(
       .run(req.params.triggerId, req.params.id, req.user!.associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Trigger not found');
+      throw new ApiError(404, 'Startmoment niet gevonden.');
     }
 
     res.json({ message: 'Trigger removed' });
@@ -459,15 +517,16 @@ router.delete(
 // POST /api/workflows/:id/actions - Add action
 router.post(
   '/:id/actions',
+  validate(actionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = actionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof actionSchema>;
 
     const workflow = db
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     // Get next action order
@@ -498,9 +557,10 @@ router.post(
 // PATCH /api/workflows/:id/actions/:actionId - Update action (zie de trigger hierboven)
 router.patch(
   '/:id/actions/:actionId',
+  validate(updateActionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
-    const data = updateActionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateActionSchema>;
 
     const action = db
       .prepare(
@@ -510,11 +570,11 @@ router.patch(
       )
       .get(req.params.actionId, req.params.id, associationId);
     if (!action) {
-      throw new ApiError(404, 'Action not found');
+      throw new ApiError(404, 'Actie niet gevonden.');
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.actionType !== undefined) {
       updates.push('action_type = ?');
@@ -555,7 +615,7 @@ router.delete(
       .run(req.params.actionId, req.params.id, req.user!.associationId);
 
     if (result.changes === 0) {
-      throw new ApiError(404, 'Action not found');
+      throw new ApiError(404, 'Actie niet gevonden.');
     }
 
     res.json({ message: 'Action removed' });
@@ -569,7 +629,7 @@ router.post(
     const associationId = req.user!.associationId;
 
     if (!associationId) {
-      throw new ApiError(400, 'Association ID required');
+      throw new ApiError(400, 'De vereniging ontbreekt.');
     }
 
     const workflow = db
@@ -578,10 +638,10 @@ router.post(
     SELECT * FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL
   `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'workflows'> | undefined;
 
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const result = await executeWorkflow(req.params.id, associationId, 'manual', req.user!.id);
@@ -627,7 +687,7 @@ router.get(
       .prepare(`SELECT id FROM workflows WHERE id = ? AND association_id = ? AND deleted_at IS NULL`)
       .get(req.params.id, associationId);
     if (!workflow) {
-      throw new ApiError(404, 'Workflow not found');
+      throw new ApiError(404, 'Workflow niet gevonden.');
     }
 
     const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
@@ -648,10 +708,10 @@ router.get(
 
     const total = db
       .prepare(`SELECT COUNT(*) as count FROM workflow_executions WHERE workflow_id = ?`)
-      .get(req.params.id) as any;
+      .get(req.params.id) as { count: number };
 
     res.json({
-      executions: executions.map((e: any) => ({
+      executions: executions.map((e) => ({
         id: e.id,
         triggeredBy: e.triggered_by,
         triggeredByName: e.triggered_by_name,

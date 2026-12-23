@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getMemberDirectory, getOrchestras, getInstruments } from '../api';
 import { useDownloadToken } from '../utils/downloadUrl';
+import { useZoektermUitUrl } from '../hooks/useZoektermUitUrl';
 import { Avatar } from '../components/Avatar';
 import { SectionChat } from '../components/SectionChat';
 import { VirtualizedList, VirtualizedListItem } from '../components/VirtualizedList';
@@ -17,7 +18,7 @@ const getPhotoUrl = (photoUrl: string | null | undefined, downloadToken: string 
 export default function MemberDirectory() {
   const { t } = useTranslation();
   const downloadToken = useDownloadToken();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useZoektermUitUrl();
   const [selectedOrchestra, setSelectedOrchestra] = useState('');
   const [selectedInstrument, setSelectedInstrument] = useState('');
   const [showChat, setShowChat] = useState(false);
@@ -160,6 +161,11 @@ export default function MemberDirectory() {
                     {member.instruments.length > 0 && (
                       <p className="member-instrument">{member.instruments.map((i) => i.name).join(', ')}</p>
                     )}
+                    {!!member.loanedInstruments?.length && (
+                      <p className="member-instrument">
+                        {t('memberDirectory.onLoan', { instruments: member.loanedInstruments.join(', ') })}
+                      </p>
+                    )}
                     {member.orchestras.length > 0 && (
                       <div className="member-orchestras">
                         {member.orchestras.map((o) => (
@@ -196,6 +202,11 @@ export default function MemberDirectory() {
                       {member.instruments.length > 0 && (
                         <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>
                           {member.instruments.map((i) => i.name).join(', ')}
+                        </div>
+                      )}
+                      {!!member.loanedInstruments?.length && (
+                        <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>
+                          {t('memberDirectory.onLoan', { instruments: member.loanedInstruments.join(', ') })}
                         </div>
                       )}
                     </div>

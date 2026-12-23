@@ -222,7 +222,7 @@ describe('Een kaart afstempelen', () => {
 
     const tweede = markTicketAsUsed(kaart.code, adminId);
     expect(tweede.success).toBe(false);
-    expect(tweede.message).toContain('already used');
+    expect(tweede.message).toContain('al gebruikt');
   });
 
   it('houdt het tijdstip van de eerste scan vast bij een tweede poging', () => {
@@ -380,7 +380,7 @@ describe('Roterende QR-code', () => {
 
   it('weigert een code voor een kaart die niet bestaat', async () => {
     process.env.QR_SECRET = 'geheim-voor-de-test';
-    await expect(generateDynamicQRCode(uuidv4())).rejects.toThrow('Ticket not found');
+    await expect(generateDynamicQRCode(uuidv4())).rejects.toThrow('Kaart niet gevonden.');
   });
 
   it('weigert een code voor een kaart die al gescand is', async () => {
@@ -484,7 +484,7 @@ describe('Reservering verlengen', () => {
     expect(extendOrderReservation(orderId).success).toBe(true);
     const tweede = extendOrderReservation(orderId);
     expect(tweede.success).toBe(false);
-    expect(tweede.message).toContain('Maximum');
+    expect(tweede.message).toContain('maximale aantal');
   });
 
   it('verlengt een bestelling die al betaald is niet', () => {
@@ -497,11 +497,11 @@ describe('Reservering verlengen', () => {
 
     const uitkomst = extendOrderReservation(orderId);
     expect(uitkomst.success).toBe(false);
-    expect(uitkomst.message).toContain('expired');
+    expect(uitkomst.message).toContain('verlopen');
   });
 
   it('meldt een bestelling die niet bestaat', () => {
-    expect(extendOrderReservation(uuidv4())).toMatchObject({ success: false, message: 'Order not found' });
+    expect(extendOrderReservation(uuidv4())).toMatchObject({ success: false, message: 'Bestelling niet gevonden.' });
   });
 });
 

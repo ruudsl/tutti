@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { GlobalSearch, useGlobalSearch } from '../GlobalSearch';
 import type { SearchResult } from '../../hooks/useSearch';
 import { installeerFetchAdapter, type NepVerzoekOpties } from '../../api/__tests__/fetchAlsAdapter';
+import nl from '../../locales/nl.json';
 
 const navigeer = vi.fn();
 
@@ -37,11 +38,16 @@ vi.mock('react-router-dom', async () => {
   return { ...echt, useNavigate: () => navigeer };
 });
 
-// Alle t()-aanroepen in GlobalSearch geven een Nederlandse standaardtekst mee.
-// Die gebruiken is genoeg om op te zoeken wat de gebruiker leest, en scheelt
-// het optuigen van de hele i18n-opzet.
+// De meeste t()-aanroepen in GlobalSearch geven een Nederlandse standaardtekst
+// mee; voor de rest zoeken we de tekst op in nl.json. Dat is genoeg om op te
+// zoeken wat de gebruiker leest, en scheelt het optuigen van de i18n-opzet.
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_sleutel: string, standaard?: string) => standaard ?? _sleutel }),
+  useTranslation: () => ({
+    t: (sleutel: string, standaard?: string) =>
+      standaard ??
+      sleutel.split('.').reduce<unknown>((deel, k) => (deel as Record<string, unknown>)?.[k], nl) ??
+      sleutel,
+  }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 

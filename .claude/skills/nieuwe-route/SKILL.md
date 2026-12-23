@@ -15,6 +15,7 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
+import { langeTekst, verplicht, verzoek } from '../utils/velden';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
 import logger from '../utils/logger';
 
@@ -22,9 +23,10 @@ const router = Router();
 
 const CACHE_PATH = '/api/dingen';
 
-const aanmaakSchema = z.object({
-  naam: z.string().min(1).max(200),
+const aanmaakSchema = verzoek({
+  naam: verplicht('Naam is verplicht.', 200),
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  notities: langeTekst(),
 });
 
 router.get(
@@ -54,6 +56,9 @@ De volgorde telt - een specifieker pad staat vóór een algemener pad.
    Niet met handgeschreven `if (!req.body.naam)`.
 3. **`asyncHandler` + `ApiError`.** Geen eigen `try/catch` met `res.status(500)`;
    dat gaat om de centrale foutafhandeling en het logboek heen.
+   Een nieuwe melding is Nederlands en staat in `src/fouten/catalogus.ts` met een
+   vaste code, en onder die code in `frontend/src/serverfouten/{en,de}.json`.
+   `foutcodes-volledig.test.ts` wijst aan wat ontbreekt.
 4. **Autorisatie met middleware**, niet in de handler: `requireRole('admin')`,
    `requireMinRole('conductor')`, `requireSuperAdmin`.
 5. **Hoort de route bij een module?** Dan `requireModule('sleutel')` erachter -

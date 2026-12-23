@@ -103,7 +103,11 @@ export function Pagination({
 
       {showInfo && total !== undefined && limit !== undefined && (
         <span className="pagination-info">
-          {(page - 1) * limit + 1}-{Math.min(page * limit, total)} van {total}
+          {t('accessibility.paginaBereik', {
+            van: (page - 1) * limit + 1,
+            tot: Math.min(page * limit, total),
+            totaal: total,
+          })}
         </span>
       )}
     </nav>

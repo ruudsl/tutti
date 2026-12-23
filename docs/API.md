@@ -52,6 +52,19 @@ wachtwoord kiest, geeft elke andere route:
 met status 403. Wel bereikbaar: `GET /api/auth/me`,
 `POST /api/auth/change-password` en `POST /api/auth/logout`.
 
+### Taal van het lid
+
+```http
+PUT /api/auth/taal
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "taal": "en" } // nl, en, de
+```
+
+`GET /api/auth/me` en het antwoord op het inloggen geven `taal` terug; `null` als
+het lid er nog geen koos. Meldingen en mail volgen deze taal.
+
 ### Download-token voor één bron
 
 Voor een adres dat geen kopregel kan meesturen, zoals `<audio src>`:
@@ -86,7 +99,8 @@ de eigen vereniging geeft 404.
 | Concerts          | `/api/concerts/*`          | Concert management, attendance prediction              |
 | Tickets           | `/api/tickets/*`           | Ticket sales and management                            |
 | Spond             | `/api/spond/*`             | Spond configuration and synchronization                |
-| Loans             | `/api/loans/*`             | Loan management, loan history                          |
+| Loans             | `/api/loans/*`             | Loan management, loan history, own loans               |
+| Search            | `/api/search/*`            | Search across the application, recent searches         |
 | Issues            | `/api/issues/*`            | Sheet music error reports                              |
 | Activity          | `/api/activity/*`          | Logging and statistics                                 |
 | MusicaInfo        | `/api/musicainfo/*`        | Metadata lookup via MusicaInfo.net                     |
@@ -115,12 +129,16 @@ de eigen vereniging geeft 404.
 
 ```json
 {
-  "error": "Error message in Dutch"
+  "error": "Nog beschikbaar voor \"Zaal\": 3",
+  "code": "TE_WEINIG_KAARTEN",
+  "gegevens": { "kaartsoort": "Zaal", "aantal": "3" }
 }
 ```
 
-Sommige fouten hebben daarnaast een vaste `code`, zodat de frontend de melding
-in de taal van de gebruiker kan tonen. Zo geeft een upload die de opslaggrens
+`error` is Nederlands. Bouw geen gedrag op die tekst maar op `code`: die
+verandert niet, en de frontend vertaalt ermee. `gegevens` staat er alleen als
+de melding een wisselende waarde bevat. Alle codes staan in
+`backend/src/fouten/catalogus.ts`. Een voorbeeld: zo geeft een upload die de opslaggrens
 van de vereniging overschrijdt `413` met `"code": "OPSLAGLIMIET_BEREIKT"`. Dat
 geldt voor bladmuziek (`/music-pieces/upload`, `/upload-zip`), mp3 en MusicXML
 bij een titel, audio-opnames, wiki- en mailbijlagen, opslaan vanuit de
@@ -148,6 +166,12 @@ dat bestand gemeld. Het gebruik tegenover de grens staat op
 per vereniging met `opslagLimietBytes` op
 `PUT /api/multi-association/super-admin/associations/:id/subscription` (`null`
 = volgens abonnement, `0` = onbeperkt).
+
+Adressen die de ontvangende mailserver voorgoed weigert staan op
+`GET /api/settings/undeliverable-addresses?limit=50&offset=0` (beheerder), als
+`{ items, total }`. `DELETE /api/settings/undeliverable-addresses/:id` wist zo'n
+markering. Tutti blijft naar zo'n adres versturen; een geslaagde verzending wist
+de markering ook.
 
 ### Paginated List
 
@@ -215,6 +239,46 @@ Content-Type: application/json
   "order": 1
 }
 ```
+
+## Loans
+
+### Geleende bladmuziek van het lid zelf
+
+```http
+GET /api/loans/my-loans
+Authorization: Bearer <token>
+```
+
+Geeft de lopende uitleningen: `id`, `title_name`, `title_arranger`, `date_out`,
+`expected_return` en `teLaat`. Bij `POST /api/loans` en `PUT /api/loans/:id` mag
+`borrowerUserId` in plaats van een naam; naam en e-mailadres komen dan uit de
+ledenadministratie.
+
+## Zoeken
+
+```http
+GET /api/search?q=lustrum&type=concert&limit=20
+Authorization: Bearer <token>
+```
+
+`type` is optioneel: `music`, `member`, `orchestra`, `list`, `rehearsal`,
+`concert`, `task`, `wiki`, `post` of `settings`. Een resultaat staat er alleen
+als de gebruiker het op de pagina zelf ook ziet: per rol, per module en, bij
+leden, volgens de zichtbaarheid die zij kozen.
+
+## Herinneringen (beheerder)
+
+```http
+PUT /api/settings/herinneringen
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "repetitie": 2, "peiling": null }
+```
+
+Het aantal dagen vooraf (1 tot en met 14) waarop wie nog niet reageerde een
+herinnering krijgt; `null` is geen herinnering. `GET` op hetzelfde pad geeft de
+huidige stand.
 
 ## Rate Limiting
 
@@ -341,12 +405,57 @@ Response:
 }
 ```
 
+Rekent de vereniging toeslagen door (`passFeesToCustomer`), dan telt de server
+hier de toeslag voor `method` op bij het bedrag. De toeslagen staan vooraf in
+`paymentMethodFees` op `GET /api/concerts/:id/tickets`. Een bestelling van
+0 euro krijgt geen toeslag.
+
 ### Get Order Details
 
 ```http
 GET /api/tickets/orders/:id
 Authorization: Bearer <token> (optional)
 ```
+
+Geeft naast de regels en kaarten ook `total`, `paymentFee`, `discount` en
+`refundedAmount`, en zolang er nog betaald moet worden `paymentMethods` en
+`paymentMethodFees`.
+
+### Bestelling terugbetalen
+
+```http
+GET /api/tickets/orders/:id/refund-options
+POST /api/tickets/orders/:id/refund
+Authorization: Bearer <token>
+Roles: admin
+Content-Type: application/json
+
+{
+  "reason": "Concert afgelast",
+  "ticketIds": ["uuid"], // losse kaarten, of
+  "amount": 7.5 // een bedrag; geen van beide = alles wat er nog staat
+}
+```
+
+`refund-options` geeft wat er nog terug kan (`remaining`) en per kaart wat de
+koper ervoor betaalde. Terugbetaalde kaarten zijn meteen ongeldig en geven hun
+plek terug. Meer terugbetalen dan er nog staat kan niet.
+
+### Betaalinstellingen en Stripe
+
+```http
+GET /api/payment-settings
+PUT /api/payment-settings
+POST /api/payment-settings/stripe/connect
+DELETE /api/payment-settings/stripe
+Authorization: Bearer <token>
+Roles: admin
+```
+
+`PUT` neemt `passFeesToCustomer` en `sendTicketInvoices` (factuur mailen na
+betaling, standaard uit). `stripe/connect` neemt `secretKey` en `webhookSecret`
+en geeft bij een fout `STRIPE_SLEUTEL_ONGELDIG` of `STRIPE_ONBEREIKBAAR` als
+`code`. De sleutels komen nooit terug in een antwoord.
 
 ### Get My Tickets
 
@@ -1523,8 +1632,12 @@ Ontbreekt een verplichte kolom, dan `400` met de namen die herkend worden.
 
 ## Swagger Documentation
 
-In development mode, Swagger UI is available at:
+Tijdens het ontwikkelen staat de volledige beschrijving op
+`http://localhost:3001/api/docs`, en als OpenAPI-bestand op
+`http://localhost:3001/api/docs.json`.
 
-```
-http://localhost:3001/api/docs
-```
+Daarin staat elke route. De server bouwt de beschrijving op uit de routes zelf
+(`backend/src/documentatie/openapi.ts`): het pad, de rol, de module en de velden
+van het verzoek komen uit de middleware. Een `@swagger`-blok bij een route voegt
+uitleg en voorbeelden toe. Noemt zo'n blok een pad dat niet bestaat, dan faalt
+`openapi.test.ts`.

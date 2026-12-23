@@ -16,7 +16,7 @@ interface ServiceStatus {
   status: 'healthy' | 'degraded' | 'unhealthy';
   message?: string;
   latency?: number;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
 }
 
 interface HealthCheckResponse {
@@ -215,7 +215,7 @@ function calculateOverallStatus(services: Record<string, ServiceStatus>): 'healt
 
 /**
  * @swagger
- * /api/health:
+ * /health:
  *   get:
  *     summary: Basic health check
  *     tags: [Health]
@@ -239,7 +239,7 @@ router.get('/', (req: Request, res: Response) => {
 
 /**
  * @swagger
- * /api/health/ready:
+ * /health/ready:
  *   get:
  *     summary: Lightweight readiness probe (public, no auth)
  *     tags: [Health]
@@ -261,7 +261,7 @@ router.get('/ready', (req: Request, res: Response) => {
 
 /**
  * @swagger
- * /api/health/detailed:
+ * /health/detailed:
  *   get:
  *     summary: Detailed health check with all service statuses
  *     tags: [Health]

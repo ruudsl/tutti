@@ -27,6 +27,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import SeatingChartVisualization from '../components/SeatingChartVisualization';
 import SeatingEditor from '../components/SeatingEditor';
 import SeatingNotificationSettings from '../components/SeatingNotificationSettings';
+import { foutmelding } from '../utils/foutmelding';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.MUSIC_COMMITTEE, ROLES.CONDUCTOR];
 
@@ -119,8 +120,8 @@ export default function Seating() {
       await createDefaultSeatingLayout(selectedOrchestraId);
       showSuccess(t('seating.defaultLayoutCreated'));
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -131,8 +132,8 @@ export default function Seating() {
       await deleteAllSeatingSections(selectedOrchestraId);
       showSuccess(t('seating.allSectionsDeleted'));
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -160,8 +161,8 @@ export default function Seating() {
       setEditingSectionId(null);
       setSectionForm({ name: '', rowNumber: 1, instrumentIds: [] });
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -181,8 +182,8 @@ export default function Seating() {
       await deleteSeatingSection(id);
       showSuccess(t('seating.sectionDeleted'));
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -202,8 +203,8 @@ export default function Seating() {
       setShowAssignmentForm(false);
       setAssignmentForm({ userId: '', sectionId: '', positionInSection: 0, seatLabel: '', notes: '' });
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -213,8 +214,8 @@ export default function Seating() {
       await deleteSeatingAssignment(id);
       showSuccess(t('seating.assignmentDeleted'));
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -226,8 +227,8 @@ export default function Seating() {
       await bulkUpdateSeatingAssignments(selectedOrchestraId, newAssignments);
       showSuccess(t('seating.assignmentsSaved'));
       refreshOrchestraData();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 

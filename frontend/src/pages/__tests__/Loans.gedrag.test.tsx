@@ -65,6 +65,7 @@ const { houder, api, bevestig } = vi.hoisted(() => ({
     returnLoan: vi.fn(),
     deleteLoan: vi.fn(),
     getTitleLoanHistory: vi.fn(),
+    getBezettingsLeden: vi.fn(),
   },
   bevestig: vi.fn(),
 }));
@@ -115,6 +116,7 @@ beforeEach(() => {
   api.getLoans.mockImplementation(async () => houder.uitleningen);
   api.getLoanStats.mockImplementation(async () => houder.tellers);
   api.getLoanableTitles.mockImplementation(async () => houder.titels);
+  api.getBezettingsLeden.mockResolvedValue([{ id: 'lid-1', firstName: 'Anna', lastName: 'Jansen' }]);
   api.createLoan.mockResolvedValue({ id: 'nieuw' });
   api.returnLoan.mockResolvedValue({});
   api.deleteLoan.mockResolvedValue({});
@@ -313,6 +315,20 @@ describe('uitleenpagina - een nieuwe uitlening', () => {
 
     await waitFor(() => expect(showSuccess).toHaveBeenCalledWith('loans.loanCreated'));
     expect(screen.queryByRole('button', { name: 'loans.createLoan' })).not.toBeInTheDocument();
+  });
+
+  it('leent uit aan een gekozen lid, zonder naam en adres over te typen', async () => {
+    const gebruiker = await openVenster();
+
+    await gebruiker.click(await screen.findByText('Bolero'));
+    await screen.findByRole('option', { name: 'Anna Jansen' });
+    await gebruiker.selectOptions(screen.getByLabelText('loans.borrowTo'), 'lid-1');
+    expect(screen.queryByLabelText(/loans\.borrowerName/)).not.toBeInTheDocument();
+    await gebruiker.click(screen.getByRole('button', { name: 'loans.createLoan' }));
+
+    await waitFor(() => expect(api.createLoan).toHaveBeenCalled());
+    expect(api.createLoan.mock.calls[0][0]).toMatchObject({ musicTitleId: 'titel-2', borrowerUserId: 'lid-1' });
+    expect(api.createLoan.mock.calls[0][0]).not.toHaveProperty('borrowerName');
   });
 
   it('meldt een mislukte aanmaak en houdt het venster open', async () => {

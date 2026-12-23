@@ -6,6 +6,8 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import { z } from 'zod';
 import logger from '../logging/logger';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -58,7 +60,7 @@ router.get(
       LEFT JOIN users u ON em.created_by = u.id
       WHERE em.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (type) {
       query += ' AND em.musician_type = ?';
@@ -92,7 +94,7 @@ router.get(
     const musicians = db.prepare(query).all(...params);
 
     res.json(
-      musicians.map((m: any) => ({
+      musicians.map((m) => ({
         id: m.id,
         firstName: m.first_name,
         lastName: m.last_name,
@@ -135,7 +137,7 @@ router.get(
       WHERE em.association_id = ?
         AND emi.instrument_id = ?
     `;
-    const params: any[] = [associationId, instrument];
+    const params: unknown[] = [associationId, instrument];
 
     if (skillLevel) {
       query += ' AND emi.skill_level = ?';
@@ -151,7 +153,7 @@ router.get(
     const musicians = db.prepare(query).all(...params);
 
     res.json(
-      musicians.map((m: any) => ({
+      musicians.map((m) => ({
         id: m.id,
         firstName: m.first_name,
         lastName: m.last_name,
@@ -190,7 +192,7 @@ router.get(
       WHERE em.id = ? AND em.association_id = ?
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as (Rij<'external_musicians'> & { created_by_name: string | null }) | undefined;
 
     if (!musician) {
       throw new ApiError(404, 'Muzikant niet gevonden');
@@ -243,7 +245,7 @@ router.get(
       createdByName: musician.created_by_name,
       createdAt: musician.created_at,
       updatedAt: musician.updated_at,
-      instruments: instruments.map((i: any) => ({
+      instruments: instruments.map((i) => ({
         id: i.id,
         instrumentId: i.instrument_id,
         instrumentName: i.instrument_name,
@@ -251,7 +253,7 @@ router.get(
         skillLevel: i.skill_level,
         isPrimary: Boolean(i.is_primary),
       })),
-      recentAssignments: recentAssignments.map((a: any) => ({
+      recentAssignments: recentAssignments.map((a) => ({
         id: a.id,
         eventType: a.event_type,
         eventDate: a.event_date,
@@ -269,8 +271,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(createExternalMusicianSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createExternalMusicianSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createExternalMusicianSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
     eisBruikbaar(
@@ -340,9 +343,10 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateExternalMusicianSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateExternalMusicianSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateExternalMusicianSchema>;
     const associationId = req.user!.associationId;
 
     const musician = db
@@ -364,7 +368,7 @@ router.put(
     );
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.firstName !== undefined) {
       updates.push('first_name = ?');
@@ -483,9 +487,10 @@ router.post(
   '/:id/instruments',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(addInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = addInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addInstrumentSchema>;
     const associationId = req.user!.associationId;
 
     const musician = db

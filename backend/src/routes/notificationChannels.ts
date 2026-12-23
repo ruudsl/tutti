@@ -17,6 +17,7 @@ import {
   processUpdate as processTelegramUpdate,
   getWebhookSecret,
   webhookGeheimKlopt,
+  webhookGeheimVan,
   isTelegramConfigured,
   TelegramUpdate,
 } from '../services/telegram';
@@ -27,12 +28,15 @@ import {
   parseWebhookPayload as parseWhatsAppWebhookPayload,
   isWhatsAppConfigured,
 } from '../services/whatsapp';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { lijst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
 /**
  * @swagger
- * /notifications/channels:
+ * /notification-channels/channels:
  *   get:
  *     summary: Get available notification channels
  *     tags: [Notification Channels]
@@ -50,7 +54,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/preferences:
+ * /notification-channels/preferences:
  *   get:
  *     summary: Get user notification preferences
  *     tags: [Notification Channels]
@@ -66,9 +70,22 @@ router.get(
   }),
 );
 
+const wijzigPreferencesSchema = verzoek({
+  emailEnabled: vlag(),
+  pushEnabled: vlag(),
+  whatsappEnabled: vlag(),
+  telegramEnabled: vlag(),
+  newMusic: vlag(),
+  rehearsalChanges: vlag(),
+  seatingUpdates: vlag(),
+  chatMessages: vlag(),
+  practiceReminders: vlag(),
+  concertReminders: vlag(),
+});
+
 /**
  * @swagger
- * /notifications/preferences:
+ * /notification-channels/preferences:
  *   put:
  *     summary: Update user notification preferences
  *     tags: [Notification Channels]
@@ -78,6 +95,7 @@ router.get(
 router.put(
   '/preferences',
   authenticateToken,
+  validate(wijzigPreferencesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const {
       emailEnabled,
@@ -109,9 +127,13 @@ router.put(
   }),
 );
 
+const wijzigPreferencesTypeSchema = verzoek({
+  channels: lijst(z.string().max(50), 'Kanalen moeten als lijst worden opgegeven'),
+});
+
 /**
  * @swagger
- * /notifications/preferences/type/{type}:
+ * /notification-channels/preferences/type/{type}:
  *   put:
  *     summary: Update channels for a specific notification type
  *     tags: [Notification Channels]
@@ -121,6 +143,7 @@ router.put(
 router.put(
   '/preferences/type/:type',
   authenticateToken,
+  validate(wijzigPreferencesTypeSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { type } = req.params;
     const { channels } = req.body;
@@ -140,14 +163,6 @@ router.put(
       throw new ApiError(400, 'Ongeldig notificatie type');
     }
 
-    // `channels` komt rechtstreeks uit de aanvraag. Zonder deze controle liep
-    // .filter() stuk op een TypeError en kreeg de client een 500 terug op wat
-    // gewoon een verkeerd ingevulde aanvraag is - inclusief een stacktrace in
-    // de logs.
-    if (!Array.isArray(channels)) {
-      throw new ApiError(400, 'Kanalen moeten als lijst worden opgegeven');
-    }
-
     const validChannels: NotificationChannel[] = ['email', 'push', 'whatsapp', 'telegram'];
     const filteredChannels = (channels as string[]).filter((c) => validChannels.includes(c as NotificationChannel));
 
@@ -161,7 +176,7 @@ router.put(
 
 /**
  * @swagger
- * /notifications/telegram/link:
+ * /notification-channels/telegram/link:
  *   post:
  *     summary: Generate Telegram link code
  *     tags: [Notification Channels]
@@ -192,7 +207,7 @@ router.post(
 
 /**
  * @swagger
- * /notifications/telegram/status:
+ * /notification-channels/telegram/status:
  *   get:
  *     summary: Get Telegram connection status
  *     tags: [Notification Channels]
@@ -222,7 +237,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/telegram/unlink:
+ * /notification-channels/telegram/unlink:
  *   delete:
  *     summary: Unlink Telegram account
  *     tags: [Notification Channels]
@@ -246,7 +261,7 @@ router.delete(
 
 /**
  * @swagger
- * /notifications/telegram/webhook:
+ * /notification-channels/telegram/webhook:
  *   post:
  *     summary: Telegram webhook endpoint
  *     tags: [Notification Channels]
@@ -283,11 +298,41 @@ router.post(
   }),
 );
 
+/**
+ * @swagger
+ * /notification-channels/telegram/webhook/{associationId}:
+ *   post:
+ *     summary: Telegram webhook endpoint for the bot of one association
+ *     tags: [Notification Channels]
+ */
+router.post(
+  '/telegram/webhook/:associationId',
+  asyncHandler(async (req: Request, res: Response) => {
+    // De vereniging staat in het adres, en alleen haar eigen geheim telt. Het
+    // geheim van de installatie of van een andere vereniging opent dit adres
+    // niet. Geen onderscheid tussen "bestaat niet" en "geheim klopt niet".
+    const { associationId } = req.params;
+    const geheim = webhookGeheimVan(associationId);
+    if (!geheim || !webhookGeheimKlopt(req.get('x-telegram-bot-api-secret-token'), geheim)) {
+      logger.warn('Telegram-webhook van een vereniging geweigerd: het meegestuurde geheim klopt niet.');
+      res.sendStatus(401);
+      return;
+    }
+
+    processTelegramUpdate(req.body as TelegramUpdate, associationId).catch((error) => {
+      logger.error('Error processing Telegram update:', error);
+    });
+    res.sendStatus(200);
+  }),
+);
+
 // ==================== WHATSAPP ====================
+
+const nieuwWhatsappLinkSchema = verzoek({ phoneNumber: verplicht('Telefoonnummer is verplicht', 50) });
 
 /**
  * @swagger
- * /notifications/whatsapp/link:
+ * /notification-channels/whatsapp/link:
  *   post:
  *     summary: Start WhatsApp linking process
  *     tags: [Notification Channels]
@@ -297,16 +342,13 @@ router.post(
 router.post(
   '/whatsapp/link',
   authenticateToken,
+  validate(nieuwWhatsappLinkSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!isWhatsAppConfigured(req.user!.associationId!)) {
       throw new ApiError(503, 'WhatsApp is niet geconfigureerd');
     }
 
     const { phoneNumber } = req.body;
-
-    if (!phoneNumber) {
-      throw new ApiError(400, 'Telefoonnummer is verplicht');
-    }
 
     // Normalize phone number
     const normalizedNumber = phoneNumber.replace(/[^0-9+]/g, '');
@@ -358,9 +400,11 @@ router.post(
   }),
 );
 
+const nieuwWhatsappVerifySchema = verzoek({ code: verplicht('Verificatiecode is verplicht', 50) });
+
 /**
  * @swagger
- * /notifications/whatsapp/verify:
+ * /notification-channels/whatsapp/verify:
  *   post:
  *     summary: Verify WhatsApp code
  *     tags: [Notification Channels]
@@ -370,12 +414,9 @@ router.post(
 router.post(
   '/whatsapp/verify',
   authenticateToken,
+  validate(nieuwWhatsappVerifySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatiecode is verplicht');
-    }
 
     // Find pending verification
     //
@@ -448,7 +489,7 @@ router.post(
 
 /**
  * @swagger
- * /notifications/whatsapp/status:
+ * /notification-channels/whatsapp/status:
  *   get:
  *     summary: Get WhatsApp connection status
  *     tags: [Notification Channels]
@@ -479,7 +520,7 @@ router.get(
 
 /**
  * @swagger
- * /notifications/whatsapp/unlink:
+ * /notification-channels/whatsapp/unlink:
  *   delete:
  *     summary: Unlink WhatsApp number
  *     tags: [Notification Channels]
@@ -503,7 +544,7 @@ router.delete(
 
 /**
  * @swagger
- * /notifications/whatsapp/webhook:
+ * /notification-channels/whatsapp/webhook:
  *   get:
  *     summary: WhatsApp webhook verification (GET)
  *     tags: [Notification Channels]
@@ -532,7 +573,7 @@ router.get('/whatsapp/webhook', (req: Request, res: Response) => {
 
 /**
  * @swagger
- * /notifications/whatsapp/webhook:
+ * /notification-channels/whatsapp/webhook:
  *   post:
  *     summary: WhatsApp webhook endpoint (POST)
  *     tags: [Notification Channels]

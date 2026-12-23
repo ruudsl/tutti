@@ -5,6 +5,9 @@ import { authenticateToken, requireRole, requireSuperAdmin, AuthRequest } from '
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { createAssociationSchema, updateAssociationSchema } from '../validation/schemas';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -41,7 +44,7 @@ router.get(
       .all();
 
     res.json(
-      associations.map((a: any) => ({
+      associations.map((a) => ({
         id: a.id,
         name: a.name,
         createdAt: a.created_at,
@@ -80,7 +83,9 @@ router.get(
         WHERE a.id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as
+      | (Pick<Rij<'associations'>, 'id' | 'name' | 'created_at'> & { member_count: number; orchestra_count: number })
+      | undefined;
 
     if (!association) {
       throw new ApiError(404, 'Vereniging niet gevonden.');
@@ -125,8 +130,9 @@ router.put(
   '/current',
   authenticateToken,
   requireRole('admin'),
+  validate(updateAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAssociationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssociationSchema>;
 
     // Check name uniqueness
     const existing = db
@@ -178,8 +184,9 @@ router.post(
   '/',
   authenticateToken,
   requireSuperAdmin,
+  validate(createAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssociationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssociationSchema>;
 
     // Check if name already exists
     const existing = db.prepare('SELECT id FROM associations WHERE LOWER(name) = LOWER(?)').get(data.name.trim());

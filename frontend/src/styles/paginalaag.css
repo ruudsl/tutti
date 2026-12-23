@@ -1,0 +1,113 @@
+/* De kop en de opbouw van een pagina. */
+
+/* ===========================================================================
+   PAGINALAAG
+   ===========================================================================
+   Elke pagina had zijn eigen opbouw: 47 pagina's begonnen met een losse
+   flex-rij, 15 met .page-header, 8 meteen met een kaart. Van die klassen was
+   er geen enkele echt gedefinieerd - .page-container bestond alleen in een
+   @supports-blok voor safe-area-padding, .page-header nergens.
+
+   Daardoor stond de hoofdactie op elke pagina ergens anders en was er geen
+   gedeeld verticaal ritme. Dit is die gedeelde opbouw, gebruikt via de
+   PageLayout-component.
+   =========================================================================== */
+
+/* De buitenste breedte en padding komen van .main-content; hier gaat het puur
+   om het verticale ritme binnen de pagina. Dat ontbrak: blokken stonden tegen
+   elkaar aan of hadden per pagina een andere marge. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Kop: titel links, hoofdactie rechts. Altijd op dezelfde plek, zodat een
+   gebruiker niet per pagina hoeft te zoeken waar hij iets kan beginnen. */
+.page-header {
+  display: flex;
+  /* Uitlijnen op het midden, zoals de 47 pagina's die dit met de hand deden.
+     Ook met een omschrijving eronder blijft de hoofdactie zo op ooghoogte van
+     de titel staan. */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  /* Pagina's die nog geen .page-wrapper hebben, krijgen de ruimte eronder van
+     deze marge. Binnen .page regelt de gap dat al, dus daar valt hij weg. */
+  margin-bottom: var(--space-4);
+}
+
+.page > .page-header,
+.page-container > .page-header {
+  margin-bottom: 0;
+}
+
+.page-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.page-description {
+  margin: 0;
+  color: var(--text-light);
+  font-size: var(--font-size-sm);
+  max-width: 70ch;
+}
+
+/* De hoofdactie. Op smalle schermen zakt hij onder de titel en wordt hij
+   volle breedte, zodat hij daar juist prominenter wordt in plaats van
+   weggedrukt. */
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Filters, zoekvelden en tabs: tussen kop en inhoud, nooit ertussenin. */
+.page-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.page-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--space-4);
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-actions {
+    width: 100%;
+  }
+
+  .page-actions > * {
+    flex: 1;
+  }
+}
+
+/* Bestaande pagina's gebruiken .page-container als buitenste laag. Die had
+   alleen safe-area-padding en verder niets; nu is het hetzelfde als .page. */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+}

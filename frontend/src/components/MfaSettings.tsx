@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Modal } from './Modal';
 import { FormField } from './FormField';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 export function MfaSettings() {
   const { t } = useTranslation();
@@ -25,8 +26,8 @@ export function MfaSettings() {
       setQrCode(response.qrCode);
       setSecret(response.secret);
       setShowSetupModal(true);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('mfa.errorSetup'));
+    } catch (error) {
+      showError(foutmelding(error, t('mfa.errorSetup')));
     } finally {
       setIsLoading(false);
     }
@@ -50,8 +51,8 @@ export function MfaSettings() {
         setShowSetupModal(false);
         resetSetupState();
       }
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('mfa.errorEnable'));
+    } catch (error) {
+      showError(foutmelding(error, t('mfa.errorEnable')));
     } finally {
       setIsLoading(false);
     }
@@ -90,8 +91,8 @@ export function MfaSettings() {
       await refreshProfile();
       setShowDisableModal(false);
       setDisablePassword('');
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('mfa.errorDisable'));
+    } catch (error) {
+      showError(foutmelding(error, t('mfa.errorDisable')));
     } finally {
       setIsLoading(false);
     }

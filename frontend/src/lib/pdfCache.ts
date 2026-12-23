@@ -1,19 +1,19 @@
+import api from '../api/client';
+
 const CACHE_NAME = 'pdf-offline-cache';
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 export async function cachePdf(pieceId: string): Promise<boolean> {
-  const token = localStorage.getItem('token');
-  if (!token) return false;
+  if (!localStorage.getItem('token')) return false;
 
   const cache = await caches.open(CACHE_NAME);
   const url = `${API_BASE}/music-pieces/${pieceId}/download`;
 
   try {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) return false;
-    await cache.put(url, response);
+    // Zonder tijdslimiet: een ingescande partituur duurt op een trage
+    // verbinding langer dan de vijftien seconden van de api-laag.
+    const { data } = await api.get<Blob>(`/music-pieces/${pieceId}/download`, { responseType: 'blob', timeout: 0 });
+    await cache.put(url, new Response(data, { headers: { 'Content-Type': data.type || 'application/pdf' } }));
     return true;
   } catch {
     return false;

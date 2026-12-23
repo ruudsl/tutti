@@ -5,6 +5,10 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { getal, id, keuze, keuzeOfLeeg, langeTekst, tekst, verplicht, verzoek, vrij } from '../utils/velden';
 
 const router = Router();
 
@@ -43,7 +47,7 @@ router.get(
       .all(req.user!.associationId);
 
     res.json(
-      templates.map((t: any) => ({
+      templates.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -61,6 +65,17 @@ router.get(
   }),
 );
 
+const nieuwTemplatesSchema = verzoek({
+  name: verplicht('Naam is verplicht.'),
+  description: langeTekst(),
+  defaultRehearsalDay: getal(),
+  defaultRehearsalTime: tekst(20),
+  defaultRehearsalDuration: getal(),
+  defaultRehearsalLocation: tekst(),
+  typicalConcertsCount: getal(),
+  templateData: vrij(),
+});
+
 /**
  * POST /seasons/templates - Create a season template
  */
@@ -69,6 +84,7 @@ router.post(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwTemplatesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const {
       name,
@@ -80,10 +96,6 @@ router.post(
       typicalConcertsCount,
       templateData,
     } = req.body;
-
-    if (!name) {
-      throw new ApiError(400, 'Naam is verplicht.');
-    }
 
     const id = uuidv4();
     db.prepare(
@@ -116,6 +128,17 @@ router.post(
   }),
 );
 
+const wijzigTemplatesSchema = verzoek({
+  name: tekst(),
+  description: langeTekst(),
+  defaultRehearsalDay: getal(),
+  defaultRehearsalTime: tekst(20),
+  defaultRehearsalDuration: getal(),
+  defaultRehearsalLocation: tekst(),
+  typicalConcertsCount: getal(),
+  templateData: vrij(),
+});
+
 /**
  * PUT /seasons/templates/:id - Update a season template
  */
@@ -124,6 +147,7 @@ router.put(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(wijzigTemplatesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const {
@@ -222,7 +246,7 @@ router.get(
     LEFT JOIN users u ON s.created_by = u.id
     WHERE s.association_id = ?
   `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       sql += ' AND s.status = ?';
@@ -234,7 +258,7 @@ router.get(
     const seasons = db.prepare(sql).all(...params);
 
     res.json(
-      seasons.map((s: any) => ({
+      seasons.map((s) => ({
         id: s.id,
         name: s.name,
         startDate: s.start_date,
@@ -276,7 +300,8 @@ router.get(
     WHERE s.id = ? AND s.association_id = ?
   `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      (Rij<'seasons'> & { template_name: string | null; created_by_name: string | null }) | undefined;
 
     if (!season) {
       throw new ApiError(404, 'Seizoen niet gevonden.');
@@ -313,7 +338,7 @@ router.get(
       createdBy: season.created_by_name,
       createdAt: season.created_at,
       updatedAt: season.updated_at,
-      events: events.map((e: any) => ({
+      events: events.map((e) => ({
         id: e.id,
         eventType: e.event_type,
         eventId: e.event_id,
@@ -327,6 +352,15 @@ router.get(
   }),
 );
 
+const aanmaakSchema = verzoek({
+  name: verplicht('Naam, startdatum en einddatum zijn verplicht.'),
+  startDate: verplicht('Naam, startdatum en einddatum zijn verplicht.', 40),
+  endDate: verplicht('Naam, startdatum en einddatum zijn verplicht.', 40),
+  templateId: id(),
+  budgetTotal: getal(),
+  notes: langeTekst(),
+});
+
 /**
  * POST /seasons - Create a new season
  */
@@ -335,12 +369,9 @@ router.post(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(aanmaakSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { name, startDate, endDate, templateId, budgetTotal, notes } = req.body;
-
-    if (!name || !startDate || !endDate) {
-      throw new ApiError(400, 'Naam, startdatum en einddatum zijn verplicht.');
-    }
 
     // Validate template if provided
     if (templateId) {
@@ -376,6 +407,22 @@ router.post(
   }),
 );
 
+const wijzigingSchema = verzoek({
+  name: tekst(),
+  startDate: tekst(40),
+  endDate: tekst(40),
+  templateId: id(),
+  // Deze lijst hoort gelijk te lopen met de CHECK op seasons.status; wijkt
+  // hij af, dan komt een verkeerde waarde niet als 400 terug maar als 500.
+  status: keuzeOfLeeg(
+    ['draft', 'active', 'completed', 'archived'],
+    'Ongeldige status. Gebruik draft, active, completed of archived.',
+  ),
+  budgetTotal: getal(),
+  budgetAllocated: getal(),
+  notes: langeTekst(),
+});
+
 /**
  * PUT /seasons/:id - Update a season
  */
@@ -384,6 +431,7 @@ router.put(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(wijzigingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { name, startDate, endDate, templateId, status, budgetTotal, budgetAllocated, notes } = req.body;
@@ -394,14 +442,6 @@ router.put(
 
     if (!existing) {
       throw new ApiError(404, 'Seizoen niet gevonden.');
-    }
-
-    // Validate status
-    // Deze lijst hoort gelijk te lopen met de CHECK op seasons.status; wijkt
-    // hij af, dan komt een verkeerde waarde niet als 400 terug maar als 500.
-    const validStatuses = ['draft', 'active', 'completed', 'archived'];
-    if (status && !validStatuses.includes(status)) {
-      throw new ApiError(400, 'Ongeldige status. Gebruik draft, active, completed of archived.');
     }
 
     // Het sjabloon moet van de eigen vereniging zijn.
@@ -473,6 +513,18 @@ router.delete(
   }),
 );
 
+const nieuwEventsSchema = verzoek({
+  eventType: keuze(
+    ['concert', 'rehearsal', 'other'],
+    'Ongeldig event type. Gebruik concert, rehearsal of other.',
+    'Event type en geplande datum zijn verplicht.',
+  ),
+  eventId: id(),
+  plannedDate: verplicht('Event type en geplande datum zijn verplicht.', 40),
+  budgetAmount: getal(),
+  notes: langeTekst(),
+});
+
 /**
  * POST /seasons/:id/events - Add an event to a season
  */
@@ -481,6 +533,7 @@ router.post(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwEventsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { eventType, eventId, plannedDate, budgetAmount, notes } = req.body;
@@ -491,15 +544,6 @@ router.post(
 
     if (!season) {
       throw new ApiError(404, 'Seizoen niet gevonden.');
-    }
-
-    if (!eventType || !plannedDate) {
-      throw new ApiError(400, 'Event type en geplande datum zijn verplicht.');
-    }
-
-    const validTypes = ['concert', 'rehearsal', 'other'];
-    if (!validTypes.includes(eventType)) {
-      throw new ApiError(400, 'Ongeldig event type. Gebruik concert, rehearsal of other.');
     }
 
     // Het gekoppelde evenement moet van de eigen vereniging zijn.
@@ -568,7 +612,7 @@ router.delete(
     // Get event budget to update season
     const event = db
       .prepare('SELECT budget_amount FROM season_events WHERE id = ? AND season_id = ?')
-      .get(eventId, id) as any;
+      .get(eventId, id) as Pick<Rij<'season_events'>, 'budget_amount'> | undefined;
 
     if (!event) {
       throw new ApiError(404, 'Event niet gevonden.');
@@ -589,6 +633,21 @@ router.delete(
   }),
 );
 
+const nieuwGenerateSchema = verzoek({
+  rehearsalDay: getal(),
+  rehearsalTime: tekst(20),
+  rehearsalEndTime: tekst(20),
+  rehearsalLocation: tekst(),
+  orchestraId: id(),
+  concerts: z
+    .array(z.object({ name: tekst(), date: tekst(40), location: tekst(), type: tekst(), budgetAmount: getal() }))
+    .max(500)
+    .nullish(),
+  excludeDates: z.array(z.string().max(40)).max(1000).nullish(),
+  generateRehearsals: z.boolean().optional(),
+  generateConcerts: z.boolean().optional(),
+});
+
 /**
  * POST /seasons/:id/generate - Generate rehearsals/concerts from template settings
  */
@@ -597,6 +656,7 @@ router.post(
   authenticateToken,
   requireRole(...SEASON_MANAGERS),
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwGenerateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const {
@@ -621,7 +681,14 @@ router.post(
     WHERE s.id = ? AND s.association_id = ?
   `,
       )
-      .get(id, req.user!.associationId) as any;
+      .get(id, req.user!.associationId) as
+      | (Rij<'seasons'> & {
+          default_rehearsal_day: number | null;
+          default_rehearsal_time: string | null;
+          default_rehearsal_duration: number | null;
+          default_rehearsal_location: string | null;
+        })
+      | undefined;
 
     if (!season) {
       throw new ApiError(404, 'Seizoen niet gevonden.');

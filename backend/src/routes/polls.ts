@@ -9,6 +9,10 @@ import { logAuditEvent } from './audit-logs';
 import { sendEmail } from '../utils/email';
 import { ontsnapHtml, veiligeLink } from '../templates/emails/htmlVeilig';
 import { z } from 'zod';
+import { nietStemmers } from '../services/peilingStemmers';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, keuze, langeTekst, lijst, tekst, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -164,7 +168,7 @@ function canUserSeePoll(poll: any, user: any): boolean {
     const userOrchestras = db
       .prepare('SELECT orchestra_id FROM user_orchestras WHERE user_id = ?')
       .all(user.id)
-      .map((r: any) => r.orchestra_id);
+      .map((r) => r.orchestra_id);
 
     const hasMatch = targetOrchestras.some((o: string) => userOrchestras.includes(o));
     if (!hasMatch) {
@@ -251,7 +255,7 @@ router.get(
         LEFT JOIN users u ON p.created_by = u.id
         WHERE p.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND p.status = ?';
@@ -278,10 +282,10 @@ router.get(
     const polls = db.prepare(query).all(...params);
 
     // Filter by targeting and check user's vote status
-    const visiblePolls = polls.filter((p: any) => canUserSeePoll(p, req.user!));
+    const visiblePolls = polls.filter((p) => canUserSeePoll(p, req.user!));
 
     // Check user's vote status for all visible polls in one batch query
-    const pollIds = visiblePolls.map((p: any) => p.id);
+    const pollIds = visiblePolls.map((p) => p.id);
     const votedPollIds = new Set<string>();
 
     if (pollIds.length > 0) {
@@ -293,14 +297,14 @@ router.get(
             WHERE user_id = ? AND poll_id IN (${placeholders})
         `,
         )
-        .all(req.user!.id, ...pollIds) as any[];
+        .all(req.user!.id, ...pollIds) as Pick<Rij<'poll_votes'>, 'poll_id'>[];
 
       for (const row of votedRows) {
         votedPollIds.add(row.poll_id);
       }
     }
 
-    const result = visiblePolls.map((p: any) => {
+    const result = visiblePolls.map((p) => {
       const hasVoted = votedPollIds.has(p.id);
 
       return {
@@ -350,7 +354,7 @@ router.get(
         WHERE p.id = ? AND p.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as (Rij<'polls'> & { created_by_name: string | null }) | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -398,7 +402,7 @@ router.get(
         )
         .all(req.params.id);
 
-      voteCounts.forEach((vc: any) => {
+      voteCounts.forEach((vc) => {
         optionResults[vc.option_id] = { count: vc.count };
       });
 
@@ -434,7 +438,7 @@ router.get(
         SELECT COUNT(DISTINCT user_id) as count FROM poll_votes WHERE poll_id = ?
     `,
       )
-      .get(req.params.id) as any;
+      .get(req.params.id) as { count: number };
 
     // Get comments if allowed
     let comments: any[] = [];
@@ -512,8 +516,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createPollSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createPollSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createPollSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -598,8 +603,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updatePollSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updatePollSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updatePollSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -607,7 +613,7 @@ router.put(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -618,7 +624,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -682,23 +688,22 @@ router.put(
   }),
 );
 
+const nieuwStatusSchema = verzoek({ status: keuze(['draft', 'active', 'closed', 'archived'], 'Ongeldige status.') });
+
 // Change poll status
 router.post(
   '/:id/status',
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { status } = req.body;
     const associationId = req.user!.associationId;
 
-    if (!['draft', 'active', 'closed', 'archived'].includes(status)) {
-      throw new ApiError(400, 'Ongeldige status.');
-    }
-
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -735,7 +740,7 @@ router.post(
             LIMIT 1
         `,
         )
-        .get(req.params.id) as any;
+        .get(req.params.id) as (Rij<'poll_options'> & { vote_count: number }) | undefined;
 
       if (winningOption && winningOption.option_value) {
         // Parse the date from option_value (expected format: YYYY-MM-DD or ISO datetime)
@@ -820,7 +825,7 @@ router.delete(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -843,13 +848,14 @@ router.post(
   '/:id/options',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addOptionSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addOptionSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addOptionSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -861,7 +867,7 @@ router.post(
 
     const maxOrder = db
       .prepare('SELECT MAX(sort_order) as max FROM poll_options WHERE poll_id = ?')
-      .get(req.params.id) as any;
+      .get(req.params.id) as { max: number | null };
 
     const optionId = uuidv4();
     db.prepare(
@@ -885,22 +891,21 @@ router.post(
 // Express matcht op volgorde van registreren, en een parameter matcht ook
 // het letterlijke woord 'reorder'. Stond hij eronder, dan kwam elk verzoek
 // bij de parameter-route uit met id 'reorder' en eindigde het op een 404 -
+const wijzigOptionsReorderSchema = verzoek({ optionIds: lijst(z.string().max(200), 'optionIds moet een array zijn.') });
+
 // het herschikken deed dus niets, terwijl het scherm de knop wel toont.
 router.put(
   '/:id/options/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(wijzigOptionsReorderSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { optionIds } = req.body;
     const associationId = req.user!.associationId;
 
-    if (!Array.isArray(optionIds)) {
-      throw new ApiError(400, 'optionIds moet een array zijn.');
-    }
-
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -925,7 +930,7 @@ router.put(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.pollId, associationId) as any;
+      .get(req.params.pollId, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -944,7 +949,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.text !== undefined) {
       updates.push('option_text = ?');
@@ -974,7 +979,7 @@ router.delete(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.pollId, associationId) as any;
+      .get(req.params.pollId, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -986,7 +991,7 @@ router.delete(
 
     const optionCount = db
       .prepare('SELECT COUNT(*) as count FROM poll_options WHERE poll_id = ?')
-      .get(req.params.pollId) as any;
+      .get(req.params.pollId) as { count: number };
 
     if (optionCount.count <= 2) {
       throw new ApiError(400, 'Een poll moet minimaal 2 opties hebben.');
@@ -1009,13 +1014,14 @@ router.post(
   '/:id/vote',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(voteSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = voteSchema.parse(req.body);
+    const data = req.body as z.infer<typeof voteSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -1096,7 +1102,7 @@ router.delete(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -1131,7 +1137,7 @@ router.get(
 
     const poll = db
       .prepare('SELECT allow_comments FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'polls'>, 'allow_comments'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -1154,7 +1160,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      comments.map((c: any) => ({
+      comments.map((c) => ({
         id: c.id,
         content: c.content,
         authorId: c.user_id,
@@ -1171,13 +1177,14 @@ router.get(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Poll niet gevonden.');
@@ -1211,7 +1218,8 @@ router.post(
     `,
     ).run(commentId, req.params.id, req.user!.id, data.content, data.parentId || null, now, now);
 
-    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as any;
+    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as
+      Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
     res.status(201).json({
       id: commentId,
@@ -1225,16 +1233,15 @@ router.post(
   }),
 );
 
+const wijzigCommentsSchema = verzoek({ content: verplicht('Reactie mag niet leeg zijn.', 20_000) });
+
 // Update comment
 router.put(
   '/:pollId/comments/:commentId',
   authenticateToken,
+  validate(wijzigCommentsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content } = req.body;
-
-    if (!content || content.trim().length === 0) {
-      throw new ApiError(400, 'Reactie mag niet leeg zijn.');
-    }
 
     // Beide id's komen uit de url; zonder de peiling aan de vereniging te
     // binden voldoet een beheerder van een andere vereniging aan de
@@ -1247,7 +1254,7 @@ router.put(
          JOIN polls p ON p.id = c.poll_id
          WHERE c.id = ? AND c.poll_id = ? AND c.deleted_at IS NULL AND p.association_id = ?`,
       )
-      .get(req.params.commentId, req.params.pollId, req.user!.associationId) as any;
+      .get(req.params.commentId, req.params.pollId, req.user!.associationId) as Rij<'poll_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -1285,7 +1292,7 @@ router.delete(
          JOIN polls p ON p.id = c.poll_id
          WHERE c.id = ? AND c.poll_id = ? AND c.deleted_at IS NULL AND p.association_id = ?`,
       )
-      .get(req.params.commentId, req.params.pollId, req.user!.associationId) as any;
+      .get(req.params.commentId, req.params.pollId, req.user!.associationId) as Rij<'poll_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -1319,7 +1326,7 @@ router.post(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Peiling niet gevonden.');
@@ -1329,40 +1336,7 @@ router.post(
       throw new ApiError(400, 'Je kunt alleen actieve peilingen herinneringen sturen.');
     }
 
-    // Get users who have NOT voted
-    const targetOrchestras = poll.target_orchestras ? JSON.parse(poll.target_orchestras) : null;
-    const targetRoles = poll.target_roles ? JSON.parse(poll.target_roles) : null;
-
-    let nonVotersQuery = `
-        SELECT DISTINCT u.id, u.email, u.first_name, u.last_name
-        FROM users u
-        WHERE u.association_id = ?
-        -- Zie email-campaigns.ts: users heeft status, geen is_active. Deze
-        -- query zocht de leden op die nog niet gestemd hadden, en liep daar
-        -- altijd op stuk.
-        AND u.status = 'active'
-        AND u.email IS NOT NULL
-        AND u.id NOT IN (
-            SELECT DISTINCT pv.user_id FROM poll_votes pv WHERE pv.poll_id = ?
-        )
-    `;
-    const params: any[] = [associationId, req.params.id];
-
-    if (targetOrchestras && targetOrchestras.length > 0) {
-      const placeholders = targetOrchestras.map(() => '?').join(', ');
-      nonVotersQuery += ` AND EXISTS (
-            SELECT 1 FROM user_orchestras uo WHERE uo.user_id = u.id AND uo.orchestra_id IN (${placeholders})
-        )`;
-      params.push(...targetOrchestras);
-    }
-
-    if (targetRoles && targetRoles.length > 0) {
-      const placeholders = targetRoles.map(() => '?').join(', ');
-      nonVotersQuery += ` AND u.role IN (${placeholders})`;
-      params.push(...targetRoles);
-    }
-
-    const nonVoters = db.prepare(nonVotersQuery).all(...params) as any[];
+    const nonVoters = nietStemmers(poll);
 
     if (nonVoters.length === 0) {
       res.json({ message: 'Iedereen heeft al gestemd!', sent: 0 });
@@ -1407,11 +1381,14 @@ router.post(
   }),
 );
 
+const nieuwCreateRehearsalSchema = verzoek({ orchestraId: id(), location: tekst(), notes: langeTekst() });
+
 // Auto-create rehearsal from winning date option
 router.post(
   '/:id/create-rehearsal',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwCreateRehearsalSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     if (!associationId) {
@@ -1431,7 +1408,7 @@ router.post(
 
     const poll = db
       .prepare('SELECT * FROM polls WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'polls'> | undefined;
 
     if (!poll) {
       throw new ApiError(404, 'Peiling niet gevonden.');
@@ -1454,7 +1431,7 @@ router.post(
         LIMIT 1
     `,
       )
-      .get(req.params.id) as any;
+      .get(req.params.id) as (Rij<'poll_options'> & { vote_count: number }) | undefined;
 
     if (!winningOption) {
       throw new ApiError(400, 'Geen opties gevonden.');

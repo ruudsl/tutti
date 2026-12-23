@@ -13,7 +13,7 @@ import { useOrchestras } from '../../hooks/useOrchestras';
 import { FormField } from '../../components/FormField';
 import { FormModal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 const LEEG_FORMULIER = {
   orchestraId: '',

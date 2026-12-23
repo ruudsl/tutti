@@ -16,7 +16,7 @@
  * er helemaal niet is.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Serverroute {
@@ -35,7 +35,13 @@ export interface Serverroute {
 export function serverroutes(bestandsnaam: string): Serverroute[] {
   // process.cwd() is frontend/ als vitest daar draait; de backend ligt ernaast.
   const pad = join(process.cwd(), '..', 'backend', 'src', 'routes', bestandsnaam);
-  const bron = readFileSync(pad, 'utf8');
+  // Een grote router is een map: `tickets.ts` staat dan voor alles in tickets/.
+  const map = pad.replace(/\.ts$/, '');
+  const bron = existsSync(pad)
+    ? readFileSync(pad, 'utf8')
+    : readdirSync(map)
+        .map((deel) => readFileSync(join(map, deel), 'utf8'))
+        .join('\n');
 
   const routes: Serverroute[] = [];
   const patroon = /router\.(get|post|put|patch|delete)\(\s*'([^']*)'/g;

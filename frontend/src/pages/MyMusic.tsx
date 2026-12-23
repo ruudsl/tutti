@@ -220,10 +220,15 @@ export default function MyMusic() {
         const cached = await isPdfCached(piece.id);
         return cached ? piece.id : null;
       }),
-    ).then((results) => {
-      if (cancelled) return;
-      setCachedPieces(new Set(results.filter((id): id is string => id !== null)));
-    });
+    )
+      .then((results) => {
+        if (cancelled) return;
+        setCachedPieces(new Set(results.filter((id): id is string => id !== null)));
+      })
+      // Zonder cache-opslag (privévenster, http) is er niets offline beschikbaar.
+      .catch(() => {
+        if (!cancelled) setCachedPieces(new Set());
+      });
 
     return () => {
       cancelled = true;

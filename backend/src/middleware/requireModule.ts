@@ -9,9 +9,10 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth';
 import { isModuleEnabled } from '../modules/service';
+import { metKenmerk } from '../documentatie/kenmerken';
 
 export function requireModule(key: string) {
-  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+  const bewaker = (req: AuthRequest, res: Response, next: NextFunction): void => {
     // Zonder ingelogde gebruiker weten we de vereniging niet. De
     // authenticatie-middleware verderop in de keten handelt dat af.
     if (req.user && !isModuleEnabled(req.user.associationId, key)) {
@@ -20,4 +21,5 @@ export function requireModule(key: string) {
     }
     next();
   };
+  return metKenmerk(bewaker, { module: key });
 }

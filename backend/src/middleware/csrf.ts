@@ -82,6 +82,11 @@ const CSRF_EXEMPT_ROUTES: RegExp[] = [
   /^\/api\/settings\/logo\/.*/, // Public logo serving
   /^\/api\/changelog$/,
   /^\/api\/tickets\/webhooks\/payment$/, // Payment provider webhook (authenticated via signature verification)
+  // Dezelfde webhook, van het eigen Stripe-account van een vereniging.
+  /^\/api\/tickets\/webhooks\/payment\/stripe\/[0-9a-f-]{36}$/i,
+  // Telegram: heeft geen browser, en stuurt een eigen geheim mee dat de route
+  // controleert. Met de vereniging erachter, of het adres van de installatie.
+  /^\/api\/notification-channels\/telegram\/webhook(\/[0-9a-f-]{36})?$/i,
 ];
 
 /**
@@ -163,7 +168,7 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
       ip: req.ip,
     });
     return res.status(403).json({
-      error: 'CSRF token missing. Please refresh the page and try again.',
+      error: 'Het beveiligingsteken ontbreekt. Ververs de pagina en probeer het opnieuw.',
     });
   }
 
@@ -181,7 +186,7 @@ export function validateCsrfToken(req: Request, res: Response, next: NextFunctio
       hasCookieToken: !!cookieToken,
     });
     return res.status(403).json({
-      error: 'Invalid CSRF token. Please refresh the page and try again.',
+      error: 'Het beveiligingsteken klopt niet meer. Ververs de pagina en probeer het opnieuw.',
     });
   }
 

@@ -344,7 +344,7 @@ describe('kortingscodes', () => {
       const antwoord = await controleer({ code: codeVan(id).code, concertId, orderTotal: 100 });
 
       expect(antwoord.body.valid).toBe(false);
-      expect(antwoord.body.message).toMatch(/no longer active/i);
+      expect(antwoord.body.message).toMatch(/niet meer actief/);
     });
 
     it('wijst een code af die nog niet geldig is', async () => {
@@ -352,7 +352,7 @@ describe('kortingscodes', () => {
       const antwoord = await controleer({ code: codeVan(id).code, concertId, orderTotal: 100 });
 
       expect(antwoord.body.valid).toBe(false);
-      expect(antwoord.body.message).toMatch(/not yet valid/i);
+      expect(antwoord.body.message).toMatch(/nog niet geldig/);
     });
 
     it('wijst een verlopen code af', async () => {
@@ -360,7 +360,7 @@ describe('kortingscodes', () => {
       const antwoord = await controleer({ code: codeVan(id).code, concertId, orderTotal: 100 });
 
       expect(antwoord.body.valid).toBe(false);
-      expect(antwoord.body.message).toMatch(/expired/i);
+      expect(antwoord.body.message).toMatch(/verlopen/);
     });
 
     it('wijst een code af die zijn maximum heeft bereikt', async () => {
@@ -368,7 +368,7 @@ describe('kortingscodes', () => {
       const antwoord = await controleer({ code: codeVan(id).code, concertId, orderTotal: 100 });
 
       expect(antwoord.body.valid).toBe(false);
-      expect(antwoord.body.message).toMatch(/maximum number of uses/i);
+      expect(antwoord.body.message).toMatch(/maximale aantal keren/);
     });
 
     it('wijst een order af die onder het minimumbedrag blijft', async () => {

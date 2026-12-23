@@ -117,6 +117,15 @@ export const getMyMusicPieces = async (): Promise<MusicPiece[]> => {
   return data;
 };
 
+/** Wat een keuzelijst met titels nodig heeft; voor elke rol op te vragen. */
+export type Titelkeuze = Pick<MusicTitle, 'id' | 'title' | 'arranger' | 'durationSeconds'>;
+
+export const getTitelkeuze = async (search?: string): Promise<Titelkeuze[]> => {
+  const { data } = await api.get('/music-pieces/titelkeuze', { params: search ? { search } : undefined });
+  return data;
+};
+
+/** Het bibliotheekbeheer; alleen voor beheerder en muziekcommissie. */
 export const getMusicTitles = async (filters?: {
   search?: string;
   listId?: string;
@@ -130,7 +139,7 @@ export const uploadMusicPieces = async (
   files: File[],
   listId?: string,
   youtubeUrls?: Record<string, string>,
-): Promise<{ uploaded: any[]; errors?: any[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[] }> => {
   const formData = new FormData();
   files.forEach((file) => formData.append('files', file));
   if (listId) formData.append('listId', listId);
@@ -145,7 +154,7 @@ export const uploadMusicPieces = async (
 export const uploadMusicPiecesZip = async (
   zipFile: File,
   listId?: string,
-): Promise<{ uploaded: any[]; errors?: any[]; skipped?: string[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[]; skipped?: string[] }> => {
   const formData = new FormData();
   // Onder 'file', de naam die de route verwacht (zipUpload.single('file')).
   // Tot september 2026 stond hier 'zip': multer weigerde dat veld en elke
@@ -450,7 +459,7 @@ export const uploadMusicPiecesWithProgress = async (
     onUploadStart?: () => void;
     onUploadComplete?: () => void;
   } = {},
-): Promise<{ uploaded: any[]; errors?: any[] }> => {
+): Promise<{ uploaded: unknown[]; errors?: { filename: string; error: string }[] }> => {
   const { listId, youtubeUrls, onProgress, onUploadStart, onUploadComplete } = options;
 
   const formData = new FormData();

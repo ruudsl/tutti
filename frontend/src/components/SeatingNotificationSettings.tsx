@@ -11,6 +11,7 @@ import {
   testTwilioConnection,
   type SeatingNotificationSettings as NotificationSettings,
 } from '../api';
+import { foutmelding } from '../utils/foutmelding';
 
 interface Props {
   orchestraId: string;
@@ -41,7 +42,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
   });
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings();
   }, [orchestraId]);
 
   const loadSettings = async () => {
@@ -91,8 +92,8 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
       });
       setSettings(result);
       showSuccess(t('seating.notifications.saved'));
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsSaving(false);
     }
@@ -116,8 +117,8 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
         message_template: '',
       });
       showSuccess(t('seating.notifications.deleted'));
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -143,8 +144,8 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
         whatsapp_to: firstNumber,
       });
       showSuccess(t('seating.notifications.testSent'));
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsTesting(false);
     }
@@ -164,8 +165,8 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
       }
       await sendSeatingNotification(rehearsalId, imageBase64);
       showSuccess(t('seating.notifications.sent'));
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsSending(false);
     }

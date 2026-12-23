@@ -332,7 +332,7 @@ export async function sendWhatsAppNotification(
   userId: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   associationId?: string,
 ): Promise<boolean> {
   // Get user's WhatsApp channel info

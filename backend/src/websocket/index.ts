@@ -5,6 +5,7 @@ import config from '../config';
 import db from '../database/connection';
 import { beoordeelSessie, DecodedToken } from '../middleware/auth';
 import logger from '../utils/logger';
+import type { Rij } from '../database/rijen';
 
 export interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -90,12 +91,12 @@ export function initWebSocket(httpServer: HttpServer): Server {
 
     // Join user-specific room
     if (socket.userId) {
-      socket.join(`user:${socket.userId}`);
+      void socket.join(`user:${socket.userId}`);
     }
 
     // Join association room
     if (socket.associationId) {
-      socket.join(`association:${socket.associationId}`);
+      void socket.join(`association:${socket.associationId}`);
     }
 
     // Join orchestra rooms
@@ -111,7 +112,8 @@ export function initWebSocket(httpServer: HttpServer): Server {
         const room = data.orchestraId ? `orchestra:${data.orchestraId}` : `association:${socket.associationId}`;
 
         // Get user info
-        const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(socket.userId) as any;
+        const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(socket.userId) as
+          Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
         const message = {
           id: crypto.randomUUID(),

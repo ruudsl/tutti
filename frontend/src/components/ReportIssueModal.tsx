@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { createIssue } from '../api';
 import { showSuccess, showError } from '../utils/toast';
 import { Modal } from './Modal';
+import { foutmelding } from '../utils/foutmelding';
 
 interface ReportIssueModalProps {
   pieceId: string;
@@ -28,8 +29,8 @@ export function ReportIssueModal({ pieceId, pieceTitle, onClose }: ReportIssueMo
       showSuccess(t('myMusic.reportIssue.success'));
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('errors.generic'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('errors.generic')));
     },
   });
 

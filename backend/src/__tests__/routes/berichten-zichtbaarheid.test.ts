@@ -83,7 +83,7 @@ async function maakBericht(overschrijf: Record<string, unknown> = {}) {
 async function overzichtVoor(token: string, zoekterm = ''): Promise<string[]> {
   const res = await met(token, 'get', `/${zoekterm}`);
   expect(res.status, JSON.stringify(res.body)).toBe(200);
-  return (res.body as { id: string }[]).map((p) => p.id);
+  return (res.body.data as { id: string }[]).map((p) => p.id);
 }
 
 /** Een tweede vereniging met een beheerder en een lid. */
@@ -222,7 +222,7 @@ describe('Toestand van een bericht', () => {
     const id = await maakBericht();
 
     expect((await overzichtVoor(memberToken)).length).toBeGreaterThan(0);
-    expect((await alsLid('get', '/')).body.find((p: { id: string }) => p.id === id).isRead).toBe(false);
+    expect((await alsLid('get', '/')).body.data.find((p: { id: string }) => p.id === id).isRead).toBe(false);
 
     await alsLid('get', `/${id}`);
 
@@ -603,7 +603,7 @@ describe('Filters op het overzicht', () => {
     const gepubliceerd = await maakBericht();
 
     const res = await alsAdmin('get', '/?status=draft');
-    const ids = (res.body as { id: string }[]).map((p) => p.id);
+    const ids = (res.body.data as { id: string }[]).map((p) => p.id);
     expect(ids).toContain(concept);
     expect(ids).not.toContain(gepubliceerd);
   });
@@ -664,7 +664,7 @@ describe('Filters op het overzicht', () => {
     await alsLid('post', `/${id}/comments`).send({ content: 'Leuk!' });
 
     const res = await alsAdmin('get', '/');
-    const bericht = (res.body as { id: string; categories: { slug: string }[]; commentCount: number }[]).find(
+    const bericht = (res.body.data as { id: string; categories: { slug: string }[]; commentCount: number }[]).find(
       (p) => p.id === id,
     )!;
     expect(bericht.categories.map((c) => c.slug)).toEqual(['concerten']);

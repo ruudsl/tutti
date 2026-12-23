@@ -6,6 +6,21 @@ All notable changes to this application are documented here.
 
 ### Added
 
+- **The download of your own data is complete.** It now contains everything Tutti stores about you, including attendance, messages, orders and your sheet music annotations.
+- **Retention periods per kind of data.** Under GDPR administration, the administrator chooses how long something is kept and sees beforehand how much will be removed. Without a choice nothing extra is cleaned up; financial data is kept for at least seven years.
+- **Deleting a member goes further.** Recordings and the name in attendance and transport are removed as well.
+- **Surcharge per payment method.** If the association passes on transaction costs, the buyer sees what each method costs and the amount is included in the total, on the invoice and in the sales overview. Check beforehand which surcharges are legally allowed.
+- **Email an invoice after payment.** Switch it on under **Payment settings**; off by default.
+- **Refund individual tickets or an amount**, no longer only the whole order. Never more than was paid.
+- **A Stripe account per association**, next to Mollie, and **a webhook of its own for the Telegram bot**. Save an existing Telegram bot once more.
+- **Undeliverable email addresses** are listed under **Settings** as soon as the mail server permanently rejects one.
+- **Workflows on a schedule or around a date now run by themselves.** Save an existing workflow again to start it.
+- **Reminders.** Under **Settings → Reminders** the administrator chooses how many days in advance members who have not responded to a rehearsal or poll get a reminder. It is off by default. Everyone gets at most one, during the day, in the way they chose on their profile.
+- **Search in concerts, tasks, wiki and posts**, next to music, members, orchestras, lists and rehearsals. You only find what you are allowed to open.
+- **The language choice belongs to the account.** It applies on every device, and notifications and mail follow it.
+- **Borrowed sheet music on the profile**, with the date it is due back. When lending, you can pick a member from the list.
+- **No response:** the rehearsal list counts how many members have not responded yet.
+- **Member directory:** shows which instrument of the association a member has on loan, if the member keeps their instruments visible.
 - **Accept or decline from the rehearsal list and the dashboard.** Every upcoming rehearsal now has two buttons, _Accept_ and _Decline_; the choice shows right away. Before, a member had to open the rehearsal to decline.
 - **Getting-started checklist for a new admin.** The dashboard lists what still needs doing: set up email, your own two-step verification, choose modules, orchestras, members, rehearsals and retention periods, each with a link. As long as email is not set up there is also a warning: without email, invitations, password resets and tickets do not arrive.
 - **Plain file names when uploading sheet music.** "Bolero - Trompet 1.pdf" and "Bolero - Klarinet in Bb 2.pdf" are now read as title, instrument, tuning and part number, just like the underscore format. Without a dash it works when the last words are an instrument the association knows. A title like "Pirates of the Caribbean - Medley" stays intact.
@@ -20,12 +35,29 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **Forms say what is wrong.** If something is missing or invalid, you see which check failed instead of a general server error.
+- **Error messages appear in your own language.** The server gave them in Dutch, and in over a hundred places in English. Every message now has a fixed code and an English and a German text, including in the ticket scanner.
+- **Posts, contacts and issues are shown per page** instead of all at once. If you use the API: `GET /posts`, `/contacts`, `/issues` and `/issues/my-issues` now return `data` and `pagination`.
+- **An order page for ticket buyers.** After paying, a buyer lands on a page showing the payment status, the order number and the tickets. It works without an account and can be opened again later.
 - **The Admin menu is split in two.** _Association_ holds members, onboarding, invitations, orchestras, custom fields, accounting, import and GDPR; _Admin_ the settings, modules, payments, Microsoft link, theme, changelog, audit log and system status. It used to be eighteen items in one list.
 - **Dutch texts without English-style capitals.** Buttons and headings like "Bestelling Plaatsen" are now "Bestelling plaatsen" throughout the Dutch interface, and "Backup" is now "reservekopie".
 - **An earlier unpaid order no longer holds on to a discount code.** If a buyer abandoned payment and ordered again with the same code, they were told they had already used it. A new order with the code now lets the old unpaid one expire. If the old payment is still in progress, the message says so.
 
 ### Fixed
 
+- **Hiding your profile photo hides it everywhere.** The photo now follows the same choice as the member list.
+- **Sold tickets stay in the accounts.** A deleted concert with paid orders is no longer erased after thirty days.
+- The **Most played** tab in the performance history has its icon back.
+- **Task reminders were never sent.** You could choose a moment, but nothing happened with it.
+- **Search results led to the wrong place.** A list opened a page that does not exist, members ended up on the dashboard for music and orchestras, and the search term got lost on the way.
+- **Searching for members** ignored what a member had hidden, and also showed lists that were not active yet. Both now follow the same rules as the pages themselves.
+- **Ticket buyers without an account ended up on the login screen after paying.** The page the payment provider sent them back to did not exist. The tickets did arrive by email.
+- **Ordering tickets while ticket sales are switched off.** A visitor without an account could keep ordering. That is no longer possible; an order already in progress stays accessible.
+- **Ticket sales on the day of the concert.** On the day itself the sales page already said the concert was over.
+- **Logging a practice session:** a member could not choose a title, because the list was only available to the administrator and the music committee. The same applied to the conductor for a practice schedule and a concert programme.
+- **Issuing uniforms:** the uniform committee saw no members to choose from.
+- **Concerts:** the buttons for stage layout, guest list and ticket types were shown even when their module is off, and then led to an empty page.
+- **Copying to the clipboard** of a ticket link or temporary password now says so when the browser refuses.
 - **Nodemailer updated to version 10.** Version 9 had known security issues, including a shared DNS cache that could reuse the TLS server name across SMTP connections. That affects an installation where each association has its own mail server. A few address parsers that became very slow on a malicious address have also been fixed. No settings change; Node.js 20 or newer is required, and Tutti already requires 24.
 - **First login with a temporary password.** The tour covered the form for choosing your own password and caught every click; it now comes afterwards. Until the password is chosen (or two-step verification set up) the app shows only the profile, without menu, search and notifications that could not load anyway, and the header shows the association's name instead of "Tutti".
 - **Music committee and conductor saw no members** in seating, occupancy, neighbour preferences, a concert's stage and "Add several members" on a concert. Those pages requested the admin's member list; they now have their own list with only name, instruments and orchestras.
@@ -38,6 +70,8 @@ All notable changes to this application are documented here.
 - **Log:** a wrong password or an invalid discount code was logged as an error with a full stack trace, among the real failures. User errors are now warnings.
 - **Ticket invoices with a discount** showed the full ticket amount as the total, and the service fee disappeared. The discount is now a separate line on the invoice, and the total is what the buyer paid.
 - **Ticket invoices** from two associations on the same day got the same number, and the second one failed with a database error instead of an invoice. The number is now unique per association. This was dormant: ticket invoices are not yet created automatically.
+- **Drawing on sheet music:** drawings were never saved on the server, not even with a connection. They only existed on the device you made them on, and logging out lost them. They are now saved and appear on your other devices too. Erasing, undo, redo and clear all are saved as well. Drawings still on a device will be sent; one you had erased earlier may come back.
+- **Annotations made offline:** what you draw without a connection waits until the server has it, even if your session expires in the meantime. The sync indicator counts the changes that are really waiting; it always showed zero. Logging out first sends what is still waiting, and asks you if that fails. If the server does not accept a drawing, you are told, and it stays on your device.
 - **Genres and instruments:** an ordinary admin got edit and delete buttons on standard items, which the server then refused. Those buttons are for super admins only again.
 - **The backup card on the dashboard** is now shown to super admins only. A backup covers the whole installation; an association admin saw the card and then an error.
 - **The feedback link** at the bottom of every page pointed to the repository's old name.

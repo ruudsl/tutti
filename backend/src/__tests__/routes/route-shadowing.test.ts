@@ -22,10 +22,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
-
-const ROUTES_MAP = path.join(__dirname, '../../routes');
+import { bronVanRouter, routers } from '../routebestanden';
 
 interface Route {
   methode: string;
@@ -87,10 +84,9 @@ function vangtAf(eerder: Route, later: Route): boolean {
   return a.some((deel, i) => deel.startsWith(':') && !b[i].startsWith(':'));
 }
 
-const bestanden = fs
-  .readdirSync(ROUTES_MAP)
-  .filter((naam) => naam.endsWith('.ts'))
-  .sort();
+// Per router en niet per bestand: twee delen van dezelfde router kunnen elkaar
+// ook afvangen.
+const bestanden = routers();
 
 describe('routes vangen elkaar niet af', () => {
   it('vindt routebestanden om te controleren', () => {
@@ -100,7 +96,7 @@ describe('routes vangen elkaar niet af', () => {
   });
 
   it.each(bestanden)('%s', (naam) => {
-    const routes = leesRoutes(fs.readFileSync(path.join(ROUTES_MAP, naam), 'utf-8'));
+    const routes = leesRoutes(bronVanRouter(naam));
     const problemen: string[] = [];
 
     routes.forEach((later, j) => {

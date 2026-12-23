@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import SetlistBuilder, { SetlistPiece, Setlist } from '../../components/SetlistBuilder';
 import { showSuccess } from '../../utils/toast';
-import type { MusicTitle } from '../../types';
+import type { Titelkeuze } from '../../api/music';
 
 /** Het tabblad met de setlijstbouwer, gevoed uit het repertoire. */
-export function SetlistBuilderTab({ musicTitles }: { musicTitles: MusicTitle[] }) {
+export function SetlistBuilderTab({ musicTitles }: { musicTitles: Titelkeuze[] }) {
   const { t } = useTranslation();
 
   return (

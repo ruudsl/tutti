@@ -108,7 +108,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA token is required');
+      expect(resultaat.error).toBe('Bevestig eerst dat je geen robot bent.');
       // Geen netwerkverkeer voor iets wat we zelf al weten.
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -127,7 +127,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('   ', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('Invalid CAPTCHA token');
+      expect(resultaat.error).toBe('De controle of je een robot bent is mislukt. Probeer het opnieuw.');
       expect(fetchMock).toHaveBeenCalledOnce();
     });
 
@@ -179,7 +179,7 @@ describe('verifyCaptcha', () => {
 
       expect(eerste.success).toBe(true);
       expect(tweede.success).toBe(false);
-      expect(tweede.error).toBe('CAPTCHA token already used');
+      expect(tweede.error).toBe('Deze robotcontrole is al gebruikt. Doe hem opnieuw.');
     });
 
     it('weigert een verlopen token, ook als hCaptcha een onbekende foutcode geeft', async () => {
@@ -194,7 +194,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('verlopen-token', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA verification failed');
+      expect(resultaat.error).toBe('De controle of je een robot bent is mislukt. Probeer het opnieuw.');
     });
 
     it('weigert ook als hCaptcha helemaal geen foutcode meegeeft', async () => {
@@ -207,16 +207,16 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('token', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA verification failed');
+      expect(resultaat.error).toBe('De controle of je een robot bent is mislukt. Probeer het opnieuw.');
     });
 
     it.each([
-      ['missing-input-secret', 'CAPTCHA configuration error'],
-      ['invalid-input-secret', 'CAPTCHA configuration error'],
-      ['missing-input-response', 'CAPTCHA token is required'],
-      ['invalid-input-response', 'Invalid CAPTCHA token'],
+      ['missing-input-secret', 'De robotcontrole is verkeerd ingesteld.'],
+      ['invalid-input-secret', 'De robotcontrole is verkeerd ingesteld.'],
+      ['missing-input-response', 'Bevestig eerst dat je geen robot bent.'],
+      ['invalid-input-response', 'De controle of je een robot bent is mislukt. Probeer het opnieuw.'],
       ['bad-request', 'Invalid CAPTCHA request'],
-      ['invalid-or-already-seen-response', 'CAPTCHA token already used'],
+      ['invalid-or-already-seen-response', 'Deze robotcontrole is al gebruikt. Doe hem opnieuw.'],
       ['not-using-dummy-passcode', 'Test key only valid with test secret'],
       ['sitekey-secret-mismatch', 'CAPTCHA configuration mismatch'],
     ])('vertaalt foutcode %s naar een begrijpelijke melding', async (code, melding) => {
@@ -242,7 +242,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('token', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA verification service unavailable');
+      expect(resultaat.error).toBe('De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.');
     });
 
     it('weigert wanneer het netwerk er helemaal niet doorheen komt', async () => {
@@ -257,7 +257,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('token', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA verification service unavailable');
+      expect(resultaat.error).toBe('De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.');
     });
 
     it('weigert wanneer hCaptcha iets terugstuurt dat geen JSON is', async () => {
@@ -276,7 +276,7 @@ describe('verifyCaptcha', () => {
       const resultaat = await verifyCaptcha('token', '10.0.0.1');
 
       expect(resultaat.success).toBe(false);
-      expect(resultaat.error).toBe('CAPTCHA verification service unavailable');
+      expect(resultaat.error).toBe('De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.');
     });
   });
 
@@ -338,7 +338,7 @@ describe('verifyCaptcha', () => {
       // niet: <sleutel>" terug te geven. Dat mag nooit gebeuren: dit antwoord
       // gaat via de route rechtstreeks naar de browser van een bezoeker.
       expect(JSON.stringify(resultaat)).not.toContain(GEHEIM);
-      expect(resultaat.error).toBe('CAPTCHA configuration error');
+      expect(resultaat.error).toBe('De robotcontrole is verkeerd ingesteld.');
     });
 
     it('zet het geheim nooit in een logregel', async () => {
@@ -358,7 +358,7 @@ describe('verifyCaptcha', () => {
       const logtekst = alleLogtekst(logger);
       expect(logtekst).not.toContain(GEHEIM);
       // Er is wel degelijk gelogd - de test bewijst dus iets.
-      expect(logtekst).toContain('CAPTCHA verification failed');
+      expect(logtekst).toContain('De controle of je een robot bent is mislukt. Probeer het opnieuw.');
     });
 
     it('zet het geheim ook niet in het log bij een storing van hCaptcha', async () => {
@@ -380,7 +380,7 @@ describe('verifyCaptcha', () => {
       // het ANTWOORD aan de bezoeker een vaste, nietszeggende tekst is en de
       // onderliggende fout niet doorgeeft.
       expect(JSON.stringify(resultaat)).not.toContain(GEHEIM);
-      expect(resultaat.error).toBe('CAPTCHA verification service unavailable');
+      expect(resultaat.error).toBe('De robotcontrole is nu niet bereikbaar. Probeer het later opnieuw.');
     });
   });
 

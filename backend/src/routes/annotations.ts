@@ -3,8 +3,16 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
-import { createAnnotationSchema, updateAnnotationSchema } from '../validation/schemas';
+import { validate } from '../middleware/validate';
+import {
+  createAnnotationSchema,
+  createDrawingSchema,
+  updateAnnotationSchema,
+  updateDrawingSchema,
+} from '../validation/schemas';
 import logger from '../utils/logger';
+import { tekst, verplicht, verzoek, vlag } from '../utils/velden';
+import type { z } from 'zod';
 
 const router = Router();
 
@@ -26,6 +34,27 @@ function eisEigenStuk(musicPieceId: unknown, associationId: string | null | unde
   if (!stuk) {
     throw new ApiError(404, 'Muziekstuk niet gevonden.');
   }
+}
+
+/**
+ * Een tekening zoals de tekenlaag hem verwacht. `isOwn` zegt of hij van de
+ * vrager zelf is; van wie hij anders is, gaat niet mee.
+ */
+function alsTekening(rij: any, userId: string) {
+  return {
+    id: rij.id,
+    musicPieceId: rij.music_piece_id,
+    pageNumber: rij.page_number,
+    annotationType: rij.annotation_type,
+    data: rij.data,
+    color: rij.color,
+    strokeWidth: rij.stroke_width,
+    opacity: rij.opacity,
+    isShared: !!rij.is_shared,
+    isOwn: rij.user_id === userId,
+    createdAt: rij.created_at,
+    updatedAt: rij.updated_at,
+  };
 }
 
 const sanitizeForLog = (value: unknown): string =>
@@ -68,8 +97,9 @@ router.get(
                width, height, content, color, created_at, updated_at
         FROM pdf_annotations
         WHERE user_id = ? AND music_piece_id = ?
+          AND data IS NULL -- tekeningen staan in dezelfde tabel, zie /:musicPieceId/:pageNumber
     `;
-    const params: any[] = [req.user!.id, req.params.musicPieceId];
+    const params: unknown[] = [req.user!.id, req.params.musicPieceId];
 
     if (pageNumber) {
       query += ' AND page_number = ?';
@@ -81,7 +111,7 @@ router.get(
     const annotations = db.prepare(query).all(...params);
 
     res.json(
-      annotations.map((a: any) => ({
+      annotations.map((a) => ({
         id: a.id,
         pageNumber: a.page_number,
         annotationType: a.annotation_type,
@@ -145,8 +175,9 @@ router.get(
 router.post(
   '/',
   authenticateToken,
+  validate(createAnnotationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAnnotationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAnnotationSchema>;
 
     eisEigenStuk(data.musicPieceId, req.user!.associationId);
 
@@ -220,8 +251,9 @@ router.post(
 router.put(
   '/:id',
   authenticateToken,
+  validate(updateAnnotationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAnnotationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAnnotationSchema>;
 
     // Verify annotation exists and belongs to user
     const annotation = db
@@ -233,7 +265,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.xPosition !== undefined) {
       updates.push('x_position = ?');
@@ -365,10 +397,9 @@ router.get(
     // hoort niet alsnog bij onze leden te verschijnen.
     const metGedeeld = includeShared === 'true';
     const query = `
-        SELECT id, music_piece_id, page_number, annotation_type, data,
-               color, stroke_width, opacity, is_shared, created_at, updated_at
-        FROM pdf_annotations
+        SELECT * FROM pdf_annotations
         WHERE music_piece_id = ? AND page_number = ?
+          AND data IS NOT NULL -- notities hebben geen tekengegevens
           AND (user_id = ?${
             metGedeeld
               ? ` OR (is_shared = 1 AND user_id IN (
@@ -386,21 +417,7 @@ router.get(
 
     const annotations = db.prepare(query).all(...params);
 
-    res.json(
-      annotations.map((a: any) => ({
-        id: a.id,
-        musicPieceId: a.music_piece_id,
-        pageNumber: a.page_number,
-        annotationType: a.annotation_type,
-        data: a.data,
-        color: a.color,
-        strokeWidth: a.stroke_width,
-        opacity: a.opacity,
-        isShared: !!a.is_shared,
-        createdAt: a.created_at,
-        updatedAt: a.updated_at,
-      })),
-    );
+    res.json(annotations.map((a) => alsTekening(a, req.user!.id)));
   }),
 );
 
@@ -409,64 +426,67 @@ router.get(
  * /annotations/drawing:
  *   post:
  *     summary: Create a drawing annotation (freehand, highlight, stamp, shape, text)
+ *     description: >
+ *       De client mag zelf een id (UUID) meegeven. Bestaat die tekening al op
+ *       hetzelfde stuk en van dezelfde gebruiker, dan is het een herhaling en
+ *       komt de bestaande tekening terug.
  *     tags: [Annotations]
+ *     responses:
+ *       201:
+ *         description: Aangemaakt
+ *       200:
+ *         description: Bestond al (herhaald verzoek)
  */
 router.post(
   '/drawing',
   authenticateToken,
+  validate(createDrawingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { musicPieceId, pageNumber, annotationType, data, color, strokeWidth, opacity, isShared } = req.body;
-
-    if (!musicPieceId || pageNumber === undefined || !annotationType || !data) {
-      throw new ApiError(400, 'musicPieceId, pageNumber, annotationType en data zijn verplicht.');
-    }
-
-    const validTypes = ['freehand', 'highlight', 'text', 'stamp', 'shape'];
-    if (!validTypes.includes(annotationType)) {
-      throw new ApiError(400, `Ongeldig annotationType. Gebruik: ${validTypes.join(', ')}`);
-    }
+    const userId = req.user!.id;
 
     eisEigenStuk(musicPieceId, req.user!.associationId);
 
-    const id = uuidv4();
-    const dataStr = typeof data === 'string' ? data : JSON.stringify(data);
+    const id: string = req.body.id ?? uuidv4();
+    const zoek = db.prepare('SELECT * FROM pdf_annotations WHERE id = ?');
 
+    const bestaand = zoek.get(id) as any;
+    if (bestaand) {
+      if (bestaand.user_id !== userId || bestaand.music_piece_id !== musicPieceId || bestaand.data === null) {
+        // Bewust vaag: niet zeggen dat dit id al van iemand anders is.
+        throw new ApiError(400, 'De annotatie kan niet worden opgeslagen.');
+      }
+      res.json(alsTekening(bestaand, userId));
+      return;
+    }
+
+    // x_position en y_position horen bij notities, maar zijn verplicht in de
+    // tabel; de plek van een tekening staat in data.
     db.prepare(
       `
         INSERT INTO pdf_annotations
-        (id, music_piece_id, user_id, page_number, annotation_type, data, color, stroke_width, opacity, is_shared)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, music_piece_id, user_id, page_number, annotation_type, x_position, y_position,
+         data, color, stroke_width, opacity, is_shared)
+        VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)
     `,
     ).run(
       id,
       musicPieceId,
-      req.user!.id,
+      userId,
       pageNumber,
       annotationType,
-      dataStr,
+      data,
       color || '#FF0000',
-      strokeWidth || 2,
-      opacity || 1,
+      strokeWidth ?? 2,
+      opacity ?? 1,
       isShared ? 1 : 0,
     );
 
     logger.info(
-      `User ${sanitizeForLog(req.user!.id)} created ${sanitizeForLog(annotationType)} annotation on piece ${sanitizeForLog(musicPieceId)} page ${sanitizeForLog(pageNumber)}`,
+      `User ${sanitizeForLog(userId)} created ${sanitizeForLog(annotationType)} annotation on piece ${sanitizeForLog(musicPieceId)} page ${sanitizeForLog(pageNumber)}`,
     );
 
-    res.status(201).json({
-      id,
-      musicPieceId,
-      pageNumber,
-      annotationType,
-      data: dataStr,
-      color: color || '#FF0000',
-      strokeWidth: strokeWidth || 2,
-      opacity: opacity || 1,
-      isShared: !!isShared,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    res.status(201).json(alsTekening(zoek.get(id), userId));
   }),
 );
 
@@ -480,6 +500,7 @@ router.post(
 router.put(
   '/drawing/:id',
   authenticateToken,
+  validate(updateDrawingSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { data, color, strokeWidth, opacity, isShared } = req.body;
@@ -492,11 +513,11 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data !== undefined) {
       updates.push('data = ?');
-      params.push(typeof data === 'string' ? data : JSON.stringify(data));
+      params.push(data);
     }
     if (color !== undefined) {
       updates.push('color = ?');
@@ -551,7 +572,7 @@ router.get(
       .all(req.user!.associationId, req.user!.id);
 
     res.json(
-      stamps.map((s: any) => ({
+      stamps.map((s) => ({
         id: s.id,
         name: s.name,
         category: s.category,
@@ -561,6 +582,13 @@ router.get(
     );
   }),
 );
+
+const nieuwStampsSchema = verzoek({
+  name: verplicht('Naam en SVG data zijn verplicht.'),
+  category: tekst(),
+  svgData: verplicht('Naam en SVG data zijn verplicht.', 500_000),
+  isAssociationWide: vlag(),
+});
 
 /**
  * @swagger
@@ -572,12 +600,9 @@ router.get(
 router.post(
   '/stamps',
   authenticateToken,
+  validate(nieuwStampsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { name, category, svgData, isAssociationWide } = req.body;
-
-    if (!name || !svgData) {
-      throw new ApiError(400, 'Naam en SVG data zijn verplicht.');
-    }
 
     const id = uuidv4();
 

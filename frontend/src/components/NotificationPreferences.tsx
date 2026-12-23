@@ -14,6 +14,7 @@ import {
   type NotificationChannel,
   type NotificationPreferences as Preferences,
 } from '../api';
+import { foutmelding } from '../utils/foutmelding';
 
 interface Props {
   onClose?: () => void;
@@ -44,7 +45,7 @@ export default function NotificationPreferences({ onClose }: Props) {
   const [confirmAction, setConfirmAction] = useState<null | 'telegram' | 'whatsapp'>(null);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const loadData = async () => {
@@ -101,8 +102,8 @@ export default function NotificationPreferences({ onClose }: Props) {
       const result = await getTelegramLinkUrl();
       setTelegramLinkUrl(result.url);
       setTelegramLinkCode(result.code);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('notificationPrefs.telegram.linkError'));
+    } catch (error) {
+      showError(foutmelding(error, t('notificationPrefs.telegram.linkError')));
     } finally {
       setIsLinkingTelegram(false);
     }
@@ -116,8 +117,8 @@ export default function NotificationPreferences({ onClose }: Props) {
       setTelegramLinkUrl(null);
       setTelegramLinkCode(null);
       showSuccess(t('notificationPrefs.telegram.unlinked'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('notificationPrefs.telegram.unlinkError'));
+    } catch (error) {
+      showError(foutmelding(error, t('notificationPrefs.telegram.unlinkError')));
     } finally {
       setIsUnlinkingTelegram(false);
       setConfirmAction(null);
@@ -135,8 +136,8 @@ export default function NotificationPreferences({ onClose }: Props) {
       await linkWhatsApp(whatsAppPhone);
       setWhatsAppPendingVerification(true);
       showSuccess(t('notificationPrefs.whatsapp.codeSent'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('notificationPrefs.whatsapp.linkError'));
+    } catch (error) {
+      showError(foutmelding(error, t('notificationPrefs.whatsapp.linkError')));
     } finally {
       setIsLinkingWhatsApp(false);
     }
@@ -156,8 +157,8 @@ export default function NotificationPreferences({ onClose }: Props) {
       setWhatsAppPhone('');
       setWhatsAppVerificationCode('');
       showSuccess(t('notificationPrefs.whatsapp.verified'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('notificationPrefs.whatsapp.verifyError'));
+    } catch (error) {
+      showError(foutmelding(error, t('notificationPrefs.whatsapp.verifyError')));
     } finally {
       setIsVerifyingWhatsApp(false);
     }
@@ -169,8 +170,8 @@ export default function NotificationPreferences({ onClose }: Props) {
       await unlinkWhatsApp();
       await loadData();
       showSuccess(t('notificationPrefs.whatsapp.unlinked'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('notificationPrefs.whatsapp.unlinkError'));
+    } catch (error) {
+      showError(foutmelding(error, t('notificationPrefs.whatsapp.unlinkError')));
     } finally {
       setIsUnlinkingWhatsApp(false);
       setConfirmAction(null);

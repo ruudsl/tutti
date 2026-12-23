@@ -14,6 +14,7 @@ import {
 } from '../api';
 import { ROLES } from '../utils/constants';
 import { SkeletonTable } from '../components/Skeleton';
+import { foutmelding } from '../utils/foutmelding';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.MUSIC_COMMITTEE, ROLES.CONDUCTOR];
 
@@ -92,8 +93,8 @@ export default function NeighborPreferences() {
       setShowForm(false);
       setFormData({ userId: '', neighborUserId: '', preference: 'preferred' });
       refreshNeighbors();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -104,8 +105,8 @@ export default function NeighborPreferences() {
       await deleteSeatingNeighbor(id);
       showSuccess(t('neighborPreferences.deleted'));
       refreshNeighbors();
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 

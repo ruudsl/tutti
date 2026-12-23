@@ -6,6 +6,21 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **De download van je eigen gegevens is volledig.** Er zit nu alles in wat Tutti over je bewaart, ook aanwezigheid, berichten, bestellingen en je aantekeningen op bladmuziek.
+- **Bewaartermijnen per soort gegevens.** Onder **AVG-beheer** kiest de beheerder hoe lang iets blijft staan en ziet vooraf hoeveel er verdwijnt. Zonder keuze wordt er niets extra opgeruimd; financiële gegevens blijven minstens zeven jaar.
+- **Een lid wissen gaat verder.** Ook opnames en de naam in aanwezigheid en vervoer verdwijnen.
+- **Toeslag per betaalmethode.** Berekent de vereniging de transactiekosten door, dan ziet de koper per methode wat die kost en telt het bedrag mee in het totaal, op de factuur en in het verkoopoverzicht. Kijk vooraf na welke toeslagen wettelijk mogen.
+- **Factuur mailen na betaling.** Aan te zetten onder **Betalingsinstellingen**; standaard uit.
+- **Losse kaarten of een bedrag terugbetalen**, niet meer alleen de hele bestelling. Nooit meer dan er betaald is.
+- **Een eigen Stripe-account per vereniging**, naast Mollie, en **een eigen webhook voor de Telegram-bot**. Sla een bestaande Telegram-bot één keer opnieuw op.
+- **Onbezorgbare e-mailadressen** staan bij **Instellingen** zodra de mailserver er een blijvend weigert.
+- **Workflows op een schema of rond een datum lopen vanzelf.** Sla een bestaande workflow opnieuw op om hem te laten starten.
+- **Herinneringen.** Onder **Instellingen → Herinneringen** kiest de beheerder hoeveel dagen vooraf wie nog niet reageerde op een repetitie of peiling een herinnering krijgt. Standaard staat het uit. Ieder krijgt er hooguit één, overdag, op de manier die hij op zijn profiel koos.
+- **Zoeken in concerten, taken, wiki en berichten**, naast muziek, leden, orkesten, lijsten en repetities. Je vindt alleen wat je ook mag openen.
+- **De taalkeuze hoort bij het account.** Hij geldt op elk apparaat, en meldingen en mail volgen hem.
+- **Geleende bladmuziek op het profiel**, met de datum waarop het terug moet. Bij het uitlenen is een lid uit de lijst te kiezen.
+- **Geen reactie:** de repetitielijst telt hoeveel leden nog niets lieten weten.
+- **Smoelenboek:** bij een lid staat welk instrument van de vereniging het in bruikleen heeft, als het lid zijn instrumenten zichtbaar heeft.
 - **Aan- en afmelden vanuit de repetitielijst en het dashboard.** Naast elke komende repetitie staan nu twee knoppen, _Aanmelden_ en _Afmelden_; de keuze is meteen zichtbaar. Eerder moest een lid de repetitie openen om zich af te melden.
 - **Startlijst voor een nieuwe beheerder.** Op het dashboard staat een lijst van wat er nog te doen is: e-mail instellen, eigen tweestapsverificatie, modules kiezen, orkesten, leden, repetities en bewaartermijnen, elk met een link. Zolang de e-mail niet is ingesteld staat er bovendien een waarschuwing: zonder e-mail komen uitnodigingen, wachtwoordherstel en kaartjes niet aan.
 - **Gewone bestandsnamen bij het uploaden van bladmuziek.** "Bolero - Trompet 1.pdf" en "Bolero - Klarinet in Bb 2.pdf" worden nu gelezen als titel, instrument, stemming en partijnummer, net als de eigen vorm met liggende streepjes. Zonder streepje lukt het als de laatste woorden een instrument zijn dat de vereniging kent. Een titel als "Pirates of the Caribbean - Medley" blijft heel.
@@ -20,12 +35,29 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Een formulier zegt wat er niet klopt.** Ontbreekt er iets of staat er een verkeerde waarde, dan zie je welke controle misging in plaats van een algemene serverfout.
+- **Foutmeldingen staan in je eigen taal.** De server gaf ze in het Nederlands, en op ruim honderd plekken in het Engels. Elke melding heeft nu een vaste code en een Engelse en Duitse tekst, ook bij de kaartscanner.
+- **Berichten, contacten en meldingen komen per pagina** in plaats van allemaal tegelijk. Wie de API gebruikt: `GET /posts`, `/contacts`, `/issues` en `/issues/my-issues` geven nu `data` en `pagination`.
+- **De bestelpagina voor kaartkopers.** Wie kaarten koopt, komt na het betalen op een pagina met de stand van de betaling, het bestelnummer en de kaarten. Dat werkt zonder account, en de pagina is later opnieuw te openen.
 - **Het Beheer-menu is in tweeën gesplitst.** _Vereniging_ bevat leden, aanmelden, uitnodigingen, orkesten, extra velden, boekhouding, importeren en AVG-beheer; _Beheer_ de instellingen, modules, betalingen, Microsoft-koppeling, thema, wijzigingen, auditlogboek en systeemstatus. Het waren achttien onderdelen onder elkaar.
 - **Teksten zonder Engelse hoofdletters.** Knoppen en koppen als "Bestelling Plaatsen" en "Nu Betalen" heten nu "Bestelling plaatsen" en "Nu betalen", door de hele app. "Backup" heet voortaan "reservekopie".
 - **Een eerdere, niet betaalde bestelling houdt een kortingscode niet meer vast.** Brak een koper het betalen af en bestelde hij opnieuw met dezelfde code, dan kreeg hij te horen dat hij de code al gebruikt had. Een nieuwe bestelling met de code laat de oude, onbetaalde nu vervallen. Loopt de betaling van de oude nog, dan zegt de melding dat.
 
 ### Gerepareerd
 
+- **Een verborgen profielfoto is overal verborgen.** De foto volgt nu dezelfde keuze als de ledenlijst.
+- **Verkochte kaarten blijven in de boekhouding.** Een verwijderd concert met betaalde bestellingen wordt niet meer na dertig dagen gewist.
+- Het tabblad **Meest gespeeld** bij de uitvoeringen heeft weer een pictogram.
+- **De herinnering bij een taak werd nooit verstuurd.** Je kon een moment kiezen, maar er gebeurde niets mee.
+- **Zoekresultaten leidden naar de verkeerde plek.** Een lijst opende een pagina die niet bestaat, een lid kwam bij muziek en orkesten op het dashboard uit, en de zoekterm ging onderweg verloren.
+- **Zoeken naar leden** hield geen rekening met wat een lid had afgeschermd, en toonde ook lijsten die nog niet actief waren. Beide volgen nu dezelfde regels als de pagina's zelf.
+- **Kaartkopers zonder account kwamen na het betalen op het inlogscherm uit.** De pagina waar de betaaldienst hen naar terugstuurde, bestond niet. De kaarten kwamen wel per e-mail.
+- **Kaarten bestellen als de kaartverkoop uit staat.** Een bezoeker zonder account kon blijven bestellen. Dat kan niet meer; een bestelling die al liep, blijft bereikbaar.
+- **Kaartverkoop op de dag van het concert.** De verkooppagina zei op de dag zelf al dat het concert geweest was.
+- **Oefensessie vastleggen:** een lid kon geen titel kiezen, omdat de lijst alleen voor de beheerder en de muziekcommissie was. Hetzelfde gold voor de dirigent bij een oefenschema en een concertprogramma.
+- **Uniformen uitgeven:** de uniformcommissie kreeg geen leden te zien om uit te kiezen.
+- **Concerten:** de knoppen voor podiumindeling, gastenlijst en kaartsoorten stonden er ook als hun module uit staat, en gaven dan een lege pagina.
+- **Kopiëren naar het klembord** van een kaartlink of tijdelijk wachtwoord meldt het nu als de browser dat weigert.
 - **Nodemailer bijgewerkt naar versie 10.** Versie 9 had bekende beveiligingsproblemen, waaronder een gedeelde DNS-cache die de TLS-servernaam tussen SMTP-verbindingen kon hergebruiken. Dat raakt een installatie waarin elke vereniging een eigen mailserver heeft. Ook zijn een paar adresverwerkingen opgelost die op een kwaadwillig adres heel traag werden. Er verandert niets aan de instellingen; Node.js 20 of nieuwer is nodig, en Tutti vraagt al 24.
 - **De eerste keer inloggen met een tijdelijk wachtwoord.** De rondleiding legde zich over het formulier voor het eigen wachtwoord en ving elke klik af; hij komt nu pas daarna. Tot het wachtwoord gekozen is (of tweestapsverificatie ingesteld) toont de app alleen het profiel, zonder menu, zoeken en meldingen die toch niets konden laden, en de kop toont de naam van de vereniging in plaats van "Tutti".
 - **Muziekcommissie en dirigent zagen geen leden** bij de opstelling, de bezetting, de buurvoorkeuren, het podium van een concert en "Meerdere leden toevoegen" bij een concert. Die pagina's vroegen de ledenlijst van de beheerder op; ze hebben nu een eigen lijst met alleen naam, instrumenten en orkesten.
@@ -38,6 +70,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Logboek:** een verkeerd wachtwoord of een ongeldige kortingscode kwam als fout met volledige stacktrace in het logboek, tussen de echte storingen. Fouten van de gebruiker zijn nu een waarschuwing.
 - **Kaartfacturen met korting** noemden het volle kaartbedrag als totaal, en de servicekosten verdwenen. De korting staat nu als eigen regel op de factuur, en het totaal is wat de koper betaald heeft.
 - **Kaartfacturen** van twee verenigingen op dezelfde dag kregen hetzelfde nummer, en de tweede gaf een databasefout in plaats van een factuur. Het nummer is nu uniek per vereniging. Dit sliep nog: kaartfacturen worden nog niet automatisch gemaakt.
+- **Tekenen op bladmuziek:** tekeningen werden nooit op de server opgeslagen, ook niet met verbinding. Ze stonden alleen op het apparaat waarop je ze maakte, en bij uitloggen was je ze kwijt. Ze worden nu wel bewaard en staan ook op je andere apparaten. Ook gummen, ongedaan maken, opnieuw en alles wissen blijven bewaard. Tekeningen die nog op een apparaat staan, worden alsnog verstuurd; daar kan er een bij zitten die je eerder had gegumd.
+- **Aantekeningen zonder verbinding:** wat je zonder verbinding tekent, wacht tot de server het heeft, ook als je sessie intussen verloopt. De synchronisatiemelder telt de wijzigingen die echt wachten; hij stond altijd op nul. Uitloggen verstuurt eerst wat er nog wacht, en vraagt het je als dat niet lukt. Neemt de server een tekening niet aan, dan krijg je dat te zien en blijft hij op je apparaat staan.
 - **Genres en instrumenten:** een gewone beheerder kreeg bij een standaarditem de knoppen bewerken en verwijderen, die de server daarna weigerde. Die knoppen zijn weer alleen voor de superbeheerder.
 - **De reservekopiekaart op het dashboard** staat alleen nog bij de superbeheerder. Een reservekopie omvat de hele installatie; een verenigingsbeheerder kreeg de kaart te zien en daarna een foutmelding.
 - **De feedbacklink** onderaan elke pagina wees naar de oude naam van de repository.

@@ -16,6 +16,7 @@
 
 import { registreerPeriodiek, registreerTaak } from './wachtrij';
 import { runNotificationRound } from '../scheduler/seating-notifications';
+import { verstuurHerinneringen } from '../scheduler/herinneringen';
 import { processPendingTasks } from '../scheduler/email-forwarding-retry';
 import { opschoonUur, runCleanup } from '../scheduler/gdpr-cleanup';
 import { getIntervalHours, isBackupEnabled, runBackup } from '../scheduler/backup';
@@ -23,6 +24,14 @@ import { cleanupOldThumbnails } from '../routes/thumbnails';
 import { cleanupTempFiles } from '../routes/pdf-tools';
 import { WACHTWOORDHERSTEL_TAAK, verstuurWachtwoordHerstel } from '../routes/auth';
 import { ruimInlogvertragingenOp } from '../utils/inlogvertraging';
+import {
+  WORKFLOWS_PLANNEN_TAAK,
+  WORKFLOW_UITVOEREN_TAAK,
+  planWorkflows,
+  voerGeplandeWorkflowUit,
+  type UitvoerGegevens,
+} from '../services/workflowPlanner';
+import { KAARTFACTUUR_TAAK, verstuurKaartfactuur } from '../services/kaartfacturen';
 
 const MINUUT = 60 * 1000;
 
@@ -42,6 +51,31 @@ export function registreerStandaardTaken(): void {
     uitvoeren: (gegevens) => verstuurWachtwoordHerstel(gegevens),
   });
 
+  // De factuur van een betaalde kaartbestelling (services/kaartfacturen.ts).
+  // Versturen, dus niet herhaalbaar.
+  registreerTaak<{ orderId: string }>(KAARTFACTUUR_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 5 * MINUUT,
+    uitvoeren: (gegevens) => verstuurKaartfactuur(gegevens),
+  });
+
+  // Workflows op een schema of rond een datum (services/workflowPlanner.ts).
+  // Het plannen zet alleen taken klaar, elk met een eigen sleutel: herhaalbaar.
+  // Het uitvoeren mailt en maakt taken aan: niet herhaalbaar.
+  registreerTaak(WORKFLOWS_PLANNEN_TAAK, {
+    herhaalbaar: true,
+    maxPogingen: 3,
+    uitvoeren: () => {
+      planWorkflows();
+    },
+  });
+  registreerPeriodiek(WORKFLOWS_PLANNEN_TAAK, { sleutelVoor: tijdvak(WORKFLOWS_PLANNEN_TAAK, MINUUT) });
+  registreerTaak<UitvoerGegevens>(WORKFLOW_UITVOEREN_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 30 * MINUUT,
+    uitvoeren: (gegevens, context) => voerGeplandeWorkflowUit(gegevens, context),
+  });
+
   // Opstellingsmeldingen voor repetities: WhatsApp of webhook, vlak voor de
   // repetitie. Versturen, dus niet herhaalbaar.
   registreerTaak('opstelling-meldingen', {
@@ -50,6 +84,17 @@ export function registreerStandaardTaken(): void {
     uitvoeren: () => runNotificationRound(),
   });
   registreerPeriodiek('opstelling-meldingen', { sleutelVoor: tijdvak('opstelling-meldingen', MINUUT) });
+
+  // Herinneringen aan taken, en aan wie nog niet reageerde op een repetitie of
+  // peiling. Versturen, dus niet herhaalbaar.
+  registreerTaak('herinneringen', {
+    herhaalbaar: false,
+    looptijdMs: 30 * MINUUT,
+    uitvoeren: async () => {
+      await verstuurHerinneringen();
+    },
+  });
+  registreerPeriodiek('herinneringen', { sleutelVoor: tijdvak('herinneringen', 15 * MINUUT) });
 
   // Het doorsturen van mail opnieuw proberen voor leden van wie de postbus bij
   // het aanmelden nog niet klaar was. Houdt zelf per lid bij hoe vaak het al

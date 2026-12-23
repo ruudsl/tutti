@@ -71,7 +71,7 @@ export const logRequest = (method: string, path: string, userId?: string) => {
   logger.info(`${method} ${path}`, { userId });
 };
 
-export const logError = (error: Error, context?: Record<string, any>) => {
+export const logError = (error: Error, context?: Record<string, unknown>) => {
   logger.error(error.message, { stack: error.stack, ...context });
 };
 

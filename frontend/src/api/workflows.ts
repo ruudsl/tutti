@@ -25,6 +25,11 @@ export interface WorkflowTrigger {
   daysBefore?: number;
   daysAfter?: number;
   timeOfDay?: string;
+  /**
+   * Sinds wanneer een trigger op schema of datum vanzelf loopt. Leeg bij een
+   * trigger van vóór die functie: die loopt pas na opnieuw opslaan.
+   */
+  automaticSince?: string | null;
   conditions?: Record<string, unknown>;
   isActive: boolean;
 }

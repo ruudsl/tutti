@@ -8,6 +8,8 @@ import { beschermdeFetch } from '../utils/veerkracht';
 import { controleerUitgaandAdres } from '../utils/uitgaandAdres';
 import twilio from 'twilio';
 import { ontsleutelGeheim, versleutelGeheim } from '../utils/encryption';
+import { validate } from '../middleware/validate';
+import { getal, langeTekst, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -100,7 +102,7 @@ router.get(
         .prepare('SELECT id FROM orchestras WHERE id = ? AND association_id = ?')
         .get(orchestraId, authReq.user!.associationId);
       if (!orchestra) {
-        return res.status(404).json({ error: 'Orchestra not found' });
+        return res.status(404).json({ error: 'Orkest niet gevonden.' });
       }
 
       const settings = db
@@ -119,16 +121,30 @@ router.get(
       res.json(voorDeBrowser(settings));
     } catch (error) {
       logger.error('Error fetching notification settings', { error });
-      res.status(500).json({ error: 'Failed to fetch notification settings' });
+      res.status(500).json({ error: 'De meldingsinstellingen konden niet worden opgehaald.' });
     }
   },
 );
+
+const wijzigSettingsSchema = verzoek({
+  notification_type: tekst(50),
+  webhook_url: tekst(4000),
+  twilio_account_sid: tekst(),
+  twilio_auth_token: tekst(),
+  twilio_whatsapp_from: tekst(),
+  twilio_whatsapp_to: tekst(),
+  minutes_before: getal(),
+  enabled: vlag(),
+  include_image: vlag(),
+  message_template: langeTekst(),
+});
 
 // Create or update notification settings
 router.put(
   '/settings/:orchestraId',
   authenticateToken,
   requireRole('admin', 'conductor', 'music_committee'),
+  validate(wijzigSettingsSchema),
   (req: Request, res: Response) => {
     try {
       const { orchestraId } = req.params;
@@ -139,7 +155,7 @@ router.put(
         .prepare('SELECT id FROM orchestras WHERE id = ? AND association_id = ?')
         .get(orchestraId, authReq.user!.associationId);
       if (!orchestra) {
-        return res.status(404).json({ error: 'Orchestra not found' });
+        return res.status(404).json({ error: 'Orkest niet gevonden.' });
       }
 
       const {
@@ -160,13 +176,13 @@ router.put(
       // Validate based on type
       if (notifType === 'whatsapp') {
         if (!twilio_account_sid) {
-          return res.status(400).json({ error: 'twilio_account_sid is required for WhatsApp' });
+          return res.status(400).json({ error: 'Voor WhatsApp is de Twilio Account SID verplicht.' });
         }
         if (!twilio_whatsapp_from) {
-          return res.status(400).json({ error: 'twilio_whatsapp_from is required for WhatsApp' });
+          return res.status(400).json({ error: 'Voor WhatsApp is een afzendernummer verplicht.' });
         }
         if (!twilio_whatsapp_to) {
-          return res.status(400).json({ error: 'twilio_whatsapp_to is required for WhatsApp' });
+          return res.status(400).json({ error: 'Voor WhatsApp is een ontvangernummer verplicht.' });
         }
       }
 
@@ -195,7 +211,7 @@ router.put(
           : null;
 
       if (notifType === 'webhook' && !webhookToSave) {
-        return res.status(400).json({ error: 'webhook_url is required for webhook type' });
+        return res.status(400).json({ error: 'Voor een webhook is een adres verplicht.' });
       }
 
       if (existing) {
@@ -257,7 +273,7 @@ router.put(
       res.json(voorDeBrowser(settings));
     } catch (error) {
       logger.error('Error saving notification settings', { error });
-      res.status(500).json({ error: 'Failed to save notification settings' });
+      res.status(500).json({ error: 'De meldingsinstellingen konden niet worden opgeslagen.' });
     }
   },
 );
@@ -277,7 +293,7 @@ router.delete(
         .prepare('SELECT id FROM orchestras WHERE id = ? AND association_id = ?')
         .get(orchestraId, authReq.user!.associationId);
       if (!orchestra) {
-        return res.status(404).json({ error: 'Orchestra not found' });
+        return res.status(404).json({ error: 'Orkest niet gevonden.' });
       }
 
       db.prepare(`DELETE FROM seating_notification_settings WHERE orchestra_id = ?`).run(orchestraId);
@@ -285,7 +301,7 @@ router.delete(
       res.json({ success: true });
     } catch (error) {
       logger.error('Error deleting notification settings', { error });
-      res.status(500).json({ error: 'Failed to delete notification settings' });
+      res.status(500).json({ error: 'De meldingsinstellingen konden niet worden verwijderd.' });
     }
   },
 );
@@ -311,7 +327,7 @@ router.get(
         )
         .get(rehearsalId, authReq.user!.associationId);
       if (!rehearsal) {
-        return res.status(404).json({ error: 'Rehearsal not found' });
+        return res.status(404).json({ error: 'Repetitie niet gevonden.' });
       }
 
       const logs = db
@@ -327,7 +343,7 @@ router.get(
       res.json(logs);
     } catch (error) {
       logger.error('Error fetching notification logs', { error });
-      res.status(500).json({ error: 'Failed to fetch notification logs' });
+      res.status(500).json({ error: 'Het meldingenlogboek kon niet worden opgehaald.' });
     }
   },
 );
@@ -461,11 +477,11 @@ router.post(
       | undefined;
 
     if (!rehearsal) {
-      return res.status(404).json({ error: 'Rehearsal not found' });
+      return res.status(404).json({ error: 'Repetitie niet gevonden.' });
     }
 
     if (!rehearsal.orchestra_id) {
-      return res.status(400).json({ error: 'Rehearsal has no orchestra assigned' });
+      return res.status(400).json({ error: 'Bij deze repetitie hoort geen orkest.' });
     }
 
     // Get notification settings
@@ -478,7 +494,7 @@ router.post(
       .get(rehearsal.orchestra_id) as NotificationSettings | undefined;
 
     if (!settings) {
-      return res.status(400).json({ error: 'No notification settings configured for this orchestra' });
+      return res.status(400).json({ error: 'Voor dit orkest zijn geen meldingen ingesteld.' });
     }
 
     // Get seating arrangement
@@ -503,7 +519,7 @@ router.post(
     }[];
 
     if (seating.length === 0) {
-      return res.status(400).json({ error: 'No seating arrangement generated for this rehearsal' });
+      return res.status(400).json({ error: 'Voor deze repetitie is nog geen opstelling gemaakt.' });
     }
 
     // Group by row
@@ -620,22 +636,26 @@ router.post(
       ).run(result.error?.substring(0, 500), logId);
 
       logger.error('Notification failed', { error: result.error });
-      res.status(500).json({ error: 'Failed to send notification', details: result.error });
+      res.status(500).json({ error: 'De melding kon niet worden verstuurd.', details: result.error });
     }
   }),
 );
+
+const nieuwTestTwilioSchema = verzoek({
+  account_sid: verplicht('Vul alle velden van Twilio in.'),
+  auth_token: verplicht('Vul alle velden van Twilio in.'),
+  whatsapp_from: verplicht('Vul alle velden van Twilio in.'),
+  whatsapp_to: verplicht('Vul alle velden van Twilio in.'),
+});
 
 // Test Twilio connection
 router.post(
   '/test-twilio',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwTestTwilioSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { account_sid, auth_token, whatsapp_from, whatsapp_to } = req.body;
-
-    if (!account_sid || !auth_token || !whatsapp_from || !whatsapp_to) {
-      return res.status(400).json({ error: 'All Twilio fields are required' });
-    }
 
     const client = twilio(account_sid, auth_token);
 

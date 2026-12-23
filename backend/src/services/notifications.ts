@@ -5,7 +5,10 @@ import { sendEmail } from '../utils/email';
 import { ontsnapHtml, veiligeLink } from '../templates/emails/htmlVeilig';
 import { sendWhatsAppNotification, isWhatsAppConfigured } from './whatsapp';
 import { sendTelegramNotification, isTelegramConfigured } from './telegram';
+import { taalVan } from './taal';
+import type { EmailLanguage } from '../templates/emails';
 import webpush from 'web-push';
+import type { Rij } from '../database/rijen';
 
 // Configure web-push if VAPID keys are set
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
@@ -42,15 +45,12 @@ const typeToPreference: Record<NotificationType, string> = {
   general: 'general',
 };
 
-// Channel priority order (default)
-const DEFAULT_CHANNEL_PRIORITY: NotificationChannel[] = ['push', 'email', 'telegram', 'whatsapp'];
-
 export interface NotificationPayload {
   userId: string;
   type: NotificationType;
   title: string;
   body: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   channels?: NotificationChannel[]; // Override channels to use
   associationId?: string; // For email config
 }
@@ -108,7 +108,7 @@ export function getUserPreferences(userId: string): UserNotificationPreferences 
         SELECT * FROM notification_preferences WHERE user_id = ?
     `,
     )
-    .get(userId) as any;
+    .get(userId) as Rij<'notification_preferences'>;
 
   // Create default preferences if not exists
   if (!prefs) {
@@ -289,7 +289,7 @@ export function updateUserPreferences(
   }
 
   const sqlUpdates: string[] = [];
-  const params: any[] = [];
+  const params: unknown[] = [];
 
   // Map preference names to columns
   const fieldMap: Record<string, string> = {
@@ -473,6 +473,37 @@ export async function sendNotification(payload: NotificationPayload): Promise<{
   };
 }
 
+/** De vaste tekst om een melding heen, in de taal van het lid. */
+const OMLIJSTING: Record<
+  EmailLanguage,
+  { aanhef: string; knop: string; bekijk: string; waarom: string; groet: string; team: string }
+> = {
+  nl: {
+    aanhef: 'Hallo',
+    knop: 'Bekijken in app',
+    bekijk: 'Bekijk in app',
+    waarom: 'Je ontvangt deze e-mail omdat je notificaties hebt ingeschakeld in de Harmonie app.',
+    groet: 'Met vriendelijke groet,',
+    team: 'Het Harmonie Team',
+  },
+  en: {
+    aanhef: 'Hello',
+    knop: 'View in app',
+    bekijk: 'View in app',
+    waarom: 'You receive this email because notifications are switched on in the Harmonie app.',
+    groet: 'Kind regards,',
+    team: 'The Harmonie Team',
+  },
+  de: {
+    aanhef: 'Hallo',
+    knop: 'In der App ansehen',
+    bekijk: 'In der App ansehen',
+    waarom: 'Du erhältst diese E-Mail, weil Benachrichtigungen in der Harmonie-App eingeschaltet sind.',
+    groet: 'Mit freundlichen Grüßen',
+    team: 'Das Harmonie-Team',
+  },
+};
+
 /**
  * Send email notification
  */
@@ -480,7 +511,7 @@ async function sendEmailNotification(
   userId: string,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   associationId?: string,
 ): Promise<boolean> {
   const user = db.prepare(`SELECT email, first_name FROM users WHERE id = ?`).get(userId) as
@@ -489,6 +520,7 @@ async function sendEmailNotification(
     return false;
   }
 
+  const om = OMLIJSTING[taalVan(userId)];
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
   const actionUrl = data?.url ? `${frontendUrl}${data.url}` : frontendUrl;
 
@@ -521,13 +553,13 @@ async function sendEmailNotification(
       <h2 style="margin: 0;">${titelHtml}</h2>
     </div>
     <div class="content">
-      <p>Hallo ${naamHtml},</p>
+      <p>${om.aanhef} ${naamHtml},</p>
       <p>${tekstHtml}</p>
-      ${linkHtml ? `<a href="${linkHtml}" class="button">Bekijken in app</a>` : ''}
+      ${linkHtml ? `<a href="${linkHtml}" class="button">${om.knop}</a>` : ''}
     </div>
     <div class="footer">
-      <p>Je ontvangt deze e-mail omdat je notificaties hebt ingeschakeld in de Harmonie app.</p>
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>${om.waarom}</p>
+      <p>${om.groet}<br>${om.team}</p>
     </div>
   </div>
 </body>
@@ -537,7 +569,7 @@ async function sendEmailNotification(
   return sendEmail({
     to: user.email,
     subject: `Harmonie: ${title}`,
-    text: `Hallo ${user.first_name},\n\n${body}\n\n${data?.url ? `Bekijk in app: ${actionUrl}` : ''}\n\nMet vriendelijke groet,\nHet Harmonie Team`,
+    text: `${om.aanhef} ${user.first_name},\n\n${body}\n\n${data?.url ? `${om.bekijk}: ${actionUrl}` : ''}\n\n${om.groet}\n${om.team}`,
     html,
     associationId,
   });
@@ -602,7 +634,7 @@ export async function notifyOrchestra(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
@@ -629,7 +661,7 @@ export async function notifyInstrumentSection(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db
@@ -657,7 +689,7 @@ export async function notifyAssociation(
   type: NotificationType,
   title: string,
   body: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   excludeUserId?: string,
 ): Promise<void> {
   const users = db

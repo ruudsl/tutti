@@ -45,6 +45,11 @@ import type { ReactNode } from 'react';
 import Concerts from '../Concerts';
 import * as api from '../../api';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; hier staat alles aan.
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
+}));
+
 vi.mock('../../api');
 
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
@@ -106,7 +111,7 @@ function zetApiKlaar(): void {
     mostPlayedPieces: [],
   });
   vi.mocked(api.getBezettingsLeden).mockResolvedValue([]);
-  vi.mocked(api.getMusicTitles).mockResolvedValue([]);
+  vi.mocked(api.getTitelkeuze).mockResolvedValue([]);
   vi.mocked(api.getPieceHistory).mockResolvedValue({
     title: '',
     playCount: 0,
@@ -194,10 +199,10 @@ describe('concertpagina - vastgelegd gedrag vóór het opknippen', () => {
   });
 
   // De pagina haalt bij het openen meer op dan de lijst zelf: de filters
-  // (jaren, soorten), de statistieken voor het tweede tabblad, de leden voor de
-  // aanwezigheidsmodal en de repertoiretitels voor de setlijstbouwer. Dat is
+  // (jaren, soorten), de statistieken voor het tweede tabblad en de
+  // repertoiretitels voor de setlijstbouwer. Dat is
   // bestaand gedrag; het gaat erom dat het niet stilletjes verandert.
-  it('haalt bij het openen zes onderdelen op', async () => {
+  it('haalt bij het openen vijf onderdelen op, en de ledenlijst nog niet', async () => {
     render(<Concerts />, { wrapper: wikkel });
     await wachtTotGeladen();
 
@@ -206,9 +211,10 @@ describe('concertpagina - vastgelegd gedrag vóór het opknippen', () => {
       expect(api.getConcertTypes).toHaveBeenCalled();
       expect(api.getConcertYears).toHaveBeenCalled();
       expect(api.getConcertStatistics).toHaveBeenCalled();
-      expect(api.getBezettingsLeden).toHaveBeenCalled();
-      expect(api.getMusicTitles).toHaveBeenCalled();
+      expect(api.getTitelkeuze).toHaveBeenCalled();
     });
+    // Die is er voor het venster om leden toe te voegen en komt pas daar.
+    expect(api.getBezettingsLeden).not.toHaveBeenCalled();
   });
 
   // Deze drie hangen aan een gekozen concert of een ingetypte titel. Gaat die

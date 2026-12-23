@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { showSuccess, showError } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 export function CategoriesModal({
   categories,
@@ -31,8 +32,8 @@ export function CategoriesModal({
       showSuccess(t('contacts.categoryCreated'));
       setNewCategory({ name: '', color: '' });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorCreateCategory'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorCreateCategory')));
     },
   });
 
@@ -44,8 +45,8 @@ export function CategoriesModal({
       showSuccess(t('contacts.categoryUpdated'));
       setEditingId(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorUpdateCategory'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorUpdateCategory')));
     },
   });
 
@@ -55,8 +56,8 @@ export function CategoriesModal({
       queryClient.invalidateQueries({ queryKey: ['contact-categories'] });
       showSuccess(t('contacts.categoryDeleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorDeleteCategory'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorDeleteCategory')));
     },
   });
 

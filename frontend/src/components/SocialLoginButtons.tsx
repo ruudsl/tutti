@@ -67,7 +67,7 @@ export default function SocialLoginButtons({
         setProvidersLoading(false);
       }
     };
-    fetchProviders();
+    void fetchProviders();
   }, []);
 
   const handleSocialLogin = async (provider: 'google' | 'facebook') => {

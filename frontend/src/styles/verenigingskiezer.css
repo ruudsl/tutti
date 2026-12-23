@@ -1,0 +1,172 @@
+/* De verenigingskiezer en de uitlijning van formulieren. */
+
+/* ===========================================
+   Association Switcher
+   =========================================== */
+
+.association-switcher {
+  position: relative;
+}
+
+.association-switcher-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  max-width: 200px;
+}
+
+.association-switcher-trigger:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+}
+
+.association-switcher-trigger .association-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: left;
+}
+
+.association-switcher-dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  min-width: 250px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.association-switcher-dropdown .dropdown-header {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-hover);
+}
+
+.association-switcher-dropdown .dropdown-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.association-switcher-dropdown .dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.association-switcher-dropdown .dropdown-item:hover {
+  background: var(--surface-hover);
+}
+
+.association-switcher-dropdown .dropdown-item.active {
+  background: var(--primary-light);
+}
+
+.association-switcher-dropdown .dropdown-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.association-switcher-dropdown .association-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.association-switcher-dropdown .association-display-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.association-switcher-dropdown .association-role {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.association-switcher-dropdown .check-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .association-switcher-trigger {
+    padding: var(--space-2);
+  }
+
+  .association-switcher-trigger .association-name {
+    display: none;
+  }
+
+  .association-switcher-dropdown {
+    right: auto;
+    left: 0;
+    min-width: 200px;
+  }
+}
+
+/* ===== Form alignment fixes ===== */
+/* Ensure consistent form-control layout in modals */
+.modal .form-control {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.modal .form-control .label {
+  padding-bottom: 0.25rem;
+}
+
+.modal .form-control .label .label-text {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+/* Ensure inputs/selects/textareas fill their container */
+.modal .form-control .input,
+.modal .form-control .select,
+.modal .form-control .textarea {
+  width: 100%;
+}
+
+/* Consistent grid alignment for forms */
+.modal .grid {
+  align-items: start;
+}
+
+/* Fix input heights to be consistent */
+.modal .input,
+.modal .select {
+  height: 2.5rem;
+}
+
+.modal .input-sm,
+.modal .select-sm {
+  height: 2rem;
+}

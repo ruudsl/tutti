@@ -122,7 +122,7 @@ export function useTheme() {
   };
 
   useEffect(() => {
-    loadTheme();
+    void loadTheme();
 
     const handler = () => loadTheme();
     window.addEventListener('theme-updated', handler);

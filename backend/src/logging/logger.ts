@@ -106,7 +106,7 @@ export const logRequest = (
 /**
  * Log an error with context
  */
-export const logError = (error: Error, context?: Record<string, any>): void => {
+export const logError = (error: Error, context?: Record<string, unknown>): void => {
   logger.error(error.message, {
     type: 'error',
     stack: error.stack,
@@ -118,7 +118,7 @@ export const logError = (error: Error, context?: Record<string, any>): void => {
 /**
  * Log authentication events
  */
-export const logAuth = (action: string, userId: string, success: boolean, details?: Record<string, any>): void => {
+export const logAuth = (action: string, userId: string, success: boolean, details?: Record<string, unknown>): void => {
   const level = success ? 'info' : 'warn';
   logger[level](`Auth: ${action}`, {
     type: 'auth',
@@ -144,7 +144,7 @@ export const logDb = (operation: string, table: string, recordId?: string, durat
 /**
  * Log security events
  */
-export const logSecurity = (event: string, details: Record<string, any>): void => {
+export const logSecurity = (event: string, details: Record<string, unknown>): void => {
   logger.warn(`Security: ${event}`, {
     type: 'security',
     event,
@@ -155,7 +155,12 @@ export const logSecurity = (event: string, details: Record<string, any>): void =
 /**
  * Log performance metrics
  */
-export const logPerformance = (metric: string, value: number, unit: string, details?: Record<string, any>): void => {
+export const logPerformance = (
+  metric: string,
+  value: number,
+  unit: string,
+  details?: Record<string, unknown>,
+): void => {
   logger.info(`Performance: ${metric}`, {
     type: 'performance',
     metric,
@@ -168,7 +173,7 @@ export const logPerformance = (metric: string, value: number, unit: string, deta
 /**
  * Log startup events
  */
-export const logStartup = (message: string, details?: Record<string, any>): void => {
+export const logStartup = (message: string, details?: Record<string, unknown>): void => {
   logger.info(`Startup: ${message}`, {
     type: 'startup',
     ...details,
@@ -178,7 +183,7 @@ export const logStartup = (message: string, details?: Record<string, any>): void
 /**
  * Create a child logger with additional context
  */
-export const createChildLogger = (context: Record<string, any>): winston.Logger => {
+export const createChildLogger = (context: Record<string, unknown>): winston.Logger => {
   return logger.child(context);
 };
 

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 
 interface WebSocketState {
   isConnected: boolean;
-  lastMessage: any;
+  lastMessage: unknown;
 }
 
 interface ChatMessage {
@@ -34,7 +34,7 @@ interface Notification {
   type: string;
   title: string;
   body: string;
-  data?: any;
+  data?: unknown;
 }
 
 type EventCallback<T> = (data: T) => void;
@@ -164,7 +164,7 @@ export function useWebSocket() {
     ];
 
     events.forEach((event) => {
-      socket.on(event, (data: any) => {
+      socket.on(event, (data: unknown) => {
         setState((prev) => ({ ...prev, lastMessage: { event, data } }));
         const callbacks = listenersRef.current.get(event);
         if (callbacks) {
@@ -195,7 +195,7 @@ export function useWebSocket() {
     };
   }, []);
 
-  const emit = useCallback((event: string, data: any) => {
+  const emit = useCallback((event: string, data: unknown) => {
     if (socketRef.current?.connected) {
       socketRef.current.emit(event, data);
     }

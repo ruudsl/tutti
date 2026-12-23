@@ -23,13 +23,17 @@ export default tseslint.config(
   // eslint console en process als onbekend, terwijl dat daar juist de normale
   // manier van werken is.
   {
-    files: ['scripts/**/*.{js,mjs}'],
+    files: ['scripts/**/*.{js,mjs}', '.claude/skills/**/*.mjs'],
     languageOptions: {
       globals: {
         console: 'readonly',
         process: 'readonly',
         fetch: 'readonly',
         URL: 'readonly',
+        setTimeout: 'readonly',
+        Buffer: 'readonly',
+        // In de browser, binnen page.evaluate en addInitScript
+        Storage: 'readonly',
       },
     },
   },
@@ -79,5 +83,40 @@ export default tseslint.config(
       'react-hooks/refs': 'warn',
       'react-hooks/static-components': 'warn',
     },
+  },
+
+  // Een promise zonder await, catch of void slikt zijn fout in: de gebruiker
+  // ziet niets gebeuren en het logboek ook niets. Deze regel heeft typen nodig
+  // en geldt daarom alleen voor de broncode, niet voor de tests.
+  {
+    files: ['backend/src/**/*.ts', 'frontend/src/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        project: ['backend/tsconfig.json', 'frontend/tsconfig.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          // Deze vangen hun fouten zelf af: React Query zet ze op de query, de
+          // router op de route.
+          allowForKnownSafeCalls: [
+            { from: 'package', package: '@tanstack/query-core', name: ['invalidateQueries', 'refetch'] },
+            { from: 'package', package: 'react-router', name: ['NavigateFunction'] },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Meldingen en vragen gaan via utils/toast.ts en hooks/useConfirm.tsx. Een
+    // venster van de browser zelf blokkeert de pagina en volgt de taal en het
+    // thema van de app niet.
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: { 'no-alert': 'error' },
   },
 );

@@ -10,6 +10,8 @@ import { GdprExport } from '../components/GdprExport';
 import NotificationPreferences from '../components/NotificationPreferences';
 import { CalendarSync } from '../components/CalendarSync';
 import { CustomFieldsSection } from '../components/CustomFields';
+import { MijnUitleningen } from '../components/MijnUitleningen';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -60,8 +62,8 @@ export default function Profile() {
       if (user?.mustChangePassword) {
         await refreshProfile().catch(() => undefined);
       }
-    } catch (error: any) {
-      setPasswordError(error.response?.data?.error || t('profile.changePassword.wrongCurrent'));
+    } catch (error) {
+      setPasswordError(foutmelding(error, t('profile.changePassword.wrongCurrent')));
     } finally {
       setIsChangingPassword(false);
     }
@@ -73,8 +75,8 @@ export default function Profile() {
     try {
       const data = await setupMfa();
       setMfaSetup({ qrCode: data.qrCode, secret: data.secret });
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorSetup'));
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorSetup')));
     } finally {
       setIsSettingUpMfa(false);
     }
@@ -88,9 +90,9 @@ export default function Profile() {
       setMfaSuccess(t('profile.mfa.enableSuccess'));
       setMfaSetup(null);
       setMfaCode('');
-      refreshProfile();
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorEnable'));
+      void refreshProfile();
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorEnable')));
     }
   };
 
@@ -102,9 +104,9 @@ export default function Profile() {
       await disableMfa(disablePassword);
       setMfaSuccess(t('profile.mfa.disableSuccess'));
       setDisablePassword('');
-      refreshProfile();
-    } catch (error: any) {
-      setMfaError(error.response?.data?.error || t('mfa.errorDisable'));
+      void refreshProfile();
+    } catch (error) {
+      setMfaError(foutmelding(error, t('mfa.errorDisable')));
     } finally {
       setIsDisablingMfa(false);
     }
@@ -202,6 +204,8 @@ export default function Profile() {
           {user?.id && !user.tweestapInstellenVerplicht && (
             <CustomFieldsSection entityType="user" entityId={user.id} editable={true} className="mt-3" />
           )}
+
+          {!user?.tweestapInstellenVerplicht && <MijnUitleningen />}
 
           {/* MFA Section */}
           <div className="card mt-2">

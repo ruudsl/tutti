@@ -17,7 +17,9 @@ import {
 } from '../middleware/auth';
 import { registerSession, revokeUserSessions, hashToken } from '../utils/sessionStore';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
+import { z } from 'zod';
 import { validate } from '../middleware/validate';
+import { TALEN } from '../services/taal';
 import { loginSchema, changePasswordSchema, resetPasswordSchema } from '../validation/schemas';
 import {
   inlogSleutel,
@@ -38,6 +40,7 @@ import {
   deleteRecoveryCodes,
   consumeRecoveryCode,
 } from '../utils/mfa';
+import { tekst, verplicht, verzoek } from '../utils/velden';
 
 // Rate limiter for login: 5 attempts per 15 minutes per IP
 const loginRateLimiter = rateLimit({
@@ -105,6 +108,7 @@ interface User {
   mfa_enabled: boolean;
   /** 1 zolang het lid nog het tijdelijke wachtwoord van de aanmelding heeft. */
   moet_wachtwoord_wijzigen: number | null;
+  taal: string | null;
 }
 
 const GENERIC_LOCKOUT_MESSAGE = 'Te veel mislukte pogingen, probeer later opnieuw.';
@@ -376,6 +380,7 @@ router.post(
         // En daarna naar het instellen van tweestapsverificatie, als de
         // vereniging die verplicht; zie services/tweestapVerplicht.ts.
         tweestapInstellenVerplicht: moetTweestapInstellen(Boolean(user.mfa_enabled), user.role, user.association_id),
+        taal: user.taal,
       },
     });
   }),
@@ -460,7 +465,7 @@ router.get(
       .prepare(
         `
         SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.association_id,
-               u.mfa_enabled, u.moet_wachtwoord_wijzigen, COALESCE(a.display_name, a.name) as association_name
+               u.mfa_enabled, u.moet_wachtwoord_wijzigen, u.taal, COALESCE(a.display_name, a.name) as association_name
         FROM users u
         LEFT JOIN associations a ON u.association_id = a.id
         WHERE u.id = ?
@@ -507,9 +512,48 @@ router.get(
       mfaEnabled: Boolean(user.mfa_enabled),
       mustChangePassword: Boolean(user.moet_wachtwoord_wijzigen),
       tweestapInstellenVerplicht: moetTweestapInstellen(Boolean(user.mfa_enabled), user.role, user.association_id),
+      taal: user.taal,
       instruments,
       orchestras,
     });
+  }),
+);
+
+const taalSchema = z.object({ taal: z.enum(TALEN) });
+
+/**
+ * @swagger
+ * /auth/taal:
+ *   put:
+ *     summary: De taal waarin je mail en meldingen krijgt
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [taal]
+ *             properties:
+ *               taal:
+ *                 type: string
+ *                 enum: [nl, en, de]
+ *     responses:
+ *       200:
+ *         description: Bewaard
+ *       400:
+ *         description: Onbekende taal
+ */
+router.put(
+  '/taal',
+  authenticateTokenBijTijdelijkWachtwoord,
+  validate(taalSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { taal } = req.body as z.infer<typeof taalSchema>;
+    db.prepare('UPDATE users SET taal = ? WHERE id = ?').run(taal, req.user!.id);
+    res.json({ taal });
   }),
 );
 
@@ -544,8 +588,9 @@ router.get(
 router.post(
   '/change-password',
   authenticateTokenBijTijdelijkWachtwoord,
+  validate(changePasswordSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+    const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
 
     const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user!.id) as
       { password_hash: string } | undefined;
@@ -648,6 +693,8 @@ router.post(
   }),
 );
 
+const nieuwMfaEnableSchema = verzoek({ code: verplicht('Verificatie code is verplicht.', 50) });
+
 /**
  * @swagger
  * /auth/mfa/enable:
@@ -687,12 +734,9 @@ router.post(
 router.post(
   '/mfa/enable',
   authenticateTokenBijTweestapInstellen,
+  validate(nieuwMfaEnableSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatie code is verplicht.');
-    }
 
     const user = db.prepare('SELECT mfa_secret, mfa_enabled FROM users WHERE id = ?').get(req.user!.id) as
       { mfa_secret: string | null; mfa_enabled: boolean } | undefined;
@@ -741,6 +785,11 @@ router.post(
   }),
 );
 
+const nieuwMfaDisableSchema = verzoek({
+  password: verplicht('Wachtwoord is verplicht om MFA uit te schakelen.', 1000),
+  code: tekst(50),
+});
+
 /**
  * @swagger
  * /auth/mfa/disable:
@@ -782,12 +831,9 @@ router.post(
 router.post(
   '/mfa/disable',
   authenticateToken,
+  validate(nieuwMfaDisableSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { password, code } = req.body;
-
-    if (!password) {
-      throw new ApiError(400, 'Wachtwoord is verplicht om MFA uit te schakelen.');
-    }
 
     const user = db
       .prepare('SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = ?')
@@ -880,6 +926,8 @@ router.get(
   }),
 );
 
+const nieuwMfaRecoveryCodesRegenerateSchema = verzoek({ code: verplicht('Verificatie code is verplicht.', 50) });
+
 /**
  * @swagger
  * /auth/mfa/recovery-codes/regenerate:
@@ -921,12 +969,9 @@ router.get(
 router.post(
   '/mfa/recovery-codes/regenerate',
   authenticateToken,
+  validate(nieuwMfaRecoveryCodesRegenerateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { code } = req.body;
-
-    if (!code) {
-      throw new ApiError(400, 'Verificatie code is verplicht.');
-    }
 
     const user = db.prepare('SELECT mfa_secret, mfa_enabled FROM users WHERE id = ?').get(req.user!.id) as
       { mfa_secret: string | null; mfa_enabled: boolean } | undefined;
@@ -966,6 +1011,8 @@ router.post(
   }),
 );
 
+const nieuwForgotPasswordSchema = verzoek({ email: verplicht('E-mailadres is verplicht.') });
+
 /**
  * @swagger
  * /auth/forgot-password:
@@ -999,12 +1046,9 @@ router.post(
 router.post(
   '/forgot-password',
   passwordResetRateLimiter,
+  validate(nieuwForgotPasswordSchema),
   asyncHandler(async (req, res) => {
     const { email } = req.body;
-
-    if (!email) {
-      throw new ApiError(400, 'E-mailadres is verplicht.');
-    }
 
     // Always return success to prevent email enumeration
     const successMessage =
@@ -1041,9 +1085,19 @@ export const WACHTWOORDHERSTEL_TAAK = 'wachtwoordherstel-mail';
  */
 export async function verstuurWachtwoordHerstel(gegevens: { userId: string }): Promise<void> {
   const user = db
-    .prepare('SELECT id, email, first_name, last_name, association_id FROM users WHERE id = ? AND deleted_at IS NULL')
+    .prepare(
+      'SELECT id, email, first_name, last_name, association_id, taal FROM users WHERE id = ? AND deleted_at IS NULL',
+    )
     .get(gegevens.userId) as
-    { id: string; email: string; first_name: string; last_name: string; association_id: string | null } | undefined;
+    | {
+        id: string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        association_id: string | null;
+        taal: string | null;
+      }
+    | undefined;
 
   if (!user) {
     // Intussen verwijderd: niets te versturen.
@@ -1071,7 +1125,7 @@ export async function verstuurWachtwoordHerstel(gegevens: { userId: string }): P
   ).run(tokenId, user.id, hashResetToken(token), expiresAt.toISOString());
 
   const userName = `${user.first_name} ${user.last_name}`;
-  const emailSent = await sendPasswordResetEmail(user.email, token, userName, user.association_id);
+  const emailSent = await sendPasswordResetEmail(user.email, token, userName, user.association_id, user.taal);
 
   if (!emailSent) {
     throw new Error(`Herstelmail kon niet worden verstuurd voor gebruiker ${user.id}`);

@@ -23,9 +23,21 @@ interface ExecutionContext {
   triggeredBy: string;
   entityType?: string;
   entityId?: string;
-  entityData?: Record<string, any>;
+  entityData?: Record<string, unknown>;
   userId?: string;
   log: string[];
+}
+
+/**
+ * Zet de rest van een workflow op een later moment klaar, in plaats van te
+ * wachten. Zie services/workflowPlanner.ts.
+ */
+export type Uitstel = (executionId: string, vanafActie: number, minuten: number) => void;
+
+interface Uitkomst {
+  executionId: string;
+  success: boolean;
+  error?: string;
 }
 
 export async function executeWorkflow(
@@ -35,7 +47,8 @@ export async function executeWorkflow(
   userId?: string,
   entityType?: string,
   entityId?: string,
-): Promise<{ executionId: string; success: boolean; error?: string }> {
+  uitstel?: Uitstel,
+): Promise<Uitkomst> {
   // Alle triggers - handmatig, gepland, op gebeurtenis - komen hier langs, dus
   // deze ene controle dekt ze allemaal. Een vereniging die de module
   // Workflow-automatisering uit heeft staan, moet ook geen mails of taken meer
@@ -77,6 +90,55 @@ export async function executeWorkflow(
     log: [],
   };
 
+  return voerActiesUit(context, 0, uitstel);
+}
+
+/** Ga verder na een vertraging, in dezelfde uitvoering. */
+export async function vervolgWorkflow(
+  executionId: string,
+  associationId: string,
+  vanafActie: number,
+  uitstel: Uitstel,
+): Promise<Uitkomst> {
+  const uitvoering = db
+    .prepare(
+      `SELECT e.workflow_id, e.triggered_by, e.entity_type, e.entity_id, e.execution_log
+       FROM workflow_executions e JOIN workflows w ON w.id = e.workflow_id
+       WHERE e.id = ? AND w.association_id = ? AND w.deleted_at IS NULL AND e.status = 'running'`,
+    )
+    .get(executionId, associationId) as
+    | {
+        workflow_id: string;
+        triggered_by: string;
+        entity_type: string | null;
+        entity_id: string | null;
+        execution_log: string | null;
+      }
+    | undefined;
+  if (!uitvoering) return { executionId, success: false, error: 'De uitvoering loopt niet meer.' };
+
+  const context: ExecutionContext = {
+    workflowId: uitvoering.workflow_id,
+    executionId,
+    associationId,
+    triggeredBy: uitvoering.triggered_by,
+    entityType: uitvoering.entity_type ?? undefined,
+    entityId: uitvoering.entity_id ?? undefined,
+    log: uitvoering.execution_log ? (JSON.parse(uitvoering.execution_log) as string[]) : [],
+  };
+  return voerActiesUit(context, vanafActie, uitstel);
+}
+
+/** De vertraging van deze actie in minuten, of 0 als er niet gewacht wordt. */
+function minutenVertraging(action: WorkflowAction, context: ExecutionContext): number {
+  if (action.action_type !== 'delay') return 0;
+  if (action.conditions && !evaluateConditions(JSON.parse(action.conditions), context)) return 0;
+  return Math.min(Number(JSON.parse(action.config || '{}').minutes) || 0, MAX_VERTRAGING_MINUTEN);
+}
+
+async function voerActiesUit(context: ExecutionContext, vanaf: number, uitstel?: Uitstel): Promise<Uitkomst> {
+  const { executionId, workflowId, associationId, entityType, entityId } = context;
+
   try {
     // Load entity data if available
     if (entityType && entityId) {
@@ -101,8 +163,18 @@ export async function executeWorkflow(
     context.log.push(`Found ${actions.length} actions to execute`);
 
     // Execute each action
-    for (const action of actions) {
-      await executeAction(action, context);
+    for (let i = vanaf; i < actions.length; i++) {
+      const minuten = uitstel ? minutenVertraging(actions[i], context) : 0;
+      if (uitstel && minuten > 0) {
+        context.log.push(`Gaat verder over ${minuten} minuten`);
+        db.prepare('UPDATE workflow_executions SET execution_log = ? WHERE id = ?').run(
+          JSON.stringify(context.log),
+          executionId,
+        );
+        uitstel(executionId, i + 1, minuten);
+        return { executionId, success: true };
+      }
+      await executeAction(actions[i], context);
     }
 
     // Mark as completed
@@ -176,7 +248,7 @@ async function executeSendEmail(config: Record<string, any>, context: ExecutionC
   if (recipientType === 'specific' && recipientEmail) {
     recipients = [recipientEmail];
   } else if (recipientType === 'entity_user' && context.entityData?.email) {
-    recipients = [context.entityData.email];
+    recipients = [String(context.entityData.email)];
   } else if (recipientType === 'all_members') {
     const members = db
       .prepare(
@@ -266,7 +338,7 @@ async function executeSendNotification(config: Record<string, any>, context: Exe
   if (recipientType === 'specific' && recipientUserId) {
     userIds = [recipientUserId];
   } else if (recipientType === 'entity_user' && context.entityData?.userId) {
-    userIds = [context.entityData.userId];
+    userIds = [String(context.entityData.userId)];
   } else if (recipientType === 'all_members') {
     const members = db
       .prepare(
@@ -315,7 +387,7 @@ async function executeCreateTask(config: Record<string, any>, context: Execution
   if (assigneeType === 'specific' && assigneeUserId) {
     assignee = assigneeUserId;
   } else if (assigneeType === 'entity_user' && context.entityData?.userId) {
-    assignee = context.entityData.userId;
+    assignee = String(context.entityData.userId);
   }
 
   if (assignee && !hoortBijVereniging(assignee, context.associationId)) {
@@ -479,11 +551,14 @@ async function executeWebhook(config: Record<string, any>, context: ExecutionCon
   }
 }
 
+/** Zo lang duurt een vertraging hooguit. */
+const MAX_VERTRAGING_MINUTEN = 5;
+
 async function executeDelay(config: Record<string, any>, context: ExecutionContext): Promise<void> {
   const { minutes } = config;
   if (minutes && minutes > 0) {
-    await new Promise((resolve) => setTimeout(resolve, Math.min(minutes, 5) * 60 * 1000));
-    context.log.push(`Delayed ${Math.min(minutes, 5)} minutes`);
+    await new Promise((resolve) => setTimeout(resolve, Math.min(minutes, MAX_VERTRAGING_MINUTEN) * 60 * 1000));
+    context.log.push(`Delayed ${Math.min(minutes, MAX_VERTRAGING_MINUTEN)} minutes`);
   }
 }
 
@@ -564,14 +639,14 @@ async function loadEntityData(
   entityType: string,
   entityId: string,
   associationId: string,
-): Promise<Record<string, any> | undefined> {
+): Promise<Record<string, unknown> | undefined> {
   const tableName = getTableName(entityType);
   if (!tableName) return undefined;
 
   try {
     const data = db
       .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND association_id = ?`)
-      .get(entityId, associationId) as Record<string, any> | undefined;
+      .get(entityId, associationId) as Record<string, unknown> | undefined;
     return data;
   } catch {
     return undefined;
@@ -621,14 +696,48 @@ export function controleerDatumveld(
 }
 
 /**
+ * De rijen van deze vereniging waarvan het datumveld op deze dag staat.
+ *
+ * Verwijderde rijen doen niet mee, en leden alleen als ze actief zijn: een
+ * herinnering hoort niet naar iemand die al weg is. Met `nogNietVoor` vallen
+ * ook de rijen af waar die workflow al eens voor gelopen heeft
+ * (run_once_per_entity). Eerst controleerDatumveld aanroepen: de tabel en het
+ * veld gaan als naam de query in.
+ */
+export function rijenOpDatum(
+  associationId: string,
+  entiteit: string,
+  veld: string,
+  datum: string,
+  nogNietVoor?: string,
+): string[] {
+  const fout = controleerDatumveld(entiteit, veld);
+  if (fout) throw new Error(fout);
+  const tabel = getTableName(entiteit) as string;
+  const waarden = [datum, associationId];
+  let extra = kolommenVan(tabel).has('deleted_at') ? ' AND r.deleted_at IS NULL' : '';
+  if (tabel === 'users') extra += " AND r.status = 'active'";
+  if (nogNietVoor) {
+    extra += ` AND NOT EXISTS (SELECT 1 FROM workflow_executions e
+                               WHERE e.workflow_id = ? AND e.entity_type = ? AND e.entity_id = r.id
+                                 AND e.status IN ('running', 'completed'))`;
+    waarden.push(nogNietVoor, entiteit);
+  }
+  return (
+    db
+      .prepare(`SELECT r.id FROM ${tabel} r WHERE DATE(r.${veld}) = ? AND r.association_id = ?${extra}`)
+      .all(...waarden) as { id: string }[]
+  ).map((rij) => rij.id);
+}
+
+/**
  * Draai de workflows waarvan het geplande tijdstip nu is.
  *
  * De route die dit handmatig aftrapt geeft de vereniging van de aanvrager mee:
  * die hoort alleen zijn eigen automatisering te kunnen laten afgaan, niet de
  * mails en meldingen van elke andere vereniging op de installatie. Zonder
- * associationId gaat het over alle verenigingen. Dat deed de planner in
- * scheduler/workflow-runner.ts, maar die startte nooit en is in september 2026
- * weggehaald (WP12 in ROADMAP.md); er is geen aanroeper meer zonder vereniging.
+ * associationId gaat het over alle verenigingen. Vanzelf lopen gaat hier niet
+ * langs maar via services/workflowPlanner.ts, die elk moment maar één keer telt.
  */
 export function processScheduledWorkflows(associationId?: string): void {
   const now = new Date();

@@ -27,6 +27,7 @@ import {
   type InstrumentJobTitleMapping,
 } from '../api';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { foutmelding } from '../utils/foutmelding';
 
 interface OnboardingFormData {
   firstName: string;
@@ -106,8 +107,8 @@ export default function Onboarding() {
       setNewMappingInstrumentId('');
       setNewMappingJobTitle('');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.m365Settings.errorCreatingMapping'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.m365Settings.errorCreatingMapping')));
     },
   });
 
@@ -118,8 +119,8 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ['instrumentJobTitleMappings'] });
       setEditingMapping(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.m365Settings.errorUpdatingMapping'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.m365Settings.errorUpdatingMapping')));
     },
   });
 
@@ -130,8 +131,8 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ['instrumentJobTitleMappings'] });
       setConfirmDeleteMapping(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.m365Settings.errorDeletingMapping'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.m365Settings.errorDeletingMapping')));
     },
   });
 
@@ -169,8 +170,8 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ['pendingSpondLinks'] });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.errorCreating'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.errorCreating')));
     },
   });
 
@@ -180,8 +181,8 @@ export default function Onboarding() {
       showSuccess(t('memberOnboarding.pendingLinkRemoved'));
       queryClient.invalidateQueries({ queryKey: ['pendingSpondLinks'] });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.errorRemovingLink'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.errorRemovingLink')));
     },
   });
 
@@ -193,8 +194,8 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ['inactiveMembers'] });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.errorReactivating'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.errorReactivating')));
     },
   });
 
@@ -210,8 +211,8 @@ export default function Onboarding() {
         });
       }
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('memberOnboarding.emailForwardingRetryFailed'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('memberOnboarding.emailForwardingRetryFailed')));
     },
   });
 
@@ -271,11 +272,16 @@ export default function Onboarding() {
     }
   };
 
-  const copyPassword = () => {
-    if (onboardingResult?.tempPassword) {
-      navigator.clipboard.writeText(onboardingResult.tempPassword);
+  const copyPassword = async () => {
+    if (!onboardingResult?.tempPassword) return;
+    try {
+      await navigator.clipboard.writeText(onboardingResult.tempPassword);
       setPasswordCopied(true);
       showSuccess(t('memberOnboarding.passwordCopied'));
+    } catch {
+      // Het wachtwoord staat maar één keer in beeld: wie denkt dat het
+      // gekopieerd is en het venster sluit, is het kwijt.
+      showError(t('common.kopierenMislukt'));
     }
   };
 

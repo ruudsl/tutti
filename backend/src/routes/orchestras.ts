@@ -8,6 +8,9 @@ import { createOrchestraSchema, updateOrchestraSchema } from '../validation/sche
 import logger from '../utils/logger';
 import { bewaakOrkestLimiet } from '../services/abonnementLimieten';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -45,7 +48,7 @@ router.get(
       .all(req.user!.associationId);
 
     res.json(
-      orchestras.map((o: any) => ({
+      orchestras.map((o) => ({
         id: o.id,
         name: o.name,
         createdAt: o.created_at,
@@ -88,7 +91,7 @@ router.get(
         WHERE id = ? AND association_id = ?
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'orchestras'>, 'id' | 'name' | 'created_at'> | undefined;
 
     if (!orchestra) {
       throw new ApiError(404, 'Orkest niet gevonden.');
@@ -132,13 +135,13 @@ router.get(
       id: orchestra.id,
       name: orchestra.name,
       createdAt: orchestra.created_at,
-      members: members.map((m: any) => ({
+      members: members.map((m) => ({
         id: m.id,
         firstName: m.first_name,
         lastName: m.last_name,
         email: m.email,
       })),
-      lists: lists.map((l: any) => ({
+      lists: lists.map((l) => ({
         id: l.id,
         name: l.name,
         createdAt: l.created_at,
@@ -178,8 +181,9 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(createOrchestraSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createOrchestraSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createOrchestraSchema>;
 
     // Check if orchestra name already exists in this association
     const existing = db
@@ -257,8 +261,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateOrchestraSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateOrchestraSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateOrchestraSchema>;
 
     const orchestra = db
       .prepare('SELECT id FROM orchestras WHERE id = ? AND association_id = ?')

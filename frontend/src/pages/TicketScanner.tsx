@@ -130,7 +130,7 @@ export default function TicketScanner() {
             .then(() => {
               setIsCameraActive(true);
               scanningRef.current = true;
-              scanQRCode();
+              void scanQRCode();
             })
             .catch((err) => {
               console.error('Failed to play video:', err);

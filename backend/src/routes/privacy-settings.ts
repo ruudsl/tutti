@@ -16,6 +16,8 @@ import {
 } from '../services/zichtbaarheid';
 import logger from '../utils/logger';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -141,8 +143,9 @@ router.put(
   '/my-settings',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(updateUserPrivacySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUserPrivacySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUserPrivacySchema>;
     const userId = req.user!.id;
     const associationId = req.user!.associationId;
 
@@ -155,7 +158,7 @@ router.put(
             WHERE association_id = ? AND is_required = 1
         `,
         )
-        .all(associationId) as any[];
+        .all(associationId) as Pick<Rij<'association_privacy_defaults'>, 'field_name'>[];
       requiredFields = new Set(defaults.map((d) => d.field_name));
     }
 
@@ -168,7 +171,8 @@ router.put(
                 WHERE association_id = ? AND field_name = ?
             `,
           )
-          .get(associationId, setting.fieldName) as any;
+          .get(associationId, setting.fieldName) as
+          Pick<Rij<'association_privacy_defaults'>, 'default_visibility'> | undefined;
 
         const allowedLevels = getMoreRestrictiveLevels(associationDefault?.default_visibility || 'admin_only');
         if (!allowedLevels.includes(setting.visibility)) {
@@ -219,7 +223,7 @@ router.get(
             WHERE user_id = ?
         `,
         )
-        .all(targetUserId) as any[];
+        .all(targetUserId) as Pick<Rij<'user_privacy_settings'>, 'field_name' | 'visibility'>[];
 
       return res.json(Object.fromEntries(settings.map((s) => [s.field_name, s.visibility])));
     }
@@ -230,7 +234,7 @@ router.get(
         SELECT id, association_id FROM users WHERE id = ?
     `,
       )
-      .get(targetUserId) as any;
+      .get(targetUserId) as Pick<Rij<'users'>, 'id' | 'association_id'> | undefined;
 
     if (!targetUser || targetUser.association_id !== associationId) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -287,7 +291,10 @@ router.get(
         ORDER BY field_name
     `,
       )
-      .all(associationId) as any[];
+      .all(associationId) as Pick<
+      Rij<'association_privacy_defaults'>,
+      'id' | 'field_name' | 'default_visibility' | 'purpose_statement' | 'is_required'
+    >[];
 
     res.json(
       defaults.map((d) => ({
@@ -306,8 +313,9 @@ router.put(
   authenticateToken,
   requireRole('admin'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateAssociationDefaultsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateAssociationDefaultsSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateAssociationDefaultsSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -388,7 +396,7 @@ router.get(
         ORDER BY consented_at DESC
     `,
       )
-      .all(userId) as any[];
+      .all(userId) as Pick<Rij<'privacy_consents'>, 'id' | 'consent_version' | 'consented_at' | 'ip_address'>[];
 
     res.json(
       consents.map((c) => ({
@@ -404,8 +412,9 @@ router.get(
 router.post(
   '/consent',
   authenticateToken,
+  validate(consentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = consentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof consentSchema>;
     const userId = req.user!.id;
 
     const existing = db
@@ -452,7 +461,7 @@ router.get(
         WHERE user_id = ? AND consent_version = ?
     `,
       )
-      .get(userId, req.params.version) as any;
+      .get(userId, req.params.version) as Pick<Rij<'privacy_consents'>, 'id' | 'consented_at'> | undefined;
 
     res.json({
       hasConsented: !!consent,

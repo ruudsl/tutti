@@ -64,7 +64,7 @@ export interface OnboardingTask {
   taskType: string;
   status: string;
   errorMessage: string | null;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   completedAt: string | null;
   createdAt: string;
 }

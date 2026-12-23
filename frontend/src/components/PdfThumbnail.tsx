@@ -10,6 +10,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { loadPdfjs } from '../lib/pdfjs';
 import { useLazyLoad } from '../hooks/useLazyLoad';
 import { useDarkMode } from '../hooks/useDarkMode';
+import api from '../api/client';
 import { Icon } from './Icon';
 
 // Simple in-memory cache for thumbnails
@@ -100,17 +101,10 @@ export const PdfThumbnail = memo(function PdfThumbnail({
       let data: ArrayBuffer | string;
 
       if (typeof src === 'string') {
-        // URL - fetch with Bearer token for authentication
-        const token = localStorage.getItem('token');
-        const headers: HeadersInit = {};
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-        const response = await fetch(src, { headers });
-        if (!response.ok) {
-          throw new Error(`Failed to fetch PDF: ${response.status}`);
-        }
-        data = await response.arrayBuffer();
+        // `src` is een pad onder de API. Zonder tijdslimiet, want een grote scan
+        // duurt op een trage lijn langer dan de vijftien seconden van de client.
+        const antwoord = await api.get<ArrayBuffer>(src, { responseType: 'arraybuffer', timeout: 0 });
+        data = antwoord.data;
       } else {
         // File object - read as ArrayBuffer
         data = await src.arrayBuffer();
@@ -150,7 +144,7 @@ export const PdfThumbnail = memo(function PdfThumbnail({
       setLoadState('loaded');
 
       // Cleanup
-      pdf.loadingTask.destroy();
+      void pdf.loadingTask.destroy();
       pdfRef.current = null;
     } catch (error) {
       console.error('Failed to render PDF thumbnail:', error);
@@ -173,13 +167,13 @@ export const PdfThumbnail = memo(function PdfThumbnail({
   // Start rendering when visible
   useEffect(() => {
     if (isVisible && loadState === 'idle') {
-      renderThumbnail();
+      void renderThumbnail();
     }
 
     return () => {
       // Cleanup PDF document on unmount
       if (pdfRef.current) {
-        pdfRef.current.loadingTask.destroy();
+        void pdfRef.current.loadingTask.destroy();
         pdfRef.current = null;
       }
     };

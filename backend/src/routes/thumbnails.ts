@@ -114,7 +114,7 @@ async function generateThumbnail(pdfPath: string, page: number, width: number): 
   const pageCount = pdfDoc.getPageCount();
 
   if (page < 1 || page > pageCount) {
-    throw new ApiError(400, `Invalid page number. PDF has ${pageCount} pages.`);
+    throw new ApiError(400, `Ongeldig paginanummer. De PDF heeft ${pageCount} pagina's.`);
   }
 
   // Return SVG placeholder
@@ -193,12 +193,12 @@ router.get(
 
     // Validate size parameter
     if (!THUMBNAIL_SIZES[size]) {
-      throw new ApiError(400, 'Invalid size. Use: small, medium, or large');
+      throw new ApiError(400, 'Ongeldig formaat. Kies small, medium of large.');
     }
 
     const pdfPath = haalToegankelijkPdf(req, filename);
     if (!pdfPath) {
-      throw new ApiError(404, 'PDF file not found');
+      throw new ApiError(404, 'PDF-bestand niet gevonden.');
     }
 
     // Check cache
@@ -228,7 +228,7 @@ router.get(
       res.send(thumbnailBuffer);
     } catch (error) {
       logger.error('Failed to generate thumbnail:', error);
-      throw new ApiError(500, 'Failed to generate thumbnail');
+      throw new ApiError(500, 'Het voorbeeld kon niet worden gemaakt.');
     }
   }),
 );
@@ -272,7 +272,7 @@ router.get(
     const sanitizedFilename = path.basename(filename);
     const pdfPath = haalToegankelijkPdf(req, filename);
     if (!pdfPath) {
-      throw new ApiError(404, 'PDF file not found');
+      throw new ApiError(404, 'PDF-bestand niet gevonden.');
     }
 
     try {
@@ -286,7 +286,7 @@ router.get(
       });
     } catch (error) {
       logger.error('Failed to read PDF info:', error);
-      throw new ApiError(500, 'Failed to read PDF information');
+      throw new ApiError(500, 'De PDF kon niet worden gelezen.');
     }
   }),
 );
@@ -318,7 +318,7 @@ router.post(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     // Only admins can trigger cleanup
     if (req.user?.role !== 'admin') {
-      throw new ApiError(403, 'Only admins can trigger thumbnail cleanup');
+      throw new ApiError(403, 'Alleen beheerders kunnen voorbeelden opruimen.');
     }
 
     let removed = 0;
@@ -345,7 +345,7 @@ router.post(
       res.json({ removed, total });
     } catch (error) {
       logger.error('Thumbnail cleanup failed:', error);
-      throw new ApiError(500, 'Thumbnail cleanup failed');
+      throw new ApiError(500, 'Het opruimen van de voorbeelden is mislukt.');
     }
   }),
 );

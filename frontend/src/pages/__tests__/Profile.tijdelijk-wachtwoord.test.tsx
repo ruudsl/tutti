@@ -42,6 +42,7 @@ vi.mock('../../components/LanguageSwitcher', () => ({ LanguageSwitcher: leeg }))
 vi.mock('../../components/GdprExport', () => ({ GdprExport: leeg }));
 vi.mock('../../components/NotificationPreferences', () => ({ default: leeg }));
 vi.mock('../../components/CalendarSync', () => ({ CalendarSync: leeg }));
+vi.mock('../../components/MijnUitleningen', () => ({ MijnUitleningen: leeg }));
 vi.mock('../../components/CustomFields', () => ({ CustomFieldsSection: leeg }));
 
 beforeEach(() => {

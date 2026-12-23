@@ -3,12 +3,31 @@ import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import logger from '../utils/logger';
+import { isModuleEnabled } from '../modules/service';
+import { canViewPage } from '../services/wikiZichtbaarheid';
+import {
+  geldendeZichtbaarheid,
+  haalKijker,
+  instellingenPerLid,
+  magVeldZien,
+  orkestenPerLid,
+  sectiesPerLid,
+  verenigingsstandaarden,
+} from '../services/zichtbaarheid';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
+/** De rollen die de pagina Concerten hebben; zie App.tsx in de frontend. */
+const CONCERTROLLEN = ['admin', 'music_committee', 'conductor'];
+
+/** De rollen die titels, muzieklijsten en uploaden hebben; zie App.tsx. */
+const MUZIEKBEHEER = ['admin', 'music_committee'];
+
 interface SearchResult {
   id: string;
-  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'settings';
+  type: 'music' | 'member' | 'orchestra' | 'list' | 'rehearsal' | 'concert' | 'task' | 'wiki' | 'post' | 'settings';
   title: string;
   subtitle?: string;
   path: string;
@@ -41,7 +60,7 @@ interface RecentSearch {
  *         name: type
  *         schema:
  *           type: string
- *           enum: [music, member, orchestra, list, rehearsal, settings]
+ *           enum: [music, member, orchestra, list, rehearsal, concert, task, wiki, post, settings]
  *         description: Filter by result type
  *       - in: query
  *         name: orchestraId
@@ -73,6 +92,9 @@ router.get(
     }
 
     const results: SearchResult[] = [];
+    // Elk resultaat verwijst naar een pagina die deze rol ook kan openen.
+    const isBeheerder = req.user!.role === 'admin';
+    const beheertMuziek = MUZIEKBEHEER.includes(req.user!.role);
     const searchTerm = `%${query}%`;
 
     // Search music titles
@@ -107,7 +129,7 @@ router.get(
           type: 'music',
           title: music.title,
           subtitle: music.arranger || undefined,
-          path: `/titles?search=${encodeURIComponent(music.title)}`,
+          path: beheertMuziek ? `/titles?search=${encodeURIComponent(music.title)}` : '/my-music',
           icon: 'music',
           metadata: {
             hasYoutube: !!music.youtube_url,
@@ -132,12 +154,13 @@ router.get(
       LEFT JOIN orchestras o ON uo.orchestra_id = o.id
       WHERE u.association_id = ?
         AND u.deleted_at IS NULL
-        AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ? OR LOWER(u.email) LIKE ?)
+        AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ?
+             OR LOWER(u.first_name || ' ' || u.last_name) LIKE ?
+             OR LOWER(u.email) LIKE ?)
       GROUP BY u.id
-      LIMIT ?
     `,
         )
-        .all(associationId, searchTerm, searchTerm, searchTerm, limit) as {
+        .all(associationId, searchTerm, searchTerm, searchTerm, searchTerm) as {
         id: string;
         first_name: string;
         last_name: string;
@@ -147,18 +170,37 @@ router.get(
         orchestras: string | null;
       }[];
 
-      for (const member of memberResults) {
+      // Wat een lid per veld heeft afgeschermd, geldt hier net zo goed als in
+      // de ledengids. Ook voor de treffer zelf: gevonden worden op een
+      // afgeschermd e-mailadres vertelt alsnog wat dat adres is.
+      const gevonden = memberResults.map((m) => m.id);
+      const kijker = haalKijker(req.user!.id, req.user!.role);
+      const instellingen = instellingenPerLid(gevonden);
+      const standaarden = verenigingsstandaarden(associationId);
+      const orkesten = orkestenPerLid(gevonden);
+      const secties = sectiesPerLid(gevonden);
+      const magZien = (id: string, veld: string) =>
+        magVeldZien(kijker, id, geldendeZichtbaarheid(instellingen.get(id)?.get(veld), standaarden.get(veld)), {
+          orkesten: orkesten.get(id) ?? new Set<string>(),
+          secties: secties.get(id) ?? new Set<string>(),
+        });
+
+      const opNaam = (m: { first_name: string; last_name: string }) =>
+        `${m.first_name} ${m.last_name}`.toLowerCase().includes(query);
+      const zichtbaar = memberResults.filter((m) => opNaam(m) || magZien(m.id, 'email')).slice(0, limit);
+
+      for (const member of zichtbaar) {
         results.push({
           id: member.id,
           type: 'member',
           title: `${member.first_name} ${member.last_name}`,
-          subtitle: member.instruments || member.role,
+          subtitle: (magZien(member.id, 'instruments') && member.instruments) || member.role,
           path: `/members?search=${encodeURIComponent(member.first_name + ' ' + member.last_name)}`,
           icon: 'user',
           metadata: {
-            email: member.email,
+            email: magZien(member.id, 'email') ? member.email : undefined,
             role: member.role,
-            orchestras: member.orchestras?.split(',') || [],
+            orchestras: (magZien(member.id, 'orchestras') && member.orchestras?.split(',')) || [],
           },
         });
       }
@@ -191,7 +233,7 @@ router.get(
           type: 'orchestra',
           title: orchestra.name,
           subtitle: `${orchestra.member_count} leden, ${orchestra.list_count} lijsten`,
-          path: `/orchestras`,
+          path: isBeheerder ? '/orchestras' : '/members',
           icon: 'orchestra',
           metadata: {
             memberCount: orchestra.member_count,
@@ -204,7 +246,7 @@ router.get(
     // Search music lists
     if (!typeFilter || typeFilter === 'list') {
       let listQuery = `
-      SELECT ml.id, ml.name, ml.is_active, o.name as orchestra_name,
+      SELECT ml.id, ml.name, ml.is_active, ml.orchestra_id, o.name as orchestra_name,
              -- Zie orchestras.ts: zonder de join naar music_pieces tellen
              -- zacht verwijderde partijen mee in het aantal.
              (SELECT COUNT(*) FROM music_list_pieces mlp
@@ -218,6 +260,10 @@ router.get(
     `;
       const listParams: (string | number)[] = [associationId!, searchTerm];
 
+      // Een lijst die nog niet actief is, ziet alleen wie de lijsten beheert;
+      // net als in music-lists.ts.
+      if (!beheertMuziek) listQuery += ' AND ml.is_active = 1';
+
       if (orchestraId) {
         listQuery += ' AND ml.orchestra_id = ?';
         listParams.push(orchestraId);
@@ -230,6 +276,7 @@ router.get(
         id: string;
         name: string;
         is_active: boolean;
+        orchestra_id: string;
         orchestra_name: string;
         piece_count: number;
       }[];
@@ -240,7 +287,7 @@ router.get(
           type: 'list',
           title: list.name,
           subtitle: `${list.orchestra_name} - ${list.piece_count} stukken`,
-          path: `/lists/${list.id}`,
+          path: beheertMuziek ? `/lists/${list.orchestra_id}/${list.id}` : `/my-music?listId=${list.id}`,
           icon: 'list',
           metadata: {
             orchestraName: list.orchestra_name,
@@ -296,6 +343,125 @@ router.get(
       }
     }
 
+    // Concerten, voor wie de pagina Concerten heeft
+    if ((!typeFilter || typeFilter === 'concert') && CONCERTROLLEN.includes(req.user!.role)) {
+      const concerten = db
+        .prepare(
+          `
+      SELECT id, name, date, location FROM concerts
+      WHERE association_id = ? AND deleted_at IS NULL
+        AND (LOWER(name) LIKE ? OR LOWER(location) LIKE ? OR date LIKE ?)
+      ORDER BY date DESC
+      LIMIT ?
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm, searchTerm, limit) as {
+        id: string;
+        name: string;
+        date: string;
+        location: string | null;
+      }[];
+
+      for (const concert of concerten) {
+        results.push({
+          id: concert.id,
+          type: 'concert',
+          title: concert.name,
+          subtitle: [concert.date, concert.location].filter(Boolean).join(' - '),
+          path: `/concerts?search=${encodeURIComponent(concert.name)}`,
+          icon: 'calendar',
+        });
+      }
+    }
+
+    // Openstaande taken
+    if ((!typeFilter || typeFilter === 'task') && isModuleEnabled(associationId, 'tasks')) {
+      const taken = db
+        .prepare(
+          `
+      SELECT t.id, t.title, l.name AS lijst FROM tasks t
+      LEFT JOIN task_lists l ON l.id = t.task_list_id
+      WHERE t.association_id = ? AND t.status NOT IN ('done', 'cancelled')
+        AND (LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ?)
+      ORDER BY t.due_date IS NULL, t.due_date
+      LIMIT ?
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm, limit) as { id: string; title: string; lijst: string | null }[];
+
+      for (const taak of taken) {
+        results.push({
+          id: taak.id,
+          type: 'task',
+          title: taak.title,
+          subtitle: taak.lijst || undefined,
+          path: `/tasks?search=${encodeURIComponent(taak.title)}`,
+          icon: 'check',
+        });
+      }
+    }
+
+    // Wikipagina's die deze rol mag zien
+    if ((!typeFilter || typeFilter === 'wiki') && isModuleEnabled(associationId, 'wiki')) {
+      const paginas = db
+        .prepare(
+          `
+      SELECT id, slug, title, visibility FROM wiki_pages
+      WHERE association_id = ? AND deleted_at IS NULL
+        AND (LOWER(title) LIKE ? OR LOWER(content) LIKE ?)
+      ORDER BY title
+    `,
+        )
+        .all(associationId, searchTerm, searchTerm) as {
+        id: string;
+        slug: string;
+        title: string;
+        visibility: string;
+      }[];
+
+      // Pas na het filteren afkappen, anders verdringt een afgeschermde pagina
+      // een pagina die de zoeker wel mag zien.
+      for (const pagina of paginas.filter((p) => canViewPage(req.user!.role, p.visibility)).slice(0, limit)) {
+        results.push({
+          id: pagina.id,
+          type: 'wiki',
+          title: pagina.title,
+          path: `/wiki?page=${encodeURIComponent(pagina.slug)}`,
+          icon: 'file',
+        });
+      }
+    }
+
+    // Gepubliceerde berichten; concepten vindt de redactie op de pagina zelf
+    if ((!typeFilter || typeFilter === 'post') && isModuleEnabled(associationId, 'posts')) {
+      const berichten = db
+        .prepare(
+          `
+      SELECT id, title, excerpt FROM posts
+      WHERE association_id = ? AND status = 'published' AND (published_at IS NULL OR published_at <= ?)
+        AND (LOWER(title) LIKE ? OR LOWER(excerpt) LIKE ? OR LOWER(content) LIKE ?)
+      ORDER BY published_at DESC
+      LIMIT ?
+    `,
+        )
+        .all(associationId, new Date().toISOString(), searchTerm, searchTerm, searchTerm, limit) as {
+        id: string;
+        title: string;
+        excerpt: string | null;
+      }[];
+
+      for (const bericht of berichten) {
+        results.push({
+          id: bericht.id,
+          type: 'post',
+          title: bericht.title,
+          subtitle: bericht.excerpt || undefined,
+          path: `/posts?search=${encodeURIComponent(bericht.title)}`,
+          icon: 'message',
+        });
+      }
+    }
+
     // Add settings shortcuts if query matches
     if (!typeFilter || typeFilter === 'settings') {
       const settingsItems = [
@@ -304,25 +470,28 @@ router.get(
           id: 'settings',
           title: 'Instellingen',
           path: '/settings',
+          mag: isBeheerder,
           keywords: ['instellingen', 'settings', 'configuratie'],
         },
         {
           id: 'theme',
           title: 'Thema',
           path: '/theme',
+          mag: isBeheerder,
           keywords: ['thema', 'kleuren', 'theme', 'donker', 'licht', 'dark', 'light'],
         },
         {
           id: 'upload',
           title: 'Muziek uploaden',
           path: '/upload',
+          mag: beheertMuziek,
           keywords: ['upload', 'uploaden', 'nieuw', 'toevoegen'],
         },
         { id: 'tools', title: 'Tools', path: '/tools', keywords: ['tools', 'metronoom', 'stemmer', 'tuner'] },
       ];
 
       for (const item of settingsItems) {
-        if (item.keywords.some((kw) => kw.includes(query) || query.includes(kw))) {
+        if (item.mag !== false && item.keywords.some((kw) => kw.includes(query) || query.includes(kw))) {
           results.push({
             id: item.id,
             type: 'settings',
@@ -445,6 +614,12 @@ router.get(
   }),
 );
 
+const nieuwRecentSchema = verzoek({
+  query: verplicht('Vul een zoekopdracht in.').refine((waarde) => waarde.trim().length >= 2, {
+    error: 'Vul een zoekopdracht in.',
+  }),
+});
+
 /**
  * @swagger
  * /search/recent:
@@ -471,13 +646,10 @@ router.get(
 router.post(
   '/recent',
   authenticateToken,
+  validate(nieuwRecentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { query } = req.body;
     const userId = req.user!.id;
-
-    if (!query || typeof query !== 'string' || query.trim().length < 2) {
-      return res.status(400).json({ error: 'Query is required' });
-    }
 
     const trimmedQuery = query.trim();
 

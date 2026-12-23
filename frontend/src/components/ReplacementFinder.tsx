@@ -160,7 +160,11 @@ export function ReplacementFinder({
           </FormField>
           {!existingRequestId && eventId && (
             <FormField label={t('replacementFinder.urgency')} className="form-group mb-0">
-              <select className="form-control" value={urgency} onChange={(e) => setUrgency(e.target.value as any)}>
+              <select
+                className="form-control"
+                value={urgency}
+                onChange={(e) => setUrgency(e.target.value as typeof urgency)}
+              >
                 <option value="low">{t('replacementFinder.urgencyLow')}</option>
                 <option value="normal">{t('replacementFinder.urgencyNormal')}</option>
                 <option value="high">{t('replacementFinder.urgencyHigh')}</option>
@@ -261,7 +265,8 @@ export function ReplacementFinder({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleInvite(invitingMusician);
+              // De melding komt uit de mutatie zelf; het venster blijft open.
+              handleInvite(invitingMusician).catch(() => undefined);
             }}
           >
             <div className="space-y-3">

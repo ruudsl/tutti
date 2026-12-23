@@ -168,12 +168,43 @@ function overDagen(aantal: number) {
   return new Date(Date.now() + aantal * 24 * 60 * 60 * 1000).toISOString();
 }
 
+describe('Kaartverkoop uitgezet', () => {
+  function zetVerkoopUit() {
+    db.prepare(`UPDATE association_modules SET enabled = 0 WHERE association_id = ? AND module_key = 'ticketing'`).run(
+      associationId,
+    );
+    clearModuleCache();
+  }
+
+  it('toont en verkoopt niets aan een bezoeker zonder account', async () => {
+    const kaartsoortId = maakKaartsoort();
+    expect((await request(app).get(`/api/concerts/${concertId}/tickets`)).status).toBe(200);
+
+    zetVerkoopUit();
+
+    expect((await request(app).get(`/api/concerts/${concertId}/tickets`)).status).toBe(404);
+    expect((await bestel(kaartsoortId)).status).toBe(404);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM ticket_orders WHERE concert_id = ?').get(concertId)).toEqual({ n: 0 });
+    expect(db.prepare('SELECT sold FROM ticket_types WHERE id = ?').get(kaartsoortId)).toEqual({ sold: 0 });
+  });
+
+  it('laat een bestelling die al liep met rust', async () => {
+    const orderId = maakOpenBestelling(maakKaartsoort());
+
+    zetVerkoopUit();
+
+    const antwoord = await request(app).get(`/api/tickets/orders/${orderId}`);
+    expect(antwoord.status).toBe(200);
+    expect(antwoord.body.status).toBe('pending');
+  });
+});
+
 describe('Verkoopvenster', () => {
   it('verkoopt nog niets voordat de voorverkoop begint', async () => {
     const kaartsoortId = maakKaartsoort({ verkoopStart: overDagen(3) });
     const res = await bestel(kaartsoortId);
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('not started');
+    expect(res.body.error).toContain('nog niet begonnen');
     // En er is niets gereserveerd.
     expect((db.prepare('SELECT sold FROM ticket_types WHERE id = ?').get(kaartsoortId) as { sold: number }).sold).toBe(
       0,
@@ -184,7 +215,7 @@ describe('Verkoopvenster', () => {
     const kaartsoortId = maakKaartsoort({ verkoopEind: overDagen(-1) });
     const res = await bestel(kaartsoortId);
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('ended');
+    expect(res.body.error).toContain('afgelopen');
   });
 
   it('verkoopt binnen het venster gewoon', async () => {
@@ -206,13 +237,13 @@ describe('Verkoopvenster', () => {
 
     const res = await bestel(vreemdeSoort);
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('does not belong');
+    expect(res.body.error).toContain('hoort niet bij');
   });
 
   it('weigert een kaartsoort die niet bestaat', async () => {
     const res = await bestel(uuidv4());
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('not found');
+    expect(res.body.error).toContain('niet gevonden');
   });
 });
 
@@ -223,7 +254,7 @@ describe('CAPTCHA bij het bestellen', () => {
 
     const res = await bestel(kaartsoortId);
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('CAPTCHA');
+    expect(res.body.error).toBe('Bevestig eerst dat je geen robot bent.');
     expect((db.prepare('SELECT sold FROM ticket_types WHERE id = ?').get(kaartsoortId) as { sold: number }).sold).toBe(
       0,
     );
@@ -337,7 +368,7 @@ describe('Webhook met Mollie erachter', () => {
   it('antwoordt met OK maar verandert niets als de verwerking mislukt', async () => {
     const kaartsoortId = maakKaartsoort();
     const orderId = maakOpenBestelling(kaartsoortId);
-    overgenomen.handleMollieWebhook = async () => ({ success: false, error: 'Payment not found' });
+    overgenomen.handleMollieWebhook = async () => ({ success: false, error: 'Betaling niet gevonden.' });
 
     const res = await request(app).post('/api/tickets/webhooks/payment').send({ id: 'tr_test' });
     expect(res.status).toBe(200);

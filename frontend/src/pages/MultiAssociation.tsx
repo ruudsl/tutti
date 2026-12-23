@@ -28,7 +28,13 @@ import { AchtergrondtakenBeheer } from '../components/AchtergrondtakenBeheer';
 import { UitnodigingenBeheer } from '../components/UitnodigingenBeheer';
 import { FormModal } from '../components/FormModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Association, Partnership, AssociationMember, SuperAdmin } from '../api/multi-association';
+import {
+  Association,
+  Partnership,
+  AssociationMember,
+  SuperAdmin,
+  type updateAssociationSubscription,
+} from '../api/multi-association';
 
 const MB = 1024 * 1024;
 
@@ -77,25 +83,27 @@ export default function MultiAssociation() {
 
       <div className="border-b mb-6">
         <nav className="flex gap-4">
-          {[
-            { id: 'associations', label: t('multiAssociation.tabs.associations'), icon: 'building' },
-            { id: 'invitations', label: t('multiAssociation.tabs.invitations'), icon: 'envelope' },
-            { id: 'partnerships', label: t('multiAssociation.tabs.partnerships'), icon: 'link' },
-            { id: 'members', label: t('multiAssociation.tabs.members'), icon: 'users' },
-            { id: 'superadmins', label: t('multiAssociation.tabs.superadmins'), icon: 'shield' },
-            { id: 'activity', label: t('multiAssociation.tabs.activity'), icon: 'clock' },
-            { id: 'achtergrondtaken', label: t('multiAssociation.tabs.achtergrondtaken'), icon: 'refresh' },
-          ].map((tab) => (
+          {(
+            [
+              { id: 'associations', label: t('multiAssociation.tabs.associations'), icon: 'building' },
+              { id: 'invitations', label: t('multiAssociation.tabs.invitations'), icon: 'envelope' },
+              { id: 'partnerships', label: t('multiAssociation.tabs.partnerships'), icon: 'link' },
+              { id: 'members', label: t('multiAssociation.tabs.members'), icon: 'users' },
+              { id: 'superadmins', label: t('multiAssociation.tabs.superadmins'), icon: 'shield' },
+              { id: 'activity', label: t('multiAssociation.tabs.activity'), icon: 'clock' },
+              { id: 'achtergrondtaken', label: t('multiAssociation.tabs.achtergrondtaken'), icon: 'refresh' },
+            ] as const
+          ).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-3 flex items-center gap-2 border-b-2 transition-colors ${
                 activeTab === tab.id
                   ? 'border-blue-500 text-blue-600'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
               }`}
             >
-              <Icon name={tab.icon as any} className="w-5 h-5" />
+              <Icon name={tab.icon} className="w-5 h-5" />
               {tab.label}
             </button>
           ))}
@@ -148,7 +156,7 @@ function AssociationsTab() {
     setEditingAssociation(null);
   };
 
-  const handleUpdateSubscription = async (data: any) => {
+  const handleUpdateSubscription = async (data: Parameters<typeof updateAssociationSubscription>[1]) => {
     if (!editingSubscription) return;
     await updateSubscription.mutateAsync({ id: editingSubscription.id, data });
     setEditingSubscription(null);
@@ -553,7 +561,7 @@ function SubscriptionModal({
   isLoading,
 }: {
   association: Association;
-  onSubmit: (data: any) => void;
+  onSubmit: (data: Parameters<typeof updateAssociationSubscription>[1]) => void;
   onClose: () => void;
   isLoading: boolean;
 }) {
@@ -906,7 +914,7 @@ function MembersTab() {
                       onChange={(e) =>
                         updateRole.mutate({
                           userId: member.userId,
-                          role: e.target.value as any,
+                          role: e.target.value as 'admin' | 'board' | 'member',
                         })
                       }
                       className="text-sm border rounded px-2 py-1"
@@ -1054,7 +1062,7 @@ function ActivityTab() {
         </div>
       ) : (
         <div className="space-y-2">
-          {activityLog.map((entry: any) => (
+          {activityLog.map((entry) => (
             <div key={entry.id} className="flex items-start gap-4 p-4 border rounded-lg bg-white">
               <div className="flex-1">
                 <div className="font-medium">{getActionLabel(entry.action)}</div>

@@ -11,6 +11,7 @@ import {
   getTitleLoanHistory,
   getLoanStats,
   getLoanableTitles,
+  getBezettingsLeden,
   type Loan,
   type TitleLoanHistory,
   type LoanHistoryEntry,
@@ -24,6 +25,7 @@ import { Modal } from '../components/Modal';
 import { FormField } from '../components/FormField';
 import { Icon } from '../components/Icon';
 import LoanReceiptPrinter from '../components/LoanReceiptPrinter';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'badge-info',
@@ -42,6 +44,8 @@ export default function Loans() {
   const [showNewLoanModal, setShowNewLoanModal] = useState(false);
   const [titleSearch, setTitleSearch] = useState('');
   const [selectedTitle, setSelectedTitle] = useState<LoanableTitle | null>(null);
+  // Leeg: iemand van buiten, met een zelf ingevulde naam.
+  const [borrowerUserId, setBorrowerUserId] = useState('');
   const [borrowerName, setBorrowerName] = useState('');
   const [borrowerEmail, setBorrowerEmail] = useState('');
   const [borrowerOrganization, setBorrowerOrganization] = useState('');
@@ -75,6 +79,12 @@ export default function Loans() {
     enabled: showNewLoanModal,
   });
 
+  const { data: leden = [] } = useQuery({
+    queryKey: ['bezetting'],
+    queryFn: getBezettingsLeden,
+    enabled: showNewLoanModal,
+  });
+
   // Create loan mutation
   const createMutation = useMutation({
     mutationFn: createLoan,
@@ -84,8 +94,8 @@ export default function Loans() {
       showSuccess(t('loans.loanCreated'));
       resetForm();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorCreatingLoan'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorCreatingLoan')));
     },
   });
 
@@ -97,8 +107,8 @@ export default function Loans() {
       queryClient.invalidateQueries({ queryKey: ['loan-stats'] });
       showSuccess(t('loans.loanReturned'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorReturning'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorReturning')));
     },
   });
 
@@ -110,8 +120,8 @@ export default function Loans() {
       queryClient.invalidateQueries({ queryKey: ['loan-stats'] });
       showSuccess(t('loans.loanDeleted'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('loans.errorDeleting'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('loans.errorDeleting')));
     },
   });
 
@@ -119,6 +129,7 @@ export default function Loans() {
     setShowNewLoanModal(false);
     setTitleSearch('');
     setSelectedTitle(null);
+    setBorrowerUserId('');
     setBorrowerName('');
     setBorrowerEmail('');
     setBorrowerOrganization('');
@@ -128,14 +139,15 @@ export default function Loans() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTitle || !borrowerName.trim()) {
+    if (!selectedTitle || (!borrowerUserId && !borrowerName.trim())) {
       showError(t('loans.selectTitleAndBorrower'));
       return;
     }
     createMutation.mutate({
       musicTitleId: selectedTitle.id,
-      borrowerName: borrowerName.trim(),
-      borrowerEmail: borrowerEmail.trim() || undefined,
+      ...(borrowerUserId
+        ? { borrowerUserId }
+        : { borrowerName: borrowerName.trim(), borrowerEmail: borrowerEmail.trim() || undefined }),
       borrowerOrganization: borrowerOrganization.trim() || undefined,
       notes: notes.trim() || undefined,
       expectedReturn: expectedReturn || undefined,
@@ -174,8 +186,8 @@ export default function Loans() {
     try {
       const history = await getTitleLoanHistory(titleId);
       setLoanHistory(history);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('loans.errorLoadingHistory'));
+    } catch (error) {
+      showError(foutmelding(error, t('loans.errorLoadingHistory')));
     } finally {
       setLoadingHistory(false);
     }
@@ -460,37 +472,56 @@ export default function Loans() {
               )}
             </div>
 
-            <FormField label={`${t('loans.borrowerName')} *`}>
-              <input
-                type="text"
-                className="form-control"
-                value={borrowerName}
-                onChange={(e) => setBorrowerName(e.target.value)}
-                placeholder={t('loans.borrowerNamePlaceholder')}
-                required
-              />
+            <FormField label={t('loans.borrowTo')}>
+              <select
+                className="form-control form-select"
+                value={borrowerUserId}
+                onChange={(e) => setBorrowerUserId(e.target.value)}
+              >
+                <option value="">{t('loans.someoneElse')}</option>
+                {leden.map((lid) => (
+                  <option key={lid.id} value={lid.id}>
+                    {lid.firstName} {lid.lastName}
+                  </option>
+                ))}
+              </select>
             </FormField>
 
-            <div className="grid grid-2" style={{ gap: '1rem' }}>
-              <FormField label={t('loans.borrowerEmail')}>
-                <input
-                  type="email"
-                  className="form-control"
-                  value={borrowerEmail}
-                  onChange={(e) => setBorrowerEmail(e.target.value)}
-                  placeholder={t('loans.borrowerEmailPlaceholder')}
-                />
-              </FormField>
-              <FormField label={t('loans.borrowerOrganization')}>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={borrowerOrganization}
-                  onChange={(e) => setBorrowerOrganization(e.target.value)}
-                  placeholder={t('loans.borrowerOrgPlaceholder')}
-                />
-              </FormField>
-            </div>
+            {!borrowerUserId && (
+              <>
+                <FormField label={`${t('loans.borrowerName')} *`}>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={borrowerName}
+                    onChange={(e) => setBorrowerName(e.target.value)}
+                    placeholder={t('loans.borrowerNamePlaceholder')}
+                    required
+                  />
+                </FormField>
+
+                <div className="grid grid-2" style={{ gap: '1rem' }}>
+                  <FormField label={t('loans.borrowerEmail')}>
+                    <input
+                      type="email"
+                      className="form-control"
+                      value={borrowerEmail}
+                      onChange={(e) => setBorrowerEmail(e.target.value)}
+                      placeholder={t('loans.borrowerEmailPlaceholder')}
+                    />
+                  </FormField>
+                  <FormField label={t('loans.borrowerOrganization')}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={borrowerOrganization}
+                      onChange={(e) => setBorrowerOrganization(e.target.value)}
+                      placeholder={t('loans.borrowerOrgPlaceholder')}
+                    />
+                  </FormField>
+                </div>
+              </>
+            )}
 
             <FormField label={t('loans.expectedReturnDate')}>
               <input

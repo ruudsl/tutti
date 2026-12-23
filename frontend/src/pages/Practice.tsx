@@ -1,3 +1,4 @@
+import { useTitelkeuze } from '../hooks/useMusicTitles';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +13,6 @@ import {
   deletePracticeLog,
   setPracticeGoal,
   deletePracticeGoal,
-  getMusicTitles,
 } from '../api';
 import type { PracticeGoalsResponse, PracticeLog, PracticeGoal } from '../api/practice';
 import { SkeletonTable } from '../components/Skeleton';
@@ -22,6 +22,7 @@ import { AudioRecorder } from '../components/AudioRecorder';
 import { BottomSheet } from '../components/BottomSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function Practice() {
   const { t } = useTranslation();
@@ -83,12 +84,7 @@ export default function Practice() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: titles = [] } = useQuery({
-    queryKey: ['musicTitles', titleSearch],
-    queryFn: () => getMusicTitles({ search: titleSearch }),
-    enabled: showLogForm,
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: titles = [] } = useTitelkeuze(titleSearch, { enabled: showLogForm });
 
   // Calculated values
   const dailyGoal = goalsData?.goals.find((g) => g.goalType === 'daily');
@@ -121,8 +117,8 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ['practiceLogs'] });
       queryClient.invalidateQueries({ queryKey: ['practiceStats'] });
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setLogging(false);
     }
@@ -137,8 +133,8 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ['practiceStats'] });
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
       setDeletingLog(null);
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsDeleting(false);
     }
@@ -152,8 +148,8 @@ export default function Practice() {
       showSuccess(t('practice.goalSaved'));
       setShowGoalForm(false);
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setSavingGoal(false);
     }
@@ -166,8 +162,8 @@ export default function Practice() {
       showSuccess(t('practice.goalDeleted'));
       queryClient.invalidateQueries({ queryKey: ['practiceGoals'] });
       setDeletingGoal(null);
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     } finally {
       setIsDeleting(false);
     }

@@ -60,6 +60,11 @@ jobs:
               echo
               echo 'Zie `docs/DEPLOYMENT.md` voor het aanmaken van de staging-service.'
             } >> "$GITHUB_STEP_SUMMARY"
+            # Een groen vinkje zonder uitrol las maandenlang als "staging werkt".
+            # De waarschuwing staat bij de run zelf; wie met de hand start, vroeg
+            # om een uitrol en krijgt dus een fout als die er niet komt.
+            echo '::warning title=Niets uitgerold::RENDER_STAGING_DEPLOY_HOOK of STAGING_URL ontbreekt; er is niets naar staging gegaan.'
+            if [ "$GITHUB_EVENT_NAME" = 'workflow_dispatch' ]; then exit 1; fi
           else
             echo 'ingesteld=ja' >> "$GITHUB_OUTPUT"
           fi

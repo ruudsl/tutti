@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import {
   getLastPlayedPieces,
   getNeverPlayedPieces,
@@ -59,10 +59,10 @@ export default function Performances() {
     enabled: searchTerm.length >= 2,
   });
 
-  const tabs: { id: TabType; label: string; icon: string }[] = [
+  const tabs: { id: TabType; label: string; icon: IconName }[] = [
     { id: 'lastPlayed', label: 'performances.lastPlayed', icon: 'clock' },
     { id: 'neverPlayed', label: 'performances.neverPlayed', icon: 'music' },
-    { id: 'mostPlayed', label: 'performances.mostPlayed', icon: 'award' },
+    { id: 'mostPlayed', label: 'performances.mostPlayed', icon: 'trophy' },
     { id: 'byYear', label: 'performances.byYear', icon: 'calendar' },
     { id: 'byComposer', label: 'performances.byComposer', icon: 'user' },
   ];
@@ -142,7 +142,7 @@ export default function Performances() {
             className={`tab gap-2 ${activeTab === tab.id ? 'tab-active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            <Icon name={tab.icon as any} className="w-4 h-4" />
+            <Icon name={tab.icon} className="w-4 h-4" />
             {t(tab.label)}
           </button>
         ))}

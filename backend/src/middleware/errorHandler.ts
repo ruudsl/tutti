@@ -4,6 +4,8 @@ import { veiligPad } from '../logging/requestLogger';
 import { FileValidationError } from '../utils/errors';
 import { DienstFout, StroomonderbrekerOpenFout, statusIsTijdelijk } from '../utils/veerkracht';
 import { maskeerGeheimen } from '../utils/maskeren';
+import type { ZodError } from 'zod';
+import { vindFoutcode } from '../fouten/foutcodes';
 
 /** Geen status (timeout, netwerk) of een tijdelijke: de dienst was er niet. */
 function isStoring(fout: DienstFout): boolean {
@@ -124,10 +126,11 @@ export function errorHandler(err: Error | ApiError, req: Request, res: Response,
 
   // Handle validation errors (from Zod)
   if (err.name === 'ZodError') {
-    res.status(400).json({
-      error: 'Validatiefout.',
-      details: (err as any).issues ?? (err as any).errors,
-    });
+    const problemen: { message?: string }[] = (err as ZodError).issues ?? [];
+    // Geeft het schema een eigen melding uit de catalogus, dan krijgt de
+    // gebruiker die te zien. De teksten van Zod zelf zijn voor de maker.
+    const eigenMelding = problemen.find((probleem) => vindFoutcode(probleem.message))?.message;
+    res.status(400).json({ error: eigenMelding ?? 'Validatiefout.', details: problemen });
     return;
   }
 

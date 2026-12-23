@@ -5,6 +5,9 @@ import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth'
 import { asyncHandler, ApiError, isUniekheidsfout } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { getal, id, keuze, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -63,7 +66,7 @@ router.get(
       LEFT JOIN orchestras o ON p.orchestra_id = o.id
       WHERE p.association_id = ? AND p.deleted_at IS NULL
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (status) {
       query += ' AND p.status = ?';
@@ -83,7 +86,7 @@ router.get(
     const projects = db.prepare(query).all(...params);
 
     res.json(
-      projects.map((p: any) => ({
+      projects.map((p) => ({
         id: p.id,
         name: p.name,
         description: p.description,
@@ -122,7 +125,8 @@ router.get(
       WHERE p.id = ? AND p.association_id = ? AND p.deleted_at IS NULL
     `,
       )
-      .get(id, associationId) as any;
+      .get(id, associationId) as
+      (Rij<'projects'> & { orchestra_name: string | null; created_by_name: string | null }) | undefined;
 
     if (!project) {
       throw new ApiError(404, 'Project niet gevonden');
@@ -192,7 +196,7 @@ router.get(
       createdBy: project.created_by,
       createdByName: project.created_by_name,
       createdAt: project.created_at,
-      members: members.map((m: any) => ({
+      members: members.map((m) => ({
         id: m.id,
         userId: m.user_id,
         firstName: m.first_name,
@@ -202,14 +206,14 @@ router.get(
         status: m.status,
         notes: m.notes,
       })),
-      concerts: concerts.map((c: any) => ({
+      concerts: concerts.map((c) => ({
         id: c.id,
         name: c.name,
         date: c.date,
         venue: c.venue,
         sortOrder: c.sort_order,
       })),
-      rehearsals: rehearsals.map((r: any) => ({
+      rehearsals: rehearsals.map((r) => ({
         id: r.id,
         date: r.date,
         startTime: r.start_time,
@@ -217,7 +221,7 @@ router.get(
         location: r.location,
         sortOrder: r.sort_order,
       })),
-      setlist: setlist.map((s: any) => ({
+      setlist: setlist.map((s) => ({
         id: s.id,
         musicTitleId: s.music_title_id,
         musicTitleName: s.music_title_name,
@@ -235,8 +239,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(createProjectSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createProjectSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createProjectSchema>;
     const associationId = req.user!.associationId;
     const userId = req.user!.id;
     const id = uuidv4();
@@ -270,9 +275,10 @@ router.patch(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(updateProjectSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = updateProjectSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateProjectSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -284,7 +290,7 @@ router.patch(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -328,20 +334,20 @@ router.patch(
   }),
 );
 
+const wijzigStatusSchema = verzoek({
+  status: keuze(['planning', 'active', 'completed', 'cancelled', 'archived'], 'Ongeldige status'),
+});
+
 // PATCH /projects/:id/status - Update project status
 router.patch(
   '/:id/status',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(wijzigStatusSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { status } = req.body;
     const associationId = req.user!.associationId;
-
-    const validStatuses = ['planning', 'active', 'completed', 'cancelled', 'archived'];
-    if (!validStatuses.includes(status)) {
-      throw new ApiError(400, 'Ongeldige status');
-    }
 
     const result = db
       .prepare(
@@ -391,9 +397,10 @@ router.post(
   '/:id/members',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(addMemberSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = addMemberSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addMemberSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -423,7 +430,7 @@ router.post(
         VALUES (?, ?, ?, ?, ?)
       `,
       ).run(memberId, id, data.userId, data.role, data.notes || null);
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Lid is al toegevoegd aan dit project');
       }
@@ -457,11 +464,14 @@ router.delete(
   }),
 );
 
+const nieuwConcertsSchema = verzoek({ concertId: id(), sortOrder: getal() });
+
 // POST /projects/:id/concerts - Link concert to project
 router.post(
   '/:id/concerts',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwConcertsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { concertId, sortOrder } = req.body;
@@ -493,7 +503,7 @@ router.post(
         VALUES (?, ?, ?)
       `,
       ).run(id, concertId, sortOrder || 0);
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Concert is al gekoppeld aan dit project');
       }
@@ -580,7 +590,7 @@ function zorgVoorRepetitieInstantie(rehearsalId: string, associationId: string |
   // die met datum, tijd en locatie in het projectoverzicht.
   const repetitie = db
     .prepare('SELECT * FROM rehearsals WHERE id = ? AND association_id = ?')
-    .get(rehearsalId, associationId) as any;
+    .get(rehearsalId, associationId) as Rij<'rehearsals'> | undefined;
 
   if (!repetitie) {
     throw new ApiError(404, 'Repetitie niet gevonden');
@@ -620,9 +630,10 @@ router.post(
   '/:id/rehearsals',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(koppelRepetitieSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = koppelRepetitieSchema.parse(req.body);
+    const data = req.body as z.infer<typeof koppelRepetitieSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -647,7 +658,7 @@ router.post(
         `,
         ).run(id, instantieId, data.sortOrder || 0);
       })();
-    } catch (err: any) {
+    } catch (err) {
       if (isUniekheidsfout(err)) {
         throw new ApiError(409, 'Repetitie is al gekoppeld aan dit project');
       }
@@ -697,9 +708,10 @@ router.post(
   '/:id/setlist',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(setlistItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = setlistItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof setlistItemSchema>;
     const associationId = req.user!.associationId;
 
     const project = db
@@ -710,9 +722,9 @@ router.post(
       throw new ApiError(404, 'Project niet gevonden');
     }
 
-    const maxOrder = db
-      .prepare('SELECT MAX(sort_order) as max FROM project_setlist WHERE project_id = ?')
-      .get(id) as any;
+    const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM project_setlist WHERE project_id = ?').get(id) as {
+      max: number | null;
+    };
 
     const setlistId = uuidv4();
     db.prepare(
@@ -770,9 +782,10 @@ router.put(
   '/:id/setlist/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee', 'conductor'),
+  validate(herordenSetlistSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const data = herordenSetlistSchema.parse(req.body);
+    const data = req.body as z.infer<typeof herordenSetlistSchema>;
     const associationId = req.user!.associationId;
 
     const project = db

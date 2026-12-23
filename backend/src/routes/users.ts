@@ -18,17 +18,23 @@ import {
   verenigingsstandaarden,
 } from '../services/zichtbaarheid';
 import { createUserSchema, updateUserSchema } from '../validation/schemas';
-import { withTransaction, getPaginationParams, createPaginatedResult } from '../utils/database';
+import { withTransaction, createPaginatedResult } from '../utils/database';
 import { readFileHeader } from '../utils/fileValidation';
 import { bestandInMap } from '../utils/bestandInMap';
 import { FileValidationError } from '../utils/errors';
 import { hashToken, revokeUserSessions } from '../utils/sessionStore';
 import { sendEmail } from '../utils/email';
 import { getWelcomeEmail } from '../templates/emails';
+import { taalVan } from '../services/taal';
+import { isModuleEnabled } from '../modules/service';
 import logger from '../utils/logger';
 import { bewaakLedenLimiet } from '../services/abonnementLimieten';
+import { verzamelPersoonsgegevens } from '../services/avgExport';
 import { eisBruikbaar } from '../services/catalogus';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -155,7 +161,7 @@ router.get(
     const search = req.query.search as string | undefined;
 
     let whereClause = 'WHERE u.association_id = ? AND u.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ?)`;
@@ -236,6 +242,22 @@ router.get(
     const sectiesVanLid = sectiesPerLid(userIds);
     const kijker = haalKijker(req.user!.id, req.user!.role);
 
+    // Wie een instrument van de vereniging in bruikleen heeft. Volgt de keuze
+    // die het lid voor zijn instrumenten maakte.
+    const bruikleenPerLid = new Map<string, string[]>();
+    if (isModuleEnabled(req.user!.associationId, 'inventory')) {
+      const inBruikleen = db
+        .prepare(
+          `SELECT assigned_to_user_id AS user_id, name FROM instrument_assets
+           WHERE association_id = ? AND status = 'on_loan' AND assigned_to_user_id IS NOT NULL
+           ORDER BY name`,
+        )
+        .all(req.user!.associationId) as { user_id: string; name: string }[];
+      for (const { user_id, name } of inBruikleen) {
+        bruikleenPerLid.set(user_id, [...(bruikleenPerLid.get(user_id) ?? []), name]);
+      }
+    }
+
     const magZien = (eigenaarId: string, veld: string) =>
       magVeldZien(
         kijker,
@@ -256,6 +278,7 @@ router.get(
         photoUrl: user.profile_photo_path && magZien(user.id, 'profile_photo') ? `/api/users/${user.id}/photo` : null,
         instruments: magZien(user.id, 'instruments') ? instrumentsByUser.get(user.id) || [] : [],
         orchestras: magZien(user.id, 'orchestras') ? orchestrasByUser.get(user.id) || [] : [],
+        loanedInstruments: magZien(user.id, 'instruments') ? bruikleenPerLid.get(user.id) || [] : [],
       }))
       .filter((user) => {
         // Beide filters kijken naar wat de aanvrager mag zien, niet naar de
@@ -293,6 +316,23 @@ router.get(
     if (!user || !user.profile_photo_path) {
       throw new ApiError(404, 'Profielfoto niet gevonden.');
     }
+
+    // Dezelfde keuze van het lid als in de ledenlijst. Het antwoord is gelijk
+    // aan dat bij een lid zonder foto, zodat het niets over die keuze zegt.
+    const eigenaarId = req.params.id;
+    const magZien = magVeldZien(
+      haalKijker(req.user!.id, req.user!.role),
+      eigenaarId,
+      geldendeZichtbaarheid(
+        instellingenPerLid([eigenaarId]).get(eigenaarId)?.get('profile_photo'),
+        verenigingsstandaarden(req.user!.associationId).get('profile_photo'),
+      ),
+      {
+        orkesten: orkestenPerLid([eigenaarId]).get(eigenaarId) ?? new Set(),
+        secties: sectiesPerLid([eigenaarId]).get(eigenaarId) ?? new Set(),
+      },
+    );
+    if (!magZien) throw new ApiError(404, 'Profielfoto niet gevonden.');
 
     const photoPath = path.resolve(user.profile_photo_path);
     if (!fs.existsSync(photoPath)) {
@@ -361,7 +401,7 @@ router.get(
     const search = req.query.search as string | undefined;
 
     let whereClause = 'WHERE u.association_id = ? AND u.deleted_at IS NULL';
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (search) {
       whereClause += ` AND (LOWER(u.first_name) LIKE ? OR LOWER(u.last_name) LIKE ? OR LOWER(u.email) LIKE ?)`;
@@ -394,7 +434,7 @@ router.get(
       .all(...params, limit, offset);
 
     // Get instruments and orchestras for all users in two batch queries
-    const userIds = users.map((u: any) => u.id);
+    const userIds = users.map((u) => u.id);
     const instrumentsByUser = new Map<string, any[]>();
     const orchestrasByUser = new Map<string, any[]>();
 
@@ -410,7 +450,8 @@ router.get(
             WHERE ui.user_id IN (${placeholders})
         `,
         )
-        .all(...userIds) as any[];
+        .all(...userIds) as (Pick<Rij<'instruments'>, 'id' | 'name' | 'tuning'> &
+        Pick<Rij<'user_instruments'>, 'user_id'>)[];
 
       for (const row of allInstruments) {
         const list = instrumentsByUser.get(row.user_id) || [];
@@ -427,7 +468,7 @@ router.get(
             WHERE uo.user_id IN (${placeholders})
         `,
         )
-        .all(...userIds) as any[];
+        .all(...userIds) as (Pick<Rij<'orchestras'>, 'id' | 'name'> & Pick<Rij<'user_orchestras'>, 'user_id'>)[];
 
       for (const row of allOrchestras) {
         const list = orchestrasByUser.get(row.user_id) || [];
@@ -436,7 +477,7 @@ router.get(
       }
     }
 
-    const result = users.map((user: any) => {
+    const result = users.map((user) => {
       const instruments = instrumentsByUser.get(user.id) || [];
       const orchestras = orchestrasByUser.get(user.id) || [];
 
@@ -476,8 +517,11 @@ router.get(
 router.get(
   '/bezetting',
   authenticateToken,
-  requireRole('admin', 'music_committee', 'conductor'),
+  requireRole('admin', 'music_committee', 'conductor', 'uniforms_committee'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    // De uniformcommissie kiest hier alleen aan wie zij iets uitgeeft. Wat
+    // iemand speelt kan een lid afschermen, en dat heeft zij niet nodig.
+    const alleenNamen = req.user!.role === 'uniforms_committee';
     const leden = db
       .prepare(
         `SELECT u.id, u.first_name, u.last_name FROM users u
@@ -521,8 +565,8 @@ router.get(
         id: lid.id,
         firstName: lid.first_name,
         lastName: lid.last_name,
-        instruments: instrumentenPerLid.get(lid.id) ?? [],
-        orchestras: orkestenPerLid.get(lid.id) ?? [],
+        instruments: alleenNamen ? [] : (instrumentenPerLid.get(lid.id) ?? []),
+        orchestras: alleenNamen ? [] : (orkestenPerLid.get(lid.id) ?? []),
       })),
     );
   }),
@@ -554,166 +598,8 @@ router.get(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
 
-    // Get user profile
-    const user = db
-      .prepare(
-        `
-        SELECT id, email, first_name, last_name, role, status, created_at, last_login,
-               profile_photo_path, private_email, onboarded_at, offboarded_at
-        FROM users WHERE id = ?
-    `,
-      )
-      .get(userId) as any;
-
-    // Get user's instruments
-    const instruments = db
-      .prepare(
-        `
-        SELECT i.name, i.tuning FROM user_instruments ui
-        JOIN instruments i ON ui.instrument_id = i.id
-        WHERE ui.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    // Get user's orchestras
-    const orchestras = db
-      .prepare(
-        `
-        SELECT o.name FROM user_orchestras uo
-        JOIN orchestras o ON uo.orchestra_id = o.id
-        WHERE uo.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    // Get user's favorites
-    const favorites = db
-      .prepare(
-        `
-        SELECT mt.title, mt.arranger, uf.created_at as favorited_at
-        FROM user_favorites uf
-        JOIN music_titles mt ON uf.music_title_id = mt.id
-        WHERE uf.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    // Get user's practice logs
-    const practiceLogs = db
-      .prepare(
-        `
-        SELECT mt.title, pl.duration_minutes, pl.notes, pl.practiced_at
-        FROM practice_logs pl
-        JOIN music_titles mt ON pl.music_title_id = mt.id
-        WHERE pl.user_id = ?
-        ORDER BY pl.practiced_at DESC
-    `,
-      )
-      .all(userId);
-
-    // Get user's recent views
-    const recentViews = db
-      .prepare(
-        `
-        SELECT item_type, item_title, viewed_at
-        FROM user_recent_views
-        WHERE user_id = ?
-        ORDER BY viewed_at DESC
-    `,
-      )
-      .all(userId);
-
-    // Get user's annotations count
-    const annotationCount = db
-      .prepare(
-        `
-        SELECT COUNT(*) as count FROM pdf_annotations WHERE user_id = ?
-    `,
-      )
-      .get(userId) as { count: number };
-
-    // Get user's equipment loans
-    const equipmentLoans = db
-      .prepare(
-        `
-        SELECT e.instrument_type, e.brand_model, el.loan_date, el.return_date
-        FROM equipment_loans el
-        JOIN equipment e ON el.equipment_id = e.id
-        WHERE el.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    // Get user's uniform assignments
-    const uniformAssignments = db
-      .prepare(
-        `
-        SELECT ui.item_type, ui.size_standard, ua.assigned_date, ua.returned_date
-        FROM uniform_assignments ua
-        JOIN uniform_items ui ON ua.uniform_item_id = ui.id
-        WHERE ua.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    // Get user's activity log
-    //
-    // Deze query vroeg om action, details en ip_address. Die kolommen bestaan
-    // niet in activity_log: die heeft action_type, entity_type, entity_id en
-    // metadata, en houdt geen ip-adres bij. De export liep er dus op stuk met
-    // "no such column: action". Dat viel niemand op omdat de route zelf
-    // onbereikbaar was - hij stond onder '/:id' - dus deze fout kwam pas boven
-    // water toen dat was rechtgezet.
-    const activityLog = db
-      .prepare(
-        `
-        SELECT action_type, entity_type, entity_id, metadata, created_at
-        FROM activity_log
-        WHERE user_id = ?
-        ORDER BY created_at DESC
-        LIMIT 1000
-    `,
-      )
-      .all(userId);
-
-    // Get seating preferences
-    const seatingPreferences = db
-      .prepare(
-        `
-        SELECT u.first_name || ' ' || u.last_name as neighbor_name, sn.preference
-        FROM seating_neighbors sn
-        JOIN users u ON sn.neighbor_user_id = u.id
-        WHERE sn.user_id = ?
-    `,
-      )
-      .all(userId);
-
-    const exportData = {
-      exportDate: new Date().toISOString(),
-      profile: {
-        email: user.email,
-        firstName: user.first_name,
-        lastName: user.last_name,
-        role: user.role,
-        status: user.status,
-        createdAt: user.created_at,
-        lastLogin: user.last_login,
-        privateEmail: user.private_email,
-        onboardedAt: user.onboarded_at,
-        offboardedAt: user.offboarded_at,
-      },
-      instruments,
-      orchestras,
-      favorites,
-      practiceLogs,
-      recentViews,
-      annotationCount: annotationCount.count,
-      equipmentLoans,
-      uniformAssignments,
-      activityLog,
-      seatingPreferences,
-    };
+    // Dezelfde inhoud als GET /gdpr/export; één lijst van wat erin hoort.
+    const exportData = verzamelPersoonsgegevens(req.user!);
 
     logger.info(`User ${userId} exported their data`);
 
@@ -765,7 +651,12 @@ router.get(
         WHERE u.id = ? AND u.association_id = ? AND u.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'users'>,
+          'id' | 'email' | 'first_name' | 'last_name' | 'role' | 'association_id' | 'created_at' | 'profile_photo_path'
+        > & { association_name: string | null })
+      | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -856,8 +747,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin'),
+  validate(createUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createUserSchema>;
 
     // Check if email already exists
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(data.email);
@@ -921,11 +813,16 @@ router.post(
         { name: string } | undefined;
 
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-      const { subject, text, html } = getWelcomeEmail({
-        userName: data.firstName,
-        associationName: association?.name || 'Harmonie App',
-        loginUrl: `${frontendUrl}/login`,
-      });
+      const { subject, text, html } = getWelcomeEmail(
+        {
+          userName: data.firstName,
+          associationName: association?.name || 'Harmonie App',
+          loginUrl: `${frontendUrl}/login`,
+        },
+        // Van het nieuwe lid is nog niets bekend; de taal van wie het toevoegt
+        // zit er het dichtst bij.
+        taalVan(req.user!.id),
+      );
 
       await sendEmail({
         to: data.email,
@@ -996,8 +893,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(updateUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateUserSchema>;
 
     // Check if user exists and belongs to same association
     const user = db

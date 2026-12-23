@@ -8,6 +8,7 @@
  */
 
 import api from './client';
+import { metVertaaldeMelding } from '../serverfouten';
 import type {
   ConcertTicketInfo,
   TicketOrder,
@@ -19,6 +20,7 @@ import type {
   SeatHeatmapData,
   TicketSalesResponse,
   PaymentDetails,
+  RefundOptions,
   TicketDashboard,
   SalesPredictionResponse,
   ScannedTicketsResponse,
@@ -153,8 +155,8 @@ export const getTicketByCode = async (code: string): Promise<Ticket> => {
  * @throws {AxiosError} When ticket invalid, already used, or wrong concert
  */
 export const validateTicket = async (code: string, concertId?: string): Promise<TicketValidationResult> => {
-  const { data } = await api.post(`/tickets/${code}/validate`, { concertId });
-  return data;
+  const { data } = await api.post<TicketValidationResult>(`/tickets/${code}/validate`, { concertId });
+  return metVertaaldeMelding(data);
 };
 
 /**
@@ -198,6 +200,8 @@ export const createTicketType = async (
     saleStart?: string;
     saleEnd?: string;
     maxPerOrder?: number;
+    serviceFee?: number;
+    showServiceFeeSeparate?: boolean;
   },
 ): Promise<TicketType> => {
   const { data } = await api.post(`/concerts/${concertId}/ticket-types`, ticketType);
@@ -230,6 +234,8 @@ export const updateTicketType = async (
     saleStart?: string;
     saleEnd?: string;
     maxPerOrder?: number;
+    serviceFee?: number;
+    showServiceFeeSeparate?: boolean;
   },
 ): Promise<{ success: boolean }> => {
   const { data } = await api.put(`/ticket-types/${ticketTypeId}`, updates);
@@ -337,8 +343,15 @@ export const cancelTicket = async (ticketId: string): Promise<{ success: boolean
 export const refundOrder = async (
   orderId: string,
   reason?: string,
+  deel?: { ticketIds?: string[]; amount?: number },
 ): Promise<{ success: boolean; refundId?: string; message: string }> => {
-  const { data } = await api.post(`/tickets/orders/${orderId}/refund`, { reason });
+  const { data } = await api.post(`/tickets/orders/${orderId}/refund`, { reason, ...deel });
+  return data;
+};
+
+/** Wat er van een bestelling nog terug kan, per kaart en in totaal. */
+export const getRefundOptions = async (orderId: string): Promise<RefundOptions> => {
+  const { data } = await api.get(`/tickets/orders/${orderId}/refund-options`);
   return data;
 };
 

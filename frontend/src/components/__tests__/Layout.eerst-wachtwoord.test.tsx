@@ -36,6 +36,8 @@ vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: stand.gebruiker, logout: vi.fn() }),
 }));
 
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
+
 vi.mock('../../context/ModulesContext', () => ({
   useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
 }));

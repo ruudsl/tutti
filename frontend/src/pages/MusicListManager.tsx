@@ -30,6 +30,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { showSuccess, showError } from '../utils/toast';
 import { TitleMetadataModal } from '../components/TitleMetadataModal';
 import { SkeletonCard, SkeletonListItem } from '../components/Skeleton';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function MusicListManager() {
   const { t } = useTranslation();
@@ -157,8 +158,8 @@ export default function MusicListManager() {
       setListFormType('regular');
       setListFormConcertDate('');
       setListFormConcertLocation('');
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij aanmaken lijst');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorCreateList')));
     }
   };
 
@@ -182,8 +183,8 @@ export default function MusicListManager() {
       setListFormType('regular');
       setListFormConcertDate('');
       setListFormConcertLocation('');
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij bijwerken lijst');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorUpdateList')));
     }
   };
 
@@ -197,8 +198,8 @@ export default function MusicListManager() {
         navigate('/lists');
       }
       setDeletingList(null);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorDelete'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorDelete')));
     } finally {
       setIsDeleting(false);
     }
@@ -215,8 +216,8 @@ export default function MusicListManager() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (error: any) {
-      alert(error.response?.data?.error || t('lists.errorExportPdf'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorExportPdf')));
     }
   };
 
@@ -228,9 +229,9 @@ export default function MusicListManager() {
       refreshSelectedList();
       refreshLists();
       refreshTitles();
-      alert(`${result.added} van ${result.total} partijen toegevoegd.`);
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij toevoegen titel');
+      showSuccess(t('lists.partsAdded', { added: result.added, total: result.total }));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorAddTitle')));
     }
   };
 
@@ -244,8 +245,8 @@ export default function MusicListManager() {
       refreshLists();
       refreshTitles();
       setDeletingTitle(null);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('lists.errorRemoveTitle'));
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorRemoveTitle')));
     } finally {
       setIsDeleting(false);
     }
@@ -266,8 +267,8 @@ export default function MusicListManager() {
         selectedOrchestra,
         newLists.map((l) => l.id),
       );
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij wijzigen volgorde');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorReorder')));
       refreshLists();
     }
   };
@@ -278,12 +279,12 @@ export default function MusicListManager() {
     try {
       await reorderTitlesInList(
         selectedList.id,
-        newTitleOrder.map((t) => t.title),
+        newTitleOrder.map((titel) => titel.title),
       );
       // Update local state to reflect new order
       refreshSelectedList();
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij wijzigen volgorde');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorReorder')));
     }
   };
 
@@ -299,8 +300,8 @@ export default function MusicListManager() {
     try {
       await toggleMusicListActive(list.id);
       refreshLists();
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij wijzigen status');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorToggleStatus')));
     }
   };
 
@@ -326,8 +327,8 @@ export default function MusicListManager() {
         refreshTitles();
         refreshLists();
       }
-    } catch (error: any) {
-      alert(error.response?.data?.error || 'Fout bij opslaan metadata');
+    } catch (error) {
+      showError(foutmelding(error, t('lists.errorSaveMetadata')));
     }
   };
 
@@ -533,7 +534,7 @@ export default function MusicListManager() {
                     {t('lists.onThisList')} ({titlesOnList.length} {t('lists.titles')})
                   </h3>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-light)', marginBottom: '0.5rem' }}>
-                    Sleep items om de volgorde te wijzigen
+                    {t('lists.dragToReorder')}
                   </p>
                   <div style={{ maxHeight: '250px', overflowY: 'auto' }}>
                     <SortableList
@@ -667,7 +668,8 @@ export default function MusicListManager() {
                           <button
                             className="btn btn-outline btn-sm"
                             onClick={() => setEditingTitle(title)}
-                            title="Bewerk metadata"
+                            title={t('lists.editMetadata')}
+                            aria-label={t('lists.editMetadata')}
                           >
                             <Icon name="pencil" size={16} />
                           </button>

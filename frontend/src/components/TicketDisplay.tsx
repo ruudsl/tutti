@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getTicketByCode } from '../api';
 import type { Ticket } from '../types';
+import { showError } from '../utils/toast';
 
 /**
  * Ontsnap een waarde voor het afdrukvenster. Dat venster wordt met
@@ -51,7 +52,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
       // Create a simple PDF-like HTML document
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
-        alert(t('tickets.popupBlocked'));
+        showError(t('tickets.popupBlocked'));
         return;
       }
 

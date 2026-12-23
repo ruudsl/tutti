@@ -20,6 +20,7 @@ import {
 } from '../api';
 import { FormModal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function EntraSync() {
   const { t } = useTranslation();
@@ -66,9 +67,9 @@ export default function EntraSync() {
   useEffect(() => {
     if (msConfig?.configured) {
       if (activeTab === 'users') {
-        loadEntraUsers();
+        void loadEntraUsers();
       } else {
-        loadMappings();
+        void loadMappings();
       }
     }
   }, [activeTab, msConfig?.configured]);
@@ -78,8 +79,8 @@ export default function EntraSync() {
     try {
       const data = await getEntraUsers();
       setEntraData(data);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.errorLoadingUsers'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.errorLoadingUsers')));
     } finally {
       setIsLoadingUsers(false);
     }
@@ -90,8 +91,8 @@ export default function EntraSync() {
     try {
       const data = await getJobTitleMappings();
       setMappings(data);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.errorLoadingMappings'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.errorLoadingMappings')));
     } finally {
       setIsLoadingMappings(false);
     }
@@ -165,8 +166,8 @@ export default function EntraSync() {
       showSuccess(result.message);
       setSelectedUserIds(new Set());
       await loadEntraUsers();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.importError'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.importError')));
     } finally {
       setIsImporting(false);
     }
@@ -179,8 +180,8 @@ export default function EntraSync() {
       const result = await syncEntraUsers(createNew);
       showSuccess(result.message);
       await loadEntraUsers();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.syncError'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.syncError')));
     } finally {
       setIsSyncing(false);
     }
@@ -192,8 +193,8 @@ export default function EntraSync() {
     try {
       const result = await syncEntraPhotos();
       showSuccess(result.message);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.syncPhotosError'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.syncPhotosError')));
     } finally {
       setIsSyncingPhotos(false);
     }
@@ -217,8 +218,8 @@ export default function EntraSync() {
       setShowAddMappingModal(false);
       setMappingFormData({ jobTitle: '', instrumentId: '' });
       await loadMappings();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.errorCreatingMapping'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.errorCreatingMapping')));
     } finally {
       setIsSubmitting(false);
     }
@@ -235,8 +236,8 @@ export default function EntraSync() {
       setEditingMapping(null);
       setMappingFormData({ jobTitle: '', instrumentId: '' });
       await loadMappings();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.errorUpdatingMapping'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.errorUpdatingMapping')));
     } finally {
       setIsSubmitting(false);
     }
@@ -251,8 +252,8 @@ export default function EntraSync() {
       showSuccess(t('entraSync.mappingDeleted'));
       setDeletingMapping(null);
       await loadMappings();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('entraSync.errorDeletingMapping'));
+    } catch (error) {
+      showError(foutmelding(error, t('entraSync.errorDeletingMapping')));
     } finally {
       setIsSubmitting(false);
     }

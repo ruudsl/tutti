@@ -188,6 +188,21 @@ describe('lid aanmelden - de uitkomst van een geslaagde aanmelding', () => {
     expect(screen.getByRole('button', { name: 'memberOnboarding.copied' })).toBeInTheDocument();
   });
 
+  it('zegt niet dat het wachtwoord gekopieerd is als het klembord weigert', async () => {
+    // Het staat maar één keer in beeld. Wie denkt dat het op het klembord staat
+    // en verder klikt, moet het lid opnieuw een wachtwoord geven.
+    const { bediener } = await toon();
+    await meldAan(bediener);
+    await screen.findByText('Tijdelijk-123');
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('NotAllowedError'));
+
+    await bediener.click(screen.getByRole('button', { name: 'memberOnboarding.copy' }));
+
+    await waitFor(() => expect(toonFout).toHaveBeenCalledWith('common.kopierenMislukt'));
+    expect(toonSucces).not.toHaveBeenCalledWith('memberOnboarding.passwordCopied');
+    expect(screen.queryByRole('button', { name: 'memberOnboarding.copied' })).not.toBeInTheDocument();
+  });
+
   it('begint met een schoon formulier bij het volgende lid', async () => {
     const { bediener } = await toon();
     await meldAan(bediener, 'thuis@voorbeeld.nl');

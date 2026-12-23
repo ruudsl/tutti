@@ -151,7 +151,7 @@ export default function PublicCalendar() {
       }
     };
 
-    fetchData();
+    void fetchData();
 
     // Auto-refresh for info screen mode
     if (mode === 'info-screen') {

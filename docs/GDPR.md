@@ -4,8 +4,7 @@ This document describes how Harmonie handles personal data in compliance with th
 
 > This document describes how it is **meant** to work. For what the code
 > actually does — measured against the schema and verified against a running
-> database — see [PIA.md](PIA.md). Where the two differ, PIA.md says so; the
-> data export in particular covers less than the section below describes.
+> database — see [PIA.md](PIA.md). Where the two differ, PIA.md says so.
 
 ## Table of Contents
 
@@ -55,50 +54,57 @@ When using integrations, additional data may be processed:
 
 ### Default Retention Periods
 
-| Data Type             | Retention Period             | Auto-Delete  |
-| --------------------- | ---------------------------- | ------------ |
-| Active member data    | Duration of membership       | No           |
-| Inactive member data  | 2 years after membership end | Configurable |
-| Session data          | 90 days                      | Yes          |
-| Login audit logs      | 1 year                       | Yes          |
-| Attendance records    | 1 year                       | Configurable |
-| Practice logs         | 1 year                       | Configurable |
-| Password reset tokens | 24 hours                     | Yes          |
-| Recent views          | 30 days                      | Yes          |
-| Audio recordings      | Configurable                 | Configurable |
-| Deleted user records  | Configurable                 | Configurable |
+**Er wordt niets opgeruimd tot de vereniging zelf een termijn kiest.** Dat
+gebeurt onder AVG-beheer > Bewaarinstellingen. Een categorie zonder keuze staat
+op "Niet opruimen"; de voorstellen hieronder doen niets tot ze zijn opgeslagen.
+Vóór het opslaan toont het scherm hoeveel rijen de gekozen termijn nu zou wissen.
+
+| Categorie (`data_type`)        | Wat eronder valt                                                                        | Voorstel (dagen) | Minimum |
+| ------------------------------ | --------------------------------------------------------------------------------------- | ---------------: | ------: |
+| `sessions`                     | Verlopen inlogsessies                                                                   |               90 |       1 |
+| `activity_log`                 | Activiteitenlog                                                                         |              365 |       1 |
+| `audit_logs`                   | Auditlogboek                                                                            |              730 |       1 |
+| `recent_views`                 | Recent bekeken                                                                          |               90 |       1 |
+| `practice_logs`                | Oefengeschiedenis                                                                       |              730 |       1 |
+| `audio_recordings`             | Opnames, met het bestand op schijf                                                      |              365 |       1 |
+| `deleted_users`                | Al verwijderde accounts, definitief                                                     |               90 |       1 |
+| `meldingen_en_logboeken`       | Meldingen, zoekopdrachten, uitgevoerde workflows, scanpogingen, afgeronde onboarding    |              365 |      30 |
+| `aanwezigheid`                 | Aanwezigheid, beschikbaarheid, invaloproepen zonder vergoeding                          |             1095 |      30 |
+| `berichten`                    | Chatberichten en reacties; vastgezette berichten blijven                                |              730 |      30 |
+| `peilingen_en_taken`           | Gesloten peilingen en afgeronde taken                                                   |              730 |      30 |
+| `mailings_en_uitnodigingen`    | Ontvangers van mailings, gastenlijsten, verlopen uitnodigingen                          |              365 |      30 |
+| `uitleningen_en_reserveringen` | Teruggebrachte spullen en voorbije reserveringen                                        |             1825 |      30 |
+| `reizen_en_vervoer`            | Noodcontact, dieetwensen, kamerindeling en vervoer                                      |              365 |      30 |
+| `financieel`                   | Bestellingen, facturen, giften, incasso's, uitleen met borg, beëindigde lidmaatschappen |             2557 |    2557 |
+
+De grenzen die altijd gelden:
+
+- **Financiële gegevens minstens zeven jaar.** De API weigert een kortere
+  termijn. De bewaarplicht loopt vanaf het einde van het boekjaar; de
+  opruimtaak telt daarom een jaar bij de gekozen termijn op.
+- **Lopende zaken blijven staan**, hoe oud ook: niet teruggebrachte spullen,
+  onbetaalde facturen, open peilingen en taken, actieve lidmaatschappen.
+- **Alleen de eigen vereniging.** Meldingen, zoekopdrachten, beschikbaarheid en
+  lidmaatschappen van iemand die ook bij een andere vereniging hoort, blijven
+  staan: die tabellen weten niet bij welke van de twee een rij hoort.
+
+Welke tabellen en welke voorwaarde precies, en waarom de overige tabellen geen
+termijn hebben, staat in `backend/src/services/bewaartermijnen.ts`. Een nieuwe
+tabel met persoonsgegevens hoort daar in; `bewaartermijnen-waaktest.test.ts`
+faalt als dat is vergeten.
 
 ### Automated Cleanup
 
-Harmonie includes an automated GDPR cleanup scheduler that runs daily (default: 3:00 AM).
-
-**Configuration:**
+De opruiming draait dagelijks in de achtergrondtaak `avg-opschonen`.
 
 ```env
-# Hour to run cleanup (0-23, default: 3)
+# Uur van de opruiming (0-23, standaard: 3)
 GDPR_CLEANUP_HOUR=3
 ```
 
-**Per-Association Settings:**
-
-Associations can configure retention periods in Admin > Settings > Privacy:
-
-```sql
--- Example: Set 180-day retention for practice logs with auto-delete
-INSERT INTO data_retention_settings (id, association_id, data_type, retention_days, auto_delete)
-VALUES (uuid(), 'assoc-id', 'practice_logs', 180, 1);
-```
-
-**Supported data types for auto-cleanup:**
-
-- `sessions` - User login sessions
-- `activity_log` - User activity records
-- `audit_logs` - Administrative audit trail
-- `practice_logs` - Practice session data
-- `audio_recordings` - Recorded audio files
-- `deleted_users` - Soft-deleted user records
-- `password_reset_tokens` - Password reset requests
-- `recent_views` - Recently viewed items
+Los van de termijnen ruimt die taak altijd verlopen herstellinks en sessies op,
+en wat langer dan dertig dagen in de prullenbak ligt. Een verwijderd concert met
+een betaalde bestelling blijft staan zolang die bestelling bewaard moet worden.
 
 ### Cleanup Logging
 
@@ -119,34 +125,32 @@ Users have the right to obtain a copy of their personal data (GDPR Article 15).
 
 ### How Users Export Data
 
-1. Log in to Harmonie
-2. Go to **Profile > Privacy Settings**
-3. Click **"Export My Data"**
-4. Download the generated ZIP file
+Onder **Jouw gegevens** ziet een lid per onderwerp hoeveel er bewaard wordt, en
+downloadt hij alles als ZIP of JSON.
 
 ### Export Format
 
-Data is exported as a ZIP archive containing JSON files:
+```
+gdpr-export.zip
+  data.json          # alles over het lid, per onderwerp
+  profile-photo/     # de profielfoto
+  recordings/        # eigen audio-opnames
+  README.txt         # uitleg in het Nederlands, Engels en Duits
+```
 
-```
-export/
-  user-profile.json      # Basic profile information
-  attendance.json        # Rehearsal attendance records
-  practice-logs.json     # Practice session data
-  notifications.json     # Notification preferences
-  activity-log.json      # Recent activity
-  ticket-purchases.json  # Ticket purchase history
-  instruments.json       # Assigned instruments
-  orchestras.json        # Orchestra memberships
-```
+Niet in de export: wachtwoorden, MFA-geheimen, tokens, kaartcodes en andere
+geheimen, en gegevens van andere leden. Waar het lid alleen als maker bij staat
+(een concert, een wikipagina), noemt `recordedByYou` het aantal en niet de
+inhoud. De eigen stem in een anonieme peiling staat er wel in, met de
+vermelding dat de peiling anoniem was.
 
 ### Technical Implementation
 
-Export endpoint: `POST /api/users/:id/export`
-
-Required role: User can only export their own data; Admins can export any user's data.
-
-Response: Streamed ZIP file download
+`GET /api/gdpr/export?format=json|zip`, `GET /api/gdpr/data-summary` en
+`GET /api/users/export-data` gebruiken dezelfde lijst uit
+`backend/src/services/avgExport.ts`. Een lid kan alleen zijn eigen gegevens
+opvragen. Elke tabel met persoonsgegevens en elke kolom daarvan is daar
+ingedeeld; `avg-export-waaktest.test.ts` faalt als er een ontbreekt.
 
 ---
 

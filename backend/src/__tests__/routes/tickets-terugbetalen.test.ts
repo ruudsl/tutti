@@ -228,7 +228,7 @@ describe('Bestellen als de reservering afketst', () => {
     // tussen de controle en de reservering naast grijpen als er iemand anders
     // net voor was. Dat is een nette 400 voor de koper, geen 500.
     const kaartsoortId = maakKaartsoort({ quantity: 100 });
-    overgenomen.reserveTickets = () => ({ success: false, message: 'Only 1 tickets available' });
+    overgenomen.reserveTickets = () => ({ success: false, message: 'Nog beschikbaar: 1', available: 1 });
 
     const res = await request(app)
       .post(`/api/concerts/${concertId}/tickets/order`)
@@ -239,7 +239,7 @@ describe('Bestellen als de reservering afketst', () => {
       });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Only 1 tickets available');
+    expect(res.body.error).toMatch(/^Nog beschikbaar voor ".*": 1$/);
     const aantal = db.prepare('SELECT COUNT(*) AS n FROM ticket_orders WHERE concert_id = ?').get(concertId) as {
       n: number;
     };

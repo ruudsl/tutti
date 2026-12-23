@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getTelegramConfig, saveTelegramConfig, deleteTelegramConfig } from '../../api';
 import { showSuccess, showError } from '../../utils/toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { foutmelding } from './foutmelding';
+import { foutmelding } from '../../utils/foutmelding';
 
 /**
  * Meldingen via een Telegram-bot.
@@ -109,6 +109,12 @@ export function TelegramSectie() {
                 {t('settings.telegram.enable')}
               </label>
             </div>
+
+            {telegramConfig?.enabled && telegramConfig.webhookActive !== undefined && (
+              <p className="piece-meta" style={telegramConfig.webhookActive ? undefined : { color: 'var(--warning)' }}>
+                {t(telegramConfig.webhookActive ? 'settings.telegram.webhookAan' : 'settings.telegram.webhookUit')}
+              </p>
+            )}
 
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button type="submit" className="btn btn-primary" disabled={telegramSaving}>

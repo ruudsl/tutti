@@ -306,6 +306,8 @@ export { queryClient };
 
 ### 3.3 Offline Queue voor Mutations
 
+> Vervallen: `useOfflineMutation` is door niets gebruikt en verwijderd. De wachtrij staat nu in IndexedDB, zie `frontend/src/lib/offlineDb.ts` en `docs/ARCHITECTURE.md`.
+
 ```typescript
 // frontend/src/hooks/useOfflineMutation.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -615,9 +617,9 @@ frontend/
 │   │   ├── InstallPrompt.tsx       ✅
 │   │   └── NotificationCenter.tsx  ✅ (bevat push registration)
 │   ├── hooks/
-│   │   ├── usePWAInstall.ts        ✅
-│   │   └── useOfflineMutation.ts   ✅
+│   │   └── usePWAInstall.ts        ✅
 │   └── lib/
+│       ├── offlineDb.ts            ✅ (wachtrij en annotaties)
 │       └── queryClient.ts          ✅ (met persistence)
 └── vite.config.ts                  ✅ (VitePWA + caching)
 ```

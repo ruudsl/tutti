@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { requestPasswordReset } from '../api';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -23,8 +24,8 @@ export default function ForgotPassword() {
     try {
       await requestPasswordReset(email);
       setSubmitted(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error || t('errors.generic'));
+    } catch (err) {
+      setError(foutmelding(err, t('errors.generic')));
       // Focus error message, then input for retry
       setTimeout(() => {
         errorRef.current?.focus();

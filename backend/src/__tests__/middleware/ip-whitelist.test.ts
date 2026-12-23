@@ -101,7 +101,7 @@ describe('ipWhitelistMiddleware - de deur staat standaard dicht', () => {
     const res = await request(app).get('/beheer');
 
     expect(res.status).toBe(403);
-    expect(res.body.error).toMatch(/niet geautoriseerd|not authorized/i);
+    expect(res.body.error).toMatch(/IP-adres mag deze actie niet/);
   });
 
   it('weigert ook een verzoek vanaf localhost zodra de ontwikkelmodus uit is', async () => {

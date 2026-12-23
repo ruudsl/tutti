@@ -73,7 +73,7 @@ router.get(
       .get(concertId, req.user!.associationId) as { id: string; name: string; date: string } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     // Build query conditions
@@ -256,7 +256,7 @@ router.post(
       { id: string; name: string; date: string; location: string | null } | undefined;
 
     if (!concert) {
-      throw new ApiError(404, 'Concert not found');
+      throw new ApiError(404, 'Concert niet gevonden.');
     }
 
     // Check if ticket type exists if provided
@@ -270,7 +270,7 @@ router.post(
         .get(ticketTypeId, concertId);
 
       if (!ticketType) {
-        throw new ApiError(400, 'Invalid ticket type');
+        throw new ApiError(400, 'Ongeldige kaartsoort.');
       }
     }
 
@@ -355,11 +355,11 @@ router.put(
       .get(id, req.user!.associationId) as { id: string; concert_id: string; tickets_sent: number } | undefined;
 
     if (!existing) {
-      throw new ApiError(404, 'Guest list entry not found');
+      throw new ApiError(404, 'Gast niet gevonden op de gastenlijst.');
     }
 
     if (existing.tickets_sent === 1) {
-      throw new ApiError(400, 'Cannot modify entry after tickets have been sent');
+      throw new ApiError(400, 'De kaarten zijn al verstuurd; deze gast is niet meer te wijzigen.');
     }
 
     const { organisation, name, email, ticketCount, ticketTypeId, notes } = validation.data;
@@ -375,7 +375,7 @@ router.put(
         .get(ticketTypeId, existing.concert_id);
 
       if (!ticketType) {
-        throw new ApiError(400, 'Invalid ticket type');
+        throw new ApiError(400, 'Ongeldige kaartsoort.');
       }
     }
 
@@ -503,13 +503,13 @@ router.delete(
       { id: string; name: string; email: string; concert_id: string; tickets_sent: number } | undefined;
 
     if (!existing) {
-      throw new ApiError(404, 'Guest list entry not found');
+      throw new ApiError(404, 'Gast niet gevonden op de gastenlijst.');
     }
 
     if (existing.tickets_sent === 1) {
       throw new ApiError(
         400,
-        'Cannot delete entry after tickets have been sent. Consider cancelling the tickets instead.',
+        'De kaarten zijn al verstuurd; deze gast is niet te verwijderen. Annuleer in plaats daarvan de kaarten.',
       );
     }
 
@@ -579,11 +579,11 @@ router.post(
     // vereniging. De voorwaarde c.deleted_at IS NULL hierboven houdt daarnaast
     // een zacht verwijderd concert tegen: daar hoeven geen kaarten meer heen.
     if (!entry || entry.association_id !== req.user!.associationId) {
-      throw new ApiError(404, 'Guest list entry not found');
+      throw new ApiError(404, 'Gast niet gevonden op de gastenlijst.');
     }
 
     if (entry.tickets_sent === 1) {
-      throw new ApiError(400, 'Tickets have already been sent to this guest');
+      throw new ApiError(400, 'Deze gast heeft zijn kaarten al gekregen.');
     }
 
     // tickets.ticket_type_id is verplicht en verwijst naar ticket_types. Hier
@@ -592,7 +592,7 @@ router.post(
     // kreeg de beheerder een storing te zien. Een gast zonder kaartsoort hoort
     // een duidelijke afwijzing te krijgen: kies eerst een kaartsoort.
     if (!entry.ticket_type_id) {
-      throw new ApiError(400, 'Select a ticket type for this guest before sending tickets');
+      throw new ApiError(400, 'Kies eerst een kaartsoort voor deze gast.');
     }
 
     // Create a guest order (total = 0 for free tickets)
@@ -645,7 +645,7 @@ router.post(
       createGuestTickets();
     } catch (error) {
       logger.error('Failed to create guest tickets:', error);
-      throw new ApiError(500, 'Failed to create tickets');
+      throw new ApiError(500, 'De kaarten konden niet worden aangemaakt.');
     }
 
     // Generate QR codes and send email
@@ -777,7 +777,7 @@ router.post(
         // als mislukt, in plaats van de hele ronde te laten struikelen over
         // een sleutelfout.
         if (!guestEntry.ticket_type_id) {
-          throw new ApiError(400, 'Select a ticket type for this guest before sending tickets');
+          throw new ApiError(400, 'Kies eerst een kaartsoort voor deze gast.');
         }
 
         const orderId = uuidv4();

@@ -204,11 +204,11 @@ export function useBluetoothPedal(options: BluetoothPedalOptions = {}) {
         isConnecting: false,
         deviceName: device.name || 'Unknown Device',
       }));
-    } catch (error: any) {
+    } catch (error) {
       setState((prev) => ({
         ...prev,
         isConnecting: false,
-        error: error.message || 'Failed to connect',
+        error: (error instanceof Error && error.message) || 'Failed to connect',
       }));
     }
   }, []);

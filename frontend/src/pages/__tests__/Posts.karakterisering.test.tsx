@@ -24,6 +24,7 @@
 import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -155,6 +156,12 @@ const BERICHTEN: Post[] = [
   }),
 ];
 
+/** De lijst zoals de server hem per pagina geeft. */
+const alsPagina = <T,>(data: T[]) => ({
+  data,
+  pagination: { page: 1, limit: 25, total: data.length, totalPages: 1, hasNext: false, hasPrev: false },
+});
+
 function zetApiKlaar(): void {
   const leeg = vi.fn().mockResolvedValue({ message: 'ok' });
   for (const naam of Object.keys(berichtenApi)) {
@@ -163,7 +170,7 @@ function zetApiKlaar(): void {
       vi.mocked(functie as (...args: unknown[]) => unknown).mockImplementation(leeg);
     }
   }
-  vi.mocked(berichtenApi.getPosts).mockResolvedValue(BERICHTEN);
+  vi.mocked(berichtenApi.getPosts).mockResolvedValue(alsPagina(BERICHTEN));
   vi.mocked(berichtenApi.getPostCategories).mockResolvedValue(CATEGORIEEN);
   vi.mocked(berichtenApi.getPost).mockResolvedValue(maakDetail());
 }
@@ -172,7 +179,11 @@ function wikkel({ children }: { children: ReactNode }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );
 }
 
 /** Opent het leesscherm van een bericht en geeft dat venster terug. */
@@ -216,6 +227,7 @@ describe('berichtenpagina - de lijst', () => {
       status: undefined,
       category: undefined,
       search: undefined,
+      page: 1,
     });
   });
 
@@ -226,7 +238,7 @@ describe('berichtenpagina - de lijst', () => {
    * uitleg in plaats van niets.
    */
   it('geeft de lege staat als de server geen berichten stuurt', async () => {
-    vi.mocked(berichtenApi.getPosts).mockResolvedValue([]);
+    vi.mocked(berichtenApi.getPosts).mockResolvedValue(alsPagina([]));
 
     render(<Posts />, { wrapper: wikkel });
 
@@ -238,9 +250,9 @@ describe('berichtenpagina - de lijst', () => {
   });
 
   it('toont de skeletweergave zolang de berichten nog laden', async () => {
-    let losmaken: (berichten: Post[]) => void = () => {};
+    let losmaken: (berichten: ReturnType<typeof alsPagina<Post>>) => void = () => {};
     vi.mocked(berichtenApi.getPosts).mockReturnValue(
-      new Promise<Post[]>((resolve) => {
+      new Promise<ReturnType<typeof alsPagina<Post>>>((resolve) => {
         losmaken = resolve;
       }),
     );
@@ -249,7 +261,7 @@ describe('berichtenpagina - de lijst', () => {
 
     expect(await screen.findByTestId('skelet-tabel')).toBeInTheDocument();
 
-    losmaken(BERICHTEN);
+    losmaken(alsPagina(BERICHTEN));
     await waitFor(() => expect(screen.queryByTestId('skelet-tabel')).not.toBeInTheDocument());
   });
 
@@ -281,7 +293,7 @@ describe('berichtenpagina - de lijst', () => {
     huidigeGebruiker.rol = 'member';
     // Wat de server aan een gewoon lid stuurt bevat geen concepten; het scherm
     // hoort er ook niet naar te verwijzen.
-    vi.mocked(berichtenApi.getPosts).mockResolvedValue([maakBericht()]);
+    vi.mocked(berichtenApi.getPosts).mockResolvedValue(alsPagina([maakBericht()]));
 
     render(<Posts />, { wrapper: wikkel });
 
@@ -309,6 +321,7 @@ describe('berichtenpagina - de lijst', () => {
         status: undefined,
         category: 'cat-2',
         search: undefined,
+        page: 1,
       }),
     );
   });
@@ -326,6 +339,7 @@ describe('berichtenpagina - de lijst', () => {
         status: 'draft',
         category: undefined,
         search: undefined,
+        page: 1,
       }),
     );
   });
@@ -661,6 +675,7 @@ describe('berichtenpagina - herstelde fouten', () => {
           status: undefined,
           category: undefined,
           search: 'zomer',
+          page: 1,
         }),
       { timeout: 2000 },
     );

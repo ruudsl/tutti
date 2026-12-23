@@ -5,6 +5,7 @@ import type { StreamingLinks } from '../types';
 import { showSuccess, showError } from '../utils/toast';
 import { isVeiligeLink } from '../utils/videoInsluiten';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { foutmelding } from '../utils/foutmelding';
 
 interface StreamingLinkEditorProps {
   titleId: string;
@@ -67,8 +68,8 @@ export function StreamingLinkEditor({
     try {
       const data = await searchStreamingTracks(searchQuery, searchPlatform, composer || undefined);
       setSearchResults(data.results);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('streaming.searchError'));
+    } catch (error) {
+      showError(foutmelding(error, t('streaming.searchError')));
     } finally {
       setIsSearching(false);
     }
@@ -140,8 +141,8 @@ export function StreamingLinkEditor({
       queryClient.invalidateQueries({ queryKey: ['musicTitles'] });
       onSave?.();
       onClose();
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('streaming.saveError'));
+    } catch (error) {
+      showError(foutmelding(error, t('streaming.saveError')));
     } finally {
       setIsSaving(false);
     }
@@ -166,7 +167,8 @@ export function StreamingLinkEditor({
       audio.volume = 0.5;
       audio.onended = () => setPlayingPreview(null);
       audio.onerror = () => setPlayingPreview(null);
-      audio.play();
+      // De browser of de bron kan afspelen weigeren; dan speelt er niets.
+      audio.play().catch(() => setPlayingPreview(null));
       audioRef.current = audio;
       setPlayingPreview(trackId);
     }

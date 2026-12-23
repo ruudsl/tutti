@@ -15,6 +15,9 @@ import logger from '../utils/logger';
 import { getAppAccessToken, getMicrosoftConfig, graphFetch, setupEmailForwarding } from '../utils/m365';
 import { logAuditEvent } from './audit-logs';
 import multer from 'multer';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, tekst, verplicht, verzoek, vlag, vlagInFormulier, vrij } from '../utils/velden';
 
 // Configure multer for profile photo uploads
 const storage = multer.memoryStorage();
@@ -415,6 +418,18 @@ function saveProfilePhoto(userId: string, photoBuffer: Buffer): string {
 // ONBOARDING WIZARD ENDPOINTS
 // ========================================
 
+const nieuwMemberSchema = verzoek({
+  firstName: verplicht('Voornaam, achternaam en email zijn verplicht.'),
+  lastName: verplicht('Voornaam, achternaam en email zijn verplicht.'),
+  email: verplicht('Voornaam, achternaam en email zijn verplicht.'),
+  privateEmail: tekst(),
+  instrumentIds: vrij(),
+  orchestraIds: vrij(),
+  createM365Account: vlagInFormulier(),
+  m365Password: tekst(),
+  addToPercussionGroup: vlagInFormulier(),
+});
+
 /**
  * POST /onboarding/member
  * Start onboarding for a new member
@@ -424,6 +439,7 @@ router.post(
   authenticateToken,
   requireRole('admin'),
   upload.single('profilePhoto'),
+  validate(nieuwMemberSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const {
       firstName,
@@ -468,10 +484,6 @@ router.post(
     const createM365Account = createM365AccountStr === 'true' || createM365AccountStr === true;
     const addToPercussionGroup = addToPercussionGroupStr === 'true' || addToPercussionGroupStr === true;
     const profilePhotoBuffer = req.file?.buffer;
-
-    if (!firstName || !lastName || !email) {
-      throw new ApiError(400, 'Voornaam, achternaam en email zijn verplicht.');
-    }
 
     // Check if user already exists
     const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email.toLowerCase());
@@ -890,7 +902,11 @@ router.get(
         ORDER BY psl.created_at DESC
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'pending_spond_links'>,
+      'id' | 'user_id' | 'expected_email' | 'expected_name' | 'created_at'
+    > &
+      Pick<Rij<'users'>, 'first_name' | 'last_name' | 'email'>)[];
 
     res.json(
       pendingLinks.map((link) => ({
@@ -946,7 +962,10 @@ router.get(
         ORDER BY created_at ASC
     `,
       )
-      .all(req.params.userId, req.user!.associationId) as any[];
+      .all(req.params.userId, req.user!.associationId) as Pick<
+      Rij<'onboarding_tasks'>,
+      'id' | 'task_type' | 'status' | 'error_message' | 'metadata' | 'completed_at' | 'created_at'
+    >[];
 
     res.json(
       tasks.map((task) => ({
@@ -1090,6 +1109,8 @@ router.post(
 // OFFBOARDING ENDPOINTS
 // ========================================
 
+const nieuwOffboardSchema = verzoek({ removeFromM365: vlag() });
+
 /**
  * POST /onboarding/offboard/:userId
  * Offboard a member (deactivate, optionally remove from M365)
@@ -1098,6 +1119,7 @@ router.post(
   '/offboard/:userId',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwOffboardSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { removeFromM365 } = req.body;
     const { userId } = req.params;
@@ -1110,7 +1132,8 @@ router.post(
         FROM users WHERE id = ? AND association_id = ?
     `,
       )
-      .get(userId, req.user!.associationId) as any;
+      .get(userId, req.user!.associationId) as
+      Pick<Rij<'users'>, 'id' | 'email' | 'first_name' | 'last_name' | 'microsoft_id' | 'status'> | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -1235,7 +1258,8 @@ router.post(
         FROM users WHERE id = ? AND association_id = ?
     `,
       )
-      .get(userId, req.user!.associationId) as any;
+      .get(userId, req.user!.associationId) as
+      Pick<Rij<'users'>, 'id' | 'email' | 'first_name' | 'last_name' | 'status'> | undefined;
 
     if (!user) {
       throw new ApiError(404, 'Gebruiker niet gevonden.');
@@ -1290,7 +1314,10 @@ router.get(
         ORDER BY offboarded_at DESC
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as Pick<
+      Rij<'users'>,
+      'id' | 'email' | 'first_name' | 'last_name' | 'offboarded_at' | 'created_at'
+    >[];
 
     res.json(
       members.map((m) => ({
@@ -1328,7 +1355,10 @@ router.get(
         ORDER BY m.group_type, o.name
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'m365_group_mappings'>,
+      'id' | 'orchestra_id' | 'group_name' | 'group_type'
+    > & { orchestra_name: string | null })[];
 
     res.json(
       mappings.map((m) => ({
@@ -1342,6 +1372,12 @@ router.get(
   }),
 );
 
+const nieuwM365GroupsSchema = verzoek({
+  orchestraId: id(),
+  groupName: verplicht('Groepsnaam is verplicht.'),
+  groupType: tekst(50),
+});
+
 /**
  * POST /onboarding/m365-groups
  * Create a new M365 group mapping
@@ -1350,12 +1386,9 @@ router.post(
   '/m365-groups',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwM365GroupsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { orchestraId, groupName, groupType } = req.body;
-
-    if (!groupName) {
-      throw new ApiError(400, 'Groepsnaam is verplicht.');
-    }
 
     // For orchestra type, orchestraId is required
     if (groupType === 'orchestra' && !orchestraId) {
@@ -1419,6 +1452,8 @@ router.post(
   }),
 );
 
+const wijzigM365GroupsSchema = verzoek({ groupName: verplicht('Groepsnaam is verplicht.') });
+
 /**
  * PUT /onboarding/m365-groups/:id
  * Update an M365 group mapping
@@ -1427,12 +1462,9 @@ router.put(
   '/m365-groups/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigM365GroupsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { groupName } = req.body;
-
-    if (!groupName) {
-      throw new ApiError(400, 'Groepsnaam is verplicht.');
-    }
 
     const result = db
       .prepare(
@@ -1499,7 +1531,10 @@ router.get(
         ORDER BY i.name
     `,
       )
-      .all(req.user!.associationId) as any[];
+      .all(req.user!.associationId) as (Pick<
+      Rij<'instrument_job_title_mappings'>,
+      'id' | 'instrument_id' | 'job_title'
+    > & { instrument_name: string; instrument_tuning: string | null })[];
 
     res.json(
       mappings.map((m) => ({
@@ -1513,6 +1548,11 @@ router.get(
   }),
 );
 
+const nieuwJobTitlesSchema = verzoek({
+  instrumentId: verplicht('Instrument en functietitel zijn verplicht.'),
+  jobTitle: verplicht('Instrument en functietitel zijn verplicht.'),
+});
+
 /**
  * POST /onboarding/job-titles
  * Create a new instrument to job title mapping
@@ -1521,12 +1561,9 @@ router.post(
   '/job-titles',
   authenticateToken,
   requireRole('admin'),
+  validate(nieuwJobTitlesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { instrumentId, jobTitle } = req.body;
-
-    if (!instrumentId || !jobTitle) {
-      throw new ApiError(400, 'Instrument en functietitel zijn verplicht.');
-    }
 
     // Het instrument moet bestaan en bruikbaar zijn: standaard of van deze
     // vereniging, nooit een eigen instrument van een andere vereniging.
@@ -1565,6 +1602,8 @@ router.post(
   }),
 );
 
+const wijzigJobTitlesSchema = verzoek({ jobTitle: verplicht('Functietitel is verplicht.') });
+
 /**
  * PUT /onboarding/job-titles/:id
  * Update an instrument to job title mapping
@@ -1573,12 +1612,9 @@ router.put(
   '/job-titles/:id',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigJobTitlesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { jobTitle } = req.body;
-
-    if (!jobTitle) {
-      throw new ApiError(400, 'Functietitel is verplicht.');
-    }
 
     const result = db
       .prepare(

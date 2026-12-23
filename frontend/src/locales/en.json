@@ -101,7 +101,8 @@
     "deselectAll": "Deselect all",
     "dismiss": "Dismiss",
     "showingOf": "Showing {{from}}-{{to}} of {{total}}",
-    "user": "User"
+    "user": "User",
+    "kopierenMislukt": "Copying failed. Select the text and copy it yourself."
   },
   "lazyImage": {
     "notLoaded": "Not loaded"
@@ -394,6 +395,12 @@
       "disabling": "Loading...",
       "disableSuccess": "MFA has been disabled.",
       "verplicht": "Your association requires two-step verification. Set it up below; after that you can use Tutti as usual."
+    },
+    "uitleningen": {
+      "titel": "Borrowed sheet music",
+      "terugVoor": "Due back by {{datum}}",
+      "teLaat": "Was due back on {{datum}}",
+      "sinds": "On loan since {{datum}}"
     }
   },
   "dashboard": {
@@ -1474,7 +1481,9 @@
       "avgDuration": "Avg. duration",
       "days": "days",
       "noHistory": "This piece has never been loaned."
-    }
+    },
+    "borrowTo": "Lend to",
+    "someoneElse": "Someone outside the association"
   },
   "statistics": {
     "title": "Statistics",
@@ -1639,7 +1648,7 @@
     "namePlaceholder": "E.g. Fall Concert 2024",
     "renameList": "Rename list",
     "searchPieces": "Search music pieces...",
-    "partsAdded": "of {{total}} parts added.",
+    "partsAdded": "{{added}} of {{total}} parts added.",
     "confirmRemoveTitle": "Are you sure you want to remove \"{{title}}\" from the list?",
     "confirmDeleteList": "Are you sure you want to delete this list?",
     "errorCreateList": "Error creating list",
@@ -1661,7 +1670,9 @@
     "deleted": "List deleted",
     "errorDelete": "The list could not be deleted",
     "removeTitleTitle": "Remove title from list",
-    "titleRemoved": "Title removed from the list"
+    "titleRemoved": "Title removed from the list",
+    "errorSaveMetadata": "The title details could not be saved",
+    "dragToReorder": "Drag titles to change the order"
   },
   "mfa": {
     "title": "Two-Factor Authentication (MFA)",
@@ -1803,7 +1814,9 @@
       "saved": "Telegram settings saved",
       "deleted": "Telegram settings removed",
       "errorSaving": "Error saving Telegram settings",
-      "errorRemoving": "Error removing Telegram settings"
+      "errorRemoving": "Error removing Telegram settings",
+      "webhookAan": "Members can message the bot, for example to link their account.",
+      "webhookUit": "Sending notifications works, but Telegram does not forward messages to the bot yet. Members cannot link their account until it does. Save this setting again to retry."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1888,6 +1901,28 @@
       },
       "eerstZelf": "First turn on two-step verification yourself (on your profile); then you can require it for others.",
       "laadFout": "The two-step verification setting could not be loaded."
+    },
+    "herinneringen": {
+      "titel": "Reminders",
+      "uitleg": "Members who have not responded get one reminder, in the way they chose on their profile. Nothing is sent for a rehearsal or poll that is already over.",
+      "repetitie": "Rehearsal: members who have not responded",
+      "peiling": "Poll: members who have not voted",
+      "uit": "No reminder",
+      "dagen_one": "{{count}} day before",
+      "dagen_other": "{{count}} days before",
+      "laadFout": "The reminder setting could not be loaded."
+    },
+    "onbezorgbaar": {
+      "titel": "Undeliverable email addresses",
+      "uitleg": "The recipient's mail server rejects these addresses. They probably contain a typo or no longer exist. Tutti keeps trying; once a message is accepted, the address disappears from this list by itself.",
+      "adres": "Address",
+      "reden": "Reason",
+      "laatst": "Last rejected",
+      "wis": "Clear",
+      "wisAdres": "Clear the mark on {{adres}}",
+      "gewist": "Mark cleared",
+      "wissenMislukt": "The mark could not be cleared",
+      "meer": "Show more"
     }
   },
   "theme": {
@@ -2010,7 +2045,8 @@
       "present": "Present",
       "absent": "Absent",
       "unknown": "Unknown",
-      "percentage": "Attendance"
+      "percentage": "Attendance",
+      "noResponse": "No response"
     },
     "spond": {
       "title": "Spond integration",
@@ -2181,7 +2217,8 @@
     "testingText": "We regularly test our application with assistive technologies to ensure compatibility.",
     "understandable": "Understandable",
     "understandableText": "Content is readable and the interface operates in predictable ways.",
-    "sortable": "sortable"
+    "sortable": "sortable",
+    "paginaBereik": "{{van}}-{{tot}} of {{totaal}}"
   },
   "accessibilityInfo": {
     "title": "Accessibility Information",
@@ -2699,7 +2736,9 @@
     "setlistBuilder": "Setlist",
     "posterGenerator": "Poster",
     "posterDownloaded": "Poster \"{{title}}\" downloaded as {{format}}",
-    "setlistSaved": "Setlist \"{{name}}\" saved"
+    "setlistSaved": "Setlist \"{{name}}\" saved",
+    "ledenGekozen_one": "{{count}} member selected",
+    "ledenGekozen_other": "{{count}} members selected"
   },
   "tickets": {
     "title": "Tickets",
@@ -2924,6 +2963,34 @@
       "geannuleerd": "The payment has been cancelled.",
       "mislukt": "Completing the payment failed. Refresh the page and try again.",
       "alleenBeheerder": "No payment provider has been set up yet, so this order cannot actually be paid. In a test environment an administrator of the association completes the payment here; ask the association to confirm your payment."
+    },
+    "bestelling": {
+      "titel": "Your order",
+      "wacht": "We are waiting for your payment to be confirmed. This page updates itself.",
+      "wachtLang": "Your payment has not been confirmed yet. If you have paid, you will receive your tickets by email as soon as the payment arrives. If you cancelled the payment, you can try again.",
+      "opnieuw": "Pay again",
+      "nietBetaald": "This order has not been paid",
+      "nietBetaaldUitleg": "The payment was cancelled or the time to pay ran out. You have not been charged and the tickets have been released.",
+      "terugbetaald": "This order has been refunded",
+      "terugbetaaldUitleg": "The tickets are no longer valid.",
+      "opnieuwBestellen": "Order again",
+      "nietGevonden": "Order not found",
+      "nietGevondenUitleg": "Check the address, or look for the confirmation in your email. If you ordered with an account, log in with that account.",
+      "kaarten": "Your tickets",
+      "deelsTerugbetaald": "Refunded",
+      "korting": "Discount"
+    },
+    "betaaltoeslag": "Payment method surcharge",
+    "terugbetaling": {
+      "wat": "What would you like to refund?",
+      "alles": "Everything that remains",
+      "kaarten": "Individual tickets",
+      "bedrag": "An amount",
+      "stand": "Already refunded: {{terug}}. Left to refund: {{over}}.",
+      "kaartenUitleg": "The selected tickets are no longer valid afterwards and go back on sale. A ticket that has already been scanned cannot be refunded here; refund an amount instead.",
+      "bedragVeld": "Amount in euros (at most {{over}})",
+      "bedragUitleg": "The tickets remain valid, unless you refund the full amount.",
+      "onbekend": "It is not known whether an earlier refund succeeded. Check with your payment provider before refunding again; the amount is already counted here."
     }
   },
   "offlineScanner": {
@@ -3148,7 +3215,23 @@
     "noTestKey": "No test key configured",
     "switchedToLive": "Switched to live mode",
     "switchedToTest": "Switched to test mode",
-    "keyDeleted": "API key deleted"
+    "keyDeleted": "API key deleted",
+    "facturen": "Email an invoice after payment",
+    "facturenUitleg": "When enabled, buyers of concert tickets receive an invoice as a PDF after payment. This applies to orders paid from then on.",
+    "stripe": {
+      "uitleg": "Connect your own Stripe account if you do not use Mollie. Once connected, new payments go through Stripe.",
+      "webhookAdres": "Webhook address",
+      "webhookUitleg": "Create a webhook to this address in Stripe, with the events checkout.session.completed and checkout.session.expired. You then receive the webhook secret to enter below.",
+      "sleutel": "Secret key",
+      "geheim": "Webhook secret",
+      "koppel": "Connect Stripe",
+      "gekoppeld": "Stripe is connected",
+      "ontkoppeld": "Stripe is disconnected",
+      "actief": "Connected to account {{account}}.",
+      "ontkoppelVraag": "Are you sure you want to disconnect Stripe? Payments in progress will no longer be processed, and earlier payments can no longer be refunded from Tutti.",
+      "onbereikbaar": "Stripe cannot be reached right now. Please try again later.",
+      "sleutelOngeldig": "Stripe does not accept this secret key. Check that you copied it completely."
+    }
   },
   "sessions": {
     "title": "Active Sessions",
@@ -3204,7 +3287,14 @@
       "annotations": "PDF Annotations",
       "audioRecordings": "Audio Recordings",
       "issues": "Reported Issues",
-      "notificationPreferences": "Notification Preferences"
+      "notificationPreferences": "Notification Preferences",
+      "attendance": "Attendance",
+      "messages": "Messages and notifications",
+      "pollsAndTasks": "Polls and tasks",
+      "loans": "Borrowed items",
+      "finance": "Orders and payments",
+      "travel": "Travel and transport",
+      "membership": "Membership and seating"
     },
     "totalRecords": "Total: {{count}} records",
     "exportTitle": "Export Your Data",
@@ -3549,7 +3639,8 @@
     "grid": "Grid",
     "list": "List",
     "chat": "Chat",
-    "sectionChat": "Section chat"
+    "sectionChat": "Section chat",
+    "onLoan": "On loan: {{instruments}}"
   },
   "voiceParts": {
     "title": "Voice Parts",
@@ -3892,7 +3983,12 @@
     "select": "select",
     "close": "close",
     "deleteRecent": "Delete",
-    "title": "Search"
+    "title": "Search",
+    "typeConcert": "Concerts",
+    "typeTask": "Tasks",
+    "typeWiki": "Wiki",
+    "typePost": "Posts",
+    "typeSettings": "Settings"
   },
   "health": {
     "title": "System Health",
@@ -5331,7 +5427,8 @@
     "triggeredBy": {
       "manual": "Manual",
       "schedule": "Schedule",
-      "event": "Event"
+      "event": "Event",
+      "date_field": "Date field"
     },
     "created": "Workflow created",
     "updated": "Workflow updated",
@@ -5374,8 +5471,11 @@
     "triggerUpdated": "Trigger updated",
     "webhookMethod": "HTTP method",
     "webhookUrl": "Webhook URL",
-    "nietAutomatisch": "Does not run automatically",
-    "nietAutomatischUitleg": "This trigger does not run automatically. Run the workflow manually, or choose an event trigger."
+    "nietAutomatisch": "Not running automatically yet",
+    "nietAutomatischUitleg": "This trigger dates from before workflows could run automatically. Save it again to let it run from that moment on. Missed runs are not made up.",
+    "cronUitleg": "Five fields: minute, hour, day, month and weekday, in Dutch time. 0 9 * * 1 is every Monday at 9:00. The minute is a single fixed number, so a workflow runs at most once an hour.",
+    "tijdstip": "Time",
+    "datumveldUitleg": "Runs once a day for every row whose date matches, at 9:00 or at the chosen time. The entity is for example task, concert, rehearsal or member; the date field is the column name, such as due_date or date."
   },
   "gdprAdmin": {
     "title": "GDPR Administration",
@@ -5394,7 +5494,7 @@
     "days": "days",
     "deletionRequests": "Deletion Requests",
     "lastCleanup": "Last cleanup",
-    "noExpiration": "No expiration",
+    "noExpiration": "Never clean up",
     "noProcessedRequests": "No processed requests",
     "notes": "Notes",
     "notesPlaceholder": "Add notes about this decision...",
@@ -5410,7 +5510,56 @@
     "retention": "Retention",
     "retentionSettings": "Retention Settings",
     "runCleanup": "Run Cleanup",
-    "settingsSaved": "Settings saved"
+    "settingsSaved": "Settings saved",
+    "retentionIntro": "Choose how long each kind of data is kept. At 0 nothing is cleaned up. Otherwise Tutti removes everything older than the chosen period every day. This cannot be undone.",
+    "suggestion": "Suggestion: {{days}} days. 0 = never clean up.",
+    "tooShort": "Choose at least {{days}} days, or 0 to never clean up.",
+    "previewTitle": "Save retention periods?",
+    "previewIntro": "With these periods, the next daily cleanup will remove:",
+    "previewConfirm": "Save and clean up",
+    "previewRows_one": "{{count}} row",
+    "previewRows_other": "{{count}} rows",
+    "groups": {
+      "inloggen": "Sign-in and usage",
+      "leden": "Members",
+      "samen": "Messages and discussion",
+      "spullen": "Equipment and travel",
+      "geld": "Money"
+    },
+    "dataTypes": {
+      "sessions": "Expired sessions",
+      "activity_log": "Activity log",
+      "audit_logs": "Audit log",
+      "recent_views": "Recently viewed",
+      "meldingen_en_logboeken": "Notifications and logs",
+      "aanwezigheid": "Attendance",
+      "practice_logs": "Practice history",
+      "audio_recordings": "Audio recordings",
+      "deleted_users": "Deleted accounts",
+      "berichten": "Messages and comments",
+      "peilingen_en_taken": "Polls and tasks",
+      "mailings_en_uitnodigingen": "Mailings and invitations",
+      "uitleningen_en_reserveringen": "Loans and reservations",
+      "reizen_en_vervoer": "Travel and transport",
+      "financieel": "Financial data"
+    },
+    "dataTypeInfo": {
+      "sessions": "Device and IP address of sessions that are no longer valid.",
+      "activity_log": "What members opened and did in Tutti.",
+      "audit_logs": "Who made which change, with IP address.",
+      "recent_views": "The list of recently opened items per member.",
+      "meldingen_en_logboeken": "Old notifications, searches, completed automations and scan attempts.",
+      "aanwezigheid": "Who attended past rehearsals, concerts and events, availability members entered, and unpaid substitute requests.",
+      "practice_logs": "Practice sessions of members.",
+      "audio_recordings": "Recordings by members, including the audio file.",
+      "deleted_users": "Accounts that were already deleted, with everything still attached to them.",
+      "berichten": "Chat messages and comments. Pinned messages are kept.",
+      "peilingen_en_taken": "Closed polls and finished tasks, with votes and comments. Anything still open is kept.",
+      "mailings_en_uitnodigingen": "Who received and opened a mailing, guest lists of past concerts and expired invitations. The mailing itself is kept.",
+      "uitleningen_en_reserveringen": "Returned equipment and past reservations. Anything still on loan is kept.",
+      "reizen_en_vervoer": "Emergency contacts, dietary requirements, room allocation and transport for past tours and events.",
+      "financieel": "Orders, invoices, donations, direct debits and ended memberships. The law requires seven years, counted from the end of the financial year, so Tutti adds one year to the period. Anything still open is kept."
+    }
   },
   "performances": {
     "title": "Performances",
@@ -5496,7 +5645,7 @@
     "colorTheme": "Color theme",
     "generating": "Generating...",
     "downloadAsPng": "Download as PNG",
-    "installHtml2canvas": "Install html2canvas for poster downloads: npm install html2canvas"
+    "downloadError": "The poster could not be created. Please try again."
   },
   "setlistBuilder": {
     "setlistName": "Setlist name",
@@ -6085,7 +6234,14 @@
     "pending_changes_one": "{{count}} change is waiting to sync",
     "pending_changes_other": "{{count}} changes are waiting to sync",
     "clear_offline_data": "Clear offline data",
-    "confirm_clear": "Are you sure you want to clear all offline data?"
+    "confirm_clear": "Are you sure you want to clear all offline data?",
+    "afgekeurd_one": "The server did not accept {{count}} annotation. It now exists only on this device.",
+    "afgekeurd_other": "The server did not accept {{count}} annotations. They now exist only on this device.",
+    "uitloggenTitel": "Not everything has been sent yet",
+    "uitloggenVraag_one": "There is {{count}} change on this device that the server does not have yet. If you log out, you will lose it.",
+    "uitloggenVraag_other": "There are {{count}} changes on this device that the server does not have yet. If you log out, you will lose them.",
+    "uitloggenKnop": "Log out anyway",
+    "uitloggenBlijven": "Stay logged in"
   },
   "achtergrondtaken": {
     "titel": "Background jobs",

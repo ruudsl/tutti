@@ -14,6 +14,9 @@ import { haalGedeeldeMuziek, haalGedeeldeConcerten, haalPartners } from '../serv
 import { z } from 'zod';
 import { sendEmail } from '../utils/email';
 import { getUitnodigingEmail } from '../templates/emails';
+import { taalVan } from '../services/taal';
+import type { Rij } from '../database/rijen';
+import { id, keuze, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -143,8 +146,9 @@ router.post(
   '/super-admin/associations',
   authenticateToken,
   requireSuperAdmin,
+  validate(createAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createAssociationSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createAssociationSchema>;
 
     const existing = db.prepare('SELECT id FROM associations WHERE LOWER(name) = LOWER(?)').get(data.name.trim());
 
@@ -219,7 +223,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     const fieldMap: Record<string, string> = {
       name: 'name',
@@ -360,16 +364,18 @@ router.get(
   }),
 );
 
+const nieuwSuperAdminSuperAdminsSchema = verzoek({
+  userId: verplicht('User ID is verplicht.'),
+  permissions: z.array(z.string().max(100)).max(100).nullish(),
+});
+
 router.post(
   '/super-admin/super-admins',
   authenticateToken,
   requireSuperAdmin,
+  validate(nieuwSuperAdminSuperAdminsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { userId, permissions } = req.body;
-
-    if (!userId) {
-      throw new ApiError(400, 'User ID is verplicht.');
-    }
 
     const user = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
     if (!user) {
@@ -432,7 +438,7 @@ router.get(
     // Check if user is a super admin
     const superAdmin = db.prepare('SELECT id FROM super_admins WHERE user_id = ?').get(req.user!.id);
 
-    let associations: any[];
+    let associations: unknown[];
 
     if (superAdmin) {
       // Super admins see all associations
@@ -491,15 +497,14 @@ router.get(
   }),
 );
 
+const nieuwSwitchAssociationSchema = verzoek({ associationId: verplicht('Association ID is verplicht.') });
+
 router.post(
   '/switch-association',
   authenticateToken,
+  validate(nieuwSwitchAssociationSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { associationId } = req.body;
-
-    if (!associationId) {
-      throw new ApiError(400, 'Association ID is verplicht.');
-    }
 
     // Check if association exists
     const association = db.prepare('SELECT id FROM associations WHERE id = ?').get(associationId);
@@ -623,8 +628,9 @@ router.post(
   '/invitations',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(inviteUserSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = inviteUserSchema.parse(req.body);
+    const data = req.body as z.infer<typeof inviteUserSchema>;
 
     // Niemand deelt een rol uit die hij zelf niet heeft. Een bestuurslid kon
     // hier 'admin' opgeven, zijn eigen tweede account uitnodigen, aannemen en
@@ -702,12 +708,15 @@ router.post(
         )
         .get(req.user!.associationId, req.user!.id) as
         { vereniging: string; first_name: string | null; last_name: string | null } | undefined;
-      const { subject, text, html } = getUitnodigingEmail({
-        verenigingsnaam: gegevens?.vereniging ?? '',
-        uitnodiger: [gegevens?.first_name, gegevens?.last_name].filter(Boolean).join(' ') || req.user!.email || '',
-        aannameUrl: inviteUrl,
-        dagenGeldig: UITNODIGING_DAGEN_GELDIG,
-      });
+      const { subject, text, html } = getUitnodigingEmail(
+        {
+          verenigingsnaam: gegevens?.vereniging ?? '',
+          uitnodiger: [gegevens?.first_name, gegevens?.last_name].filter(Boolean).join(' ') || req.user!.email || '',
+          aannameUrl: inviteUrl,
+          dagenGeldig: UITNODIGING_DAGEN_GELDIG,
+        },
+        taalVan(req.user!.id),
+      );
       await sendEmail({ to: data.email, subject, text, html, associationId: req.user!.associationId });
     } catch (fout) {
       logger.warn('Uitnodigingsmail niet verstuurd', { invitationId: id, error: (fout as Error).message });
@@ -754,7 +763,7 @@ router.get(
         WHERE ai.token = ? AND ai.accepted_at IS NULL
     `,
       )
-      .get(req.params.token) as any;
+      .get(req.params.token) as (Rij<'association_invitations'> & { association_name: string }) | undefined;
 
     if (!invitation) {
       throw new ApiError(404, 'Uitnodiging niet gevonden of al gebruikt.');
@@ -949,16 +958,16 @@ router.post(
   '/partnerships',
   authenticateToken,
   requireRole('admin'),
+  validate(partnershipRequestSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = partnershipRequestSchema.parse(req.body);
+    const data = req.body as z.infer<typeof partnershipRequestSchema>;
 
     if (data.targetAssociationId === req.user!.associationId) {
       throw new ApiError(400, 'Kan geen partnerschap met eigen vereniging aanvragen.');
     }
 
-    const targetAssoc = db
-      .prepare('SELECT id, name FROM associations WHERE id = ?')
-      .get(data.targetAssociationId) as any;
+    const targetAssoc = db.prepare('SELECT id, name FROM associations WHERE id = ?').get(data.targetAssociationId) as
+      Pick<Rij<'associations'>, 'id' | 'name'> | undefined;
 
     if (!targetAssoc) {
       throw new ApiError(404, 'Doel vereniging niet gevonden.');
@@ -1022,7 +1031,7 @@ router.put(
         SELECT * FROM association_partnerships WHERE id = ? AND association_b_id = ? AND status = 'pending'
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Rij<'association_partnerships'> | undefined;
 
     if (!partnership) {
       throw new ApiError(404, 'Partnerschap verzoek niet gevonden of al verwerkt.');
@@ -1089,12 +1098,15 @@ router.delete(
 
 // ===========================================
 // SHARED EVENTS
+const nieuwEventsShareSchema = verzoek({ targetAssociationId: id(), canEdit: vlag(), canAddMembers: vlag() });
+
 // ===========================================
 
 router.post(
   '/events/:eventId/share',
   authenticateToken,
   requireRole('board', 'admin'),
+  validate(nieuwEventsShareSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { targetAssociationId, canEdit, canAddMembers } = req.body;
 
@@ -1236,16 +1248,15 @@ router.get(
   }),
 );
 
+const wijzigMembersRoleSchema = verzoek({ role: keuze(VERENIGINGSROLLEN, 'Ongeldige rol.') });
+
 router.put(
   '/members/:userId/role',
   authenticateToken,
   requireRole('admin'),
+  validate(wijzigMembersRoleSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { role } = req.body;
-
-    if (!(VERENIGINGSROLLEN as readonly string[]).includes(role)) {
-      throw new ApiError(400, 'Ongeldige rol.');
-    }
 
     const result = db
       .prepare(
@@ -1388,7 +1399,7 @@ function logActivity(
   action: string,
   entityType: string | null,
   entityId: string | null,
-  details: Record<string, any>,
+  details: Record<string, unknown>,
 ) {
   if (!associationId) return;
   db.prepare(

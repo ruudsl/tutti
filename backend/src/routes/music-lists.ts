@@ -18,6 +18,10 @@ import { withTransaction } from '../utils/database';
 import { bijlageKopregel } from '../utils/contentDisposition';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { verplicht, verzoek } from '../utils/velden';
+import type { z } from 'zod';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
 
@@ -100,7 +104,7 @@ router.get(
       .all(req.params.orchestraId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         position: l.position,
@@ -174,7 +178,7 @@ router.get(
       .all(req.user!.id, req.user!.associationId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         position: l.position,
@@ -225,8 +229,9 @@ router.put(
   '/reorder',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(reorderMusicListsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = reorderMusicListsSchema.parse(req.body);
+    const data = req.body as z.infer<typeof reorderMusicListsSchema>;
 
     // Verify orchestra belongs to user's association
     const orchestra = db
@@ -240,9 +245,7 @@ router.put(
     // Update positions in transaction
     withTransaction(() => {
       const update = db.prepare('UPDATE music_lists SET position = ? WHERE id = ? AND orchestra_id = ?');
-      for (let i = 0; i < data.listIds.length; i++) {
-        update.run(i, data.listIds[i], data.orchestraId);
-      }
+      data.listIds.forEach((id, positie) => update.run(positie, id, data.orchestraId));
     });
 
     logger.info(`Music lists reordered for orchestra ${data.orchestraId}`, { reorderedBy: req.user!.id });
@@ -289,7 +292,12 @@ router.get(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL ${alleenActief}
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'music_lists'>,
+          'id' | 'name' | 'created_at' | 'orchestra_id' | 'list_type' | 'concert_date' | 'concert_location'
+        > & { orchestra_name: string })
+      | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -538,8 +546,9 @@ router.post(
   '/',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createMusicListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createMusicListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createMusicListSchema>;
 
     // Verify orchestra belongs to user's association
     const orchestra = db
@@ -636,8 +645,9 @@ router.put(
   '/:id',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateMusicListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateMusicListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateMusicListSchema>;
 
     const list = db
       .prepare(
@@ -648,7 +658,7 @@ router.put(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'music_lists'>, 'id' | 'orchestra_id'> | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -725,7 +735,7 @@ router.patch(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as Pick<Rij<'music_lists'>, 'id' | 'is_active'> | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -838,8 +848,9 @@ router.post(
   '/:id/pieces',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addPieceToListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addPieceToListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addPieceToListSchema>;
 
     // Verify list belongs to user's association
     const list = db
@@ -973,8 +984,9 @@ router.post(
   '/:id/titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(addTitleToListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addTitleToListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addTitleToListSchema>;
 
     // Verify list belongs to user's association
     const list = db
@@ -1022,6 +1034,8 @@ router.post(
   }),
 );
 
+const verwijderTitlesSchema = verzoek({ title: verplicht('Titel is verplicht.') });
+
 /**
  * @swagger
  * /music-lists/{id}/titles:
@@ -1055,12 +1069,9 @@ router.delete(
   '/:id/titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(verwijderTitlesSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { title } = req.body;
-
-    if (!title) {
-      throw new ApiError(400, 'Titel is verplicht.');
-    }
 
     // Verify list belongs to user's association
     const list = db
@@ -1144,7 +1155,12 @@ router.get(
         WHERE ml.id = ? AND o.association_id = ? AND ml.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, req.user!.associationId) as any;
+      .get(req.params.id, req.user!.associationId) as
+      | (Pick<
+          Rij<'music_lists'>,
+          'id' | 'name' | 'list_type' | 'concert_date' | 'concert_location' | 'orchestra_id'
+        > & { orchestra_name: string; association_name: string; association_display_name: string | null })
+      | undefined;
 
     if (!list) {
       throw new ApiError(404, 'Muzieklijst niet gevonden.');
@@ -1172,7 +1188,10 @@ router.get(
         ORDER BY MIN(mlp.position), mp.title
     `,
       )
-      .all(req.user!.associationId, req.params.id) as any[];
+      .all(req.user!.associationId, req.params.id) as (Pick<Rij<'music_pieces'>, 'title' | 'arranger'> & {
+      duration_seconds: number | null;
+      description: string | null;
+    })[];
 
     // Build PDF using pdf-lib
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
@@ -1332,7 +1351,7 @@ router.get(
     }
 
     // Total duration at bottom
-    const totalSeconds = titles.reduce((sum: number, t: any) => sum + (t.duration_seconds || 0), 0);
+    const totalSeconds = titles.reduce((sum: number, t) => sum + (t.duration_seconds || 0), 0);
     if (totalSeconds > 0) {
       y -= 10;
       if (y < margin + 30) {
@@ -1403,8 +1422,9 @@ router.put(
   '/:id/reorder-titles',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(reorderPiecesInListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = reorderPiecesInListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof reorderPiecesInListSchema>;
 
     // Verify list belongs to user's association
     const list = db
@@ -1424,8 +1444,7 @@ router.put(
 
     // Update positions for all pieces in this list based on title order
     withTransaction(() => {
-      for (let i = 0; i < data.titleOrder.length; i++) {
-        const title = data.titleOrder[i];
+      for (const [positie, title] of data.titleOrder.entries()) {
         // Update all pieces with this title to have this position
         db.prepare(
           `
@@ -1436,7 +1455,7 @@ router.put(
                     SELECT id FROM music_pieces WHERE title = ? AND association_id = ?
                 )
             `,
-        ).run(i, req.params.id, title, req.user!.associationId);
+        ).run(positie, req.params.id, title, req.user!.associationId);
       }
     });
 

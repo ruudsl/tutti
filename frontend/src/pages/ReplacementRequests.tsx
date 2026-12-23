@@ -196,7 +196,7 @@ export default function ReplacementRequests() {
     await updateAssignmentMutation.mutateAsync({
       requestId,
       assignmentId: assignment.id,
-      data: { status: newStatus as any },
+      data: { status: newStatus as ReplacementAssignment['status'] },
     });
   };
 
@@ -522,7 +522,13 @@ export default function ReplacementRequests() {
               <select
                 className="form-control"
                 value={createForm.eventType}
-                onChange={(e) => setCreateForm({ ...createForm, eventType: e.target.value as any, eventId: '' })}
+                onChange={(e) =>
+                  setCreateForm({
+                    ...createForm,
+                    eventType: e.target.value as typeof createForm.eventType,
+                    eventId: '',
+                  })
+                }
                 required
               >
                 <option value="concert">{t('replacementRequests.concert')}</option>
@@ -601,7 +607,7 @@ export default function ReplacementRequests() {
               <select
                 className="form-control"
                 value={createForm.urgency}
-                onChange={(e) => setCreateForm({ ...createForm, urgency: e.target.value as any })}
+                onChange={(e) => setCreateForm({ ...createForm, urgency: e.target.value as typeof createForm.urgency })}
                 required
               >
                 <option value="low">{URGENCY_LABELS.low}</option>

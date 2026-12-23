@@ -54,7 +54,7 @@ router.get(
     const currentTokenHash = token ? hashToken(token) : null;
 
     res.json(
-      sessions.map((s: any) => ({
+      sessions.map((s) => ({
         id: s.id,
         ipAddress: s.ip_address,
         userAgent: s.user_agent,

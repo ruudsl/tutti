@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPracticeLogs, getPracticeStats, logPractice, deletePracticeLog } from '../api';
 import { queryKeys } from '../lib/queryClient';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 export function usePracticeLogs(musicTitleId?: string) {
   const {
@@ -40,8 +41,8 @@ export function useLogPractice() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practiceStats });
       showSuccess('Oefensessie opgeslagen');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Fout bij opslaan oefensessie');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Fout bij opslaan oefensessie'));
     },
   });
 
@@ -58,8 +59,8 @@ export function useDeletePracticeLog() {
       queryClient.invalidateQueries({ queryKey: queryKeys.practiceStats });
       showSuccess('Oefensessie verwijderd');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Fout bij verwijderen oefensessie');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Fout bij verwijderen oefensessie'));
     },
   });
 

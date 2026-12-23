@@ -78,7 +78,7 @@ De aannames in die wrapper die bij een serverdatabase niet meer gelden:
 | Migratiebestanden                     |          46 | `backend/src/migrations/*.ts`                   |
 | Genummerde migraties (tweede systeem) | 15 tabellen | `backend/src/database/migrations.ts`            |
 | Tabellen in `init.ts`                 |          10 | `backend/src/database/init.ts`                  |
-| Tabel aangemaakt door een scheduler   |           1 | `backend/src/scheduler/gdpr-cleanup.ts:369`     |
+| Tabel aangemaakt door een scheduler   |           1 | `backend/src/scheduler/gdpr-cleanup.ts:262`     |
 
 Er zijn dus **vier plaatsen** waar tabellen ontstaan, plus twee onafhankelijke
 migratiesystemen: een genummerd systeem met SQL-strings dat vanuit
@@ -282,12 +282,12 @@ vandaag geen haar trager.
 
 De plekken die met de vereniging meegroeien, op volgorde:
 
-| Plek                                   | Lus over   | Queries per doorloop                                           |
-| -------------------------------------- | ---------- | -------------------------------------------------------------- |
-| `routes/seating.ts:1225`               | aanwezigen | 2 (rol en instrumenten)                                        |
-| `routes/concerts.ts:530`               | leden      | 1, met een deelquery die voor elk lid hetzelfde antwoord geeft |
-| `services/attendanceAnalytics.ts:733`  | repetities | 1, voor een CSV over een heel seizoen                          |
-| `routes/accounting.ts:3344` en `:3600` | budgetten  | 1 aggregatie over `transaction_lines`                          |
+| Plek                                  | Lus over   | Queries per doorloop                                           |
+| ------------------------------------- | ---------- | -------------------------------------------------------------- |
+| `routes/seating.ts:1225`              | aanwezigen | 2 (rol en instrumenten)                                        |
+| `routes/concerts.ts:530`              | leden      | 1, met een deelquery die voor elk lid hetzelfde antwoord geeft |
+| `services/attendanceAnalytics.ts:733` | repetities | 1, voor een CSV over een heel seizoen                          |
+| `routes/accounting/begrotingen.ts`    | budgetten  | 1 aggregatie over `transaction_lines`                          |
 
 Wat hier níét bij hoort: lussen over een vaste, kleine verzameling. Zes
 Mollie-betaalmethodes, twee meldkanalen, een herkansingslus die na tien pogingen
@@ -317,7 +317,7 @@ reeks ondeelbaar - zonder dat iemand dat zo bedoeld heeft.
 - De kaartverkoop reserveert met een voorwaardelijke `UPDATE` binnen een
   transactie (`reserveTickets`). Dat blijft ook na de overstap goed.
 - Tochten (`routes/tours.ts:545`), vervoer (`routes/events.ts:1104`) en de
-  factuur- en boekingsnummers (`routes/accounting.ts:1098`, `:242`) controleren
+  factuur- en boekingsnummers (`routes/accounting/facturen.ts` en `boekingen.ts`) controleren
   en schrijven zonder `await` ertussen.
 - Een scan op _controle, dan `await`, dan schrijven_ vond zes plekken. Vijf
   daarvan controleren iets anders dan wat ze schrijven (is Spond ingesteld, is
@@ -339,7 +339,7 @@ gemigreerde database, niet uit de bron:
 | Eén inschrijving per lid per rit             | idem                    | alleen de code¹                                          | dubbele inschrijving                                                            |
 | Eén aanwezigheidsregel per lid per repetitie | `routes/spond.ts`       | niets - alleen `id` is uniek                             | dubbele regels                                                                  |
 | Eén keer stemmen per peiling                 | `routes/polls.ts`       | alleen de code; uniek is `(poll_id, option_id, user_id)` | twee stemmen op verschillende opties                                            |
-| Doorlopende factuur- en boekingsnummers      | `routes/accounting.ts`  | uniek per vereniging                                     | een fout in plaats van een dubbel nummer: veilig, maar de tweede krijgt een 500 |
+| Doorlopende factuur- en boekingsnummers      | `routes/accounting/`    | uniek per vereniging                                     | een fout in plaats van een dubbel nummer: veilig, maar de tweede krijgt een 500 |
 | Eén account per e-mailadres                  | `users`                 | uniek, maar hoofdlettergevoelig                          | `Jan@` en `jan@` naast elkaar                                                   |
 
 ¹ Tot september 2026 bewaakte ook de code dit niet: twee keer op "rijd mee"

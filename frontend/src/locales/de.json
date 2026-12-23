@@ -101,7 +101,8 @@
     "deselectAll": "Auswahl aufheben",
     "dismiss": "Ausblenden",
     "showingOf": "Zeigt {{from}}-{{to}} von {{total}}",
-    "user": "Benutzer"
+    "user": "Benutzer",
+    "kopierenMislukt": "Kopieren hat nicht geklappt. Markieren Sie den Text und kopieren Sie ihn selbst."
   },
   "lazyImage": {
     "notLoaded": "Nicht geladen"
@@ -394,6 +395,12 @@
       "disabling": "Laden...",
       "disableSuccess": "MFA wurde deaktiviert.",
       "verplicht": "Ihr Verein verlangt die Zwei-Schritt-Verifizierung. Richten Sie sie unten ein; danach können Sie Tutti wieder wie gewohnt nutzen."
+    },
+    "uitleningen": {
+      "titel": "Ausgeliehene Noten",
+      "terugVoor": "Rückgabe bis {{datum}}",
+      "teLaat": "Rückgabe war am {{datum}} fällig",
+      "sinds": "Ausgeliehen seit {{datum}}"
     }
   },
   "dashboard": {
@@ -1492,7 +1499,9 @@
       "avgDuration": "Durchschnittliche Dauer",
       "days": "Tage",
       "noHistory": "Keine Historie vorhanden"
-    }
+    },
+    "borrowTo": "Verleihen an",
+    "someoneElse": "Jemand außerhalb des Vereins"
   },
   "statistics": {
     "title": "Statistiken",
@@ -1657,7 +1666,7 @@
     "namePlaceholder": "Z.B. Herbstkonzert 2024",
     "renameList": "Liste umbenennen",
     "searchPieces": "Musikstücke suchen...",
-    "partsAdded": "von {{total}} Stimmen hinzugefügt.",
+    "partsAdded": "{{added}} von {{total}} Stimmen hinzugefügt.",
     "confirmRemoveTitle": "Sind Sie sicher, dass Sie \"{{title}}\" von der Liste entfernen möchten?",
     "confirmDeleteList": "Sind Sie sicher, dass Sie diese Liste löschen möchten?",
     "errorCreateList": "Fehler beim Erstellen der Liste",
@@ -1679,7 +1688,9 @@
     "deleted": "Liste gelöscht",
     "errorDelete": "Die Liste konnte nicht gelöscht werden",
     "removeTitleTitle": "Titel aus Liste entfernen",
-    "titleRemoved": "Titel aus der Liste entfernt"
+    "titleRemoved": "Titel aus der Liste entfernt",
+    "errorSaveMetadata": "Die Angaben zum Titel konnten nicht gespeichert werden",
+    "dragToReorder": "Titel ziehen, um die Reihenfolge zu ändern"
   },
   "mfa": {
     "title": "Zwei-Faktor-Authentifizierung (MFA)",
@@ -1821,7 +1832,9 @@
       "saved": "Telegram-Einstellungen gespeichert",
       "deleted": "Telegram-Einstellungen entfernt",
       "errorSaving": "Fehler beim Speichern der Telegram-Einstellungen",
-      "errorRemoving": "Fehler beim Entfernen der Telegram-Einstellungen"
+      "errorRemoving": "Fehler beim Entfernen der Telegram-Einstellungen",
+      "webhookAan": "Mitglieder können dem Bot schreiben, zum Beispiel um ihr Konto zu verknüpfen.",
+      "webhookUit": "Benachrichtigungen werden verschickt, aber Telegram leitet Nachrichten an den Bot noch nicht weiter. Mitglieder können ihr Konto dann nicht verknüpfen. Speichere diese Einstellung erneut, um es noch einmal zu versuchen."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -1906,6 +1919,28 @@
       },
       "eerstZelf": "Aktivieren Sie zuerst selbst die Zwei-Schritt-Verifizierung (in Ihrem Profil); danach können Sie sie für andere verpflichtend machen.",
       "laadFout": "Die Einstellung zur Zwei-Schritt-Verifizierung konnte nicht geladen werden."
+    },
+    "herinneringen": {
+      "titel": "Erinnerungen",
+      "uitleg": "Mitglieder, die noch nicht reagiert haben, bekommen eine Erinnerung, so wie sie es im Profil gewählt haben. Für eine Probe oder Umfrage, die schon vorbei ist, wird nichts verschickt.",
+      "repetitie": "Probe: wer sich noch nicht an- oder abgemeldet hat",
+      "peiling": "Umfrage: wer noch nicht abgestimmt hat",
+      "uit": "Keine Erinnerung",
+      "dagen_one": "{{count}} Tag vorher",
+      "dagen_other": "{{count}} Tage vorher",
+      "laadFout": "Die Einstellung für Erinnerungen konnte nicht geladen werden."
+    },
+    "onbezorgbaar": {
+      "titel": "Unzustellbare E-Mail-Adressen",
+      "uitleg": "Der Mailserver des Empfängers lehnt diese Adressen ab. Wahrscheinlich enthalten sie einen Tippfehler oder existieren nicht mehr. Tutti versucht es weiter; gelingt ein Versand, verschwindet die Adresse von selbst aus dieser Liste.",
+      "adres": "Adresse",
+      "reden": "Grund",
+      "laatst": "Zuletzt abgelehnt",
+      "wis": "Löschen",
+      "wisAdres": "Markierung von {{adres}} löschen",
+      "gewist": "Markierung gelöscht",
+      "wissenMislukt": "Die Markierung konnte nicht gelöscht werden",
+      "meer": "Mehr anzeigen"
     }
   },
   "theme": {
@@ -2028,7 +2063,8 @@
       "present": "Anwesend",
       "absent": "Abwesend",
       "unknown": "Unbekannt",
-      "percentage": "Anwesenheit"
+      "percentage": "Anwesenheit",
+      "noResponse": "Keine Rückmeldung"
     },
     "spond": {
       "title": "Spond-Verknüpfung",
@@ -2155,7 +2191,8 @@
     "testingText": "Wir testen unsere Anwendung regelmäßig mit unterstützenden Technologien, um Kompatibilität sicherzustellen.",
     "understandable": "Verständlich",
     "understandableText": "Inhalte sind lesbar und die Benutzeroberfläche verhält sich vorhersehbar.",
-    "sortable": "sortierbar"
+    "sortable": "sortierbar",
+    "paginaBereik": "{{van}}-{{tot}} von {{totaal}}"
   },
   "accessibilityInfo": {
     "title": "Informationen zur Barrierefreiheit",
@@ -2673,7 +2710,9 @@
     "setlistBuilder": "Setlist",
     "posterGenerator": "Poster",
     "posterDownloaded": "Poster \"{{title}}\" als {{format}} heruntergeladen",
-    "setlistSaved": "Setlist \"{{name}}\" gespeichert"
+    "setlistSaved": "Setlist \"{{name}}\" gespeichert",
+    "ledenGekozen_one": "{{count}} Mitglied ausgewählt",
+    "ledenGekozen_other": "{{count}} Mitglieder ausgewählt"
   },
   "onboarding": {
     "menuItem": "Rundgang starten",
@@ -2994,7 +3033,8 @@
     "grid": "Kacheln",
     "list": "Liste",
     "chat": "Chat",
-    "sectionChat": "Registerchat"
+    "sectionChat": "Registerchat",
+    "onLoan": "Ausgeliehen: {{instruments}}"
   },
   "voiceParts": {
     "title": "Stimmenzuordnung",
@@ -3102,7 +3142,12 @@
     "select": "auswählen",
     "close": "schließen",
     "deleteRecent": "Löschen",
-    "title": "Suchen"
+    "title": "Suchen",
+    "typeConcert": "Konzerte",
+    "typeTask": "Aufgaben",
+    "typeWiki": "Wiki",
+    "typePost": "Beiträge",
+    "typeSettings": "Einstellungen"
   },
   "health": {
     "title": "Systemgesundheit",
@@ -3281,7 +3326,23 @@
     "noTestKey": "Kein Test-Schlüssel konfiguriert",
     "switchedToLive": "In Live-Modus gewechselt",
     "switchedToTest": "In Test-Modus gewechselt",
-    "keyDeleted": "API-Schlüssel gelöscht"
+    "keyDeleted": "API-Schlüssel gelöscht",
+    "facturen": "Rechnung nach der Zahlung mailen",
+    "facturenUitleg": "Wenn aktiviert, erhalten Käufer von Konzertkarten nach der Zahlung eine Rechnung als PDF. Das gilt für Bestellungen, die ab dann bezahlt werden.",
+    "stripe": {
+      "uitleg": "Verbinde ein eigenes Stripe-Konto, wenn du Mollie nicht nutzt. Sobald es verbunden ist, laufen neue Zahlungen über Stripe.",
+      "webhookAdres": "Webhook-Adresse",
+      "webhookUitleg": "Lege in Stripe einen Webhook zu dieser Adresse an, mit den Ereignissen checkout.session.completed und checkout.session.expired. Du erhältst dann das Webhook-Geheimnis, das du unten einträgst.",
+      "sleutel": "Geheimer Schlüssel",
+      "geheim": "Webhook-Geheimnis",
+      "koppel": "Stripe verbinden",
+      "gekoppeld": "Stripe ist verbunden",
+      "ontkoppeld": "Stripe ist getrennt",
+      "actief": "Verbunden mit Konto {{account}}.",
+      "ontkoppelVraag": "Möchtest du Stripe wirklich trennen? Laufende Zahlungen werden dann nicht mehr verarbeitet, und frühere Zahlungen lassen sich nicht mehr aus Tutti erstatten.",
+      "onbereikbaar": "Stripe ist gerade nicht erreichbar. Versuche es später erneut.",
+      "sleutelOngeldig": "Stripe akzeptiert diesen geheimen Schlüssel nicht. Prüfe, ob du ihn vollständig übernommen hast."
+    }
   },
   "notificationPrefs": {
     "title": "Benachrichtigungseinstellungen",
@@ -3569,6 +3630,34 @@
       "geannuleerd": "Die Zahlung wurde abgebrochen.",
       "mislukt": "Der Abschluss ist fehlgeschlagen. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "alleenBeheerder": "Es ist noch kein Zahlungsdienst eingerichtet, daher kann diese Bestellung nicht wirklich bezahlt werden. In einer Testumgebung schließt ein Administrator des Vereins die Zahlung hier ab; bitten Sie den Verein, Ihre Zahlung zu bestätigen."
+    },
+    "bestelling": {
+      "titel": "Ihre Bestellung",
+      "wacht": "Wir warten auf die Bestätigung Ihrer Zahlung. Diese Seite aktualisiert sich selbst.",
+      "wachtLang": "Ihre Zahlung wurde noch nicht bestätigt. Haben Sie bezahlt, erhalten Sie Ihre Karten per E-Mail, sobald die Zahlung eingegangen ist. Haben Sie die Zahlung abgebrochen, können Sie es erneut versuchen.",
+      "opnieuw": "Erneut bezahlen",
+      "nietBetaald": "Diese Bestellung wurde nicht bezahlt",
+      "nietBetaaldUitleg": "Die Zahlung wurde abgebrochen oder die Zahlungsfrist ist abgelaufen. Es wurde nichts abgebucht und die Karten sind wieder frei.",
+      "terugbetaald": "Diese Bestellung wurde erstattet",
+      "terugbetaaldUitleg": "Die Karten sind nicht mehr gültig.",
+      "opnieuwBestellen": "Erneut bestellen",
+      "nietGevonden": "Bestellung nicht gefunden",
+      "nietGevondenUitleg": "Prüfen Sie die Adresse oder suchen Sie die Bestätigung in Ihren E-Mails. Haben Sie mit einem Konto bestellt, melden Sie sich mit diesem Konto an.",
+      "kaarten": "Ihre Karten",
+      "deelsTerugbetaald": "Erstattet",
+      "korting": "Rabatt"
+    },
+    "betaaltoeslag": "Zuschlag Zahlungsart",
+    "terugbetaling": {
+      "wat": "Was möchtest du erstatten?",
+      "alles": "Den gesamten Restbetrag",
+      "kaarten": "Einzelne Tickets",
+      "bedrag": "Einen Betrag",
+      "stand": "Bereits erstattet: {{terug}}. Noch erstattbar: {{over}}.",
+      "kaartenUitleg": "Die gewählten Tickets sind danach nicht mehr gültig und kommen wieder in den Verkauf. Ein bereits gescanntes Ticket geht hier nicht; erstatte dann einen Betrag.",
+      "bedragVeld": "Betrag in Euro (höchstens {{over}})",
+      "bedragUitleg": "Die Tickets bleiben gültig, außer du erstattest den gesamten Betrag.",
+      "onbekend": "Bei einer früheren Erstattung ist unklar, ob sie gelungen ist. Prüfe das bei deinem Zahlungsdienst, bevor du erneut erstattest; der Betrag ist hier bereits eingerechnet."
     }
   },
   "bulk": {
@@ -3660,7 +3749,14 @@
       "annotations": "PDF-Anmerkungen",
       "audioRecordings": "Audioaufnahmen",
       "issues": "Gemeldete Probleme",
-      "notificationPreferences": "Benachrichtigungseinstellungen"
+      "notificationPreferences": "Benachrichtigungseinstellungen",
+      "attendance": "Anwesenheit",
+      "messages": "Nachrichten und Benachrichtigungen",
+      "pollsAndTasks": "Umfragen und Aufgaben",
+      "loans": "Ausgeliehenes",
+      "finance": "Bestellungen und Zahlungen",
+      "travel": "Reisen und Transport",
+      "membership": "Mitgliedschaft und Einteilung"
     },
     "totalRecords": "Gesamt: {{count}} Einträge",
     "exportTitle": "Ihre Daten exportieren",
@@ -5331,7 +5427,8 @@
     "triggeredBy": {
       "manual": "Manuell",
       "schedule": "Zeitplan",
-      "event": "Ereignis"
+      "event": "Ereignis",
+      "date_field": "Datumsfeld"
     },
     "created": "Workflow erstellt",
     "updated": "Workflow aktualisiert",
@@ -5374,8 +5471,11 @@
     "triggerUpdated": "Trigger aktualisiert",
     "webhookMethod": "HTTP-Methode",
     "webhookUrl": "Webhook-URL",
-    "nietAutomatisch": "Wird nicht automatisch ausgelöst",
-    "nietAutomatischUitleg": "Dieser Auslöser wird nicht automatisch ausgelöst. Führen Sie den Workflow manuell aus oder wählen Sie einen Ereignis-Auslöser."
+    "nietAutomatisch": "Läuft noch nicht automatisch",
+    "nietAutomatischUitleg": "Dieser Auslöser stammt aus der Zeit, bevor Workflows automatisch laufen konnten. Speichere ihn erneut, damit er ab dann läuft. Verpasste Termine werden nicht nachgeholt.",
+    "cronUitleg": "Fünf Felder: Minute, Stunde, Tag, Monat und Wochentag, in niederländischer Zeit. 0 9 * * 1 ist jeden Montag um 9 Uhr. Die Minute ist eine feste Zahl, ein Workflow läuft also höchstens einmal pro Stunde.",
+    "tijdstip": "Uhrzeit",
+    "datumveldUitleg": "Läuft einmal täglich für jede Zeile, deren Datum passt, um 9 Uhr oder zur gewählten Uhrzeit. Entität ist zum Beispiel task, concert, rehearsal oder member; das Datumsfeld ist der Spaltenname, etwa due_date oder date."
   },
   "gdprAdmin": {
     "title": "DSGVO-Verwaltung",
@@ -5394,7 +5494,7 @@
     "days": "Tage",
     "deletionRequests": "Löschanfragen",
     "lastCleanup": "Letzte Bereinigung",
-    "noExpiration": "Kein Ablaufdatum",
+    "noExpiration": "Nicht löschen",
     "noProcessedRequests": "Keine bearbeiteten Anfragen",
     "notes": "Notizen",
     "notesPlaceholder": "Notizen zu dieser Entscheidung hinzufügen...",
@@ -5410,7 +5510,56 @@
     "retention": "Aufbewahrung",
     "retentionSettings": "Aufbewahrungseinstellungen",
     "runCleanup": "Bereinigung Starten",
-    "settingsSaved": "Einstellungen gespeichert"
+    "settingsSaved": "Einstellungen gespeichert",
+    "retentionIntro": "Wählen Sie je Art, wie lange Daten aufbewahrt werden. Bei 0 wird nichts gelöscht. Sonst löscht Tutti täglich alles, was älter ist als die gewählte Frist. Das lässt sich nicht rückgängig machen.",
+    "suggestion": "Vorschlag: {{days}} Tage. 0 = nicht löschen.",
+    "tooShort": "Wählen Sie mindestens {{days}} Tage oder 0, um nicht zu löschen.",
+    "previewTitle": "Aufbewahrungsfristen speichern?",
+    "previewIntro": "Mit diesen Fristen löscht Tutti bei der nächsten täglichen Bereinigung:",
+    "previewConfirm": "Speichern und bereinigen",
+    "previewRows_one": "{{count}} Zeile",
+    "previewRows_other": "{{count}} Zeilen",
+    "groups": {
+      "inloggen": "Anmeldung und Nutzung",
+      "leden": "Mitglieder",
+      "samen": "Nachrichten und Austausch",
+      "spullen": "Ausrüstung und Reisen",
+      "geld": "Geld"
+    },
+    "dataTypes": {
+      "sessions": "Abgelaufene Sitzungen",
+      "activity_log": "Aktivitätsprotokoll",
+      "audit_logs": "Audit-Protokoll",
+      "recent_views": "Zuletzt angesehen",
+      "meldingen_en_logboeken": "Benachrichtigungen und Protokolle",
+      "aanwezigheid": "Anwesenheit",
+      "practice_logs": "Übungsverlauf",
+      "audio_recordings": "Audioaufnahmen",
+      "deleted_users": "Gelöschte Konten",
+      "berichten": "Nachrichten und Kommentare",
+      "peilingen_en_taken": "Umfragen und Aufgaben",
+      "mailings_en_uitnodigingen": "Mailings und Einladungen",
+      "uitleningen_en_reserveringen": "Ausleihen und Reservierungen",
+      "reizen_en_vervoer": "Reisen und Transport",
+      "financieel": "Finanzdaten"
+    },
+    "dataTypeInfo": {
+      "sessions": "Gerät und IP-Adresse von Sitzungen, die nicht mehr gültig sind.",
+      "activity_log": "Was Mitglieder in Tutti geöffnet und getan haben.",
+      "audit_logs": "Wer welche Änderung vorgenommen hat, mit IP-Adresse.",
+      "recent_views": "Die Liste der zuletzt geöffneten Einträge je Mitglied.",
+      "meldingen_en_logboeken": "Alte Benachrichtigungen, Suchanfragen, ausgeführte Automatisierungen und Scanversuche.",
+      "aanwezigheid": "Wer bei vergangenen Proben, Konzerten und Veranstaltungen anwesend war, angegebene Verfügbarkeit und Aushilfsanfragen ohne Vergütung.",
+      "practice_logs": "Übungseinheiten der Mitglieder.",
+      "audio_recordings": "Aufnahmen von Mitgliedern samt Audiodatei.",
+      "deleted_users": "Bereits gelöschte Konten mit allem, was noch daran hängt.",
+      "berichten": "Chatnachrichten und Kommentare. Angeheftete Nachrichten bleiben erhalten.",
+      "peilingen_en_taken": "Geschlossene Umfragen und erledigte Aufgaben mit Stimmen und Kommentaren. Offenes bleibt erhalten.",
+      "mailings_en_uitnodigingen": "Wer ein Mailing erhalten und geöffnet hat, Gästelisten vergangener Konzerte und abgelaufene Einladungen. Das Mailing selbst bleibt erhalten.",
+      "uitleningen_en_reserveringen": "Zurückgegebene Ausrüstung und vergangene Reservierungen. Noch Ausgeliehenes bleibt erhalten.",
+      "reizen_en_vervoer": "Notfallkontakte, Ernährungswünsche, Zimmeraufteilung und Transport vergangener Reisen und Veranstaltungen.",
+      "financieel": "Bestellungen, Rechnungen, Spenden, Lastschriften und beendete Mitgliedschaften. Das Gesetz verlangt sieben Jahre ab Ende des Geschäftsjahres; Tutti rechnet deshalb ein Jahr zur Frist hinzu. Offenes bleibt erhalten."
+    }
   },
   "performances": {
     "title": "Aufführungen",
@@ -5496,7 +5645,7 @@
     "colorTheme": "Farbschema",
     "generating": "Wird generiert...",
     "downloadAsPng": "Als PNG herunterladen",
-    "installHtml2canvas": "Installieren Sie html2canvas für Poster-Downloads: npm install html2canvas"
+    "downloadError": "Das Plakat konnte nicht erstellt werden. Bitte versuche es erneut."
   },
   "setlistBuilder": {
     "setlistName": "Setlist-Name",
@@ -6085,7 +6234,14 @@
     "pending_changes_one": "{{count}} Änderung wartet auf Synchronisierung",
     "pending_changes_other": "{{count}} Änderungen warten auf Synchronisierung",
     "clear_offline_data": "Offline-Daten löschen",
-    "confirm_clear": "Möchten Sie wirklich alle Offline-Daten löschen?"
+    "confirm_clear": "Möchten Sie wirklich alle Offline-Daten löschen?",
+    "afgekeurd_one": "Der Server hat {{count}} Anmerkung nicht angenommen. Sie ist nur noch auf diesem Gerät vorhanden.",
+    "afgekeurd_other": "Der Server hat {{count}} Anmerkungen nicht angenommen. Sie sind nur noch auf diesem Gerät vorhanden.",
+    "uitloggenTitel": "Es wurde noch nicht alles gesendet",
+    "uitloggenVraag_one": "Auf diesem Gerät gibt es {{count}} Änderung, die der Server noch nicht hat. Wenn Sie sich abmelden, geht sie verloren.",
+    "uitloggenVraag_other": "Auf diesem Gerät gibt es {{count}} Änderungen, die der Server noch nicht hat. Wenn Sie sich abmelden, gehen sie verloren.",
+    "uitloggenKnop": "Trotzdem abmelden",
+    "uitloggenBlijven": "Angemeldet bleiben"
   },
   "achtergrondtaken": {
     "titel": "Hintergrundaufgaben",

@@ -21,6 +21,9 @@ import {
   createGoogleCalendarEvent,
   CalendarEvent,
 } from '../services/calendarSync';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -326,6 +329,8 @@ router.get(
   }),
 );
 
+const wijzigSettingsSchema = verzoek({ includeRehearsals: vlag(), includeConcerts: vlag(), googleCalendarId: tekst() });
+
 /**
  * @swagger
  * /calendar/settings:
@@ -336,6 +341,7 @@ router.get(
 router.put(
   '/settings',
   authenticateToken,
+  validate(wijzigSettingsSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { includeRehearsals, includeConcerts, googleCalendarId } = req.body;
 
@@ -722,7 +728,7 @@ router.get(
       .get(associationSlug, associationSlug) as { id: string; name: string; slug: string } | undefined;
 
     if (!association) {
-      throw new ApiError(404, 'Association not found');
+      throw new ApiError(404, 'Vereniging niet gevonden.');
     }
 
     // De url van de openbare agenda staat op de website van de vereniging en
@@ -748,7 +754,10 @@ router.get(
         ORDER BY date
     `,
       )
-      .all(association.id, today, endDateStr) as any[];
+      .all(association.id, today, endDateStr) as Pick<
+      Rij<'concerts'>,
+      'id' | 'name' | 'date' | 'end_date' | 'location' | 'description'
+    >[];
 
     // Get public rehearsals (optionally include if setting allows)
     const publicSettings = db
@@ -869,7 +878,7 @@ router.get(
       .get(associationSlug, associationSlug) as { id: string; name: string; slug: string } | undefined;
 
     if (!association) {
-      throw new ApiError(404, 'Association not found');
+      throw new ApiError(404, 'Vereniging niet gevonden.');
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -888,7 +897,8 @@ router.get(
         LIMIT 1
     `,
       )
-      .get(association.id, today) as any;
+      .get(association.id, today) as
+      Pick<Rij<'concerts'>, 'id' | 'name' | 'date' | 'location' | 'description'> | undefined;
 
     // Get next rehearsal
     //
@@ -918,7 +928,11 @@ router.get(
         LIMIT 1
     `,
           )
-          .get(association.id, today) as any)
+          .get(association.id, today) as
+          | (Pick<Rij<'rehearsals'>, 'id' | 'date' | 'start_time' | 'end_time' | 'location'> & {
+              orchestra_name: string | null;
+            })
+          | undefined)
       : null;
 
     // Get upcoming events (next 5)
@@ -932,7 +946,7 @@ router.get(
         LIMIT 5
     `,
       )
-      .all(association.id, today, endDateStr) as any[];
+      .all(association.id, today, endDateStr) as Pick<Rij<'concerts'>, 'id' | 'name' | 'date' | 'location'>[];
 
     // Get latest announcement/post
     //
@@ -959,7 +973,7 @@ router.get(
         LIMIT 1
     `,
           )
-          .get(association.id) as any)
+          .get(association.id) as Pick<Rij<'posts'>, 'id' | 'title' | 'content' | 'published_at'> | undefined)
       : null;
 
     // Allow CORS for info screens
@@ -988,7 +1002,7 @@ router.get(
             orchestraName: nextRehearsal.orchestra_name,
           }
         : null,
-      upcomingConcerts: upcomingConcerts.map((c: any) => ({
+      upcomingConcerts: upcomingConcerts.map((c) => ({
         id: c.id,
         name: c.name,
         date: c.date,

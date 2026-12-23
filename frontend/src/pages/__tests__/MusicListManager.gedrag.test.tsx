@@ -32,7 +32,11 @@ vi.mock('../../api');
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (sleutel: string) => sleutel, i18n: { language: 'nl' } }),
+  useTranslation: () => ({
+    // De waarden erachter, zodat een test kan zien welke aantallen er staan.
+    t: (sleutel: string, waarden?: object) => (waarden ? `${sleutel} ${JSON.stringify(waarden)}` : sleutel),
+    i18n: { language: 'nl' },
+  }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
@@ -168,15 +172,9 @@ function zetApiKlaar(): void {
   vi.mocked(api.toggleMusicListActive).mockResolvedValue({ isActive: false });
 }
 
-let meldingen: string[];
-
 beforeEach(() => {
   vi.clearAllMocks();
   zetApiKlaar();
-  meldingen = [];
-  vi.stubGlobal('alert', (tekst: string) => {
-    meldingen.push(tekst);
-  });
 });
 
 afterEach(() => {
@@ -294,7 +292,7 @@ describe('lijstenbeheer - lijst aanmaken, hernoemen en verwijderen', () => {
     await gebruiker.type(screen.getByLabelText('common.name'), 'Voorjaarsconcert');
     await gebruiker.click(screen.getByRole('button', { name: 'common.add' }));
 
-    await waitFor(() => expect(meldingen).toContain('naam bestaat al'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('naam bestaat al'));
     expect(screen.getByLabelText('common.name')).toBeInTheDocument();
   });
 
@@ -390,7 +388,7 @@ describe('lijstenbeheer - volgorde en zichtbaarheid', () => {
     const omlaag = await screen.findAllByTitle('lists.moveDown');
     await gebruiker.click(omlaag[0]);
 
-    await waitFor(() => expect(meldingen).toContain('volgorde geweigerd'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('volgorde geweigerd'));
   });
 
   it('zet een lijst aan of uit via de vinkknop', async () => {
@@ -409,7 +407,7 @@ describe('lijstenbeheer - volgorde en zichtbaarheid', () => {
 
     await gebruiker.click(await screen.findByTitle('lists.activeToggle'));
 
-    await waitFor(() => expect(meldingen).toContain('niet toegestaan'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('niet toegestaan'));
   });
 });
 
@@ -449,7 +447,7 @@ describe('lijstenbeheer - programmaboekje', () => {
 
     await gebruiker.click(await screen.findByTitle('lists.exportPdf'));
 
-    await waitFor(() => expect(meldingen).toContain('geen stukken'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('geen stukken'));
   });
 });
 
@@ -516,7 +514,7 @@ describe('lijstenbeheer - titels op een geopende lijst', () => {
 
     await waitFor(() => expect(api.addTitleToList).toHaveBeenCalledWith('lijst-1', 'Also sprach Zarathustra'));
     // Het getal in de melding is niet "een paar": 3 van de 5 partijen kwamen erbij.
-    expect(meldingen).toContain('3 van 5 partijen toegevoegd.');
+    expect(showSuccess).toHaveBeenCalledWith('lists.partsAdded {"added":3,"total":5}');
   });
 
   it('meldt de fout als toevoegen mislukt', async () => {
@@ -526,7 +524,7 @@ describe('lijstenbeheer - titels op een geopende lijst', () => {
 
     await gebruiker.click(await screen.findByRole('button', { name: 'common.add' }));
 
-    await waitFor(() => expect(meldingen).toContain('titel bestaat niet'));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('titel bestaat niet'));
   });
 
   it('vraagt om bevestiging voor het eraf halen en haalt het er pas daarna af', async () => {
@@ -565,7 +563,7 @@ describe('lijstenbeheer - titels op een geopende lijst', () => {
     await screen.findByText('Also sprach Zarathustra');
     // De potloden staan zowel boven (op de lijst) als onder (beschikbaar); de
     // laatste hoort bij Also sprach Zarathustra.
-    const potloden = screen.getAllByTitle('Bewerk metadata');
+    const potloden = screen.getAllByTitle('lists.editMetadata');
     await gebruiker.click(potloden[potloden.length - 1]);
 
     const venster = await screen.findByTestId('metadatavenster');

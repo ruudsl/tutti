@@ -333,7 +333,7 @@ function MusicListsWidget() {
       <div className="widget-body">
         {lists.length > 0 ? (
           <ul className="widget-list">
-            {lists.slice(0, 5).map((list: any) => (
+            {lists.slice(0, 5).map((list) => (
               <li key={list.id}>
                 <Link to={`/my-music?listId=${list.id}`}>{list.name}</Link>
                 <span className="badge">{list.titleCount || 0}</span>
@@ -406,7 +406,7 @@ function FavoritesWidget() {
       <div className="widget-body">
         {favorites.length > 0 ? (
           <ul className="widget-list compact">
-            {favorites.slice(0, 5).map((fav: any) => (
+            {favorites.slice(0, 5).map((fav) => (
               <li key={fav.id}>
                 <span className="fav-icon">⭐</span>
                 <span>{fav.title}</span>

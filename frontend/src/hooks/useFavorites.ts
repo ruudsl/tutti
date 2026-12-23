@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFavorites, addFavorite, removeFavorite, checkFavorite } from '../api';
 import { queryKeys } from '../lib/queryClient';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 /**
  * @description Hook for managing user's favorite music titles.
@@ -55,8 +56,8 @@ export function useFavorites() {
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
       showSuccess('Toegevoegd aan favorieten');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Fout bij toevoegen aan favorieten');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Fout bij toevoegen aan favorieten'));
     },
   });
 
@@ -66,8 +67,8 @@ export function useFavorites() {
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
       showSuccess('Verwijderd uit favorieten');
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || 'Fout bij verwijderen uit favorieten');
+    onError: (error: unknown) => {
+      showError(foutmelding(error, 'Fout bij verwijderen uit favorieten'));
     },
   });
 
@@ -80,7 +81,7 @@ export function useFavorites() {
   };
 
   const isFavorite = (musicTitleId: string): boolean => {
-    return favorites.some((f: any) => f.id === musicTitleId);
+    return favorites.some((f) => f.id === musicTitleId);
   };
 
   return {

@@ -9,7 +9,10 @@ import path from 'path';
 import fs from 'fs';
 import db from '../database/connection';
 import logger from '../utils/logger';
-import { verwijderProfielfoto } from '../services/avgWissen';
+import { wisLeden } from '../services/avgWissen';
+import { categorieVoor, ruimCategorieOp } from '../services/bewaartermijnen';
+
+export { wisLeden };
 
 // Default cleanup hour (3 AM)
 const DEFAULT_CLEANUP_HOUR = 3;
@@ -34,174 +37,41 @@ interface CleanupResult {
 }
 
 /**
- * Wis leden definitief, één voor één.
- *
- * Een lid dat ergens nog naar verwezen wordt zonder ON DELETE (een
- * chatbericht, een factuur die hij aanmaakte; zie docs/PIA.md §6) laat zich
- * niet wissen. Met één DELETE voor alle leden tegelijk hield zo'n lid ook het
- * wissen van alle anderen tegen, op de hele installatie, en stond dat alleen
- * in het logboek. Nu blijft alleen dat ene lid staan, en zegt het logboek
- * welk lid.
- *
- * De profielfoto gaat in beide gevallen van schijf. Alleen het pad stond in de
- * database; de opruimtaak via `deleted_users` wiste de rij en liet het bestand
- * staan, en bij een lid dat niet te wissen is bleef de foto voorgoed.
- */
-export function wisLeden(ids: string[]): { gewist: string[]; geblokkeerd: string[] } {
-  const gewist: string[] = [];
-  const geblokkeerd: string[] = [];
-  const foto = db.prepare('SELECT profile_photo_path FROM users WHERE id = ?');
-  const wis = db.prepare('DELETE FROM users WHERE id = ?');
-  const vergeetFoto = db.prepare('UPDATE users SET profile_photo_path = NULL WHERE id = ?');
-  for (const id of ids) {
-    const fotoPad = (foto.get(id) as { profile_photo_path: string | null } | undefined)?.profile_photo_path;
-    try {
-      if (wis.run(id).changes > 0) gewist.push(id);
-    } catch (error) {
-      geblokkeerd.push(id);
-      logger.warn('Lid kan niet definitief gewist worden: er wordt nog naar verwezen', {
-        userId: id,
-        error: (error as Error).message,
-      });
-      if (fotoPad) vergeetFoto.run(id);
-    }
-    if (fotoPad) verwijderProfielfoto(fotoPad);
-  }
-  return { gewist, geblokkeerd };
-}
-
-/**
- * Perform cleanup for a specific data type and association
+ * Ruim één soort gegevens van één vereniging op. Wat eronder valt staat in
+ * services/bewaartermijnen.ts. Een fout bij de ene soort houdt de andere niet
+ * tegen.
  */
 function cleanupDataType(associationId: string, dataType: string, retentionDays: number): number {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoff = cutoffDate.toISOString();
-
-  let deletedCount = 0;
-
+  const categorie = categorieVoor(dataType);
+  if (!categorie) {
+    logger.warn(`Unknown data type for GDPR cleanup: ${dataType}`);
+    return 0;
+  }
   try {
-    switch (dataType) {
-      case 'sessions': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM user_sessions
-          WHERE expires_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'activity_log': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM activity_log
-          WHERE created_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'audit_logs': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM audit_logs
-          WHERE created_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'practice_logs': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM practice_logs
-          WHERE practiced_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'audio_recordings': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM audio_recordings
-          WHERE created_at < ?
-          AND recorded_by IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'deleted_users': {
-        const ids = (
-          db
-            .prepare("SELECT id FROM users WHERE status = 'deleted' AND deleted_at < ? AND association_id = ?")
-            .all(cutoff, associationId) as { id: string }[]
-        ).map(({ id }) => id);
-        deletedCount = wisLeden(ids).gewist.length;
-        break;
-      }
-
-      case 'password_reset_tokens': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM password_reset_tokens
-          WHERE expires_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      case 'recent_views': {
-        const result = db
-          .prepare(
-            `
-          DELETE FROM user_recent_views
-          WHERE viewed_at < ?
-          AND user_id IN (SELECT id FROM users WHERE association_id = ?)
-        `,
-          )
-          .run(cutoff, associationId);
-        deletedCount = result.changes;
-        break;
-      }
-
-      default:
-        logger.warn(`Unknown data type for GDPR cleanup: ${dataType}`);
-    }
+    return ruimCategorieOp(categorie, associationId, retentionDays);
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Unknown error';
     logger.error(`GDPR cleanup failed for ${dataType}`, {
       associationId,
       error: errorMsg,
     });
+    return 0;
   }
+}
 
-  return deletedCount;
+/**
+ * Ruim op wat deze ene vereniging heeft ingesteld (de knop op het scherm).
+ * Dezelfde code als de dagelijkse taak, zodat de knop niet minder of meer doet.
+ */
+export function ruimVerenigingOp(associationId: string): Record<string, number> {
+  const instellingen = db
+    .prepare(
+      'SELECT data_type, retention_days FROM data_retention_settings WHERE association_id = ? AND auto_delete = 1 AND retention_days > 0',
+    )
+    .all(associationId) as { data_type: string; retention_days: number }[];
+  return Object.fromEntries(
+    instellingen.map((i) => [i.data_type, cleanupDataType(associationId, i.data_type, i.retention_days)]),
+  );
 }
 
 /**
@@ -271,7 +141,15 @@ export function purgeSoftDeleted(): CleanupResult[] {
   // Tables without associated files
   for (const table of ['music_titles', 'music_lists', 'concerts']) {
     try {
-      const result = db.prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < ?`).run(cutoff);
+      // Een concert neemt zijn bestellingen mee. Betaalde bestellingen horen bij
+      // de boekhouding; het concert verdwijnt pas als die er niet meer zijn.
+      const behalve =
+        table === 'concerts'
+          ? 'AND NOT EXISTS (SELECT 1 FROM ticket_orders o WHERE o.concert_id = concerts.id AND o.paid_at IS NOT NULL)'
+          : '';
+      const result = db
+        .prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < ? ${behalve}`)
+        .run(cutoff);
       if (result.changes > 0) {
         results.push({ association_id: 'global', data_type: `purged_${table}`, deleted_count: result.changes });
       }

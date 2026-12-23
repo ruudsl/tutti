@@ -1,0 +1,128 @@
+/* Actieve sessies, gegevensexport en de offline-melding. */
+
+/* ====== Session Management ====== */
+.session-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  gap: 1rem;
+}
+
+.session-card.current {
+  border-color: var(--primary);
+  background: rgba(37, 99, 235, 0.05);
+}
+
+.session-info {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+.session-icon {
+  font-size: 1.5rem;
+  opacity: 0.7;
+}
+
+.session-details {
+  flex: 1;
+}
+
+.session-device {
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.session-meta {
+  font-size: 0.8125rem;
+  color: var(--text-light);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.session-current-badge {
+  display: inline-block;
+  background: var(--primary);
+  color: white;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  margin-left: 0.5rem;
+}
+
+/* ====== GDPR Data Export ====== */
+.data-export-card {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-align: center;
+}
+
+.data-export-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.7;
+}
+
+.data-export-info {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  margin-top: 1rem;
+}
+
+.data-category {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--background);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.5rem;
+}
+
+.data-category-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.data-category-count {
+  font-size: 0.8125rem;
+  color: var(--text-light);
+}
+
+/* ====== Offline Status Indicator ====== */
+.offline-indicator {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--warning);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.offline-indicator.syncing {
+  background: var(--primary);
+}
+
+.sync-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}

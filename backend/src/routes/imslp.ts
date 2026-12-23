@@ -10,6 +10,8 @@ import db from '../database/connection';
 import logger from '../utils/logger';
 import { isPdf } from '../utils/fileValidation';
 import { zichtbaarParams, zichtbaarVoorwaarde } from '../services/catalogus';
+import { validate } from '../middleware/validate';
+import { langeTekst, tekst, tekstOfGetal, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -61,7 +63,7 @@ router.get(
     const composer = alsTekst(req.query.composer) || undefined;
 
     if (!query) {
-      throw new ApiError(400, 'Search query is required');
+      throw new ApiError(400, 'Vul een zoekterm in.');
     }
 
     logger.info(`IMSLP search request: q="${query}", composer="${composer || ''}"`);
@@ -109,7 +111,7 @@ router.get(
     const workId = req.params.id;
 
     if (!workId) {
-      throw new ApiError(400, 'Work ID is required');
+      throw new ApiError(400, 'Het id van het werk ontbreekt.');
     }
 
     logger.info(`IMSLP work detail request: id="${workId}"`);
@@ -125,12 +127,22 @@ router.get(
     }
 
     if (!work) {
-      throw new ApiError(404, 'Work not found');
+      throw new ApiError(404, 'Werk niet gevonden.');
     }
 
     res.json(work);
   }),
 );
+
+const nieuwImportSchema = verzoek({
+  fileUrl: verplicht('Een downloadlink en een titel zijn verplicht.', 4000),
+  title: verplicht('Een downloadlink en een titel zijn verplicht.'),
+  composer: tekst(),
+  arranger: tekst(),
+  instrumentation: langeTekst(),
+  imslpWorkId: tekstOfGetal(),
+  imslpPermalink: tekst(4000),
+});
 
 /**
  * @swagger
@@ -182,18 +194,15 @@ router.get(
 router.post(
   '/import',
   authenticateToken,
+  validate(nieuwImportSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { fileUrl, title, composer, arranger, instrumentation, imslpWorkId, imslpPermalink } = req.body;
-
-    if (!fileUrl || !title) {
-      throw new ApiError(400, 'fileUrl and title are required');
-    }
 
     const user = req.user!;
 
     // Check if user has permission (music_committee or admin)
     if (user.role !== 'admin' && user.role !== 'music_committee') {
-      throw new ApiError(403, 'Only music committee members or admins can import from IMSLP');
+      throw new ApiError(403, 'Alleen de muziekcommissie en beheerders kunnen uit IMSLP importeren.');
     }
 
     logger.info(`IMSLP import request: title="${title}", url="${fileUrl}"`);
@@ -203,8 +212,8 @@ router.post(
     try {
       pdfBuffer = await downloadPdf(fileUrl);
     } catch (error: any) {
-      logger.error(`Failed to download PDF from IMSLP: ${error.message}`);
-      throw new ApiError(502, `Failed to download PDF from IMSLP: ${error.message}`);
+      logger.error(`De PDF kon niet bij IMSLP worden opgehaald: ${error.message}`);
+      throw new ApiError(502, `De PDF kon niet bij IMSLP worden opgehaald: ${error.message}`);
     }
 
     // Ensure upload directory exists

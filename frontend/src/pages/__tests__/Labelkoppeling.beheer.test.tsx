@@ -46,6 +46,11 @@ import { BumaStemraModal } from '../Concerts/BumaStemraModal';
 import * as api from '../../api';
 import * as avgApi from '../../api/gdpr';
 
+// Concerts kijkt of kaartverkoop en podium aan staan; hier staat alles aan.
+vi.mock('../../context/ModulesContext', () => ({
+  useModules: () => ({ enabled: [], loading: false, loaded: true, isEnabled: () => true, refresh: vi.fn() }),
+}));
+
 vi.mock('../../api');
 // De avg-pagina's liepen op eigen fetch-aanroepen en gaan nu via
 // src/api/gdpr.ts. Die module hangt niet aan de barrel hierboven -
@@ -127,7 +132,7 @@ function zetApiKlaar(): void {
   vi.mocked(api.getConcertTypes).mockResolvedValue({ concertTypes: [], mediaTypes: [] });
   vi.mocked(api.getConcertYears).mockResolvedValue([]);
   vi.mocked(api.getBezettingsLeden).mockResolvedValue([]);
-  vi.mocked(api.getMusicTitles).mockResolvedValue([]);
+  vi.mocked(api.getTitelkeuze).mockResolvedValue([]);
   vi.mocked(api.getOrchestras).mockResolvedValue([{ id: 'ork-1', name: 'Harmonie' }] as never);
   vi.mocked(api.getMyAvailability).mockResolvedValue([] as never);
   vi.mocked(api.getTeamAvailability).mockResolvedValue({ members: [] } as never);

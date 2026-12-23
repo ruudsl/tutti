@@ -18,7 +18,8 @@ export function NotificationBell() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const { data: unreadCount } = useUnreadNotificationCount();
-  const count = typeof unreadCount === 'number' ? unreadCount : ((unreadCount as any)?.count ?? 0);
+  const count =
+    typeof unreadCount === 'number' ? unreadCount : ((unreadCount as { count?: number } | undefined)?.count ?? 0);
 
   // Close dropdown on escape and click outside
   useEffect(() => {
@@ -69,12 +70,12 @@ function NotificationDropdown({ onClose }: { onClose: () => void }) {
   const markAllRead = useMarkAllNotificationsRead();
   const locale = i18n.language === 'nl' ? nl : enUS;
 
-  const handleClick = async (notification: { id: string; isRead: boolean; data?: Record<string, any> }) => {
+  const handleClick = async (notification: { id: string; isRead: boolean; data?: Record<string, unknown> }) => {
     if (!notification.isRead) {
       await markRead.mutateAsync(notification.id);
     }
     // Navigate based on notification type/data
-    if (notification.data?.link) {
+    if (typeof notification.data?.link === 'string' && notification.data.link) {
       window.location.href = notification.data.link;
     }
     onClose();
@@ -177,7 +178,7 @@ export function NotificationPreferencesForm() {
     if ('PushManager' in window && 'serviceWorker' in navigator) {
       setPushSupported(true);
       // Check if already subscribed
-      navigator.serviceWorker.ready.then(async (registration) => {
+      void navigator.serviceWorker.ready.then(async (registration) => {
         const subscription = await registration.pushManager.getSubscription();
         setPushSubscribed(!!subscription);
       });

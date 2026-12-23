@@ -8,6 +8,9 @@ import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { eisBruikbaar } from '../services/catalogus';
 import { bewaakOpslag } from '../services/abonnementLimieten';
 import logger from '../utils/logger';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -67,7 +70,7 @@ router.get(
         LEFT JOIN music_lists ml ON fi.list_id = ml.id
         WHERE fi.association_id = ?
     `;
-    const params: any[] = [req.user!.associationId];
+    const params: unknown[] = [req.user!.associationId];
 
     if (status) {
       query += ' AND fi.status = ?';
@@ -79,7 +82,7 @@ router.get(
     const failedImports = db.prepare(query).all(...params);
 
     res.json(
-      failedImports.map((fi: any) => ({
+      failedImports.map((fi) => ({
         id: fi.id,
         originalFilename: fi.original_filename,
         filePath: fi.file_path,
@@ -132,7 +135,13 @@ router.get(
         WHERE association_id = ?
     `,
       )
-      .get(req.user!.associationId) as any;
+      .get(req.user!.associationId) as {
+      total: number;
+      failed: number | null;
+      retrying: number | null;
+      recovered: number | null;
+      dismissed: number | null;
+    };
 
     res.json({
       total: stats?.total || 0,
@@ -400,6 +409,8 @@ router.delete(
   }),
 );
 
+const nieuwBulkDismissSchema = verzoek({ ids: gevuldeLijst(z.string().max(200), 'Geen imports geselecteerd.') });
+
 /**
  * @swagger
  * /failed-imports/bulk-dismiss:
@@ -427,12 +438,9 @@ router.post(
   '/bulk-dismiss',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwBulkDismissSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { ids } = req.body;
-
-    if (!Array.isArray(ids) || ids.length === 0) {
-      throw new ApiError(400, 'Geen imports geselecteerd.');
-    }
 
     const placeholders = ids.map(() => '?').join(', ');
     const result = db
@@ -463,7 +471,7 @@ export function recordFailedImport(
     filePath?: string;
     importType?: string;
     errorCode?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
     sourceInfo?: string;
     listId?: string;
     createdBy?: string;

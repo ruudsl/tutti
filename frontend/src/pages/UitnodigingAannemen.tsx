@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useUitloggen } from '../hooks/useUitloggen';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAcceptInvitation, useInvitationDetails } from '../hooks/useMultiAssociation';
 import { getErrorMessage } from '../utils/errors';
@@ -20,7 +21,8 @@ export default function UitnodigingAannemen() {
   useDocumentTitle('pageTitle.uitnodiging');
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const uitloggen = useUitloggen();
   const { data: uitnodiging, isLoading, isError } = useInvitationDetails(token);
   const aannemen = useAcceptInvitation();
   const [aangenomen, setAangenomen] = useState(false);
@@ -38,9 +40,8 @@ export default function UitnodigingAannemen() {
     }
   };
 
-  const wisselAccount = () => {
-    logout();
-    navigate('/login', { state: terugHierheen });
+  const wisselAccount = async () => {
+    if (await uitloggen()) navigate('/login', { state: terugHierheen });
   };
 
   let inhoud;

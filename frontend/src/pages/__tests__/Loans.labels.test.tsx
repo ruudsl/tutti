@@ -32,6 +32,7 @@ vi.mock('../../api', () => ({
   returnLoan: async () => ({}),
   deleteLoan: async () => ({}),
   getTitleLoanHistory: async () => ({}),
+  getBezettingsLeden: async () => [],
 }));
 
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));

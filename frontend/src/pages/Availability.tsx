@@ -18,6 +18,7 @@ import type { AvailabilityEntry, TeamMember } from '../api/availability';
 import type { Orchestra } from '../types';
 import { ROLES } from '../utils/constants';
 import { SkeletonTable } from '../components/Skeleton';
+import { foutmelding } from '../utils/foutmelding';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.CONDUCTOR];
 
@@ -105,8 +106,8 @@ export default function Availability() {
       await setAvailability(date, status);
       showSuccess(t('availability.saved'));
       queryClient.invalidateQueries({ queryKey: ['myAvailability'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -115,8 +116,8 @@ export default function Availability() {
       await removeAvailability(date);
       showSuccess(t('availability.removed'));
       queryClient.invalidateQueries({ queryKey: ['myAvailability'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 
@@ -136,8 +137,8 @@ export default function Availability() {
       await setBulkAvailability(dates, status);
       showSuccess(t('availability.bulkSaved', { count: dates.length }));
       queryClient.invalidateQueries({ queryKey: ['myAvailability'] });
-    } catch (e: any) {
-      showError(e.response?.data?.error || t('common.error'));
+    } catch (e) {
+      showError(foutmelding(e, t('common.error')));
     }
   };
 

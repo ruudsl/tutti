@@ -14,6 +14,9 @@ import { beschermdeFetch } from '../utils/veerkracht';
 import { logAuditEvent } from './audit-logs';
 import { notifyOrchestra } from './notifications';
 import { leesBestandsnaam } from '../utils/bestandsnaam';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { gevuldeLijst, id, verplicht, verzoek } from '../utils/velden';
 
 const router = Router();
 
@@ -47,15 +50,15 @@ function validateCloudDownloadUrl(rawUrl: string): string {
   try {
     parsed = new URL(rawUrl);
   } catch {
-    throw new ApiError(400, 'Invalid download URL');
+    throw new ApiError(400, 'Ongeldige downloadlink.');
   }
 
   if (parsed.protocol !== 'https:') {
-    throw new ApiError(400, 'Only HTTPS download URLs are allowed');
+    throw new ApiError(400, 'Een downloadlink moet met https beginnen.');
   }
 
   if (parsed.username || parsed.password) {
-    throw new ApiError(400, 'Download URL must not contain credentials');
+    throw new ApiError(400, 'In een downloadlink mogen geen inloggegevens staan.');
   }
 
   const hostname = parsed.hostname.toLowerCase();
@@ -77,7 +80,7 @@ function validateCloudDownloadUrl(rawUrl: string): string {
   const allowed = allowedExactHosts.has(hostname) || allowedHostSuffixes.some((suffix) => hostname.endsWith(suffix));
 
   if (!allowed) {
-    throw new ApiError(400, 'Download URL host is not allowed');
+    throw new ApiError(400, 'Downloaden vanaf dit adres is niet toegestaan.');
   }
 
   return parsed.toString();
@@ -133,7 +136,7 @@ async function importFiles(
   source: string,
   req: AuthRequest,
 ): Promise<{ uploaded: ImportResult[]; errors: ImportError[] }> {
-  if (!user) throw new ApiError(401, 'Unauthorized');
+  if (!user) throw new ApiError(401, 'Niet geautoriseerd.');
 
   // music_lists heeft geen association_id; de grens loopt via het orkest.
   // Zonder deze controle kon een lijst-id van een andere vereniging worden
@@ -286,6 +289,15 @@ async function importFiles(
   return { uploaded, errors };
 }
 
+const nieuwOnedriveSchema = verzoek({
+  files: gevuldeLijst(
+    z.object({ id: z.string().min(1).max(500), name: z.string().min(1).max(500) }),
+    'Geen bestanden opgegeven.',
+  ),
+  accessToken: verplicht('Er ontbreekt een toegangstoken van Microsoft.', 10_000),
+  listId: id(),
+});
+
 /**
  * @swagger
  * /cloud-import/onedrive:
@@ -299,19 +311,13 @@ router.post(
   '/onedrive',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwOnedriveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { files, accessToken, listId } = req.body as {
       files: CloudFile[];
       accessToken: string;
       listId?: string;
     };
-
-    if (!Array.isArray(files) || files.length === 0) {
-      throw new ApiError(400, 'No files specified');
-    }
-    if (!accessToken) {
-      throw new ApiError(400, 'Microsoft Graph access token is required');
-    }
 
     // Het adres bouwt de route altijd zelf, net als bij Google Drive. Een
     // meegestuurd `downloadUrl` werd hier eerder opgehaald, alleen begrensd
@@ -334,6 +340,15 @@ router.post(
   }),
 );
 
+const nieuwGoogleDriveSchema = verzoek({
+  files: gevuldeLijst(
+    z.object({ id: z.string().min(1).max(500), name: z.string().min(1).max(500) }),
+    'Geen bestanden opgegeven.',
+  ),
+  accessToken: verplicht('Er ontbreekt een toegangstoken van Google.', 10_000),
+  listId: id(),
+});
+
 /**
  * @swagger
  * /cloud-import/google-drive:
@@ -347,19 +362,13 @@ router.post(
   '/google-drive',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(nieuwGoogleDriveSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { files, accessToken, listId } = req.body as {
       files: CloudFile[];
       accessToken: string;
       listId?: string;
     };
-
-    if (!Array.isArray(files) || files.length === 0) {
-      throw new ApiError(400, 'No files specified');
-    }
-    if (!accessToken) {
-      throw new ApiError(400, 'Google access token is required');
-    }
 
     const downloadFiles = files.map((f) => ({
       downloadUrl: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`,

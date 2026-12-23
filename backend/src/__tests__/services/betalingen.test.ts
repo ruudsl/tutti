@@ -494,7 +494,7 @@ describe('Stripe-webhook: verwerking van het bericht', () => {
       data: { object: { id: 'cs_1', payment_status: 'paid' } },
     });
 
-    expect(resultaat).toEqual({ success: false, error: 'Order ID not found' });
+    expect(resultaat).toEqual({ success: false, error: 'Bestelling niet gevonden.' });
   });
 
   it('meldt een verlopen sessie als verlopen', async () => {
@@ -595,7 +595,7 @@ describe('Mollie-webhook: de body wordt niet vertrouwd', () => {
 
     const resultaat = await handleMollieWebhook('tr_van_a');
 
-    expect(resultaat).toEqual({ success: false, error: 'Payment does not match order' });
+    expect(resultaat).toEqual({ success: false, error: 'Deze betaling hoort niet bij de bestelling.' });
     expect(webhookRegels()).toHaveLength(0);
   });
 
@@ -606,7 +606,7 @@ describe('Mollie-webhook: de body wordt niet vertrouwd', () => {
 
     const resultaat = await handleMollieWebhook('tr_echt123');
 
-    expect(resultaat).toEqual({ success: false, error: 'Payment does not match order' });
+    expect(resultaat).toEqual({ success: false, error: 'Deze betaling hoort niet bij de bestelling.' });
   });
 
   it('weigert een betaling die bij geen bestelling hoort, zonder Mollie te vragen', async () => {
@@ -615,7 +615,7 @@ describe('Mollie-webhook: de body wordt niet vertrouwd', () => {
 
     const resultaat = await handleMollieWebhook('tr_onbekend');
 
-    expect(resultaat).toEqual({ success: false, error: 'Payment not found' });
+    expect(resultaat).toEqual({ success: false, error: 'Betaling niet gevonden.' });
     expect(nep).not.toHaveBeenCalled();
   });
 
@@ -637,7 +637,7 @@ describe('Mollie-webhook: de body wordt niet vertrouwd', () => {
 
     const resultaat = await handleMollieWebhook('tr_bestaatniet');
 
-    expect(resultaat).toEqual({ success: false, error: 'Payment not found' });
+    expect(resultaat).toEqual({ success: false, error: 'Betaling niet gevonden.' });
     // Belangrijk: geen webhookregel, dus ook geen spoor van een betaling die
     // er niet is.
     expect(webhookRegels()).toHaveLength(0);
@@ -707,7 +707,7 @@ describe('Mollie-webhook: de body wordt niet vertrouwd', () => {
 
     const resultaat = await handleMollieWebhook('tr_echt123');
 
-    expect(resultaat).toEqual({ success: false, error: 'Payment not found' });
+    expect(resultaat).toEqual({ success: false, error: 'Betaling niet gevonden.' });
     expect(webhookRegels()).toHaveLength(0);
   });
 
@@ -1108,7 +1108,7 @@ describe('Storingen bij het aanmaken van een betaling', () => {
 
     const resultaat = await createPayment(aanvraag);
 
-    expect(resultaat).toEqual({ success: false, error: 'Failed to create payment' });
+    expect(resultaat).toEqual({ success: false, error: 'De betaling kon niet worden gestart.' });
     expect(resultaat.checkoutUrl).toBeUndefined();
   });
 
@@ -1123,7 +1123,7 @@ describe('Storingen bij het aanmaken van een betaling', () => {
     netwerkStoring();
     const { createPayment } = await laadBetalingen({ MOLLIE_API_KEY: MOLLIE_SLEUTEL });
 
-    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'Payment service unavailable' });
+    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'De betaaldienst is nu niet bereikbaar.' });
   });
 
   it('meldt een fout wanneer een traag verzoek wordt afgebroken', async () => {
@@ -1156,14 +1156,14 @@ describe('Storingen bij het aanmaken van een betaling', () => {
     netwerk(antwoord(500, 'Internal Server Error'));
     const { createPayment } = await laadBetalingen({ STRIPE_SECRET_KEY: STRIPE_SLEUTEL });
 
-    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'Failed to create payment session' });
+    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'De betaling kon niet worden gestart.' });
   });
 
   it('meldt een fout wanneer Stripe onbereikbaar is', async () => {
     netwerkStoring();
     const { createPayment } = await laadBetalingen({ STRIPE_SECRET_KEY: STRIPE_SLEUTEL });
 
-    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'Payment service unavailable' });
+    expect(await createPayment(aanvraag)).toEqual({ success: false, error: 'De betaaldienst is nu niet bereikbaar.' });
   });
 
   it('stuurt de meegegeven metadata mee naar Stripe', async () => {
@@ -1404,7 +1404,10 @@ describe('Terugbetalingen', () => {
     netwerk(antwoord(422, { detail: 'Amount exceeds remaining' }));
     const { createRefund } = await laadBetalingen({ MOLLIE_API_KEY: MOLLIE_SLEUTEL });
 
-    expect(await createRefund({ paymentId: 'tr_1' })).toEqual({ success: false, error: 'Failed to create refund' });
+    expect(await createRefund({ paymentId: 'tr_1' })).toEqual({
+      success: false,
+      error: 'De terugbetaling kon niet worden gestart.',
+    });
   });
 
   it('meldt geen succes wanneer het netwerk eruit ligt bij Mollie', async () => {
@@ -1421,7 +1424,7 @@ describe('Terugbetalingen', () => {
     netwerk(antwoord(404, 'No such session'));
     const { createRefund } = await laadBetalingen({ STRIPE_SECRET_KEY: STRIPE_SLEUTEL });
 
-    expect(await createRefund({ paymentId: 'cs_1' })).toEqual({ success: false, error: 'Session not found' });
+    expect(await createRefund({ paymentId: 'cs_1' })).toEqual({ success: false, error: 'Betaalsessie niet gevonden.' });
   });
 
   it('meldt geen succes wanneer Stripe de terugbetaling weigert', async () => {
@@ -1430,7 +1433,10 @@ describe('Terugbetalingen', () => {
 
     // Dit is de tak die het duurst is als hij het verkeerd doet: de aanroeper
     // zet de bestelling op 'refunded' zodra success waar is.
-    expect(await createRefund({ paymentId: 'cs_1' })).toEqual({ success: false, error: 'Failed to create refund' });
+    expect(await createRefund({ paymentId: 'cs_1' })).toEqual({
+      success: false,
+      error: 'De terugbetaling kon niet worden gestart.',
+    });
   });
 
   it('meldt geen succes wanneer Stripe onzin teruggeeft', async () => {

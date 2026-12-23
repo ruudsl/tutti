@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/Icon';
@@ -17,6 +17,8 @@ import {
 import { showSuccess, showError } from '../../utils/toast';
 import { useDebounce } from '../../hooks/useDebounce';
 import { SkeletonTable } from '../../components/Skeleton';
+import { usePagina } from '../../hooks/usePagina';
+import { Pagination } from '../../components/Pagination';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { ROLES } from '../../utils/constants';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -25,6 +27,7 @@ import { ContactDetailModal } from './ContactDetailModal';
 import { CategoriesModal } from './CategoriesModal';
 import { ContactRow } from './ContactRow';
 import { PromoteContactModal } from './PromoteContactModal';
+import { foutmelding } from '../../utils/foutmelding';
 
 export default function Contacts() {
   const { user } = useAuth();
@@ -49,16 +52,23 @@ export default function Contacts() {
   // Debounce search input so we don't fire an API request per keystroke
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
-  const { data: contacts = [], isLoading } = useQuery({
-    queryKey: ['contacts', filterType, filterCategory, filterActive, debouncedSearchTerm],
+  const [pagina, setPagina] = usePagina(
+    JSON.stringify([filterType, filterCategory, filterActive, debouncedSearchTerm]),
+  );
+
+  const { data: lijst, isLoading } = useQuery({
+    queryKey: ['contacts', filterType, filterCategory, filterActive, debouncedSearchTerm, pagina],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getContacts({
         type: filterType || undefined,
         category: filterCategory || undefined,
         active: filterActive,
         search: debouncedSearchTerm || undefined,
+        page: pagina,
       }),
   });
+  const contacts = lijst?.data ?? [];
 
   const { data: categories = [] } = useQuery({
     queryKey: ['contact-categories'],
@@ -78,8 +88,8 @@ export default function Contacts() {
       showSuccess(t('contacts.deleted'));
       setSelectedContact(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorDelete')));
     },
   });
 
@@ -90,8 +100,8 @@ export default function Contacts() {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       showSuccess(t('contacts.statusUpdated'));
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorUpdateStatus'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorUpdateStatus')));
     },
   });
 
@@ -101,8 +111,8 @@ export default function Contacts() {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setPromoteResult({ email: data.email, tempPassword: data.tempPassword });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorPromote'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorPromote')));
     },
   });
 
@@ -139,7 +149,7 @@ export default function Contacts() {
       <div className="page-header">
         <h1>
           {t('contacts.title')}
-          <span className="badge badge-primary badge-title-count">{contacts.length}</span>
+          <span className="badge badge-primary badge-title-count">{lijst?.pagination.total ?? 0}</span>
         </h1>
         <div className="button-group">
           {canEdit && (
@@ -256,6 +266,16 @@ export default function Contacts() {
           </table>
         </div>
       </div>
+
+      {lijst && (
+        <Pagination
+          page={lijst.pagination.page}
+          totalPages={lijst.pagination.totalPages}
+          total={lijst.pagination.total}
+          limit={lijst.pagination.limit}
+          onPageChange={setPagina}
+        />
+      )}
 
       {showCreateModal && <ContactFormModal onClose={() => setShowCreateModal(false)} categories={categories} />}
 

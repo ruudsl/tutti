@@ -101,7 +101,7 @@ describe('Het overzicht filteren', () => {
 
     const res = await alsAdmin('get', '/?type=vendor');
     expect(res.status).toBe(200);
-    expect(res.body.map((c: { name: string }) => c.name)).toEqual(['Bladmuziek BV']);
+    expect(res.body.data.map((c: { name: string }) => c.name)).toEqual(['Bladmuziek BV']);
   });
 
   it('filtert op actief en inactief', async () => {
@@ -110,10 +110,10 @@ describe('Het overzicht filteren', () => {
     expect((await alsAdmin('post', `/${inactief}/deactivate`)).status).toBe(200);
 
     const aan = await alsAdmin('get', '/?active=true');
-    expect(aan.body.map((c: { id: string }) => c.id)).toEqual([actief]);
+    expect(aan.body.data.map((c: { id: string }) => c.id)).toEqual([actief]);
 
     const uit = await alsAdmin('get', '/?active=false');
-    expect(uit.body.map((c: { id: string }) => c.id)).toEqual([inactief]);
+    expect(uit.body.data.map((c: { id: string }) => c.id)).toEqual([inactief]);
   });
 
   it('zoekt op naam, plaats en contactpersoon', async () => {
@@ -121,10 +121,10 @@ describe('Het overzicht filteren', () => {
     await maakContact({ name: 'Zaal Zwolle', city: 'Zwolle', contactPerson: 'Pietersen' });
 
     const opPlaats = await alsAdmin('get', '/?search=zwol');
-    expect(opPlaats.body.map((c: { name: string }) => c.name)).toEqual(['Zaal Zwolle']);
+    expect(opPlaats.body.data.map((c: { name: string }) => c.name)).toEqual(['Zaal Zwolle']);
 
     const opPersoon = await alsAdmin('get', '/?search=jansen');
-    expect(opPersoon.body.map((c: { name: string }) => c.name)).toEqual(['Zaal Amsterdam']);
+    expect(opPersoon.body.data.map((c: { name: string }) => c.name)).toEqual(['Zaal Amsterdam']);
   });
 
   it('filtert op categorie', async () => {
@@ -134,8 +134,8 @@ describe('Het overzicht filteren', () => {
 
     const res = await alsAdmin('get', `/?category=${zalen}`);
     expect(res.status).toBe(200);
-    expect(res.body.map((c: { id: string }) => c.id)).toEqual([meeInDeCategorie]);
-    expect(res.body[0].categories.map((c: { name: string }) => c.name)).toEqual(['Zalen']);
+    expect(res.body.data.map((c: { id: string }) => c.id)).toEqual([meeInDeCategorie]);
+    expect(res.body.data[0].categories.map((c: { name: string }) => c.name)).toEqual(['Zalen']);
   });
 
   it('toont een verwijderd contact niet meer in het overzicht', async () => {
@@ -143,7 +143,7 @@ describe('Het overzicht filteren', () => {
     expect((await alsAdmin('delete', `/${id}`)).status).toBe(200);
 
     const res = await alsAdmin('get', '/');
-    expect(res.body.map((c: { id: string }) => c.id)).not.toContain(id);
+    expect(res.body.data.map((c: { id: string }) => c.id)).not.toContain(id);
     expect((await alsAdmin('get', `/${id}`)).status).toBe(404);
   });
 
@@ -156,7 +156,7 @@ describe('Het overzicht filteren', () => {
       .send({ contactType: 'venue', name: 'Van hen' });
 
     const res = await alsAdmin('get', '/');
-    const namen = res.body.map((c: { name: string }) => c.name);
+    const namen = res.body.data.map((c: { name: string }) => c.name);
     expect(namen).toContain('Van ons');
     expect(namen).not.toContain('Van hen');
   });

@@ -24,7 +24,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // Skip waiting and claim clients immediately
-self.skipWaiting();
+void self.skipWaiting();
 clientsClaim();
 
 // Deel-actie van het besturingssysteem (share_target in manifest.webmanifest).
@@ -251,7 +251,7 @@ registerRoute(
 
 // Google Fonts Stylesheets
 registerRoute(
-  /^https:\/\/fonts\.googleapis\.com/,
+  /^https:\/\/fonts\.googleapis\.com\//,
   new StaleWhileRevalidate({
     cacheName: 'google-fonts-stylesheets',
   }),
@@ -259,7 +259,7 @@ registerRoute(
 
 // Google Fonts Webfonts
 registerRoute(
-  /^https:\/\/fonts\.gstatic\.com/,
+  /^https:\/\/fonts\.gstatic\.com\//,
   new CacheFirst({
     cacheName: 'google-fonts-webfonts',
     plugins: [
@@ -362,25 +362,13 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(targetUrl);
+          void client.navigate(targetUrl);
           return client.focus();
         }
       }
       return self.clients.openWindow(targetUrl);
     }),
   );
-});
-
-self.addEventListener('notificationclose', (event: NotificationEvent) => {
-  const data = event.notification.data || {};
-  if (data.id) {
-    fetch('/api/notifications/' + data.id + '/dismiss', {
-      method: 'POST',
-      credentials: 'include',
-    }).catch(() => {
-      // Silent fail - user may be offline
-    });
-  }
 });
 
 // Handle subscription change (e.g., when browser updates the push subscription)
@@ -415,92 +403,3 @@ self.addEventListener('pushsubscriptionchange', (event) => {
     })(),
   );
 });
-
-// Background sync for offline actions
-self.addEventListener('sync', (event: SyncEvent) => {
-  if (event.tag === 'sync-offline-actions') {
-    event.waitUntil(syncOfflineActions());
-  }
-});
-
-async function syncOfflineActions(): Promise<void> {
-  const db = await openOfflineDB();
-  const actions = await getOfflineActions(db);
-
-  let successCount = 0;
-  let failCount = 0;
-
-  for (const action of actions) {
-    try {
-      const response = await fetch(action.url, {
-        method: action.method,
-        headers: action.headers,
-        body: action.body,
-        credentials: 'include',
-      });
-
-      if (response.ok) {
-        await removeOfflineAction(db, action.id);
-        successCount++;
-      } else {
-        failCount++;
-      }
-    } catch {
-      failCount++;
-      // Will retry on next sync
-    }
-  }
-
-  // Notify the app about sync completion
-  const clients = await self.clients.matchAll({ type: 'window' });
-  for (const client of clients) {
-    client.postMessage({
-      type: 'OFFLINE_SYNC_COMPLETE',
-      successCount,
-      failCount,
-      remainingActions: actions.length - successCount,
-    });
-  }
-}
-
-interface OfflineAction {
-  id: number;
-  url: string;
-  method: string;
-  headers: Record<string, string>;
-  body: string;
-}
-
-function openOfflineDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('harmonie-offline', 1);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains('actions')) {
-        db.createObjectStore('actions', { keyPath: 'id', autoIncrement: true });
-      }
-    };
-  });
-}
-
-function getOfflineActions(db: IDBDatabase): Promise<OfflineAction[]> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('actions', 'readonly');
-    const store = tx.objectStore('actions');
-    const request = store.getAll();
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-  });
-}
-
-function removeOfflineAction(db: IDBDatabase, id: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('actions', 'readwrite');
-    const store = tx.objectStore('actions');
-    const request = store.delete(id);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve();
-  });
-}

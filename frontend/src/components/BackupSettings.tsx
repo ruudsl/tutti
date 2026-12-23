@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getBackupInfo, downloadBackup, restoreBackup, BackupInfo } from '../api';
 import { showSuccess, showError } from '../utils/toast';
 import { ConfirmDialog } from './ConfirmDialog';
+import { foutmelding } from '../utils/foutmelding';
 
 export default function BackupSettings() {
   const { t } = useTranslation();
@@ -15,7 +16,7 @@ export default function BackupSettings() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadInfo();
+    void loadInfo();
   }, []);
 
   const loadInfo = async () => {
@@ -34,8 +35,8 @@ export default function BackupSettings() {
     try {
       await downloadBackup();
       showSuccess(t('backup.downloaded'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('backup.errorDownload'));
+    } catch (error) {
+      showError(foutmelding(error, t('backup.errorDownload')));
     } finally {
       setDownloading(false);
     }
@@ -59,8 +60,8 @@ export default function BackupSettings() {
       showSuccess(t('backup.restored'));
       // Reload the page after restore to refresh all data
       setTimeout(() => window.location.reload(), 2000);
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('backup.errorRestore'));
+    } catch (error) {
+      showError(foutmelding(error, t('backup.errorRestore')));
     } finally {
       setRestoring(false);
       setSelectedFile(null);

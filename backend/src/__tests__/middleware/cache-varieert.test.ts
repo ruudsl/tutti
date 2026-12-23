@@ -22,6 +22,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { routebestanden } from '../routebestanden';
 
 const ROUTES = path.join(__dirname, '../../routes');
 
@@ -48,7 +49,7 @@ function cacheOpties(blok: string, bron: string): string | null {
 }
 
 describe('cache varieert waar dat moet', () => {
-  const bestanden = fs.readdirSync(ROUTES).filter((b) => b.endsWith('.ts'));
+  const bestanden = routebestanden(ROUTES);
 
   it('vindt de routebestanden', () => {
     expect(bestanden.length).toBeGreaterThan(20);

@@ -5,10 +5,12 @@ import db from '../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { cacheMiddleware, cacheInvalidator } from '../middleware/cache';
-import { withTransaction } from '../utils/database';
+import { createPaginatedResult, paginaBinnen, withTransaction } from '../utils/database';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
 
 const router = Router();
 
@@ -155,7 +157,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      categories.map((c: any) => ({
+      categories.map((c) => ({
         id: c.id,
         name: c.name,
         color: c.color,
@@ -172,8 +174,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(createCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof createCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -213,8 +216,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CATEGORIES_CACHE_PATH),
+  validate(updateCategorySchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateCategorySchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateCategorySchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -239,7 +243,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -308,29 +312,21 @@ router.get(
 
     const { type, category, search, active } = req.query;
 
-    let query = `
-        SELECT c.id, c.contact_type, c.name, c.contact_person, c.email, c.phone, c.mobile,
-               c.address_line, c.postal_code, c.city, c.country,
-               c.iban, c.iban_holder_name, c.bic, c.vat_number, c.chamber_of_commerce,
-               c.website, c.notes, c.is_active, c.promoted_to_user_id,
-               c.created_at, c.updated_at
-        FROM contacts c
-        WHERE c.association_id = ? AND c.deleted_at IS NULL
-    `;
-    const params: any[] = [associationId];
+    let waar = ' FROM contacts c WHERE c.association_id = ? AND c.deleted_at IS NULL';
+    const params: unknown[] = [associationId];
 
     if (type) {
-      query += ' AND c.contact_type = ?';
+      waar += ' AND c.contact_type = ?';
       params.push(type);
     }
 
     if (active !== undefined) {
-      query += ' AND c.is_active = ?';
+      waar += ' AND c.is_active = ?';
       params.push(active === 'true' ? 1 : 0);
     }
 
     if (category) {
-      query += ` AND EXISTS (
+      waar += ` AND EXISTS (
             SELECT 1 FROM contact_category_links ccl
             WHERE ccl.contact_id = c.id AND ccl.category_id = ?
         )`;
@@ -338,7 +334,7 @@ router.get(
     }
 
     if (search) {
-      query += ` AND (
+      waar += ` AND (
             LOWER(c.name) LIKE LOWER(?) OR
             LOWER(c.email) LIKE LOWER(?) OR
             LOWER(c.contact_person) LIKE LOWER(?) OR
@@ -348,9 +344,21 @@ router.get(
       params.push(searchTerm, searchTerm, searchTerm, searchTerm);
     }
 
-    query += ' ORDER BY c.name';
+    const { total } = db.prepare(`SELECT COUNT(*) AS total ${waar}`).get(...params) as { total: number };
+    const { page, limit, offset } = paginaBinnen(req.query, total);
 
-    const contacts = db.prepare(query).all(...params) as any[];
+    const contacts = db
+      .prepare(
+        `SELECT c.id, c.contact_type, c.name, c.contact_person, c.email, c.phone, c.mobile,
+               c.address_line, c.postal_code, c.city, c.country,
+               c.iban, c.iban_holder_name, c.bic, c.vat_number, c.chamber_of_commerce,
+               c.website, c.notes, c.is_active, c.promoted_to_user_id,
+               c.created_at, c.updated_at
+         ${waar}
+         ORDER BY c.name, c.id
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...params, limit, offset) as any[];
 
     // Get categories for all contacts in one batch query
     const contactIds = contacts.map((c) => c.id);
@@ -367,7 +375,8 @@ router.get(
             WHERE ccl.contact_id IN (${placeholders})
         `,
         )
-        .all(...contactIds) as any[];
+        .all(...contactIds) as (Pick<Rij<'contact_categories'>, 'id' | 'name' | 'color' | 'icon'> &
+        Pick<Rij<'contact_category_links'>, 'contact_id'>)[];
 
       for (const row of allCategories) {
         const list = categoriesByContact.get(row.contact_id) || [];
@@ -406,7 +415,7 @@ router.get(
       };
     });
 
-    res.json(magAllesZien(req) ? result : result.map(beperkContact));
+    res.json(createPaginatedResult(magAllesZien(req) ? result : result.map(beperkContact), total, page, limit));
   }),
 );
 
@@ -432,7 +441,33 @@ router.get(
         WHERE c.id = ? AND c.association_id = ? AND c.deleted_at IS NULL
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      | Pick<
+          Rij<'contacts'>,
+          | 'id'
+          | 'contact_type'
+          | 'name'
+          | 'contact_person'
+          | 'email'
+          | 'phone'
+          | 'mobile'
+          | 'address_line'
+          | 'postal_code'
+          | 'city'
+          | 'country'
+          | 'iban'
+          | 'iban_holder_name'
+          | 'bic'
+          | 'vat_number'
+          | 'chamber_of_commerce'
+          | 'website'
+          | 'notes'
+          | 'is_active'
+          | 'promoted_to_user_id'
+          | 'created_at'
+          | 'updated_at'
+        >
+      | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -483,7 +518,7 @@ router.get(
       isActive: !!contact.is_active,
       promotedToUserId: contact.promoted_to_user_id,
       categories,
-      contactPersons: contactPersons.map((cp: any) => ({
+      contactPersons: contactPersons.map((cp) => ({
         id: cp.id,
         name: cp.name,
         role: cp.role,
@@ -506,8 +541,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createContactSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, createContactSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof createContactSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -584,8 +620,9 @@ router.patch(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateContactSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, updateContactSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof updateContactSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -593,7 +630,7 @@ router.patch(
 
     const contact = db
       .prepare('SELECT id, name FROM contacts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'contacts'>, 'id' | 'name'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -603,7 +640,7 @@ router.patch(
 
     withTransaction(() => {
       const updates: string[] = ['updated_at = CURRENT_TIMESTAMP'];
-      const values: any[] = [];
+      const values: unknown[] = [];
 
       if (data.contactType !== undefined) {
         updates.push('contact_type = ?');
@@ -719,7 +756,7 @@ router.delete(
 
     const contact = db
       .prepare('SELECT id, name FROM contacts WHERE id = ? AND association_id = ? AND deleted_at IS NULL')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Pick<Rij<'contacts'>, 'id' | 'name'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');
@@ -828,7 +865,7 @@ router.get(
       .all(req.params.id);
 
     res.json(
-      persons.map((p: any) => ({
+      persons.map((p) => ({
         id: p.id,
         name: p.name,
         role: p.role,
@@ -847,8 +884,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createContactPersonSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, createContactPersonSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof createContactPersonSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -899,8 +937,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateContactPersonSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = zonderAfgeschermdeVelden(req, updateContactPersonSchema.parse(req.body));
+    const data = zonderAfgeschermdeVelden(req, req.body as z.infer<typeof updateContactPersonSchema>);
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -928,7 +967,7 @@ router.put(
       }
 
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
 
       if (data.name !== undefined) {
         updates.push('name = ?');
@@ -1025,7 +1064,8 @@ router.post(
         WHERE id = ? AND association_id = ? AND deleted_at IS NULL
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      Pick<Rij<'contacts'>, 'id' | 'name' | 'email' | 'contact_type' | 'promoted_to_user_id'> | undefined;
 
     if (!contact) {
       throw new ApiError(404, 'Contact niet gevonden.');

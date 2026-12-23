@@ -171,6 +171,14 @@ export function RehearsalList({
               hideOnMobile: true,
               align: 'center',
             },
+            {
+              id: 'geen-reactie',
+              header: t('rehearsals.attendance.noResponse'),
+              accessor: (r) => (r.type === 'cancelled' ? '-' : (r.no_response_count ?? '-')),
+              priority: 3,
+              hideOnMobile: true,
+              align: 'center',
+            },
             ...(isManager
               ? ([
                   {

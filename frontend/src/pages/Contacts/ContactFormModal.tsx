@@ -7,6 +7,7 @@ import { Modal } from '../../components/Modal';
 import { showSuccess, showError } from '../../utils/toast';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../utils/constants';
+import { foutmelding } from '../../utils/foutmelding';
 
 export function ContactFormModal({
   contact,
@@ -51,8 +52,8 @@ export function ContactFormModal({
       showSuccess(t('contacts.created'));
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorCreate')));
     },
   });
 
@@ -64,8 +65,8 @@ export function ContactFormModal({
       showSuccess(t('contacts.updated'));
       onClose();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('contacts.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('contacts.errorUpdate')));
     },
   });
 

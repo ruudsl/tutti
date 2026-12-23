@@ -123,7 +123,7 @@ describe('uitvoeringsgeschiedenis', () => {
     it('eist titleId of title', async () => {
       const antwoord = await alsLid('/history');
       expect(antwoord.status).toBe(400);
-      expect(antwoord.body.error).toContain('titleId');
+      expect(antwoord.body.error).toBe('Geef een titel op.');
     });
 
     it('geeft de concerten waarop de titel stond', async () => {

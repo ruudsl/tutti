@@ -74,6 +74,26 @@ describe('leden voor de opstelling', () => {
     expect(antwoord.body.every((l: Record<string, unknown>) => !('role' in l) && !('email' in l))).toBe(true);
   });
 
+  it('geeft de uniformcommissie alleen de namen', async () => {
+    // Zij kiest hier aan wie een uniform wordt uitgegeven. Wat iemand speelt
+    // kan een lid afschermen, en dat heeft zij daar niet voor nodig.
+    const commissie = createTestUser(omgeving.association.id, {
+      email: 'uniform@voorbeeld.nl',
+      role: 'uniforms_committee',
+    });
+
+    const antwoord = await vraag(generateTestToken(commissie));
+
+    expect(antwoord.status).toBe(200);
+    expect(antwoord.body.find((l: { id: string }) => l.id === omgeving.memberUser.id)).toEqual({
+      id: omgeving.memberUser.id,
+      firstName: omgeving.memberUser.firstName,
+      lastName: omgeving.memberUser.lastName,
+      instruments: [],
+      orchestras: [],
+    });
+  });
+
   it('is niet voor een gewoon lid', async () => {
     expect((await vraag(omgeving.memberToken)).status).toBe(403);
     expect((await request(app).get('/api/users/bezetting')).status).toBe(401);

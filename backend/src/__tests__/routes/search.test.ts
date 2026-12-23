@@ -291,8 +291,14 @@ describe('zoeken', () => {
       expect(antwoord.body.results.filter((r: { type: string }) => r.type === 'rehearsal')).toHaveLength(0);
     });
 
+    // Een lid kreeg ook Thema, een pagina die het niet kan openen. Wat elke rol
+    // krijgt staat in zoeken-concerten-taken-wiki-berichten.test.ts.
     it('geeft snelkoppelingen naar instellingen', async () => {
-      const antwoord = await alsLid('get', '/?q=thema');
+      const lidAntwoord = await alsLid('get', '/?q=profiel');
+      expect(titelsVan(lidAntwoord.body, 'settings')).toContain('Profiel');
+
+      const beheerder = createTestUser(vereniging.id, { role: 'admin' });
+      const antwoord = await als(generateTestToken(beheerder), 'get', '/?q=thema');
       expect(titelsVan(antwoord.body, 'settings')).toContain('Thema');
     });
 

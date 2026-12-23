@@ -5,6 +5,7 @@ import { createCostCenter } from '../../api/accounting';
 import type { CostCenter } from '../../api/accounting';
 import { Modal } from '../../components/Modal';
 import { showError, showSuccess } from '../../utils/toast';
+import { foutmelding } from '../../utils/foutmelding';
 
 // =====================================================
 // COST CENTER MODAL
@@ -23,8 +24,8 @@ export function CostCenterModal({ onClose, onSave }: { onClose: () => void; onSa
       showSuccess(t('accounting.costCenterCreated'));
       onSave();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('accounting.errorSave'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('accounting.errorSave')));
     },
   });
 

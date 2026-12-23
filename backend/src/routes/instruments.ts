@@ -16,6 +16,9 @@ import {
   zichtbaarParams,
   zichtbaarVoorwaarde,
 } from '../services/catalogus';
+import type { Rij } from '../database/rijen';
+import type { z } from 'zod';
+import { validate } from '../middleware/validate';
 
 /**
  * Instrumenten: een standaardlijst voor de hele installatie, plus eigen
@@ -106,7 +109,7 @@ router.get(
       .all(associationId, ...(alles ? [associationId] : zichtbaarParams(associationId, 'instrument')));
 
     // Get aliases for all instruments in one batch query
-    const instrumentIds = instruments.map((i: any) => i.id);
+    const instrumentIds = instruments.map((i) => i.id);
     const aliasesByInstrument = new Map<string, any[]>();
 
     if (instrumentIds.length > 0) {
@@ -120,7 +123,7 @@ router.get(
             ORDER BY alias
         `,
         )
-        .all(...instrumentIds) as any[];
+        .all(...instrumentIds) as Pick<Rij<'instrument_aliases'>, 'id' | 'alias' | 'instrument_id'>[];
 
       for (const row of allAliases) {
         const list = aliasesByInstrument.get(row.instrument_id) || [];
@@ -129,7 +132,7 @@ router.get(
       }
     }
 
-    const result = instruments.map((instrument: any) => {
+    const result = instruments.map((instrument) => {
       const aliases = aliasesByInstrument.get(instrument.id) || [];
 
       return {
@@ -140,7 +143,7 @@ router.get(
         standaard: instrument.association_id === null,
         verborgen: !!instrument.verborgen,
         createdAt: instrument.created_at,
-        aliases: aliases.map((a: any) => ({ id: a.id, name: a.alias })),
+        aliases: aliases.map((a) => ({ id: a.id, name: a.alias })),
       };
     });
 
@@ -185,8 +188,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(createInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createInstrumentSchema>;
 
     const tuningValue = data.tuning || null;
     const clefValue = data.clef || 'sol';
@@ -274,8 +278,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(updateInstrumentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateInstrumentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateInstrumentSchema>;
 
     beheerbaarInstrument(req, req.params.id);
 
@@ -403,8 +408,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(CACHE_PATH),
+  validate(addAliasSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = addAliasSchema.parse(req.body);
+    const data = req.body as z.infer<typeof addAliasSchema>;
 
     beheerbaarInstrument(req, req.params.id);
 
@@ -540,7 +546,7 @@ router.get(
          WHERE LOWER(i.name) = ? AND ${zichtbaarVoorwaarde('i')}
          ORDER BY i.association_id IS NULL`,
       )
-      .get(searchName, ...zicht) as any;
+      .get(searchName, ...zicht) as Pick<Rij<'instruments'>, 'id' | 'name' | 'tuning'> | undefined;
 
     // If not found, try alias
     if (!instrument) {
@@ -554,7 +560,7 @@ router.get(
             ORDER BY i.association_id IS NULL
         `,
         )
-        .get(searchName, ...zicht) as any;
+        .get(searchName, ...zicht) as Pick<Rij<'instruments'>, 'id' | 'name' | 'tuning'> | undefined;
 
       instrument = alias;
     }

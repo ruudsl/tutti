@@ -14,7 +14,7 @@
 
 import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import UitnodigingAannemen from '../UitnodigingAannemen';
@@ -37,6 +37,7 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
 
 vi.mock('../../context/AuthContext', () => ({
@@ -113,8 +114,8 @@ describe('uitnodiging aannemen', () => {
 
     await gebruiker.click(screen.getByRole('button', { name: 'uitnodiging.anderAccountInloggen' }));
 
-    expect(stand.uitloggen).toHaveBeenCalled();
-    expect(screen.getByText(`inlogscherm {"terug":"/invite/${TOKEN}"}`)).toBeInTheDocument();
+    await waitFor(() => expect(stand.uitloggen).toHaveBeenCalled());
+    expect(await screen.findByText(`inlogscherm {"terug":"/invite/${TOKEN}"}`)).toBeInTheDocument();
   });
 
   it('meldt een onbekende, gebruikte of verlopen uitnodiging', () => {

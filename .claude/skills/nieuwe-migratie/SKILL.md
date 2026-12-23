@@ -100,6 +100,7 @@ PRAGMA foreign_key_list(leden);
 
 - [ ] Migratie met werkende `up` én `down`
 - [ ] `schema.ts` bijgewerkt bij een structuurwijziging
+- [ ] `database/rijen.ts` vernieuwd: `npx vitest run src/__tests__/database/rijtypes.test.ts -u`
 - [ ] Bestaande rijen bedacht en waar nodig gevuld
 - [ ] Heen-terug-heen gedraaid
 - [ ] Test die het nieuwe gedrag afdekt

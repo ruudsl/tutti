@@ -1,4 +1,5 @@
 import api from './client';
+import type { PaginatedResponse } from '../types';
 
 export type ContactType = 'organization' | 'person' | 'venue' | 'vendor';
 
@@ -75,6 +76,8 @@ export interface ContactFilters {
   category?: string;
   search?: string;
   active?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 // Categories
@@ -105,9 +108,19 @@ export const deleteContactCategory = async (id: string): Promise<void> => {
 };
 
 // Contacts
-export const getContacts = async (filters?: ContactFilters): Promise<Contact[]> => {
+export const getContacts = async (filters?: ContactFilters): Promise<PaginatedResponse<Contact>> => {
   const { data } = await api.get('/contacts', { params: filters });
   return data;
+};
+
+/** Alle contacten achter elkaar, voor een keuzelijst die zelf filtert. */
+export const getAlleContacten = async (filters?: ContactFilters): Promise<Contact[]> => {
+  const alle: Contact[] = [];
+  for (let page = 1; ; page++) {
+    const { data, pagination } = await getContacts({ ...filters, page, limit: 100 });
+    alle.push(...data);
+    if (!pagination.hasNext) return alle;
+  }
 };
 
 export const getContact = async (id: string): Promise<Contact> => {

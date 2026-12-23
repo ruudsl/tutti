@@ -1,0 +1,110 @@
+/* De lege staat van een lijst. */
+
+/* ============================================
+   EMPTY STATE COMPONENT
+   ============================================ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+  min-height: 200px;
+}
+
+.empty-state-sm {
+  padding: var(--space-4) var(--space-3);
+  min-height: 120px;
+  gap: var(--space-2);
+}
+
+.empty-state-md {
+  gap: var(--space-3);
+}
+
+.empty-state-lg {
+  padding: var(--space-12) var(--space-6);
+  min-height: 280px;
+  gap: var(--space-4);
+}
+
+.empty-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-full);
+  background: var(--background);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.empty-state-sm .empty-state-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.empty-state-lg .empty-state-icon {
+  width: 100px;
+  height: 100px;
+}
+
+.empty-state-icon-error {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+.empty-state-icon-locked {
+  background: var(--warning-light);
+  color: var(--warning);
+}
+
+.empty-state-title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+  margin: 0;
+}
+
+.empty-state-title-sm {
+  font-size: var(--font-size-sm);
+}
+
+.empty-state-title-md {
+  font-size: var(--font-size-lg);
+}
+
+.empty-state-title-lg {
+  font-size: var(--font-size-xl);
+}
+
+.empty-state-description {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  max-width: 320px;
+  line-height: var(--line-height-relaxed);
+  margin: 0;
+}
+
+.empty-state-lg .empty-state-description {
+  font-size: var(--font-size-md);
+  max-width: 400px;
+}
+
+.empty-state-action {
+  margin-top: var(--space-4);
+}
+
+/* Dark mode */
+[data-theme='dark'] .empty-state-icon {
+  background: var(--surface);
+}
+
+[data-theme='dark'] .empty-state-icon-error {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+[data-theme='dark'] .empty-state-icon-locked {
+  background: rgba(245, 158, 11, 0.15);
+}

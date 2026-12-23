@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { exportUserData } from '../api';
 import { showSuccess, showError } from '../utils/toast';
+import { foutmelding } from '../utils/foutmelding';
 
 export function GdprExport() {
   const { t } = useTranslation();
@@ -20,8 +21,8 @@ export function GdprExport() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showSuccess('Data gedownload');
-    } catch (error: any) {
-      showError(error.response?.data?.error || 'Fout bij exporteren');
+    } catch (error) {
+      showError(foutmelding(error, 'Fout bij exporteren'));
     } finally {
       setIsExporting(false);
     }

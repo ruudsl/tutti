@@ -134,12 +134,17 @@ Custom stamps can be loaded from the server via the `/annotations/stamps` endpoi
 
 ## Data Persistence
 
-Annotations are persisted in two ways:
+Elke wijziging (tekenen, aanpassen, gummen, ongedaan maken, opnieuw, alles wissen) loopt door `pasToe` in `index.tsx`. Die geeft de vorige en de nieuwe lijst aan `bewaarVerschil` uit `lib/offlineDb.ts`, dat elk verschil in de wachtrij zet en verstuurt:
 
-1. **Online**: Saved to the backend via `/annotations/{musicPieceId}/{pageNumber}` API
-2. **Offline**: Saved to IndexedDB via `offlineDb.ts` for offline-first support
+| Wijziging | Verzoek                        |
+| --------- | ------------------------------ |
+| nieuw     | `POST /annotations/drawing`    |
+| aangepast | `PUT /annotations/drawing/:id` |
+| weg       | `DELETE /annotations/:id`      |
 
-The component automatically syncs between online and offline storage.
+Een gedeelde annotatie van een ander (`isOwn: false`) wordt nooit gewijzigd of verwijderd.
+
+Bij het laden is het antwoord van de server de basis, met daarover wat er nog in de wachtrij staat.
 
 ## Keyboard Shortcuts
 

@@ -25,6 +25,7 @@ import {
   TaskPriority,
   TaskList,
   CreateTaskData,
+  UpdateTaskData,
 } from '../api/tasks';
 import { showSuccess, showError } from '../utils/toast';
 import { SkeletonTable } from '../components/Skeleton';
@@ -35,6 +36,7 @@ import { Modal } from '../components/Modal';
 import { formatDateTime } from '../utils/dateFormat';
 import { TaskTemplatesDialog } from '../components/TaskTemplatesDialog';
 import { TaskSummary } from '../components/TaskSummary';
+import { foutmelding } from '../utils/foutmelding';
 
 const STATUS_ICONS: Record<TaskStatus, IconName> = {
   todo: 'circle',
@@ -150,20 +152,20 @@ export default function Tasks() {
       showSuccess(t('tasks.deleted'));
       setSelectedTask(null);
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorDelete'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorDelete')));
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => updateTask(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateTaskData }) => updateTask(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', selectedTask?.id] });
       queryClient.invalidateQueries({ queryKey: ['task-lists'] });
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorUpdate')));
     },
   });
 
@@ -499,7 +501,7 @@ function TaskDetailModal({
   taskLists: TaskList[];
   onClose: () => void;
   onDelete: () => void;
-  onUpdate: (data: any) => void;
+  onUpdate: (data: UpdateTaskData) => void;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -560,7 +562,7 @@ function TaskDetailModal({
             <select
               className="select select-bordered select-sm"
               value={task.status}
-              onChange={(e) => onUpdate({ status: e.target.value })}
+              onChange={(e) => onUpdate({ status: e.target.value as UpdateTaskData['status'] })}
             >
               {statuses.map((s) => (
                 <option key={s} value={s}>
@@ -577,7 +579,7 @@ function TaskDetailModal({
             <select
               className="select select-bordered select-sm"
               value={task.priority}
-              onChange={(e) => onUpdate({ priority: e.target.value })}
+              onChange={(e) => onUpdate({ priority: e.target.value as UpdateTaskData['priority'] })}
             >
               {priorities.map((p) => (
                 <option key={p} value={p}>
@@ -774,8 +776,8 @@ function CreateTaskModal({
       showSuccess(t('tasks.created'));
       onSuccess();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorCreate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorCreate')));
     },
   });
 
@@ -925,8 +927,8 @@ function ManageListsModal({
       setNewListColor('#3b82f6');
       onUpdate();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorCreateList'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorCreateList')));
     },
   });
 
@@ -937,8 +939,8 @@ function ManageListsModal({
       setEditingList(null);
       onUpdate();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorUpdate'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorUpdate')));
     },
   });
 
@@ -948,8 +950,8 @@ function ManageListsModal({
       showSuccess(t('tasks.listDeleted'));
       onUpdate();
     },
-    onError: (error: any) => {
-      showError(error.response?.data?.error || t('tasks.errorDeleteList'));
+    onError: (error: unknown) => {
+      showError(foutmelding(error, t('tasks.errorDeleteList')));
     },
   });
 

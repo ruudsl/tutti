@@ -8,6 +8,7 @@ export const getPaymentSettings = async (): Promise<PaymentSettings> => {
 
 export const updatePaymentSettings = async (settings: {
   passFeesToCustomer?: boolean;
+  sendTicketInvoices?: boolean;
 }): Promise<{ success: boolean }> => {
   const { data } = await api.put('/payment-settings', settings);
   return data;
@@ -50,6 +51,20 @@ export const setMollieMode = async (mode: 'live' | 'test'): Promise<{ success: b
 
 export const deleteMollieKey = async (mode: 'live' | 'test'): Promise<{ success: boolean }> => {
   const { data } = await api.delete(`/payment-settings/mollie/key/${mode}`);
+  return data;
+};
+
+/** Koppelt het eigen Stripe-account; de sleutels komen nooit meer terug. */
+export const connectStripe = async (gegevens: {
+  secretKey: string;
+  webhookSecret: string;
+}): Promise<{ success: boolean; accountId: string; accountName: string | null; canReceivePayments: boolean }> => {
+  const { data } = await api.post('/payment-settings/stripe/connect', gegevens);
+  return data;
+};
+
+export const disconnectStripe = async (): Promise<{ success: boolean }> => {
+  const { data } = await api.delete('/payment-settings/stripe');
   return data;
 };
 

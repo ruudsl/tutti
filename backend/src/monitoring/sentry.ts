@@ -140,7 +140,7 @@ export function setTags(tags: Record<string, string>): void {
 /**
  * Capture an exception manually
  */
-export function captureException(error: Error, context?: Record<string, any>): string {
+export function captureException(error: Error, context?: Record<string, unknown>): string {
   if (context) {
     Sentry.setContext('additional', context);
   }
@@ -218,7 +218,7 @@ export function setupGlobalErrorHandlers(): void {
     });
 
     // Flush events before exit
-    Sentry.close(2000).then(() => {
+    void Sentry.close(2000).then(() => {
       process.exit(1);
     });
   });

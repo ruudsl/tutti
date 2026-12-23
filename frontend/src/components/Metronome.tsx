@@ -77,11 +77,13 @@ export function Metronome({ compact = false }: MetronomeProps) {
 
   const startMetronome = useCallback(() => {
     if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = new (
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      )();
     }
 
     if (audioContextRef.current.state === 'suspended') {
-      audioContextRef.current.resume();
+      void audioContextRef.current.resume();
     }
 
     isPlayingRef.current = true;
@@ -122,7 +124,7 @@ export function Metronome({ compact = false }: MetronomeProps) {
     return () => {
       stopMetronome();
       if (audioContextRef.current) {
-        audioContextRef.current.close();
+        void audioContextRef.current.close();
       }
     };
   }, [stopMetronome]);

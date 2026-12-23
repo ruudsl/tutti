@@ -6,6 +6,21 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Hinzugefügt
 
+- **Der Download Ihrer eigenen Daten ist vollständig.** Er enthält jetzt alles, was Tutti über Sie speichert, auch Anwesenheit, Nachrichten, Bestellungen und Ihre Notizen auf Notenblättern.
+- **Aufbewahrungsfristen je Datenart.** In der DSGVO-Verwaltung wählt der Administrator, wie lange etwas bleibt, und sieht vorab, wie viel gelöscht wird. Ohne Auswahl wird nichts zusätzlich gelöscht; Finanzdaten bleiben mindestens sieben Jahre.
+- **Das Löschen eines Mitglieds geht weiter.** Auch Aufnahmen und der Name in Anwesenheit und Transport verschwinden.
+- **Zuschlag je Zahlungsart.** Gibt der Verein die Transaktionskosten weiter, sieht der Käufer, was jede Zahlungsart kostet; der Betrag zählt im Gesamtbetrag, auf der Rechnung und in der Verkaufsübersicht mit. Vorher prüfen, welche Zuschläge gesetzlich erlaubt sind.
+- **Rechnung nach der Zahlung per E-Mail.** Einzuschalten unter **Zahlungseinstellungen**; standardmäßig aus.
+- **Einzelne Karten oder einen Betrag erstatten**, nicht mehr nur die ganze Bestellung. Nie mehr, als bezahlt wurde.
+- **Ein eigenes Stripe-Konto je Verein**, neben Mollie, und **ein eigener Webhook für den Telegram-Bot**. Einen vorhandenen Telegram-Bot einmal neu speichern.
+- **Unzustellbare E-Mail-Adressen** stehen unter **Einstellungen**, sobald der Mailserver eine dauerhaft ablehnt.
+- **Workflows nach Zeitplan oder rund um ein Datum laufen von selbst.** Einen vorhandenen Workflow neu speichern, damit er startet.
+- **Erinnerungen.** Unter **Einstellungen → Erinnerungen** legt der Administrator fest, wie viele Tage vorher Mitglieder ohne Rückmeldung zu einer Probe oder Umfrage erinnert werden. Standardmäßig ist das aus. Jeder bekommt höchstens eine Erinnerung, tagsüber, so wie im Profil gewählt.
+- **Suche in Konzerten, Aufgaben, Wiki und Beiträgen**, neben Noten, Mitgliedern, Orchestern, Listen und Proben. Gefunden wird nur, was man auch öffnen darf.
+- **Die Sprachwahl gehört zum Konto.** Sie gilt auf jedem Gerät, und Benachrichtigungen und E-Mails richten sich danach.
+- **Ausgeliehene Noten im Profil**, mit dem Rückgabedatum. Beim Verleihen lässt sich ein Mitglied aus der Liste wählen.
+- **Keine Rückmeldung:** Die Probenliste zählt, wie viele Mitglieder noch nicht reagiert haben.
+- **Mitgliederverzeichnis:** zeigt, welches Instrument des Vereins ein Mitglied ausgeliehen hat, sofern es seine Instrumente sichtbar hält.
 - **Zu- und Absagen aus der Probenliste und dem Dashboard.** Neben jeder kommenden Probe stehen jetzt zwei Schaltflächen, _Zusagen_ und _Absagen_; die Wahl ist sofort sichtbar. Vorher musste ein Mitglied die Probe öffnen, um abzusagen.
 - **Startliste für einen neuen Administrator.** Das Dashboard zeigt, was noch zu tun ist: E-Mail einrichten, eigene Zwei-Schritt-Verifizierung, Module wählen, Orchester, Mitglieder, Proben und Aufbewahrungsfristen, jeweils mit Link. Solange die E-Mail nicht eingerichtet ist, steht dort außerdem eine Warnung: ohne E-Mail kommen Einladungen, Passwort-Zurücksetzungen und Tickets nicht an.
 - **Gewöhnliche Dateinamen beim Hochladen von Noten.** "Bolero - Trompete 1.pdf" und "Bolero - Klarinette in Bb 2.pdf" werden jetzt als Titel, Instrument, Stimmung und Stimmnummer gelesen, wie das Format mit Unterstrichen. Ohne Bindestrich klappt es, wenn die letzten Wörter ein Instrument sind, das der Verein kennt. Ein Titel wie "Pirates of the Caribbean - Medley" bleibt ganz.
@@ -20,12 +35,29 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Formulare sagen, was nicht stimmt.** Fehlt etwas oder ist ein Wert ungültig, sehen Sie, welche Prüfung fehlschlug, statt eines allgemeinen Serverfehlers.
+- **Fehlermeldungen erscheinen in Ihrer Sprache.** Der Server gab sie auf Niederländisch aus, an über hundert Stellen auf Englisch. Jede Meldung hat jetzt einen festen Code und einen englischen und deutschen Text, auch beim Kartenscanner.
+- **Beiträge, Kontakte und Meldungen erscheinen seitenweise** statt alle auf einmal. Für die API: `GET /posts`, `/contacts`, `/issues` und `/issues/my-issues` liefern jetzt `data` und `pagination`.
+- **Eine Bestellseite für Kartenkäufer.** Nach dem Bezahlen kommt der Käufer auf eine Seite mit dem Stand der Zahlung, der Bestellnummer und den Karten. Das geht ohne Konto, und die Seite lässt sich später erneut öffnen.
 - **Das Verwaltungsmenü ist zweigeteilt.** _Verein_ enthält Mitglieder, Onboarding, Einladungen, Orchester, eigene Felder, Buchhaltung, Import und DSGVO; _Verwaltung_ die Einstellungen, Module, Zahlungen, Microsoft-Anbindung, Design, Änderungen, Audit-Protokoll und Systemstatus. Es waren achtzehn Punkte untereinander.
 - **Niederländische Texte ohne englische Großschreibung.** Schaltflächen und Überschriften wie "Bestelling Plaatsen" heißen in der niederländischen Oberfläche jetzt "Bestelling plaatsen", und "Backup" heißt "reservekopie".
 - **Eine frühere, unbezahlte Bestellung hält einen Rabattcode nicht mehr fest.** Brach ein Käufer die Zahlung ab und bestellte erneut mit demselben Code, hieß es, er habe den Code schon benutzt. Eine neue Bestellung mit dem Code lässt die alte, unbezahlte jetzt verfallen. Läuft die alte Zahlung noch, sagt die Meldung das.
 
 ### Behoben
 
+- **Ein verborgenes Profilfoto ist überall verborgen.** Das Foto folgt jetzt derselben Einstellung wie die Mitgliederliste.
+- **Verkaufte Karten bleiben in der Buchhaltung.** Ein gelöschtes Konzert mit bezahlten Bestellungen wird nicht mehr nach dreißig Tagen entfernt.
+- Der Reiter **Meistgespielt** bei den Aufführungen hat wieder ein Symbol.
+- **Die Erinnerung bei einer Aufgabe wurde nie verschickt.** Man konnte einen Zeitpunkt wählen, aber es passierte nichts.
+- **Suchergebnisse führten an die falsche Stelle.** Eine Liste öffnete eine Seite, die es nicht gibt, Mitglieder landeten bei Noten und Orchestern auf dem Dashboard, und der Suchbegriff ging unterwegs verloren.
+- **Die Suche nach Mitgliedern** beachtete nicht, was ein Mitglied verborgen hatte, und zeigte auch Listen, die noch nicht aktiv waren. Beides folgt nun denselben Regeln wie die Seiten selbst.
+- **Kartenkäufer ohne Konto landeten nach dem Bezahlen auf dem Anmeldebildschirm.** Die Seite, auf die der Zahlungsdienst sie zurückschickte, gab es nicht. Die Karten kamen aber per E-Mail an.
+- **Karten bestellen bei ausgeschaltetem Kartenverkauf.** Ein Besucher ohne Konto konnte weiter bestellen. Das geht nicht mehr; eine bereits laufende Bestellung bleibt erreichbar.
+- **Kartenverkauf am Tag des Konzerts.** Die Verkaufsseite meldete schon am Tag selbst, das Konzert sei vorbei.
+- **Übungseinheit festhalten:** Ein Mitglied konnte kein Stück auswählen, weil die Liste nur für Administration und Musikkommission da war. Dasselbe galt für den Dirigenten bei einem Übungsplan und einem Konzertprogramm.
+- **Uniformen ausgeben:** Die Uniformkommission bekam keine Mitglieder zur Auswahl.
+- **Konzerte:** Die Schaltflächen für Bühnenplan, Gästeliste und Kartenarten erschienen auch bei ausgeschaltetem Modul und führten dann auf eine leere Seite.
+- **Kopieren in die Zwischenablage** eines Kartenlinks oder vorläufigen Passworts meldet jetzt, wenn der Browser es verweigert.
 - **Nodemailer auf Version 10 aktualisiert.** Version 9 hatte bekannte Sicherheitsprobleme, darunter einen gemeinsamen DNS-Cache, der den TLS-Servernamen über SMTP-Verbindungen hinweg wiederverwenden konnte. Das betrifft eine Installation, in der jeder Verein einen eigenen Mailserver hat. Außerdem wurden einige Adressparser behoben, die bei einer bösartigen Adresse sehr langsam wurden. An den Einstellungen ändert sich nichts; Node.js 20 oder neuer ist nötig, Tutti verlangt bereits 24.
 - **Erste Anmeldung mit einem vorläufigen Passwort.** Die Tour lag über dem Formular für das eigene Passwort und fing jeden Klick ab; sie kommt jetzt erst danach. Bis das Passwort gewählt (oder die Zwei-Faktor-Authentifizierung eingerichtet) ist, zeigt die App nur das Profil, ohne Menü, Suche und Benachrichtigungen, die ohnehin nichts laden konnten, und die Kopfzeile zeigt den Namen des Vereins statt "Tutti".
 - **Musikkommission und Dirigent sahen keine Mitglieder** bei Sitzordnung, Besetzung, Nachbarwünschen, der Bühne eines Konzerts und "Mehrere Mitglieder hinzufügen" bei einem Konzert. Diese Seiten fragten die Mitgliederliste der Administratoren ab; sie haben jetzt eine eigene Liste mit nur Name, Instrumenten und Orchestern.
@@ -38,6 +70,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Protokoll:** Ein falsches Passwort oder ein ungültiger Rabattcode wurde als Fehler mit vollständigem Stacktrace protokolliert, zwischen den echten Störungen. Fehler der Benutzer sind jetzt Warnungen.
 - **Kartenrechnungen mit Rabatt** nannten den vollen Kartenbetrag als Summe, und die Servicegebühr verschwand. Der Rabatt steht jetzt als eigene Zeile auf der Rechnung, und die Summe ist das, was der Käufer bezahlt hat.
 - **Ticketrechnungen** zweier Vereine am selben Tag erhielten dieselbe Nummer, und die zweite scheiterte mit einem Datenbankfehler statt einer Rechnung. Die Nummer ist jetzt pro Verein eindeutig. Das schlief noch: Ticketrechnungen werden noch nicht automatisch erstellt.
+- **Zeichnen auf Noten:** Zeichnungen wurden nie auf dem Server gespeichert, auch nicht mit Verbindung. Sie standen nur auf dem Gerät, auf dem du sie erstellt hast, und beim Abmelden gingen sie verloren. Jetzt werden sie gespeichert und erscheinen auch auf deinen anderen Geräten. Auch Radieren, Rückgängig, Wiederholen und Alles löschen bleiben erhalten. Zeichnungen, die noch auf einem Gerät stehen, werden nachträglich gesendet; darunter kann eine sein, die du früher wegradiert hattest.
+- **Offline erstellte Anmerkungen:** Was du ohne Verbindung zeichnest, wartet, bis der Server es hat, auch wenn deine Sitzung inzwischen abläuft. Die Synchronisierungsanzeige zählt die Änderungen, die wirklich warten; sie stand immer auf null. Beim Abmelden wird zuerst gesendet, was noch wartet, und du wirst gefragt, wenn das nicht gelingt. Nimmt der Server eine Zeichnung nicht an, wird dir das angezeigt, und sie bleibt auf deinem Gerät.
 - **Genres und Instrumente:** Ein gewöhnlicher Administrator bekam bei einem Standardeintrag die Schaltflächen Bearbeiten und Löschen, die der Server danach ablehnte. Diese Schaltflächen sind wieder nur für Super-Admins.
 - **Die Sicherungskarte auf dem Dashboard** erscheint nur noch bei Super-Admins. Eine Sicherung umfasst die ganze Installation; ein Vereinsadministrator sah die Karte und danach eine Fehlermeldung.
 - **Der Feedback-Link** unten auf jeder Seite zeigte auf den alten Namen des Repositorys.

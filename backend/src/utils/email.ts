@@ -5,6 +5,7 @@ import { getPasswordResetEmail } from '../templates/emails';
 import { ontsleutelGeheim } from './encryption';
 import { gecontroleerdeSmtpVerbinding } from './smtpVerbinding';
 import { OnveiligAdresFout } from './uitgaandAdres';
+import { verwerkVerzending } from '../services/onbezorgbaar';
 
 const sanitizeForLog = (value: unknown): string => {
   return (
@@ -174,9 +175,11 @@ export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
     });
 
     logger.info(`Email sent successfully via ${smtp.bron}-SMTP: ${info.messageId}`);
+    verwerkVerzending(associationId, { ontvanger: to, info });
     return true;
   } catch (error) {
     logger.error('Failed to send email:', error);
+    verwerkVerzending(associationId, { ontvanger: to, fout: error });
     return false;
   }
 };
@@ -192,7 +195,6 @@ export const sendPasswordResetEmail = async (
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
   const resetUrl = `${frontendUrl}/reset-password?token=${resetToken}`;
 
-  // Users have no stored language preference; getPasswordResetEmail defaults to Dutch.
   const { subject, text, html } = getPasswordResetEmail({ userName, resetUrl }, language);
 
   return sendEmail({ to: email, subject, text, html, associationId });

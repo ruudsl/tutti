@@ -20,7 +20,7 @@ import db from '../../database/connection';
 import config from '../../config';
 import usersRoutes from '../../routes/users';
 import { errorHandler } from '../../middleware/errorHandler';
-import { createTestEnvironment, TestUser } from '../testUtils';
+import { createTestEnvironment, createTestUser, TestUser } from '../testUtils';
 
 const app = express();
 app.use(express.json());
@@ -125,5 +125,35 @@ describe('profielfoto: inhoud bepaalt het type', () => {
       profile_photo_path: string | null;
     };
     expect(rij.profile_photo_path).toBeNull();
+  });
+});
+
+describe('profielfoto: de zichtbaarheidskeuze van het lid', () => {
+  it('geeft een ander lid alleen een foto die het mag zien', async () => {
+    const { association, memberUser, memberToken, adminToken } = createTestEnvironment();
+    const ander = createTestUser(association.id);
+    const bestand = path.join(fotoMap, 'zichtbaarheid.gif');
+    fs.mkdirSync(fotoMap, { recursive: true });
+    fs.writeFileSync(bestand, POLYGLOT);
+    db.prepare('UPDATE users SET profile_photo_path = ? WHERE id IN (?, ?)').run(bestand, ander.id, memberUser.id);
+
+    const haal = (id: string, token: string) =>
+      request(app).get(`/api/users/${id}/photo`).set('Authorization', `Bearer ${token}`);
+    const verberg = db.prepare(
+      "INSERT INTO user_privacy_settings (id, user_id, field_name, visibility) VALUES (?, ?, 'profile_photo', 'admin_only')",
+    );
+
+    try {
+      expect((await haal(ander.id, memberToken)).status).toBe(200);
+
+      verberg.run(`foto-${ander.id}`, ander.id);
+      verberg.run(`foto-${memberUser.id}`, memberUser.id);
+
+      expect((await haal(ander.id, memberToken)).status).toBe(404);
+      expect((await haal(ander.id, adminToken)).status).toBe(200);
+      expect((await haal(memberUser.id, memberToken)).status).toBe(200);
+    } finally {
+      fs.unlinkSync(bestand);
+    }
   });
 });

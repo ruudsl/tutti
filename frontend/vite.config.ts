@@ -146,7 +146,7 @@ export default defineConfig({
           }
           if (id.includes('@tanstack/')) return 'vendor-query';
           if (id.includes('pdfjs-dist')) return 'vendor-pdf';
-          if (/[\\/](react-hook-form|@hookform|zod)[\\/]/.test(id)) return 'vendor-forms';
+          if (/[\\/](react-hook-form|zod)[\\/]/.test(id)) return 'vendor-forms';
           if (id.includes('@dnd-kit/')) return 'vendor-dnd';
           if (/[\\/](i18next|react-i18next|i18next-browser-languagedetector)[\\/]/.test(id)) {
             return 'vendor-i18n';

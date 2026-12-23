@@ -102,6 +102,16 @@ export function getPaginationParams(query: any): { offset: number; limit: number
   return { offset, limit, page };
 }
 
+/**
+ * De gevraagde pagina, maar nooit voorbij de laatste. Wie op de laatste pagina
+ * het enige item verwijdert, krijgt de pagina ervoor in plaats van niets.
+ */
+export function paginaBinnen(query: unknown, total: number): { offset: number; limit: number; page: number } {
+  const gevraagd = getPaginationParams(query);
+  const page = Math.min(gevraagd.page, Math.max(1, Math.ceil(total / gevraagd.limit)));
+  return { page, limit: gevraagd.limit, offset: (page - 1) * gevraagd.limit };
+}
+
 export function createPaginatedResult<T>(data: T[], total: number, page: number, limit: number): PaginatedResult<T> {
   const totalPages = Math.ceil(total / limit);
   return {

@@ -8,6 +8,9 @@ import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 import { z } from 'zod';
 import { wijzigingsschema } from '../utils/schema';
+import type { Rij } from '../database/rijen';
+import { validate } from '../middleware/validate';
+import { id, tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -134,7 +137,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      lists.map((l: any) => ({
+      lists.map((l) => ({
         id: l.id,
         name: l.name,
         description: l.description,
@@ -154,8 +157,9 @@ router.post(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(LISTS_CACHE_PATH),
+  validate(createTaskListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTaskListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTaskListSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -194,8 +198,9 @@ router.put(
   authenticateToken,
   requireRole('admin', 'music_committee'),
   cacheInvalidator(LISTS_CACHE_PATH),
+  validate(updateTaskListSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTaskListSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTaskListSchema>;
     const associationId = req.user!.associationId;
 
     const list = db
@@ -207,7 +212,7 @@ router.put(
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -294,7 +299,7 @@ router.get(
         LEFT JOIN users u2 ON t.assigned_to = u2.id
         WHERE t.association_id = ?
     `;
-    const params: any[] = [associationId];
+    const params: unknown[] = [associationId];
 
     if (!showCompleted || showCompleted === 'false') {
       query += ' AND t.status NOT IN (?, ?)';
@@ -342,7 +347,7 @@ router.get(
     const tasks = db.prepare(query).all(...params);
 
     res.json(
-      tasks.map((t: any) => ({
+      tasks.map((t) => ({
         id: t.id,
         title: t.title,
         description: t.description,
@@ -397,7 +402,7 @@ router.get(
       .all(associationId);
 
     res.json(
-      templates.map((t: any) => ({
+      templates.map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,
@@ -437,7 +442,7 @@ router.get(
         GROUP BY status
     `,
       )
-      .all(associationId) as any[];
+      .all(associationId) as (Pick<Rij<'tasks'>, 'status'> & { count: number })[];
 
     // Get my tasks (assigned to me, not done)
     const myTasks = db
@@ -495,7 +500,7 @@ router.get(
       cancelled: 0,
     };
 
-    statusCounts.forEach((s: any) => {
+    statusCounts.forEach((s) => {
       statusSummary[s.status] = s.count;
     });
 
@@ -541,7 +546,14 @@ router.get(
         WHERE t.id = ? AND t.association_id = ?
     `,
       )
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as
+      | (Rij<'tasks'> & {
+          list_name: string | null;
+          list_color: string | null;
+          created_by_name: string | null;
+          assigned_to_name: string | null;
+        })
+      | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -604,7 +616,7 @@ router.get(
       createdAt: task.created_at,
       updatedAt: task.updated_at,
       completedAt: task.completed_at,
-      checklist: checklist.map((c: any) => ({
+      checklist: checklist.map((c) => ({
         id: c.id,
         content: c.content,
         isCompleted: !!c.is_completed,
@@ -613,7 +625,7 @@ router.get(
         completedByName: c.completed_by_name,
         completedAt: c.completed_at,
       })),
-      comments: comments.map((c: any) => ({
+      comments: comments.map((c) => ({
         id: c.id,
         content: c.content,
         authorId: c.user_id,
@@ -621,7 +633,7 @@ router.get(
         createdAt: c.created_at,
         updatedAt: c.updated_at,
       })),
-      assignments: assignments.map((a: any) => ({
+      assignments: assignments.map((a) => ({
         userId: a.user_id,
         userName: a.user_name,
         assignedAt: a.assigned_at,
@@ -634,8 +646,9 @@ router.post(
   '/',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(createTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTaskSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTaskSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -694,13 +707,14 @@ router.put(
   '/:id',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(updateTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTaskSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTaskSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
       .prepare('SELECT * FROM tasks WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'tasks'> | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -718,7 +732,7 @@ router.put(
     controleerToegewezene(data.assignedTo, associationId);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.title !== undefined) {
       updates.push('title = ?');
@@ -755,6 +769,9 @@ router.put(
     if (data.reminderAt !== undefined) {
       updates.push('reminder_at = ?');
       params.push(data.reminderAt);
+      // Een ander moment is een nieuwe herinnering. Het formulier stuurt ook
+      // een ongewijzigd moment mee; dat mag hem niet opnieuw laten afgaan.
+      if (data.reminderAt !== task.reminder_at) updates.push('herinnering_verstuurd_op = NULL');
     }
     if (data.estimatedHours !== undefined) {
       updates.push('estimated_hours = ?');
@@ -790,7 +807,7 @@ router.delete(
 
     const task = db
       .prepare('SELECT * FROM tasks WHERE id = ? AND association_id = ?')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'tasks'> | undefined;
 
     if (!task) {
       throw new ApiError(404, 'Taak niet gevonden.');
@@ -811,8 +828,9 @@ router.delete(
 router.post(
   '/:id/checklist',
   authenticateToken,
+  validate(checklistItemSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = checklistItemSchema.parse(req.body);
+    const data = req.body as z.infer<typeof checklistItemSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
@@ -825,7 +843,7 @@ router.post(
 
     const maxOrder = db
       .prepare('SELECT MAX(sort_order) as max FROM task_checklist_items WHERE task_id = ?')
-      .get(req.params.id) as any;
+      .get(req.params.id) as { max: number | null };
 
     const itemId = uuidv4();
     db.prepare(
@@ -844,9 +862,12 @@ router.post(
   }),
 );
 
+const wijzigChecklistSchema = verzoek({ content: tekst(2000), isCompleted: vlag() });
+
 router.put(
   '/:taskId/checklist/:itemId',
   authenticateToken,
+  validate(wijzigChecklistSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { content, isCompleted } = req.body;
     const associationId = req.user!.associationId;
@@ -861,14 +882,14 @@ router.put(
 
     const item = db
       .prepare('SELECT * FROM task_checklist_items WHERE id = ? AND task_id = ?')
-      .get(req.params.itemId, req.params.taskId) as any;
+      .get(req.params.itemId, req.params.taskId) as Rij<'task_checklist_items'> | undefined;
 
     if (!item) {
       throw new ApiError(404, 'Checklist item niet gevonden.');
     }
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (content !== undefined) {
       updates.push('content = ?');
@@ -931,8 +952,9 @@ router.delete(
 router.post(
   '/:id/comments',
   authenticateToken,
+  validate(commentSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = commentSchema.parse(req.body);
+    const data = req.body as z.infer<typeof commentSchema>;
     const associationId = req.user!.associationId;
 
     const task = db
@@ -953,7 +975,8 @@ router.post(
     `,
     ).run(commentId, req.params.id, req.user!.id, data.content, now, now);
 
-    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as any;
+    const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(req.user!.id) as
+      Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
 
     res.status(201).json({
       id: commentId,
@@ -983,7 +1006,7 @@ router.delete(
 
     const comment = db
       .prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?')
-      .get(req.params.commentId, req.params.taskId) as any;
+      .get(req.params.commentId, req.params.taskId) as Rij<'task_comments'> | undefined;
 
     if (!comment) {
       throw new ApiError(404, 'Reactie niet gevonden.');
@@ -1018,8 +1041,9 @@ router.post(
   '/templates',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(createTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = createTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof createTemplateSchema>;
     const associationId = req.user!.associationId;
     if (!associationId) {
       throw new ApiError(400, 'Gebruiker heeft geen vereniging.');
@@ -1063,8 +1087,9 @@ router.put(
   '/templates/:id',
   authenticateToken,
   requireRole('admin', 'music_committee'),
+  validate(updateTemplateSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const data = updateTemplateSchema.parse(req.body);
+    const data = req.body as z.infer<typeof updateTemplateSchema>;
     const associationId = req.user!.associationId;
 
     const template = db
@@ -1078,7 +1103,7 @@ router.put(
     controleerTakenlijst(data.taskListId, associationId);
 
     const updates: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (data.name !== undefined) {
       updates.push('name = ?');
@@ -1138,11 +1163,14 @@ router.delete(
   }),
 );
 
+const nieuwTemplatesCreateTaskSchema = verzoek({ title: tekst(), assignedTo: id(), dueDate: tekst(40) });
+
 // Create task from template
 router.post(
   '/templates/:id/create-task',
   authenticateToken,
   cacheInvalidator(CACHE_PATH),
+  validate(nieuwTemplatesCreateTaskSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const associationId = req.user!.associationId;
     if (!associationId) {
@@ -1153,7 +1181,7 @@ router.post(
 
     const template = db
       .prepare('SELECT * FROM task_templates WHERE id = ? AND association_id = ? AND is_active = 1')
-      .get(req.params.id, associationId) as any;
+      .get(req.params.id, associationId) as Rij<'task_templates'> | undefined;
 
     if (!template) {
       throw new ApiError(404, 'Template niet gevonden.');

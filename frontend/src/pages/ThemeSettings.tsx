@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useConfirm } from '../hooks/useConfirm';
 import { useSettings } from '../hooks/useSettings';
 import type { ThemeSettings } from '../types';
+import { foutmelding } from '../utils/foutmelding';
 
 const DEFAULT_THEME: ThemeSettings = {
   primaryColor: '#2563eb',
@@ -70,16 +71,16 @@ export default function ThemeSettingsPage() {
       // Only send non-default values to keep payload clean
       const themeToSave: ThemeSettings = {};
       for (const [key, value] of Object.entries(theme)) {
-        if (value !== undefined && value !== (DEFAULT_THEME as any)[key]) {
-          (themeToSave as any)[key] = value;
+        if (value !== undefined && value !== DEFAULT_THEME[key as keyof ThemeSettings]) {
+          Object.assign(themeToSave, { [key]: value });
         }
       }
       // If everything matches defaults, save as non-empty to indicate "explicitly default"
       await updateTheme(Object.keys(themeToSave).length > 0 ? { ...DEFAULT_THEME, ...themeToSave } : null);
       showSuccess(t('theme.saved'));
       window.dispatchEvent(new Event('theme-updated'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('theme.errorSaving'));
+    } catch (error) {
+      showError(foutmelding(error, t('theme.errorSaving')));
     } finally {
       setIsSaving(false);
     }
@@ -93,8 +94,8 @@ export default function ThemeSettingsPage() {
       setTheme({ ...DEFAULT_THEME });
       showSuccess(t('theme.resetDone'));
       window.dispatchEvent(new Event('theme-updated'));
-    } catch (error: any) {
-      showError(error.response?.data?.error || t('theme.errorSaving'));
+    } catch (error) {
+      showError(foutmelding(error, t('theme.errorSaving')));
     } finally {
       setIsSaving(false);
     }
