@@ -1,5 +1,6 @@
 import api from './client';
 import type { PaginatedResponse } from './music';
+import type { BtwRegeling } from './settings';
 
 /**
  * Het `{ data, pagination }` van de backend platslaan naar `PaginatedResponse`.
@@ -141,6 +142,8 @@ export interface Invoice {
   description?: string;
   subtotal: number;
   vatAmount: number;
+  /** Alleen bij het detail; null bij een inkoopfactuur. */
+  vatScheme?: BtwRegeling | null;
   total: number;
   amountPaid: number;
   amountDue: number;

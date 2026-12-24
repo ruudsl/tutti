@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { currentLocale } from '../utils/locale';
@@ -35,6 +36,12 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
   const inv = detail ?? invoice;
   const lines = inv.lines ?? [];
 
+  // Zonder btw geen btw-kolom en geen btw-regel, ook geen nul procent, maar wel
+  // de reden. Bij 9% op kaarten is die er niet: dan weten we niet waarom deze
+  // factuur geen btw heeft.
+  const metBtw = inv.vatAmount > 0 || lines.some((line) => line.vatRate > 0);
+  const reden = !metBtw && inv.vatScheme && inv.vatScheme !== 'laag' ? inv.vatScheme : null;
+
   // Scope the @media print "hide everything else" rules to this overlay
   // being open (the CSS is bundled globally, so the rules must not affect
   // printing of other pages).
@@ -62,7 +69,9 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
   const title =
     inv.invoiceType === 'credit_note' ? t('printTemplates.invoice.creditNoteTitle') : t('printTemplates.invoice.title');
 
-  return (
+  // Rechtstreeks in de body: binnen de pagina schoof de factuur bij het printen
+  // op met de ruimte van het menu, en kwam er een lege tweede pagina achteraan.
+  return createPortal(
     <div className="invoice-printer" role="dialog" aria-modal="true" aria-label={title}>
       {/* Controls - hidden when printing */}
       <div className="print-controls no-print">
@@ -139,7 +148,7 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
               <th className="col-description">{t('printTemplates.invoice.description')}</th>
               <th className="col-number">{t('printTemplates.invoice.quantity')}</th>
               <th className="col-number">{t('printTemplates.invoice.unitPrice')}</th>
-              <th className="col-number">{t('printTemplates.invoice.vatRate')}</th>
+              {metBtw && <th className="col-number">{t('printTemplates.invoice.vatRate')}</th>}
               <th className="col-number">{t('printTemplates.invoice.lineTotal')}</th>
             </tr>
           </thead>
@@ -149,7 +158,7 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
                 <td className="col-description">{line.description}</td>
                 <td className="col-number">{line.quantity}</td>
                 <td className="col-number">{formatCurrency(line.unitPrice)}</td>
-                <td className="col-number">{line.vatRate}%</td>
+                {metBtw && <td className="col-number">{line.vatRate}%</td>}
                 <td className="col-number">{formatCurrency(line.lineTotal)}</td>
               </tr>
             ))}
@@ -158,14 +167,18 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
 
         <table className="invoice-totals avoid-break">
           <tbody>
-            <tr>
-              <th scope="row">{t('printTemplates.invoice.subtotal')}</th>
-              <td>{formatCurrency(inv.subtotal)}</td>
-            </tr>
-            <tr>
-              <th scope="row">{t('printTemplates.invoice.vatAmount')}</th>
-              <td>{formatCurrency(inv.vatAmount)}</td>
-            </tr>
+            {metBtw && (
+              <>
+                <tr>
+                  <th scope="row">{t('printTemplates.invoice.subtotal')}</th>
+                  <td>{formatCurrency(inv.subtotal)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t('printTemplates.invoice.vatAmount')}</th>
+                  <td>{formatCurrency(inv.vatAmount)}</td>
+                </tr>
+              </>
+            )}
             <tr className="grand-total">
               <th scope="row">{t('printTemplates.invoice.total')}</th>
               <td>{formatCurrency(inv.total)}</td>
@@ -184,6 +197,8 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
             )}
           </tbody>
         </table>
+
+        {reden && <p className="invoice-vat-note">{t(`printTemplates.invoice.zonderBtw.${reden}`)}</p>}
 
         {inv.amountDue > 0 && inv.invoiceType !== 'credit_note' && (
           <section className="payment-instructions avoid-break">
@@ -210,6 +225,7 @@ export default function InvoicePrinter({ invoice, onClose }: InvoicePrinterProps
           </section>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

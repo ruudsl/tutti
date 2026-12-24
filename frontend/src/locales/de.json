@@ -1938,7 +1938,7 @@
         "vrijgesteld": "Keine Umsatzsteuer: Steuerbefreiung",
         "geen": "Keine Umsatzsteuer: Der Verein ist kein Umsatzsteuer-Unternehmer"
       },
-      "ticketVatUitleg": "Ohne Umsatzsteuer steht der Grund auf der Rechnung. Die Auswahl gilt für neue Rechnungen. Wenn Sie nicht wissen, was für den Verein gilt, fragen Sie die Kassenführung oder das Finanzamt."
+      "ticketVatUitleg": "Ohne Umsatzsteuer steht der Grund auf der Rechnung. Das gilt auch für eine Rechnung ohne Umsatzsteuer aus der Buchhaltung. Die Auswahl gilt für neue Rechnungen. Wenn Sie nicht wissen, was für den Verein gilt, fragen Sie die Kassenführung oder das Finanzamt."
     },
     "herinneringen": {
       "titel": "Erinnerungen",
@@ -6110,7 +6110,12 @@
       "paymentInstructions": "Zahlungshinweise",
       "paymentInstructionsText": "Bitte überweisen Sie den offenen Betrag von {{amount}} bis {{dueDate}} unter Angabe der Rechnungsnummer {{invoiceNumber}}.",
       "paymentReference": "Zahlungsreferenz",
-      "notes": "Anmerkungen"
+      "notes": "Anmerkungen",
+      "zonderBtw": {
+        "kor": "Keine Umsatzsteuer berechnet: Der Verein nutzt die niederländische Kleinunternehmerregelung (KOR).",
+        "vrijgesteld": "Keine Umsatzsteuer berechnet: Es gilt eine Umsatzsteuerbefreiung.",
+        "geen": "Keine Umsatzsteuer berechnet: Der Verein ist kein Umsatzsteuer-Unternehmer."
+      }
     }
   },
   "musicSharing": {

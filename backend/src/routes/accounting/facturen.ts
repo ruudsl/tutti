@@ -14,6 +14,14 @@ import type { Rij } from '../../database/rijen';
 
 const router = Router();
 
+/**
+ * De btw-keuze van de vereniging, vastgelegd zodra de factuur de deur uit gaat
+ * of betaald is. Daarna verandert een andere keuze bij de instellingen deze
+ * factuur niet meer.
+ */
+const LEG_BTW_KEUZE_VAST = `vat_scheme = COALESCE(vat_scheme,
+            (SELECT ticket_vat_scheme FROM associations WHERE id = invoices.association_id))`;
+
 const invoiceSchema = z.object({
   invoiceType: z.enum(['sales', 'purchase', 'credit_note']),
   relationId: z.string().uuid(),
@@ -192,9 +200,11 @@ router.get(
       .prepare(
         `
         SELECT i.*, r.name AS relation_name, r.email AS relation_email,
+            COALESCE(i.vat_scheme, v.ticket_vat_scheme) AS btw_keuze,
             u.first_name || ' ' || u.last_name AS user_name,
             c.first_name || ' ' || c.last_name AS created_by_name
         FROM invoices i
+        JOIN associations v ON v.id = i.association_id
         LEFT JOIN accounting_relations r ON i.relation_id = r.id
         LEFT JOIN users u ON i.user_id = u.id
         LEFT JOIN users c ON i.created_by = c.id
@@ -236,6 +246,8 @@ router.get(
       description: invoice.description,
       subtotal: invoice.subtotal,
       vatAmount: invoice.vat_amount,
+      // Een inkoopfactuur is van de leverancier; de keuze van de vereniging zegt daar niets over.
+      vatScheme: invoice.invoice_type === 'purchase' ? null : invoice.btw_keuze,
       total: invoice.total,
       amountPaid: invoice.amount_paid,
       amountDue: invoice.total - invoice.amount_paid,
@@ -410,7 +422,8 @@ router.post(
 
     db.prepare(
       `
-        UPDATE invoices SET status = 'sent', sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        UPDATE invoices SET status = 'sent', sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
+            ${LEG_BTW_KEUZE_VAST}
         WHERE id = ?
     `,
     ).run(req.params.id);
@@ -465,7 +478,8 @@ router.post(
 
     db.prepare(
       `
-        UPDATE invoices SET status = ?, amount_paid = ?, paid_at = ?, updated_at = CURRENT_TIMESTAMP
+        UPDATE invoices SET status = ?, amount_paid = ?, paid_at = ?, updated_at = CURRENT_TIMESTAMP,
+            ${LEG_BTW_KEUZE_VAST}
         WHERE id = ?
     `,
     ).run(

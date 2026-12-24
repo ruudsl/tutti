@@ -35,6 +35,8 @@ export function FactuurgegevensSectie() {
     setBezig(true);
     try {
       queryClient.setQueryData(['factuurgegevens'], await zetFactuurgegevens(ingevuld));
+      // Een factuur uit de boekhouding noemt de btw-keuze; een geopende is nu verouderd.
+      queryClient.invalidateQueries({ queryKey: ['invoice'] });
       showSuccess(t('settings.saved'));
     } catch (fout) {
       showError(foutmelding(fout, t('settings.errorSaving')));

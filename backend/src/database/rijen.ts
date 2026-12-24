@@ -1487,6 +1487,7 @@ export interface Tabellen {
     created_by: string;
     created_at: string | null;
     updated_at: string | null;
+    vat_scheme: string | null;
   };
   ip_whitelist: {
     id: string;

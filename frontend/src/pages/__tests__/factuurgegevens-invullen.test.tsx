@@ -13,7 +13,7 @@ import { FactuurgegevensSectie } from '../Settings/FactuurgegevensSectie';
 import * as api from '../../api';
 import * as boekhouding from '../../api/accounting';
 import * as instellingen from '../../api/settings';
-import type { Invoice } from '../../api/accounting';
+import type { Invoice, InvoiceLine } from '../../api/accounting';
 import type { Factuurgegevens } from '../../api/settings';
 import type { PaymentSettings as Betaalinstellingen } from '../../types';
 
@@ -152,7 +152,7 @@ describe('waarschuwing bij Betalingsinstellingen', () => {
 });
 
 describe('afdrukbare factuur in de boekhouding', () => {
-  const factuur = (invoiceType: Invoice['invoiceType']) =>
+  const factuur = (invoiceType: Invoice['invoiceType'], anders: Partial<Invoice> = {}) =>
     ({
       id: 'f1',
       invoiceNumber: 'F-1',
@@ -166,7 +166,47 @@ describe('afdrukbare factuur in de boekhouding', () => {
       amountPaid: 0,
       amountDue: 10,
       lines: [],
+      ...anders,
     }) as unknown as Invoice;
+  const regel = (vatRate: number) =>
+    ({ id: 'r1', description: 'Advertentie', quantity: 1, unitPrice: 10, vatRate, lineTotal: 10 }) as InvoiceLine;
+  const open = async (inv: Invoice) => {
+    vi.mocked(boekhouding.getInvoice).mockResolvedValue(inv);
+    vi.mocked(instellingen.getFactuurgegevens).mockResolvedValue(VOL);
+    toon(<InvoicePrinter invoice={{ ...inv, lines: undefined, vatScheme: undefined }} onClose={() => {}} />);
+    await screen.findByText('Advertentie');
+  };
+
+  it.each(['kor', 'vrijgesteld', 'geen'] as const)(
+    'laat zonder btw de btw weg en noemt de reden: %s',
+    async (reden) => {
+      await open(factuur('sales', { lines: [regel(0)], vatScheme: reden }));
+      expect(screen.getByText(`printTemplates.invoice.zonderBtw.${reden}`)).toBeInTheDocument();
+      expect(screen.queryByText(/invoice\.(vatRate|vatAmount|subtotal)$/)).not.toBeInTheDocument();
+      expect(screen.queryByText('0%')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+      expect(screen.getByText('printTemplates.invoice.total')).toBeInTheDocument();
+    },
+  );
+
+  it('staat los van de pagina, zodat alleen de factuur geprint wordt', async () => {
+    await open(factuur('sales', { lines: [regel(0)] }));
+    expect(screen.getByRole('dialog').parentElement).toBe(document.body);
+  });
+
+  it('noemt geen reden als die niet bekend is', async () => {
+    await open(factuur('sales', { lines: [regel(0)], vatScheme: 'laag' }));
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/zonderBtw/)).not.toBeInTheDocument();
+  });
+
+  it('toont de btw als die er wel op staat, ook bij een vereniging die geen btw op kaarten rekent', async () => {
+    await open(factuur('sales', { lines: [regel(21)], vatAmount: 2.1, total: 12.1, vatScheme: 'kor' }));
+    expect(screen.getByText('21%')).toBeInTheDocument();
+    for (const sleutel of ['vatRate', 'vatAmount', 'subtotal'])
+      expect(screen.getByText(`printTemplates.invoice.${sleutel}`)).toBeInTheDocument();
+    expect(screen.queryByText(/zonderBtw/)).not.toBeInTheDocument();
+  });
 
   it.each([
     ['sales', true],

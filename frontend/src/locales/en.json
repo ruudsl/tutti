@@ -1920,7 +1920,7 @@
         "vrijgesteld": "No VAT: exemption",
         "geen": "No VAT: the association is not a VAT entrepreneur"
       },
-      "ticketVatUitleg": "Without VAT, the reason is printed on the invoice. The choice applies to new invoices. If you are not sure what applies to the association, ask the treasurer or the tax authority."
+      "ticketVatUitleg": "Without VAT, the reason is printed on the invoice. This also goes for an invoice without VAT from the accounts. The choice applies to new invoices. If you are not sure what applies to the association, ask the treasurer or the tax authority."
     },
     "herinneringen": {
       "titel": "Reminders",
@@ -6110,7 +6110,12 @@
       "paymentInstructions": "Payment instructions",
       "paymentInstructionsText": "Please pay the outstanding amount of {{amount}} before {{dueDate}}, quoting invoice number {{invoiceNumber}}.",
       "paymentReference": "Payment reference",
-      "notes": "Notes"
+      "notes": "Notes",
+      "zonderBtw": {
+        "kor": "No VAT charged: the association uses the small businesses scheme (KOR).",
+        "vrijgesteld": "No VAT charged: a VAT exemption applies.",
+        "geen": "No VAT charged: the association is not a VAT entrepreneur."
+      }
     }
   },
   "musicSharing": {
