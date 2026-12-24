@@ -32,9 +32,11 @@ import type { ReactNode } from 'react';
 import { InvoiceModal } from '../InvoiceModal';
 import { createInvoice } from '../../../api/accounting';
 import type { Account, AccountingRelation } from '../../../api/accounting';
+import { getFactuurgegevens, type BtwRegeling, type Factuurgegevens } from '../../../api/settings';
 import { showSuccess, showError } from '../../../utils/toast';
 
 vi.mock('../../../api/accounting', () => ({ createInvoice: vi.fn() }));
+vi.mock('../../../api/settings', () => ({ getFactuurgegevens: vi.fn() }));
 vi.mock('../../../utils/toast', () => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 
 vi.mock('react-i18next', () => ({
@@ -65,11 +67,16 @@ function wikkel({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
+/** Hoe de vereniging het met btw heeft ingesteld. */
+const btwRegeling = (ticketVat: BtwRegeling) =>
+  vi.mocked(getFactuurgegevens).mockResolvedValue({ ticketVat } as Factuurgegevens);
+
 let sluiten: Mock<() => void>;
 let bewaren: Mock<() => void>;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  btwRegeling('laag');
   sluiten = vi.fn<() => void>();
   bewaren = vi.fn<() => void>();
 });
@@ -241,6 +248,73 @@ describe('factuurvenster - regeltotaal en subtotaal', () => {
 
     await gebruiker.clear(velden(regels()[0]).stuksprijs);
     expect(subtotaal()).toBe('0.00');
+  });
+});
+
+// ==================== BTW ====================
+
+describe('factuurvenster - btw', () => {
+  const btwKeuze = (index = 0) => regels()[index].querySelectorAll('select')[1] as HTMLSelectElement;
+  /** Subtotaal, btw en totaal onder de tabel. */
+  const onderaan = () => [...venster().querySelectorAll('tfoot td.font-mono')].map((cel) => cel.textContent);
+
+  it('staat standaard op geen btw', () => {
+    toon();
+    expect([...btwKeuze().options].map((o) => o.textContent)).toEqual(['accounting.noVat', '9%', '21%']);
+    expect(btwKeuze()).toHaveValue('0');
+    expect(onderaan()).toEqual(['0.00']);
+  });
+
+  it('telt de btw per regel op en stuurt het tarief mee', async () => {
+    (createInvoice as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'f-1' });
+    const gebruiker = toon();
+    await kiesRelatie(gebruiker);
+    await vulRegel(gebruiker, 0, { beschrijving: 'Advertentie', aantal: '3', stuksprijs: '19.99' });
+    await gebruiker.selectOptions(btwKeuze(), '21');
+    await gebruiker.click(screen.getByRole('button', { name: /accounting.addLine/ }));
+    // Een nieuwe regel neemt het tarief van de vorige over.
+    expect(btwKeuze(1)).toHaveValue('21');
+    await vulRegel(gebruiker, 1, { beschrijving: 'Kaarten', aantal: '1', stuksprijs: '10' });
+    await gebruiker.selectOptions(btwKeuze(1), '9');
+
+    // 59,97 x 21% = 12,59 (hetzelfde bedrag als in de servertest) en 10 x 9% = 0,90.
+    expect(onderaan()).toEqual(['69.97', '13.49', '83.46']);
+
+    await gebruiker.click(screen.getByRole('button', { name: 'common.save' }));
+    await waitFor(() => expect(createInvoice).toHaveBeenCalledTimes(1));
+    expect(verstuurd().lines.map((l: { vatRate?: number }) => l.vatRate)).toEqual([21, 9]);
+  });
+
+  it.each(['kor', 'geen'] as const)(
+    'is er niet op een verkoopfactuur bij "%s", wel op een inkoopfactuur',
+    async (r) => {
+      btwRegeling(r);
+      (createInvoice as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'f-1' });
+      const gebruiker = toon();
+      expect(await screen.findByText('accounting.noVatCharged')).toBeInTheDocument();
+      expect(btwKeuze()).toBeUndefined();
+
+      await gebruiker.selectOptions(kopkeuze(0), 'purchase');
+      await vulRegel(gebruiker, 0, { beschrijving: 'Bladmuziek', aantal: '1', stuksprijs: '100' });
+      await gebruiker.selectOptions(btwKeuze(), '9');
+      expect(onderaan()).toEqual(['100.00', '9.00', '109.00']);
+
+      // Terug naar verkoop: de btw telt niet meer mee en gaat ook niet naar de server.
+      await gebruiker.selectOptions(kopkeuze(0), 'sales');
+      expect(onderaan()).toEqual(['100.00']);
+      await kiesRelatie(gebruiker);
+      await gebruiker.click(screen.getByRole('button', { name: 'common.save' }));
+      await waitFor(() => expect(createInvoice).toHaveBeenCalledTimes(1));
+      expect(verstuurd().lines[0].vatRate).toBeUndefined();
+    },
+  );
+
+  it('blijft te kiezen bij een vrijstelling: die geldt per activiteit', async () => {
+    btwRegeling('vrijgesteld');
+    toon();
+    await waitFor(() => expect(getFactuurgegevens).toHaveBeenCalled());
+    expect(await screen.findByText('accounting.pricesExclVat')).toBeInTheDocument();
+    expect(btwKeuze()).toBeInTheDocument();
   });
 });
 

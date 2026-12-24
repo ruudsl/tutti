@@ -5034,7 +5034,12 @@
     "invoiceMarkedPaid": "Rechnung als bezahlt markiert.",
     "invoiceDeleted": "Rechnung gelöscht.",
     "confirmDeleteInvoice": "Soll diese Rechnung wirklich gelöscht werden?",
-    "errorLoad": "Laden fehlgeschlagen."
+    "errorLoad": "Laden fehlgeschlagen.",
+    "vat": "USt.",
+    "noVat": "Keine",
+    "vatOfLine": "Umsatzsteuer in Zeile {{regel}}",
+    "pricesExclVat": "Geben Sie die Preise ohne Umsatzsteuer ein.",
+    "noVatCharged": "Der Verein berechnet keine Umsatzsteuer. Das ist unter Einstellungen, Rechnungsangaben festgelegt."
   },
   "projects": {
     "title": "Projekte",
