@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from '../components/Icon';
+import { Uitklapmenu } from '../components/Uitklapmenu';
 import {
   getWikiPages,
   getWikiPage,
@@ -304,38 +305,33 @@ export default function Wiki() {
                       </div>
                     </div>
                     {canEdit && (
-                      <div className="dropdown dropdown-end">
-                        <label tabIndex={0} className="btn btn-ghost btn-sm">
-                          <Icon name="menu" className="w-4 h-4" />
-                        </label>
-                        <ul tabIndex={0} className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52 z-10">
+                      <Uitklapmenu label={t('common.actions')} knop={<Icon name="menu" className="w-4 h-4" />}>
+                        <li>
+                          <button onClick={openEditModal}>
+                            <Icon name="pencil" className="w-4 h-4" />
+                            {t('common.edit')}
+                          </button>
+                        </li>
+                        <li>
+                          <button onClick={() => setShowVersionsModal(true)}>
+                            <Icon name="clock" className="w-4 h-4" />
+                            {t('wiki.history')}
+                          </button>
+                        </li>
+                        {canDelete && (
                           <li>
-                            <button onClick={openEditModal}>
-                              <Icon name="pencil" className="w-4 h-4" />
-                              {t('common.edit')}
+                            <button
+                              className="text-error"
+                              onClick={async () => {
+                                if (await confirmDialog(t('wiki.confirmDelete'))) deleteMutation.mutate(currentSlug);
+                              }}
+                            >
+                              <Icon name="trash" className="w-4 h-4" />
+                              {t('common.delete')}
                             </button>
                           </li>
-                          <li>
-                            <button onClick={() => setShowVersionsModal(true)}>
-                              <Icon name="clock" className="w-4 h-4" />
-                              {t('wiki.history')}
-                            </button>
-                          </li>
-                          {canDelete && (
-                            <li>
-                              <button
-                                className="text-error"
-                                onClick={async () => {
-                                  if (await confirmDialog(t('wiki.confirmDelete'))) deleteMutation.mutate(currentSlug);
-                                }}
-                              >
-                                <Icon name="trash" className="w-4 h-4" />
-                                {t('common.delete')}
-                              </button>
-                            </li>
-                          )}
-                        </ul>
-                      </div>
+                        )}
+                      </Uitklapmenu>
                     )}
                   </div>
 

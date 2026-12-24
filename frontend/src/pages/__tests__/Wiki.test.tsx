@@ -211,6 +211,12 @@ function bijlageVerwijderknop(): HTMLButtonElement {
   return within(blok).getByTestId('icoon-trash').closest('button') as HTMLButtonElement;
 }
 
+/** Opent het menu van de pagina en kiest daaruit; dicht staan de keuzes er niet. */
+async function kiesUitMenu(gebruiker: ReturnType<typeof userEvent.setup>, keuze: RegExp) {
+  await gebruiker.click(screen.getByRole('button', { name: 'common.actions' }));
+  await gebruiker.click(screen.getByRole('button', { name: keuze }));
+}
+
 /** De tekstvelden in het aanmaak- of bewerkscherm, op volgorde. */
 function velden(): HTMLElement[] {
   return within(screen.getByRole('dialog')).getAllByRole('textbox');
@@ -388,6 +394,8 @@ describe('wikipagina - wie wat mag', () => {
 
     await screen.findByTestId('inhoud');
     expect(screen.queryByRole('button', { name: /wiki.addPage/ })).not.toBeInTheDocument();
+    // Ook het menu zelf niet: anders zegt het ontbreken van de keuzes niets.
+    expect(screen.queryByRole('button', { name: 'common.actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /common.edit/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /common.delete/ })).not.toBeInTheDocument();
   });
@@ -397,6 +405,7 @@ describe('wikipagina - wie wat mag', () => {
     await toonPagina('/wiki?page=huisregels');
 
     await screen.findByTestId('inhoud');
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }));
     expect(screen.getByRole('button', { name: /common.edit/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /wiki.history/ })).toBeInTheDocument();
   });
@@ -406,6 +415,8 @@ describe('wikipagina - wie wat mag', () => {
     await toonPagina('/wiki?page=huisregels');
 
     await screen.findByTestId('inhoud');
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }));
+    expect(screen.getByRole('button', { name: /common.edit/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /common.delete/ })).not.toBeInTheDocument();
   });
 });
@@ -509,7 +520,7 @@ describe('wikipagina - een pagina bewerken', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /common.edit/ }));
+    await kiesUitMenu(gebruiker, /common.edit/);
     const [titel, inhoud] = velden();
 
     expect(titel).toHaveValue('Huisregels');
@@ -535,7 +546,7 @@ describe('wikipagina - een pagina bewerken', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /common.edit/ }));
+    await kiesUitMenu(gebruiker, /common.edit/);
 
     // Titel en inhoud, geen slug: de slug van een bestaande pagina ligt vast.
     expect(velden()).toHaveLength(2);
@@ -547,7 +558,7 @@ describe('wikipagina - een pagina bewerken', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /common.edit/ }));
+    await kiesUitMenu(gebruiker, /common.edit/);
     await gebruiker.click(screen.getByRole('button', { name: 'common.save' }));
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('wiki.errorUpdate'));
@@ -560,7 +571,7 @@ describe('wikipagina - een pagina bewerken', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /common.edit/ }));
+    await kiesUitMenu(gebruiker, /common.edit/);
     expect(velden()[0]).toHaveValue('Huisregels');
     await gebruiker.click(screen.getByRole('button', { name: 'common.cancel' }));
 
@@ -580,14 +591,13 @@ describe('wikipagina - verwijderen', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    const verwijderen = screen.getByRole('button', { name: /common.delete/ });
-    await gebruiker.click(verwijderen);
+    await kiesUitMenu(gebruiker, /common.delete/);
 
     await waitFor(() => expect(bevestig).toHaveBeenCalledWith('wiki.confirmDelete'));
     expect(wikiApi.deleteWikiPage).not.toHaveBeenCalled();
 
     bevestig.mockResolvedValue(true);
-    await gebruiker.click(verwijderen);
+    await kiesUitMenu(gebruiker, /common.delete/);
 
     await waitFor(() => expect(wikiApi.deleteWikiPage).toHaveBeenCalled());
     expect(vi.mocked(wikiApi.deleteWikiPage).mock.calls[0][0]).toBe('huisregels');
@@ -600,7 +610,7 @@ describe('wikipagina - verwijderen', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /common.delete/ }));
+    await kiesUitMenu(gebruiker, /common.delete/);
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('Heeft subpagina’s'));
   });
@@ -614,7 +624,7 @@ describe('wikipagina - versiegeschiedenis', () => {
 
     expect(wikiApi.getWikiPageVersions).not.toHaveBeenCalled();
 
-    await gebruiker.click(screen.getByRole('button', { name: /wiki.history/ }));
+    await kiesUitMenu(gebruiker, /wiki.history/);
 
     await waitFor(() => expect(wikiApi.getWikiPageVersions).toHaveBeenCalledWith('huisregels'));
     expect(await screen.findByText('Tekst bijgewerkt', { exact: false })).toBeInTheDocument();
@@ -626,7 +636,7 @@ describe('wikipagina - versiegeschiedenis', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /wiki.history/ }));
+    await kiesUitMenu(gebruiker, /wiki.history/);
 
     expect(await screen.findByText('wiki.noVersions')).toBeInTheDocument();
   });
@@ -636,7 +646,7 @@ describe('wikipagina - versiegeschiedenis', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /wiki.history/ }));
+    await kiesUitMenu(gebruiker, /wiki.history/);
     const knoppen = await screen.findAllByRole('button', { name: 'wiki.restore' });
     await gebruiker.click(knoppen[1]);
 
@@ -651,7 +661,7 @@ describe('wikipagina - versiegeschiedenis', () => {
     await toonPagina('/wiki?page=huisregels');
     await screen.findByTestId('inhoud');
 
-    await gebruiker.click(screen.getByRole('button', { name: /wiki.history/ }));
+    await kiesUitMenu(gebruiker, /wiki.history/);
     const knoppen = await screen.findAllByRole('button', { name: 'wiki.restore' });
     await gebruiker.click(knoppen[0]);
 

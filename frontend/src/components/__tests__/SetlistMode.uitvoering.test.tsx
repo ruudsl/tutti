@@ -70,6 +70,8 @@ afterEach(() => {
 
 describe('SetlistMode: wat er op de lessenaar staat', () => {
   it('toont het eerste stuk met componist, duur en de plaats in het programma', () => {
+    // Een vaste tijd op de klok: om 15:00 stond de duur van het stuk er twee keer.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 7, 23, 20, 15) });
     render(<SetlistMode pieces={STUKKEN} title="Nieuwjaarsconcert" />);
 
     expect(screen.getByText('Nieuwjaarsconcert')).toBeInTheDocument();

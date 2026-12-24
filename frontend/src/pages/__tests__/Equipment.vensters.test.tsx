@@ -312,12 +312,18 @@ describe('apparatuur - het aanmaakvenster', () => {
   });
 });
 
+/** Opent het menu op de kaart en kiest daaruit; dicht staan de keuzes er niet. */
+async function kiesUitMenu(gebruiker: ReturnType<typeof userEvent.setup>, keuze: string) {
+  await gebruiker.click(await screen.findByRole('button', { name: 'common.actions' }));
+  await gebruiker.click(screen.getByRole('button', { name: keuze }));
+}
+
 describe('apparatuur - het bewerkvenster', () => {
   it('stuurt alleen wat veranderd is, en alleen velden die PATCH wegschrijft', async () => {
     const gebruiker = userEvent.setup();
     render(<Equipment />, { wrapper: wikkel });
 
-    await gebruiker.click(await screen.findByRole('button', { name: 'common.edit' }));
+    await kiesUitMenu(gebruiker, 'common.edit');
     const venster = within(binnensteVenster());
 
     // PATCH /equipment/:id schrijft alleen naam, omschrijving, status, staat
@@ -344,7 +350,7 @@ describe('apparatuur - het bewerkvenster', () => {
     const gebruiker = userEvent.setup();
     render(<Equipment />, { wrapper: wikkel });
 
-    await gebruiker.click(await screen.findByRole('button', { name: 'common.edit' }));
+    await kiesUitMenu(gebruiker, 'common.edit');
     await gebruiker.selectOptions(within(binnensteVenster()).getByLabelText(/equipment\.condition/), 'poor');
     await gebruiker.click(within(binnensteVenster()).getByRole('button', { name: 'common.save' }));
 
@@ -784,7 +790,7 @@ describe('apparatuur - verwijderen', () => {
     const gebruiker = userEvent.setup();
     render(<Equipment />, { wrapper: wikkel });
 
-    await gebruiker.click(await screen.findByRole('button', { name: 'common.delete' }));
+    await kiesUitMenu(gebruiker, 'common.delete');
     const vraag = await screen.findByRole('alertdialog');
     expect(within(vraag).getByText('equipment.confirmDelete')).toBeInTheDocument();
     expect(api.deleteEquipment).not.toHaveBeenCalled();
@@ -798,7 +804,7 @@ describe('apparatuur - verwijderen', () => {
     const gebruiker = userEvent.setup();
     render(<Equipment />, { wrapper: wikkel });
 
-    await gebruiker.click(await screen.findByRole('button', { name: 'common.delete' }));
+    await kiesUitMenu(gebruiker, 'common.delete');
     await gebruiker.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'common.delete' }),
     );
@@ -815,7 +821,7 @@ describe('apparatuur - verwijderen', () => {
     const gebruiker = userEvent.setup();
     render(<Equipment />, { wrapper: wikkel });
 
-    await gebruiker.click(await screen.findByRole('button', { name: 'common.delete' }));
+    await kiesUitMenu(gebruiker, 'common.delete');
     await gebruiker.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'common.delete' }),
     );

@@ -50,6 +50,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Menu's staan niet meer open.** Het exportmenu bij **Boekhouding** en de menu's bij Projecten, Apparatuur en Wiki stonden altijd uitgeklapt. Ze openen nu met een klik en sluiten na een keuze, een klik ernaast of Escape.
 - **Een te groot bestand krijgt een duidelijke melding.** Bij onder meer profielfoto's, bladmuziek, opnames en mailbijlagen stond er "Interne serverfout". Ook een onleesbaar verzoek of een ongeldig adres geeft nu een passende melding.
 - **De zip van een muzieklijst houdt de volgorde van de lijst aan.** Op een drukke server konden de bestanden door elkaar staan. Dat geldt ook voor de zip met gesplitste partijen.
 - **Zonder internet opent elke pagina van de app.** Alleen de startpagina deed dat; herladen op een andere pagina, of een snelkoppeling op het app-icoon, gaf de foutpagina van de browser. Je ziet wat er eerder is opgehaald.

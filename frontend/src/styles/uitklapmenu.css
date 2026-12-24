@@ -1,0 +1,60 @@
+/* Een knop met een lijst keuzes eronder (components/Uitklapmenu.tsx). */
+
+.uitklapmenu {
+  position: relative;
+  display: inline-block;
+}
+
+.uitklapmenu-lijst {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-dropdown);
+  min-width: 13rem;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.uitklapmenu-kop {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.uitklapmenu-lijst button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Met :where, zodat een klasse als .text-error op de knop voorgaat. */
+:where(.uitklapmenu-lijst) button {
+  color: inherit;
+}
+
+.uitklapmenu-lijst button:hover {
+  background: var(--surface-hover);
+}
+
+.uitklapmenu-lijst button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+}

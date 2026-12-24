@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
+import { Uitklapmenu } from '../components/Uitklapmenu';
 import {
   getProjects,
   getProject,
@@ -187,43 +188,38 @@ export default function Projects() {
                   zojuist verwijderde project open.
                 */}
                 <div className="card-actions justify-end mt-2" onClick={(e) => e.stopPropagation()}>
-                  <div className="dropdown dropdown-end">
-                    <label tabIndex={0} className="btn btn-ghost btn-sm">
-                      <Icon name="menu" size={16} />
-                    </label>
-                    <ul tabIndex={0} className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52 z-10">
-                      {project.status === 'planning' && (
-                        <li>
-                          <button onClick={() => statusMutation.mutate({ id: project.id, status: 'active' })}>
-                            {t('projects.markActive')}
-                          </button>
-                        </li>
-                      )}
-                      {project.status === 'active' && (
-                        <li>
-                          <button onClick={() => statusMutation.mutate({ id: project.id, status: 'completed' })}>
-                            {t('projects.markCompleted')}
-                          </button>
-                        </li>
-                      )}
+                  <Uitklapmenu label={t('common.actions')} knop={<Icon name="menu" size={16} />}>
+                    {project.status === 'planning' && (
                       <li>
-                        <button onClick={() => statusMutation.mutate({ id: project.id, status: 'archived' })}>
-                          {t('projects.archive')}
+                        <button onClick={() => statusMutation.mutate({ id: project.id, status: 'active' })}>
+                          {t('projects.markActive')}
                         </button>
                       </li>
-                      <li className="text-error">
-                        <button
-                          onClick={async () => {
-                            if (await confirmDialog(t('projects.confirmDelete'))) {
-                              deleteMutation.mutate(project.id);
-                            }
-                          }}
-                        >
-                          {t('common.delete')}
+                    )}
+                    {project.status === 'active' && (
+                      <li>
+                        <button onClick={() => statusMutation.mutate({ id: project.id, status: 'completed' })}>
+                          {t('projects.markCompleted')}
                         </button>
                       </li>
-                    </ul>
-                  </div>
+                    )}
+                    <li>
+                      <button onClick={() => statusMutation.mutate({ id: project.id, status: 'archived' })}>
+                        {t('projects.archive')}
+                      </button>
+                    </li>
+                    <li className="text-error">
+                      <button
+                        onClick={async () => {
+                          if (await confirmDialog(t('projects.confirmDelete'))) {
+                            deleteMutation.mutate(project.id);
+                          }
+                        }}
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </li>
+                  </Uitklapmenu>
                 </div>
               </div>
             </div>
