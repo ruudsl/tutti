@@ -5405,7 +5405,8 @@
     "errorUploadAttachment": "Fout bij uploaden bijlage",
     "errorDeleteAttachment": "Fout bij verwijderen bijlage",
     "confirmDeleteAttachment": "Weet je zeker dat je deze bijlage wilt verwijderen?",
-    "attachmentHint": "Tip: Gebruik ![naam](url) om afbeeldingen in je tekst op te nemen"
+    "attachmentHint": "Tip: Gebruik ![naam](url) om afbeeldingen in je tekst op te nemen",
+    "allPages": "Alle pagina's"
   },
   "workflows": {
     "title": "Workflows",

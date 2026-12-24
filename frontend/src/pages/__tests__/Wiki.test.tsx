@@ -387,6 +387,20 @@ describe('wikipagina - een pagina lezen', () => {
   });
 });
 
+describe('wikipagina - op een telefoon', () => {
+  it('heeft op een pagina een knop terug naar de lijst, en op de lijst niet', async () => {
+    const gebruiker = userEvent.setup({ delay: null });
+    await toonPagina('/wiki?page=huisregels');
+    await screen.findByTestId('inhoud');
+
+    await gebruiker.click(screen.getByRole('button', { name: /wiki.allPages/ }));
+
+    expect(await screen.findByText('wiki.selectPage')).toBeInTheDocument();
+    expect(screen.queryByTestId('inhoud')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /wiki.allPages/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('wikipagina - wie wat mag', () => {
   it('laat een gewoon lid niets aanmaken of bewerken', async () => {
     huidigeGebruiker.rol = 'member';

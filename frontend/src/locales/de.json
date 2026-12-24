@@ -5405,7 +5405,8 @@
     "errorUploadAttachment": "Fehler beim Hochladen des Anhangs",
     "errorDeleteAttachment": "Fehler beim Löschen des Anhangs",
     "confirmDeleteAttachment": "Möchten Sie diesen Anhang wirklich löschen?",
-    "attachmentHint": "Tipp: Verwenden Sie ![Name](url) um Bilder in Ihren Text einzubetten"
+    "attachmentHint": "Tipp: Verwenden Sie ![Name](url) um Bilder in Ihren Text einzubetten",
+    "allPages": "Alle Seiten"
   },
   "workflows": {
     "title": "Workflows",

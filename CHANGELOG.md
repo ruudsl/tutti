@@ -50,6 +50,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **De wiki past op een telefoon.** Je ziet daar de lijst met pagina's of de pagina zelf, met een knop **Alle pagina's** om terug te gaan. Eerder moest je opzij schuiven.
 - **Menu's staan niet meer open.** Het exportmenu bij **Boekhouding** en de menu's bij Projecten, Apparatuur en Wiki stonden altijd uitgeklapt. Ze openen nu met een klik en sluiten na een keuze, een klik ernaast of Escape.
 - **Een te groot bestand krijgt een duidelijke melding.** Bij onder meer profielfoto's, bladmuziek, opnames en mailbijlagen stond er "Interne serverfout". Ook een onleesbaar verzoek of een ongeldig adres geeft nu een passende melding.
 - **De zip van een muzieklijst houdt de volgorde van de lijst aan.** Op een drukke server konden de bestanden door elkaar staan. Dat geldt ook voor de zip met gesplitste partijen.

@@ -5405,7 +5405,8 @@
     "errorUploadAttachment": "Error uploading attachment",
     "errorDeleteAttachment": "Error deleting attachment",
     "confirmDeleteAttachment": "Are you sure you want to delete this attachment?",
-    "attachmentHint": "Tip: Use ![name](url) to embed images in your text"
+    "attachmentHint": "Tip: Use ![name](url) to embed images in your text",
+    "allPages": "All pages"
   },
   "workflows": {
     "title": "Workflows",

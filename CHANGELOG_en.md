@@ -50,6 +50,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **The wiki fits on a phone.** There you see either the list of pages or the page itself, with an **All pages** button to go back. You used to have to scroll sideways.
 - **Menus no longer stay open.** The export menu under **Accounting** and the menus under Projects, Equipment and Wiki were always expanded. They now open with a click and close after a choice, a click elsewhere or Escape.
 - **A file that is too large now gets a clear message.** Profile photos, sheet music, recordings and mail attachments, among others, showed "Internal server error". An unreadable request or an invalid address now gives a fitting message too.
 - **The zip of a music list keeps the order of the list.** On a busy server the files could end up in a different order. The same goes for the zip with split parts.
