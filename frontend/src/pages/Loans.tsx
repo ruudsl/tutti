@@ -275,7 +275,7 @@ export default function Loans() {
       <div className="card">
         <div className="card-body flush">
           {loans.length > 0 ? (
-            <table className="table mb-0">
+            <table className="table stapeltabel mb-0">
               <thead>
                 <tr>
                   <th scope="col">{t('titles.title')}</th>
@@ -312,18 +312,21 @@ export default function Loans() {
                         </button>
                       </div>
                     </td>
-                    <td>
+                    <td data-kop={t('loans.borrowedBy')}>
                       <div>{loan.borrower_name}</div>
                       {loan.borrower_email && (
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>{loan.borrower_email}</div>
                       )}
                     </td>
-                    <td>{loan.borrower_organization || '-'}</td>
-                    <td>{formatDate(loan.date_out)}</td>
-                    <td style={isOverdue(loan) ? { color: 'var(--danger)', fontWeight: 'bold' } : undefined}>
+                    <td data-kop={t('loans.borrowerOrganization')}>{loan.borrower_organization || '-'}</td>
+                    <td data-kop={t('loans.dateOut')}>{formatDate(loan.date_out)}</td>
+                    <td
+                      data-kop={t('loans.expectedReturn')}
+                      style={isOverdue(loan) ? { color: 'var(--danger)', fontWeight: 'bold' } : undefined}
+                    >
                       {formatDate(loan.expected_return)}
                     </td>
-                    <td>
+                    <td data-kop={t('common.status')}>
                       <span className={`badge ${STATUS_COLORS[loan.status]}`}>{t(`loans.status.${loan.status}`)}</span>
                     </td>
                     <td>
@@ -610,7 +613,7 @@ export default function Loans() {
               {/* Loan history table */}
               {loanHistory.loans.length > 0 ? (
                 <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                  <table className="table">
+                  <table className="table stapeltabel">
                     <thead>
                       <tr>
                         <th scope="col">{t('loans.borrowedBy')}</th>
@@ -630,9 +633,11 @@ export default function Loans() {
                               </div>
                             )}
                           </td>
-                          <td>{formatDate(entry.dateOut)}</td>
-                          <td>{entry.dateReturned ? formatDate(entry.dateReturned) : '-'}</td>
-                          <td>
+                          <td data-kop={t('loans.dateOut')}>{formatDate(entry.dateOut)}</td>
+                          <td data-kop={t('loans.dateReturned')}>
+                            {entry.dateReturned ? formatDate(entry.dateReturned) : '-'}
+                          </td>
+                          <td data-kop={t('common.status')}>
                             <span className={`badge ${STATUS_COLORS[entry.status]}`}>
                               {t(`loans.status.${entry.status}`)}
                             </span>

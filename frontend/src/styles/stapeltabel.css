@@ -1,0 +1,104 @@
+/* Een tabel die op een telefoon per rij een blok wordt, zodat je niet opzij
+   hoeft te schuiven. Past hij op een breder scherm niet, dan schuift de tabel
+   binnen zijn kaart in plaats van de hele pagina.
+
+   Een cel met data-kop krijgt die kolomnaam boven de waarde en neemt een halve
+   breedte; een cel zonder (de naam, de knoppen) neemt de hele breedte. */
+
+.stapeltabel-alleen-telefoon {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  /* position: relative houdt ook de verborgen kolomkoppen (.sr-only) binnen de
+     kaart; anders rekken die de pagina alsnog op. */
+  .card-body:has(> .stapeltabel) {
+    position: relative;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .stapeltabel,
+  .stapeltabel thead,
+  .stapeltabel tbody {
+    display: block;
+  }
+
+  .stapeltabel thead th:not(.stapeltabel-kies) {
+    display: none;
+  }
+
+  .stapeltabel thead th.stapeltabel-kies {
+    display: block;
+    width: auto !important;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .stapeltabel-kies label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .stapeltabel-alleen-telefoon {
+    display: inline;
+  }
+
+  .stapeltabel tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    position: relative;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stapeltabel tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .stapeltabel tbody td {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0;
+    border-bottom: none;
+    overflow-wrap: anywhere;
+  }
+
+  .stapeltabel tbody td[data-kop] {
+    grid-column: auto;
+  }
+
+  .stapeltabel tbody td[data-kop]::before {
+    content: attr(data-kop);
+    display: block;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Het vinkje staat rechtsboven in het blok, naast de naam. */
+  .stapeltabel tbody td.stapeltabel-kies {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-4);
+  }
+
+  .stapeltabel tbody td.stapeltabel-kies + td {
+    padding-right: 2.5rem;
+  }
+
+  .stapeltabel tbody td > .flex {
+    flex-wrap: wrap;
+  }
+
+  .stapeltabel tbody td.stapeltabel-kies + td > .flex {
+    flex-wrap: nowrap;
+  }
+
+  .stapeltabel .tags:empty::after {
+    content: '-';
+  }
+}
