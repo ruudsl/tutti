@@ -1,0 +1,39 @@
+/* De wiki: paginalijst en pagina naast elkaar, op een telefoon een van beide. */
+
+.wiki-indeling {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.wiki-lijst {
+  flex: 0 0 16rem;
+}
+
+/* min-width: 0 laat een breed codeblok in de pagina schuiven in plaats van
+   de hele pagina op te rekken; een lange link breekt af. */
+.wiki-inhoud {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wiki-terug {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .wiki-lijst {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wiki-indeling--pagina .wiki-lijst,
+  .wiki-indeling:not(.wiki-indeling--pagina) .wiki-inhoud {
+    display: none;
+  }
+
+  .wiki-terug {
+    display: inline-flex;
+    margin-bottom: var(--space-3);
+  }
+}

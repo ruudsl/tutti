@@ -215,9 +215,9 @@ export default function Wiki() {
         )}
       </div>
 
-      <div className="flex gap-6">
+      <div className={`wiki-indeling ${currentSlug ? 'wiki-indeling--pagina' : ''}`}>
         {/* Sidebar */}
-        <div className="w-64 flex-shrink-0">
+        <div className="wiki-lijst">
           <div className="card bg-base-100 shadow-sm">
             <div className="card-body p-3">
               <div className="form-control mb-3">
@@ -264,7 +264,14 @@ export default function Wiki() {
         </div>
 
         {/* Content */}
-        <div className="flex-1">
+        <div className="wiki-inhoud">
+          {/* Alleen op een telefoon zichtbaar: daar staat de lijst niet naast de pagina. */}
+          {currentSlug && (
+            <button type="button" className="btn btn-ghost btn-sm wiki-terug" onClick={() => setSearchParams({})}>
+              <Icon name="chevronLeft" className="w-4 h-4" />
+              {t('wiki.allPages')}
+            </button>
+          )}
           {currentSlug ? (
             pageLoading ? (
               <SkeletonTable rows={10} columns={1} />
