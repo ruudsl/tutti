@@ -453,8 +453,8 @@ export default function Layout() {
               />
             ) : (
               <Icon name="music" size={22} />
-            )}{' '}
-            {brandSettings?.displayName || user?.associationName || 'Tutti'}
+            )}
+            <span className="navbar-naam">{brandSettings?.displayName || user?.associationName || 'Tutti'}</span>
           </Link>
         </div>
 

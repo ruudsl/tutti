@@ -719,10 +719,10 @@ export default function Rehearsals() {
   // Overview
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
         <h1>{t('rehearsals.title')}</h1>
         {isManager && activeTab === 'rehearsals' && (
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="flex flex-wrap gap-2">
             <button className="btn btn-outline" onClick={() => setShowGenerate(!showGenerate)}>
               {t('rehearsals.generate')}
             </button>
