@@ -50,6 +50,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **The top bar fits on a narrow phone.** A long association name is shortened instead of pushing the buttons off screen, and the notification panel no longer falls partly outside the screen. The buttons and tabs under Rehearsals fit now too.
 - **The wiki fits on a phone.** There you see either the list of pages or the page itself, with an **All pages** button to go back. You used to have to scroll sideways.
 - **Menus no longer stay open.** The export menu under **Accounting** and the menus under Projects, Equipment and Wiki were always expanded. They now open with a click and close after a choice, a click elsewhere or Escape.
 - **A file that is too large now gets a clear message.** Profile photos, sheet music, recordings and mail attachments, among others, showed "Internal server error". An unreadable request or an invalid address now gives a fitting message too.

@@ -50,6 +50,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Die Kopfleiste passt auf ein schmales Smartphone.** Ein langer Vereinsname wird gekürzt, statt die Schaltflächen aus dem Bild zu schieben, und das Benachrichtigungsfenster ragt nicht mehr aus dem Bildschirm. Auch die Schaltflächen und Reiter bei den Proben passen jetzt.
 - **Das Wiki passt auf ein Smartphone.** Dort sehen Sie entweder die Seitenliste oder die Seite selbst, mit der Schaltfläche **Alle Seiten** zurück zur Liste. Bisher musste man seitlich scrollen.
 - **Menüs stehen nicht mehr offen.** Das Exportmenü unter **Buchhaltung** und die Menüs bei Projekten, Ausrüstung und Wiki waren immer aufgeklappt. Sie öffnen sich jetzt mit einem Klick und schließen nach einer Auswahl, einem Klick daneben oder Escape.
 - **Bei einer zu großen Datei erscheint jetzt eine klare Meldung.** Unter anderem bei Profilfotos, Noten, Aufnahmen und Mailanhängen stand dort „Interner Serverfehler". Auch eine nicht lesbare Anfrage oder eine ungültige Adresse ergibt jetzt eine passende Meldung.

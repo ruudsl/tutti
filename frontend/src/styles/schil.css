@@ -22,16 +22,20 @@
   height: 52px;
 }
 
+/* De naam van de vereniging krijgt wat er overblijft en kort zo nodig in; de
+   knoppen rechts houden hun maat, anders schuiven ze uit beeld. */
 .header-left {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .header-right {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-shrink: 0;
 }
 
 .header-search-btn {
@@ -253,6 +257,18 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+.navbar-brand img,
+.navbar-brand svg {
+  flex-shrink: 0;
+}
+
+.navbar-naam {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* App body: sidebar + main content */

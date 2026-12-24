@@ -3,6 +3,9 @@
 import { useTranslation } from 'react-i18next';
 import type { RehearsalTab } from './hulpfuncties';
 
+/** Op een smalle telefoon minder ruimte opzij, anders valt het laatste tabblad buiten beeld. */
+const TABRUIMTE = '0.5rem clamp(0.5rem, 4vw, 1.5rem)';
+
 export function TabBar({
   activeTab,
   setActiveTab,
@@ -17,7 +20,7 @@ export function TabBar({
       <button
         onClick={() => setActiveTab('rehearsals')}
         style={{
-          padding: '0.5rem 1.5rem',
+          padding: TABRUIMTE,
           border: 'none',
           background: 'none',
           cursor: 'pointer',
@@ -32,7 +35,7 @@ export function TabBar({
       <button
         onClick={() => setActiveTab('attendance')}
         style={{
-          padding: '0.5rem 1.5rem',
+          padding: TABRUIMTE,
           border: 'none',
           background: 'none',
           cursor: 'pointer',
@@ -47,7 +50,7 @@ export function TabBar({
       <button
         onClick={() => setActiveTab('dashboard')}
         style={{
-          padding: '0.5rem 1.5rem',
+          padding: TABRUIMTE,
           border: 'none',
           background: 'none',
           cursor: 'pointer',

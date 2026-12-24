@@ -18,6 +18,28 @@
     display: none;
   }
 
+  .app-header {
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .header-right {
+    gap: 0.125rem;
+  }
+
+  /* Over de volle breedte: onder de bel zelf viel de linkerkant buiten beeld. */
+  .notification-bell-wrapper {
+    position: static;
+  }
+
+  .notification-bell-dropdown {
+    top: 100%;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-width: none;
+  }
+
   .mobile-bottom-tabs {
     display: flex;
   }
