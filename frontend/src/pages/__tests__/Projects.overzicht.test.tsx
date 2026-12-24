@@ -17,10 +17,7 @@
  *   - de tabbladen laten zien wat erbij hoort, inclusief de lege staten.
  *
  * Twee dingen om te weten bij het lezen:
- *   - Het menu per kaart is een daisyUI-dropdown. Die staat altijd in de DOM
- *     en wordt met CSS getoond; in jsdom is er geen CSS, dus de knoppen zijn
- *     hier meteen bereikbaar. Dat is een afwijking van de echte browser, maar
- *     wel de enige manier om zonder stijlblad bij die knoppen te komen.
+ *   - Het menu per kaart staat dicht tot je het opent; `kiesUitMenu` doet dat.
  *   - `useConfirm` is vervangen door een schakelaar, zodat een test zowel het
  *     bevestigde als het afgebroken verwijderen kan doorlopen.
  */
@@ -214,6 +211,13 @@ describe('Projects - overzicht', () => {
   });
 });
 
+/** Opent het menu op de kaart van dit project en kiest daaruit. */
+async function kiesUitMenu(gebruiker: ReturnType<typeof userEvent.setup>, project: string, keuze: string) {
+  const kaart = screen.getAllByText(project)[0].closest<HTMLElement>('.card')!;
+  await gebruiker.click(within(kaart).getByRole('button', { name: 'common.actions' }));
+  await gebruiker.click(within(kaart).getByRole('button', { name: keuze }));
+}
+
 describe('Projects - handelingen op een kaart', () => {
   it('zet een project op actief zonder het detailvenster te openen', async () => {
     const gebruiker = userEvent.setup();
@@ -223,7 +227,7 @@ describe('Projects - handelingen op een kaart', () => {
     await screen.findByText('Concours 2026');
 
     // Alleen het project in planning heeft "markActive" in zijn menu.
-    await gebruiker.click(screen.getByText('projects.markActive'));
+    await kiesUitMenu(gebruiker, 'Concours 2026', 'projects.markActive');
 
     await waitFor(() => expect(projectenApi.updateProjectStatus).toHaveBeenCalledWith('pr-concours', 'active'));
     expect(showSuccess).toHaveBeenCalledWith('projects.statusUpdated');
@@ -244,12 +248,12 @@ describe('Projects - handelingen op een kaart', () => {
     render(metOmgeving(<Projects />));
     await screen.findByText('Voorjaarsconcert');
 
-    await gebruiker.click(screen.getAllByText('common.delete')[0]);
+    await kiesUitMenu(gebruiker, 'Voorjaarsconcert', 'common.delete');
     await waitFor(() => expect(bevestig).toHaveBeenCalledWith('projects.confirmDelete'));
     expect(projectenApi.deleteProject).not.toHaveBeenCalled();
 
     bevestigingsAntwoord = true;
-    await gebruiker.click(screen.getAllByText('common.delete')[0]);
+    await kiesUitMenu(gebruiker, 'Voorjaarsconcert', 'common.delete');
 
     // deleteProject is rechtstreeks de mutationFn, en react-query geeft daar
     // een tweede argument bij mee. Alleen het eerste is van ons.
@@ -268,7 +272,7 @@ describe('Projects - handelingen op een kaart', () => {
     render(metOmgeving(<Projects />));
     await screen.findByText('Voorjaarsconcert');
 
-    await gebruiker.click(screen.getAllByText('projects.archive')[0]);
+    await kiesUitMenu(gebruiker, 'Voorjaarsconcert', 'projects.archive');
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('projects.errorUpdate'));
     // De pagina blijft staan; er verdwijnt geen kaart en er komt geen wit
@@ -283,7 +287,7 @@ describe('Projects - handelingen op een kaart', () => {
     render(metOmgeving(<Projects />));
     await screen.findByText('Voorjaarsconcert');
 
-    await gebruiker.click(screen.getAllByText('common.delete')[0]);
+    await kiesUitMenu(gebruiker, 'Voorjaarsconcert', 'common.delete');
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('projects.errorDelete'));
     expect(screen.getAllByText('Voorjaarsconcert').length).toBeGreaterThan(0);

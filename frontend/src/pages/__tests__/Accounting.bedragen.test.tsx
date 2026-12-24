@@ -761,9 +761,26 @@ describe('boekhouding - boekjaren', () => {
   });
 });
 
+/** Opent het exportmenu en kiest daaruit. */
+async function kiesUitvoer(gebruiker: ReturnType<typeof userEvent.setup>, keuze: string) {
+  await gebruiker.click(knopBuitenTabs('accounting.export'));
+  await gebruiker.click(knopBuitenTabs(keuze));
+}
+
 describe('boekhouding - uitvoeren', () => {
   beforeEach(() => {
     vi.mocked(boekhoudApi.getFiscalYears).mockResolvedValue([boekjaar()]);
+  });
+
+  it('houdt het menu dicht tot je erom vraagt, en sluit het na een keuze', async () => {
+    const gebruiker = await toonPagina();
+    expect(screen.queryByText('accounting.exportData')).not.toBeInTheDocument();
+    expect(screen.queryByText('accounting.balanceSheet')).not.toBeInTheDocument();
+
+    await kiesUitvoer(gebruiker, 'accounting.balanceSheet');
+
+    await waitFor(() => expect(boekhoudApi.exportBalanceSheet).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('accounting.exportData')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -775,7 +792,7 @@ describe('boekhouding - uitvoeren', () => {
   ])('voert %s uit over het gekozen boekjaar', async (label, functie) => {
     const gebruiker = await toonPagina();
 
-    await gebruiker.click(knopBuitenTabs(label));
+    await kiesUitvoer(gebruiker, label);
 
     await waitFor(() => expect(boekhoudApi[functie as 'exportTransactions']).toHaveBeenCalledWith('bj-2026'));
     expect(showSuccess).toHaveBeenCalledWith('accounting.exportSuccess');
@@ -784,7 +801,7 @@ describe('boekhouding - uitvoeren', () => {
   it('voert relaties uit zonder boekjaar, want die hangen er niet aan', async () => {
     const gebruiker = await toonPagina();
 
-    await gebruiker.click(knopBuitenTabs('accounting.relations'));
+    await kiesUitvoer(gebruiker, 'accounting.relations');
 
     await waitFor(() => expect(boekhoudApi.exportRelations).toHaveBeenCalledWith());
   });
@@ -793,7 +810,7 @@ describe('boekhouding - uitvoeren', () => {
     vi.mocked(boekhoudApi.getFiscalYears).mockResolvedValue([]);
     const gebruiker = await toonPagina();
 
-    await gebruiker.click(knopBuitenTabs('accounting.balanceSheet'));
+    await kiesUitvoer(gebruiker, 'accounting.balanceSheet');
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('accounting.selectFiscalYearFirst'));
     expect(boekhoudApi.exportBalanceSheet).not.toHaveBeenCalled();
@@ -804,7 +821,7 @@ describe('boekhouding - uitvoeren', () => {
     vi.mocked(boekhoudApi.getFiscalYears).mockResolvedValue([]);
     const gebruiker = await toonPagina();
 
-    await gebruiker.click(knopBuitenTabs('accounting.profitLoss'));
+    await kiesUitvoer(gebruiker, 'accounting.profitLoss');
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('accounting.selectFiscalYearFirst'));
     expect(boekhoudApi.exportProfitLoss).not.toHaveBeenCalled();
@@ -816,7 +833,7 @@ describe('boekhouding - uitvoeren', () => {
     });
     const gebruiker = await toonPagina();
 
-    await gebruiker.click(knopBuitenTabs('accounting.journalEntries'));
+    await kiesUitvoer(gebruiker, 'accounting.journalEntries');
 
     await waitFor(() => expect(showError).toHaveBeenCalledWith('uitvoer mislukt'));
     // De knop mag niet blijven hangen op "bezig", anders kan er nooit meer

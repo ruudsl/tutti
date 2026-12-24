@@ -50,6 +50,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Menüs stehen nicht mehr offen.** Das Exportmenü unter **Buchhaltung** und die Menüs bei Projekten, Ausrüstung und Wiki waren immer aufgeklappt. Sie öffnen sich jetzt mit einem Klick und schließen nach einer Auswahl, einem Klick daneben oder Escape.
 - **Bei einer zu großen Datei erscheint jetzt eine klare Meldung.** Unter anderem bei Profilfotos, Noten, Aufnahmen und Mailanhängen stand dort „Interner Serverfehler". Auch eine nicht lesbare Anfrage oder eine ungültige Adresse ergibt jetzt eine passende Meldung.
 - **Die Zip-Datei einer Musikliste behält die Reihenfolge der Liste.** Auf einem ausgelasteten Server konnten die Dateien durcheinandergeraten. Das gilt auch für die Zip-Datei mit aufgeteilten Stimmen.
 - **Jede Seite der App öffnet sich auch ohne Internet.** Bisher galt das nur für die Startseite; beim Neuladen einer anderen Seite oder über eine Verknüpfung am App-Symbol erschien die Fehlerseite des Browsers. Sie sehen, was zuvor geladen wurde.

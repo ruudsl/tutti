@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../hooks/useConfirm';
 import { Icon, IconName } from '../../components/Icon';
+import { Uitklapmenu } from '../../components/Uitklapmenu';
 import {
   getFiscalYears,
   createFiscalYear,
@@ -394,38 +395,41 @@ export default function Accounting() {
               {t('accounting.newFiscalYear')}
             </button>
           )}
-          <div className="dropdown dropdown-end">
-            <button tabIndex={0} className="btn btn-outline btn-sm" disabled={isExporting}>
-              {isExporting ? (
-                <span className="loading loading-spinner loading-xs" />
-              ) : (
-                <Icon name="download" size={16} />
-              )}
-              {t('accounting.export')}
-            </button>
-            <ul tabIndex={0} className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-56 z-50">
-              <li className="menu-title">{t('accounting.exportData')}</li>
-              <li>
-                <button onClick={() => handleExport('transactions')}>{t('accounting.journalEntries')}</button>
-              </li>
-              <li>
-                <button onClick={() => handleExport('accounts')}>{t('accounting.chartOfAccounts')}</button>
-              </li>
-              <li>
-                <button onClick={() => handleExport('invoices')}>{t('accounting.invoices')}</button>
-              </li>
-              <li>
-                <button onClick={() => handleExport('relations')}>{t('accounting.relations')}</button>
-              </li>
-              <li className="menu-title">{t('accounting.reports')}</li>
-              <li>
-                <button onClick={() => handleExport('balance-sheet')}>{t('accounting.balanceSheet')}</button>
-              </li>
-              <li>
-                <button onClick={() => handleExport('profit-loss')}>{t('accounting.profitLoss')}</button>
-              </li>
-            </ul>
-          </div>
+          <Uitklapmenu
+            knopKlasse="btn btn-outline btn-sm"
+            disabled={isExporting}
+            knop={
+              <>
+                {isExporting ? (
+                  <span className="loading loading-spinner loading-xs" />
+                ) : (
+                  <Icon name="download" size={16} />
+                )}
+                {t('accounting.export')}
+              </>
+            }
+          >
+            <li className="uitklapmenu-kop">{t('accounting.exportData')}</li>
+            <li>
+              <button onClick={() => handleExport('transactions')}>{t('accounting.journalEntries')}</button>
+            </li>
+            <li>
+              <button onClick={() => handleExport('accounts')}>{t('accounting.chartOfAccounts')}</button>
+            </li>
+            <li>
+              <button onClick={() => handleExport('invoices')}>{t('accounting.invoices')}</button>
+            </li>
+            <li>
+              <button onClick={() => handleExport('relations')}>{t('accounting.relations')}</button>
+            </li>
+            <li className="uitklapmenu-kop">{t('accounting.reports')}</li>
+            <li>
+              <button onClick={() => handleExport('balance-sheet')}>{t('accounting.balanceSheet')}</button>
+            </li>
+            <li>
+              <button onClick={() => handleExport('profit-loss')}>{t('accounting.profitLoss')}</button>
+            </li>
+          </Uitklapmenu>
         </div>
       </div>
 

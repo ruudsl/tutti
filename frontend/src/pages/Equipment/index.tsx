@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/Icon';
+import { Uitklapmenu } from '../../components/Uitklapmenu';
 import { getEquipment, getEquipmentCategories, deleteEquipment } from '../../api/equipment';
 import { showSuccess, showError } from '../../utils/toast';
 import { SkeletonCard } from '../../components/Skeleton';
@@ -259,19 +260,14 @@ export default function Equipment() {
 
                 {magBeheren && (
                   <div className="card-actions justify-end mt-2" onClick={(e) => e.stopPropagation()}>
-                    <div className="dropdown dropdown-end">
-                      <label tabIndex={0} className="btn btn-ghost btn-sm" aria-label={t('common.actions')}>
-                        <Icon name="menu" size={16} />
-                      </label>
-                      <ul tabIndex={0} className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52 z-10">
-                        <li>
-                          <button onClick={() => setEditingItem(item)}>{t('common.edit')}</button>
-                        </li>
-                        <li className="text-error">
-                          <button onClick={() => setDeletingItem(item)}>{t('common.delete')}</button>
-                        </li>
-                      </ul>
-                    </div>
+                    <Uitklapmenu label={t('common.actions')} knop={<Icon name="menu" size={16} />}>
+                      <li>
+                        <button onClick={() => setEditingItem(item)}>{t('common.edit')}</button>
+                      </li>
+                      <li className="text-error">
+                        <button onClick={() => setDeletingItem(item)}>{t('common.delete')}</button>
+                      </li>
+                    </Uitklapmenu>
                   </div>
                 )}
               </div>
