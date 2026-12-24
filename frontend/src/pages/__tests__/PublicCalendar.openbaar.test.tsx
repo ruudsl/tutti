@@ -30,7 +30,7 @@
  */
 
 import '@testing-library/jest-dom';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PublicCalendar from '../PublicCalendar';
@@ -275,6 +275,10 @@ const INFOSCHERM = {
 
 describe('infoscherm in de hal', () => {
   it('toont het eerstvolgende concert, de repetitie en de mededeling', async () => {
+    // Op de aanvangstijd van de repetitie: dan staat 19:30 ook op de klok van
+    // het scherm. Deze test faalde elke avond een minuut lang.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(19, 30, 0, 0) });
+    onTestFinished(() => void vi.useRealTimers());
     zetServerKlaar(INFOSCHERM);
     toon('/calendar/harmonie?mode=info-screen');
 
@@ -283,7 +287,8 @@ describe('infoscherm in de hal', () => {
     expect(screen.getByText('Tomorrow!')).toBeInTheDocument();
     expect(screen.getByText(/De Harmonie/)).toHaveTextContent('De Harmonie, Zwolle');
     expect(screen.getByRole('heading', { name: 'Harmonieorkest' })).toBeInTheDocument();
-    expect(screen.getByText(/19:30/)).toHaveTextContent('19:30 - 21:45');
+    expect(screen.getByText('19:30')).toBeInTheDocument();
+    expect(screen.getByText(/19:30 - 21:45/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Repetitie verplaatst' })).toBeInTheDocument();
     expect(screen.getByText('Volgende week dinsdag')).toBeInTheDocument();
   });
