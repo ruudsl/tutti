@@ -50,6 +50,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Mitglieder, Ausleihen, Musikstücke, Profil und Verfügbarkeit passen auf ein Smartphone.** Jede Tabellenzeile ist dort ein Block mit dem Spaltennamen über dem Wert. Sie müssen nicht mehr seitlich scrollen und die Schaltflächen bleiben sichtbar.
 - **Die Kopfleiste passt auf ein schmales Smartphone.** Ein langer Vereinsname wird gekürzt, statt die Schaltflächen aus dem Bild zu schieben, und das Benachrichtigungsfenster ragt nicht mehr aus dem Bildschirm. Auch die Schaltflächen und Reiter bei den Proben passen jetzt.
 - **Das Wiki passt auf ein Smartphone.** Dort sehen Sie entweder die Seitenliste oder die Seite selbst, mit der Schaltfläche **Alle Seiten** zurück zur Liste. Bisher musste man seitlich scrollen.
 - **Menüs stehen nicht mehr offen.** Das Exportmenü unter **Buchhaltung** und die Menüs bei Projekten, Ausrüstung und Wiki waren immer aufgeklappt. Sie öffnen sich jetzt mit einem Klick und schließen nach einer Auswahl, einem Klick daneben oder Escape.

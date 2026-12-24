@@ -50,6 +50,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Leden, Uitleningen, Muziekstukken, Profiel en Beschikbaarheid passen op een telefoon.** Elke rij van een tabel is daar een blok met de kolomnaam boven de waarde, zodat je niet meer opzij hoeft te schuiven en de knoppen in beeld blijven.
 - **De bovenbalk past op een smalle telefoon.** Een lange verenigingsnaam wordt ingekort in plaats van de knoppen uit beeld te duwen, en het meldingenvenster valt niet meer half buiten het scherm. Ook de knoppen en tabbladen bij Repetities passen nu.
 - **De wiki past op een telefoon.** Je ziet daar de lijst met pagina's of de pagina zelf, met een knop **Alle pagina's** om terug te gaan. Eerder moest je opzij schuiven.
 - **Menu's staan niet meer open.** Het exportmenu bij **Boekhouding** en de menu's bij Projecten, Apparatuur en Wiki stonden altijd uitgeklapt. Ze openen nu met een klik en sluiten na een keuze, een klik ernaast of Escape.

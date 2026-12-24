@@ -288,3 +288,26 @@
   font-size: 0.875rem;
   margin: 0 0.5rem;
 }
+
+/* Bladeren per maand: op een telefoon staat de maand boven de twee knoppen. */
+.maandnavigatie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.maandnavigatie-maand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 767px) {
+  .maandnavigatie-maand {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+}

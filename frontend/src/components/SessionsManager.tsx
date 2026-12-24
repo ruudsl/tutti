@@ -93,7 +93,7 @@ export function SessionsManager() {
       )}
 
       <div className="table-container">
-        <table className="table">
+        <table className="table stapeltabel">
           <thead>
             <tr>
               <th>Device</th>
@@ -116,8 +116,8 @@ export function SessionsManager() {
                   </div>
                   {session.ipAddress && <small style={{ color: 'var(--text-light)' }}>IP: {session.ipAddress}</small>}
                 </td>
-                <td>{formatDate(session.lastActive)}</td>
-                <td>{formatDate(session.expiresAt)}</td>
+                <td data-kop={t('sessions.lastActive')}>{formatDate(session.lastActive)}</td>
+                <td data-kop={t('sessions.expiresAt')}>{formatDate(session.expiresAt)}</td>
                 <td>
                   {!session.isCurrent && (
                     <button

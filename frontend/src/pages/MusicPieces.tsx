@@ -268,7 +268,7 @@ export default function MusicPieces() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-3">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
         <h1>{t('musicPieces.title')}</h1>
         <button
           className="btn btn-secondary"
@@ -329,7 +329,7 @@ export default function MusicPieces() {
       </div>
 
       <div className="card">
-        <div className="card-header flex justify-between items-center">
+        <div className="card-header flex flex-wrap justify-between items-center gap-2">
           <span className="card-title">
             {totalPieces} {t('musicPieces.count')}
           </span>
@@ -444,18 +444,21 @@ export default function MusicPieces() {
         </div>
         <div className="card-body flush">
           {pieces.length > 0 ? (
-            <table className="table mb-0">
+            <table className="table stapeltabel mb-0">
               <thead>
                 <tr>
                   {canManage && (
-                    <th scope="col" style={{ width: '40px' }}>
-                      <input
-                        type="checkbox"
-                        checked={pieces.length > 0 && selectedIds.size === pieces.length}
-                        onChange={handleSelectAll}
-                        aria-label={t('musicPieces.bulk.selectAll')}
-                        title={t('musicPieces.bulk.selectAll')}
-                      />
+                    <th scope="col" className="stapeltabel-kies" style={{ width: '40px' }}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={pieces.length > 0 && selectedIds.size === pieces.length}
+                          onChange={handleSelectAll}
+                          aria-label={t('musicPieces.bulk.selectAll')}
+                          title={t('musicPieces.bulk.selectAll')}
+                        />
+                        <span className="stapeltabel-alleen-telefoon">{t('musicPieces.bulk.selectAll')}</span>
+                      </label>
                     </th>
                   )}
                   <th scope="col">{t('myMusic.table.title')}</th>
@@ -472,7 +475,7 @@ export default function MusicPieces() {
                 {pieces.map((piece) => (
                   <tr key={piece.id} className={selectedIds.has(piece.id) ? 'table-row-selected' : ''}>
                     {canManage && (
-                      <td>
+                      <td className="stapeltabel-kies">
                         <input
                           type="checkbox"
                           checked={selectedIds.has(piece.id)}
@@ -500,10 +503,10 @@ export default function MusicPieces() {
                         </div>
                       </div>
                     </td>
-                    <td>{piece.arranger || '-'}</td>
-                    <td>{piece.instrumentName || '-'}</td>
-                    <td>{piece.tuning || '-'}</td>
-                    <td>{piece.groupNumber || '-'}</td>
+                    <td data-kop={t('myMusic.table.arranger')}>{piece.arranger || '-'}</td>
+                    <td data-kop={t('myMusic.table.instrument')}>{piece.instrumentName || '-'}</td>
+                    <td data-kop={t('myMusic.table.tuning')}>{piece.tuning || '-'}</td>
+                    <td data-kop={t('myMusic.table.number')}>{piece.groupNumber || '-'}</td>
                     <td>
                       <div className="flex gap-1">
                         {piece.youtubeUrl && (

@@ -334,7 +334,7 @@ export default function Users() {
       {viewMode === 'table' ? (
         <div className="card">
           <div className="card-body flush">
-            <table className="table mb-0">
+            <table className="table stapeltabel mb-0">
               <thead>
                 <tr>
                   <th scope="col">{t('users.table.name')}</th>
@@ -387,8 +387,8 @@ export default function Users() {
                       </div>
                     </td>
                     <td>{user.email}</td>
-                    <td>{getRoleBadge(user.role)}</td>
-                    <td>
+                    <td data-kop={t('users.table.role')}>{getRoleBadge(user.role)}</td>
+                    <td data-kop={t('users.table.instruments')}>
                       <div className="tags">
                         {user.instruments?.map((i) => {
                           const clefLabel = i.clef === 'fa' ? 'fa' : i.clef === 'ut' ? 'ut' : 'sol';
@@ -402,7 +402,7 @@ export default function Users() {
                         }) || '-'}
                       </div>
                     </td>
-                    <td>
+                    <td data-kop={t('users.table.orchestras')}>
                       <div className="tags">
                         {user.orchestras?.map((o) => (
                           <span key={o.id} className="tag">
@@ -411,7 +411,7 @@ export default function Users() {
                         )) || '-'}
                       </div>
                     </td>
-                    <td className="text-light text-sm text-nowrap">
+                    <td data-kop={t('users.table.lastLogin')} className="text-light text-sm text-nowrap">
                       {user.lastLogin
                         ? new Date(user.lastLogin).toLocaleDateString(undefined, {
                             day: 'numeric',
@@ -459,7 +459,7 @@ export default function Users() {
                 </h2>
               </div>
               <div className="card-body flush">
-                <table className="table mb-0">
+                <table className="table stapeltabel mb-0">
                   <tbody>
                     {group.users.map((user) => (
                       <tr key={user.id}>
@@ -499,8 +499,8 @@ export default function Users() {
                           </div>
                         </td>
                         <td>{user.email}</td>
-                        <td>{getRoleBadge(user.role)}</td>
-                        <td>
+                        <td data-kop={t('users.table.role')}>{getRoleBadge(user.role)}</td>
+                        <td data-kop={t('users.table.instruments')}>
                           <div className="tags">
                             {user.instruments?.map((i) => {
                               const clefLabel = i.clef === 'fa' ? 'fa' : i.clef === 'ut' ? 'ut' : 'sol';
@@ -514,7 +514,7 @@ export default function Users() {
                             }) || '-'}
                           </div>
                         </td>
-                        <td>
+                        <td data-kop={t('users.table.orchestras')}>
                           <div className="tags">
                             {user.orchestras?.map((o) => (
                               <span key={o.id} className="tag">

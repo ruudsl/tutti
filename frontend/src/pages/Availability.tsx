@@ -188,7 +188,7 @@ export default function Availability() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
         <h1>{t('availability.title')}</h1>
         {isManager && (
           <div
@@ -230,11 +230,11 @@ export default function Availability() {
 
       {/* Month navigation */}
       <div className="card mb-3">
-        <div className="card-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card-body maandnavigatie">
           <button className="btn btn-outline btn-sm" onClick={handlePrevMonth}>
             &larr; {t('common.previous')}
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="maandnavigatie-maand">
             <h2 style={{ margin: 0, textTransform: 'capitalize' }}>{formatMonthYear(currentMonth)}</h2>
             <button className="btn btn-outline btn-sm" onClick={handleToday}>
               {t('availability.today')}
@@ -285,7 +285,14 @@ export default function Availability() {
           <div className="card">
             <div className="card-body flush" style={{ padding: '0.5rem' }}>
               {/* Day headers */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '2px' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                  gap: '2px',
+                  marginBottom: '2px',
+                }}
+              >
                 {[1, 2, 3, 4, 5, 6, 0].map((dayNum) => (
                   <div
                     key={dayNum}
@@ -303,7 +310,7 @@ export default function Availability() {
               </div>
 
               {/* Calendar cells */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px' }}>
                 {calendarDays.map((day) => {
                   const dateStr = day.toISOString().split('T')[0];
                   const entry = availabilityMap.get(dateStr);
