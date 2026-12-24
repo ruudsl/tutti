@@ -916,7 +916,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
 
         .poster-generator-content {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 24px;
           padding: 24px;
           max-width: 1400px;
@@ -925,7 +925,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
 
         @media (max-width: 1024px) {
           .poster-generator-content {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
         }
 
@@ -1000,7 +1000,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
 
         .form-row {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 12px;
         }
 
@@ -1169,7 +1169,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
           }
 
           .form-row {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
 
           .template-buttons {

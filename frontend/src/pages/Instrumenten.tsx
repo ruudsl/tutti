@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ROLES } from '../utils/constants';
 import { showSuccess } from '../utils/toast';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 type Sleutel = 'sol' | 'fa' | 'ut';
 
@@ -157,7 +158,7 @@ export default function Instrumenten() {
               <SkeletonTable rows={8} columns={4} />
             </div>
           ) : (
-            <table className="table mb-0">
+            <Stapeltabel className="table mb-0">
               <thead>
                 <tr>
                   <th scope="col">{t('instrumenten.naam')}</th>
@@ -229,7 +230,7 @@ export default function Instrumenten() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </Stapeltabel>
           )}
         </div>
       </div>

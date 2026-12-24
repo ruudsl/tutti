@@ -129,7 +129,7 @@ export default function ThemeSettingsPage() {
 
       <p className="piece-meta mb-3">{t('theme.description')}</p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+      <div className="grid grid-2">
         {/* Left column: colors */}
         <div>
           <div className="card mb-3">
@@ -137,7 +137,9 @@ export default function ThemeSettingsPage() {
               <h2 className="card-title">{t('theme.colors')}</h2>
             </div>
             <div className="card-body">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem' }}
+              >
                 {mainColors.map(({ key }) => (
                   <ColorPicker
                     key={key}
@@ -148,7 +150,9 @@ export default function ThemeSettingsPage() {
                 ))}
               </div>
               <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border)' }} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '1rem' }}>
+              <div
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '1rem' }}
+              >
                 {uiColors.map(({ key }) => (
                   <ColorPicker
                     key={key}

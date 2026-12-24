@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/Icon';
 import { AccessibilityIndicator } from '../../components/AccessibilityInfo';
 import type { Concert, ConcertType } from '../../types';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * Het lijsttabblad: de filterbalk en de concerttabel.
@@ -89,7 +90,7 @@ export function ConcertListTab({
       {/* Concerts Table */}
       <div className="card">
         <div className="card-body" style={{ padding: 0 }}>
-          <table className="table mb-0">
+          <Stapeltabel className="table mb-0">
             <thead>
               <tr>
                 <th>{t('common.name')}</th>
@@ -159,7 +160,7 @@ export function ConcertListTab({
                 </tr>
               )}
             </tbody>
-          </table>
+          </Stapeltabel>
         </div>
       </div>
     </>

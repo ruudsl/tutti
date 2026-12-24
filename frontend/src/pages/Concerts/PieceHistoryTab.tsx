@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { PieceHistory } from '../../types';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * Het tabblad "wanneer speelden we dit voor het laatst".
@@ -49,7 +50,7 @@ export function PieceHistoryTab({
             </p>
 
             {pieceHistoryData.history.length > 0 && (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('common.date')}</th>
@@ -66,7 +67,7 @@ export function PieceHistoryTab({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
         )}

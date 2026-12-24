@@ -339,7 +339,7 @@ export default function MusicListManager() {
     return (
       <div className="page">
         <h1>{t('lists.manageTitle')}</h1>
-        <div className="grid grid-3" style={{ gridTemplateColumns: '250px 250px 1fr' }}>
+        <div className="grid lijstbeheer">
           <div className="card">
             <div className="card-body">
               {[1, 2, 3].map((i) => (
@@ -364,7 +364,7 @@ export default function MusicListManager() {
     <div>
       <h1 className="mb-3">{t('lists.manageTitle')}</h1>
 
-      <div className="grid grid-3" style={{ gridTemplateColumns: '200px 1fr 2fr' }}>
+      <div className="grid lijstbeheer">
         {/* Orchestra selector */}
         <div className="card">
           <div className="card-header">

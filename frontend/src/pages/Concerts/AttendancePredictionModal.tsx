@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/Icon';
 import type { AttendancePrediction } from '../../api/concerts';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /** De opkomstvoorspelling voor één concert. */
 export function AttendancePredictionModal({
@@ -93,7 +94,7 @@ export function AttendancePredictionModal({
           {/* Member predictions */}
           <h4 style={{ marginBottom: '0.75rem' }}>{t('concerts.prediction.memberPredictions')}</h4>
           <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('common.name')}</th>
@@ -140,7 +141,7 @@ export function AttendancePredictionModal({
                   );
                 })}
               </tbody>
-            </table>
+            </Stapeltabel>
           </div>
 
           <div

@@ -23,6 +23,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { foutmelding } from '../utils/foutmelding';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 export default function Practice() {
   const { t } = useTranslation();
@@ -194,9 +195,9 @@ export default function Practice() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+      <div className="page-header">
         <h1>{t('practice.title')}</h1>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className="flex gap-2">
           <button className="btn btn-outline" onClick={() => setShowAudioRecorder(true)}>
             {t('audio.newRecording', 'Opname')}
           </button>
@@ -449,7 +450,7 @@ export default function Practice() {
             <h2 className="card-title">{t('practice.mostPracticed')}</h2>
           </div>
           <div className="card-body flush">
-            <table className="data-table">
+            <Stapeltabel className="data-table">
               <thead>
                 <tr>
                   <th>{t('practice.piece')}</th>
@@ -480,7 +481,7 @@ export default function Practice() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           </div>
         </div>
       )}
@@ -498,7 +499,7 @@ export default function Practice() {
               {t('practice.noSessions')}
             </p>
           ) : (
-            <table className="data-table">
+            <Stapeltabel className="data-table">
               <thead>
                 <tr>
                   <th>{t('practice.date')}</th>
@@ -528,7 +529,7 @@ export default function Practice() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           )}
         </div>
       </div>

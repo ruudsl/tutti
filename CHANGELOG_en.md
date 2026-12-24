@@ -50,6 +50,7 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **The other pages fit on a phone too**, including Concerts, Titles, Lists, Seating, Uniforms, Instruments, Discount codes, Ticket sales, Theme and the audit log. Tables are shown as blocks, buttons and filters continue on the next line, and a long title fits the screen.
 - **Members, Loans, Music pieces, Profile and Availability fit on a phone.** There each table row is a block with the column name above the value, so you no longer have to scroll sideways and the buttons stay in view.
 - **The top bar fits on a narrow phone.** A long association name is shortened instead of pushing the buttons off screen, and the notification panel no longer falls partly outside the screen. The buttons and tabs under Rehearsals fit now too.
 - **The wiki fits on a phone.** There you see either the list of pages or the page itself, with an **All pages** button to go back. You used to have to scroll sideways.

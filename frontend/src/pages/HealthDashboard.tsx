@@ -289,6 +289,7 @@ export default function HealthDashboard() {
 
                 .page-header-content {
                     display: flex;
+                    flex-wrap: wrap;
                     align-items: center;
                 }
 
@@ -326,7 +327,7 @@ export default function HealthDashboard() {
 
                 .services-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
                     gap: 1rem;
                 }
 

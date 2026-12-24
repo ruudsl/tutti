@@ -12,6 +12,7 @@ import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import type { TicketSaleOrder, PaymentDetails, Concert } from '../types';
 import { useConcerts } from '../hooks/useConcerts';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 export default function TicketSales() {
   const { t } = useTranslation();
@@ -152,7 +153,7 @@ export default function TicketSales() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-4 gap-3 mb-3">
+      <div className="stat-card-grid">
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('tickets.totalOrders')}</div>
@@ -186,7 +187,7 @@ export default function TicketSales() {
       {/* Filters */}
       <div className="card mb-3">
         <div className="card-body">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 filterraster">
             <FormField className="" label={t('tickets.concert')}>
               <select
                 className="form-control"
@@ -250,7 +251,7 @@ export default function TicketSales() {
       {/* Orders Table */}
       <div className="card">
         <div className="card-body" style={{ padding: 0, overflow: 'auto' }}>
-          <table className="table">
+          <Stapeltabel className="table">
             <thead>
               <tr>
                 <th>{t('tickets.orderDate')}</th>
@@ -331,7 +332,7 @@ export default function TicketSales() {
                 ))
               )}
             </tbody>
-          </table>
+          </Stapeltabel>
         </div>
 
         {/* Pagination */}

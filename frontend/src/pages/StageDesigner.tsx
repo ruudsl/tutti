@@ -17,6 +17,7 @@ import { showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import { SkeletonTable } from '../components/Skeleton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Stapeltabel } from '../components/Stapeltabel';
 import './StageDesigner.css';
 
 type Tool = 'select' | 'chair' | 'stand' | 'conductor' | 'piano' | 'percussion' | 'rect' | 'circle' | 'text';
@@ -434,7 +435,7 @@ export default function StageDesigner() {
                 </button>
               </div>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('common.name', 'Naam')}</th>
@@ -495,7 +496,7 @@ export default function StageDesigner() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
         </div>

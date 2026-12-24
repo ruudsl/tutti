@@ -9,6 +9,7 @@ import type { SeatingAssignment } from '../types';
 import { ROLES } from '../utils/constants';
 import { SkeletonTable } from '../components/Skeleton';
 import { foutmelding } from '../utils/foutmelding';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.MUSIC_COMMITTEE, ROLES.CONDUCTOR];
 
@@ -182,7 +183,7 @@ export default function VoiceParts() {
                 {sectionAssignments.length === 0 ? (
                   <p className="text-muted">{t('voiceParts.noMembers')}</p>
                 ) : (
-                  <table className="table">
+                  <Stapeltabel className="table">
                     <thead>
                       <tr>
                         <th>{t('voiceParts.position')}</th>
@@ -257,7 +258,7 @@ export default function VoiceParts() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Stapeltabel>
                 )}
               </div>
             </div>

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ConcertStatistics } from '../../types';
 import { Icon } from '../../components/Icon';
 import { SkeletonTable } from '../../components/Skeleton';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * Het statistiektabblad, met de knop naar de Buma/Stemra-export.
@@ -72,7 +73,7 @@ export function ConcertStatisticsTab({
 
         <h4>{t('concerts.mostPlayedPieces')}</h4>
         {statistics.mostPlayedPieces.length > 0 ? (
-          <table className="table">
+          <Stapeltabel className="table">
             <thead>
               <tr>
                 <th>{t('myMusic.table.title')}</th>
@@ -93,7 +94,7 @@ export function ConcertStatisticsTab({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         ) : (
           <p style={{ color: 'var(--text-muted)' }}>Geen data.</p>
         )}

@@ -28,6 +28,7 @@ import {
 } from '../api';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { foutmelding } from '../utils/foutmelding';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 interface OnboardingFormData {
   firstName: string;
@@ -746,7 +747,7 @@ export default function Onboarding() {
             ) : pendingLinks.length === 0 ? (
               <p className="text-secondary">{t('memberOnboarding.noPendingLinks')}</p>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('memberOnboarding.columnName')}</th>
@@ -777,7 +778,7 @@ export default function Onboarding() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
         </div>
@@ -799,7 +800,7 @@ export default function Onboarding() {
             ) : inactiveMembers.length === 0 ? (
               <p className="text-secondary">{t('memberOnboarding.noInactive')}</p>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('memberOnboarding.columnName')}</th>
@@ -824,7 +825,7 @@ export default function Onboarding() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
         </div>
@@ -903,7 +904,7 @@ export default function Onboarding() {
             ) : jobTitleMappings.length === 0 ? (
               <p className="text-secondary">{t('memberOnboarding.m365Settings.noMappings')}</p>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('memberOnboarding.m365Settings.instrument')}</th>
@@ -981,7 +982,7 @@ export default function Onboarding() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
         </div>

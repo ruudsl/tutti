@@ -16,6 +16,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { showError, showSuccess } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import { currentLocale } from '../utils/locale';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const SLEUTEL = ['kortingscodes'];
 
@@ -267,7 +268,7 @@ export default function Kortingscodes() {
           ) : !codes || codes.length === 0 ? (
             <p className="text-muted">{t('discountCodes.geenCodes')}</p>
           ) : (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('discountCodes.code')}</th>
@@ -315,7 +316,7 @@ export default function Kortingscodes() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           )}
         </div>
       </div>

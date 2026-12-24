@@ -232,7 +232,7 @@ export default function GuestList() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-4 gap-3 mb-3">
+      <div className="stat-card-grid">
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('guestList.totalGuests')}</div>
@@ -264,7 +264,7 @@ export default function GuestList() {
       {/* Filters */}
       <div className="card mb-3">
         <div className="card-body">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-3 gap-2">
             {/* className="" houdt de omhullende div zonder klasse, zoals hij hier stond:
                 dit is een rasterkolom, geen form-group met eigen ondermarge. */}
             <FormField label={t('common.search')} className="">

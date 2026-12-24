@@ -20,6 +20,7 @@ import { ReportIssueModal } from '../components/ReportIssueModal';
 import { PdfViewer } from '../components/PdfViewer';
 import { cacheListPdfs, isPdfCached, getCachedPdf } from '../lib/pdfCache';
 import { Icon } from '../components/Icon';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 interface TitleGroup {
   title: string;
@@ -536,7 +537,7 @@ export default function MyMusic() {
 
                             {isExpanded && (
                               <div className="title-group-body">
-                                <table className="table">
+                                <Stapeltabel className="table">
                                   <thead>
                                     <tr>
                                       <th scope="col">{t('myMusic.table.instrument')}</th>
@@ -604,7 +605,7 @@ export default function MyMusic() {
                                       </tr>
                                     ))}
                                   </tbody>
-                                </table>
+                                </Stapeltabel>
                               </div>
                             )}
                           </div>

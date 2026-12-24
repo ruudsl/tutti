@@ -55,7 +55,7 @@ export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(56px, 1fr))',
           gap: '8px',
         }}
       >

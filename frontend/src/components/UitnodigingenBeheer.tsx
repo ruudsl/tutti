@@ -140,8 +140,11 @@ export function UitnodigingenBeheer() {
       ) : (
         <div className="space-y-2">
           {invitations.map((invite: Invitation) => (
-            <div key={invite.id} className="flex items-center justify-between p-4 border rounded-lg bg-white">
-              <div>
+            <div
+              key={invite.id}
+              className="flex flex-wrap gap-2 items-center justify-between p-4 border rounded-lg bg-white"
+            >
+              <div className="min-w-0">
                 <div className="font-medium">{invite.email}</div>
                 <div className="text-sm text-gray-500">
                   {`${t('multiAssociation.roleLabel')}: ${invite.role} | ${t('multiAssociation.invitations.invitedBy')}: ${invite.invitedBy}`}
