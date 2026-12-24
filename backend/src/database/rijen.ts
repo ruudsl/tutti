@@ -180,6 +180,7 @@ export interface Tabellen {
     telegram_webhook_secret: string | null;
     telegram_webhook_set_at: string | null;
     vat_number: string | null;
+    ticket_vat_scheme: string;
     created_at: string | null;
     google_calendar_client_id: string | null;
     google_calendar_client_secret: string | null;
@@ -2827,6 +2828,7 @@ export interface Tabellen {
     status: string | null;
     updated_at: string | null;
     sent_at: string | null;
+    vat_scheme: string;
   };
   ticket_offline_scans: {
     id: string;

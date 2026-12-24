@@ -293,13 +293,19 @@ Content-Type: application/json
   "city": "Muziekdorp",
   "country": "Nederland",
   "kvkNumber": "12345678",
-  "vatNumber": "NL123456789B01"
+  "vatNumber": "NL123456789B01",
+  "ticketVat": "laag"
 }
 ```
 
 De gegevens van de vereniging op haar facturen en creditfacturen. Een veld dat
 ontbreekt blijft staan, een leeg veld wordt gewist. Van het btw-nummer wordt
 alleen de vorm gecontroleerd. `GET` op hetzelfde pad geeft de huidige stand.
+
+`ticketVat` is de btw op kaarten: `laag` (9%, de standaard), of geen btw met de
+reden die op de factuur komt: `kor` (kleineondernemersregeling), `vrijgesteld`
+(vrijstelling) of `geen` (geen btw-ondernemer). Een factuur bewaart de keuze
+waarmee zij is gemaakt; de creditfactuur volgt de factuur.
 
 ## Rate Limiting
 

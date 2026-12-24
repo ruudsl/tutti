@@ -198,6 +198,7 @@ Parent organizations that own orchestras, users, and all other data.
 | billing_email           | TEXT     | Billing contact email                               |
 | kvk_number              | TEXT     | Chamber of Commerce number                          |
 | vat_number              | TEXT     | VAT number, printed on invoices                     |
+| ticket_vat_scheme       | TEXT     | VAT on tickets: laag, kor, vrijgesteld, geen        |
 | iban                    | TEXT     | Bank account IBAN                                   |
 | created_at              | DATETIME | Creation timestamp                                  |
 
@@ -978,25 +979,26 @@ Individual tickets.
 
 Invoice generation for orders.
 
-| Column             | Type     | Description                  |
-| ------------------ | -------- | ---------------------------- |
-| id                 | TEXT     | Primary key (UUID)           |
-| order_id           | TEXT     | FK to ticket_orders (unique) |
-| invoice_number     | TEXT     | Unique invoice number        |
-| buyer_company_name | TEXT     | Company name                 |
-| buyer_vat_number   | TEXT     | VAT number                   |
-| buyer_address      | TEXT     | Address                      |
-| buyer_postal_code  | TEXT     | Postal code                  |
-| buyer_city         | TEXT     | City                         |
-| buyer_country      | TEXT     | Country (default: NL)        |
-| subtotal           | REAL     | Subtotal                     |
-| vat_amount         | REAL     | VAT amount                   |
-| vat_rate           | REAL     | VAT rate (default: 9%)       |
-| total              | REAL     | Total                        |
-| service_fee        | REAL     | Service fee                  |
-| pdf_path           | TEXT     | Invoice PDF path             |
-| sent_at            | TEXT     | When it was emailed          |
-| created_at         | DATETIME | Creation timestamp           |
+| Column             | Type     | Description                          |
+| ------------------ | -------- | ------------------------------------ |
+| id                 | TEXT     | Primary key (UUID)                   |
+| order_id           | TEXT     | FK to ticket_orders (unique)         |
+| invoice_number     | TEXT     | Unique invoice number                |
+| buyer_company_name | TEXT     | Company name                         |
+| buyer_vat_number   | TEXT     | VAT number                           |
+| buyer_address      | TEXT     | Address                              |
+| buyer_postal_code  | TEXT     | Postal code                          |
+| buyer_city         | TEXT     | City                                 |
+| buyer_country      | TEXT     | Country (default: NL)                |
+| subtotal           | REAL     | Subtotal                             |
+| vat_amount         | REAL     | VAT amount                           |
+| vat_rate           | REAL     | VAT rate (default: 9%)               |
+| vat_scheme         | TEXT     | Scheme at creation, see associations |
+| total              | REAL     | Total                                |
+| service_fee        | REAL     | Service fee                          |
+| pdf_path           | TEXT     | Invoice PDF path                     |
+| sent_at            | TEXT     | When it was emailed                  |
+| created_at         | DATETIME | Creation timestamp                   |
 
 **Foreign Keys:**
 

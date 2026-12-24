@@ -111,6 +111,7 @@ function zetApiKlaar(): void {
     country: null,
     kvkNumber: null,
     vatNumber: null,
+    ticketVat: 'laag',
   });
   vi.mocked(api.getTweestapStand).mockResolvedValue({ stand: 'uit', zelfAan: false });
   vi.mocked(api.getTelegramConfig).mockResolvedValue(telegramUit);

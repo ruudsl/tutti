@@ -13,6 +13,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Factuur mailen na betaling.** Aan te zetten onder **Betalingsinstellingen**; standaard uit.
 - **Creditfactuur bij een terugbetaling.** Kreeg de koper een factuur en betaal je kaarten, een bedrag of alles terug, dan gaat er vanzelf een creditfactuur achteraan, met een eigen nummer en een verwijzing naar de factuur.
 - **Adres, KvK- en btw-nummer op de factuur.** Vul ze in onder **Instellingen → Factuurgegevens**. Ze komen op de factuur en creditfactuur bij kaartverkoop en op de afdrukbare factuur in de boekhouding. Mail je facturen en ontbreekt er nog iets, dan zeggen de betalingsinstellingen wat.
+- **Factuur zonder btw.** Onder **Instellingen → Factuurgegevens** kiest de beheerder wat voor kaarten geldt: 9% btw, de kleineondernemersregeling, een vrijstelling, of geen btw-ondernemer. Zonder btw staat er geen btw op de factuur en creditfactuur, wel de reden. Het blijft 9% tot je iets anders kiest, en facturen die er al zijn veranderen niet.
 - **Losse kaarten of een bedrag terugbetalen**, niet meer alleen de hele bestelling. Nooit meer dan er betaald is.
 - **Een eigen Stripe-account per vereniging**, naast Mollie, en **een eigen webhook voor de Telegram-bot**. Sla een bestaande Telegram-bot één keer opnieuw op.
 - **Onbezorgbare e-mailadressen** staan bij **Instellingen** zodra de mailserver er een blijvend weigert.

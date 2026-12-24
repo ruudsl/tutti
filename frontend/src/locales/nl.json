@@ -1884,7 +1884,15 @@
       "kvkNumber": "KvK-nummer",
       "vatNumber": "BTW-nummer",
       "vatUitleg": "Bijvoorbeeld NL123456789B01.",
-      "laadFout": "De factuurgegevens konden niet worden opgehaald."
+      "laadFout": "De factuurgegevens konden niet worden opgehaald.",
+      "ticketVat": "Btw op kaarten",
+      "regelingen": {
+        "laag": "9% btw, verlaagd tarief",
+        "kor": "Geen btw: kleineondernemersregeling (KOR)",
+        "vrijgesteld": "Geen btw: vrijstelling",
+        "geen": "Geen btw: de vereniging is geen btw-ondernemer"
+      },
+      "ticketVatUitleg": "Bij geen btw staat de reden op de factuur. De keuze geldt voor nieuwe facturen. Weet je niet wat voor de vereniging geldt, vraag het dan aan de penningmeester of de Belastingdienst."
     },
     "herinneringen": {
       "titel": "Herinneringen",

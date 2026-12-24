@@ -21,11 +21,17 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import { TWEESTAP_STANDEN, tweestapStand } from '../services/tweestapVerplicht';
 import { startlijst } from '../services/startlijst';
-import { haalFactuurgegevens, isBtwNummer, netBtwNummer, type Factuurgegevens } from '../services/factuurgegevens';
+import {
+  BTW_REGELINGEN,
+  haalFactuurgegevens,
+  isBtwNummer,
+  netBtwNummer,
+  type Factuurgegevens,
+} from '../services/factuurgegevens';
 import { onbezorgbareAdressen, wisOnbezorgbaar } from '../services/onbezorgbaar';
 import { koppelVerenigingsWebhook, ontkoppelVerenigingsWebhook } from '../services/telegram';
 import type { Rij } from '../database/rijen';
-import { getal, keuzeOfLeeg, tekst, verplicht, verzoek, vlag } from '../utils/velden';
+import { getal, keuze, keuzeOfLeeg, tekst, verplicht, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
 
@@ -302,8 +308,8 @@ router.put(
 );
 
 /**
- * GET /settings/factuurgegevens - adres, KvK- en btw-nummer van de vereniging,
- * zoals ze op haar facturen komen (zie services/factuurgegevens.ts).
+ * GET /settings/factuurgegevens - adres, KvK- en btw-nummer van de vereniging
+ * en de btw op kaarten, zoals ze op haar facturen komen (zie services/factuurgegevens.ts).
  */
 router.get(
   '/factuurgegevens',
@@ -328,6 +334,7 @@ const factuurgegevensSchema = verzoek({
     .transform(netBtwNummer)
     .refine((nummer) => nummer === '' || isBtwNummer(nummer), { error: 'Dit is geen geldig btw-nummer.' })
     .nullish(),
+  ticketVat: keuze(BTW_REGELINGEN, 'Ongeldige keuze voor btw op kaarten.').optional(),
 });
 
 /** PUT /settings/factuurgegevens - zie hierboven. Een leeg veld wist de waarde. */
@@ -342,12 +349,12 @@ router.put(
     const huidig = haalFactuurgegevens(associationId);
     if (!huidig) throw new ApiError(404, 'Vereniging niet gevonden.');
     // Een veld dat het verzoek niet noemt, blijft staan.
-    const waarde = (veld: keyof Factuurgegevens) =>
+    const waarde = (veld: Exclude<keyof Factuurgegevens, 'ticketVat'>) =>
       nieuw[veld] === undefined ? huidig[veld] : nieuw[veld]?.trim() || null;
 
     db.prepare(
       `UPDATE associations
-       SET address = ?, postal_code = ?, city = ?, country = ?, kvk_number = ?, vat_number = ?
+       SET address = ?, postal_code = ?, city = ?, country = ?, kvk_number = ?, vat_number = ?, ticket_vat_scheme = ?
        WHERE id = ?`,
     ).run(
       waarde('address'),
@@ -356,6 +363,7 @@ router.put(
       waarde('country'),
       waarde('kvkNumber'),
       waarde('vatNumber'),
+      nieuw.ticketVat ?? huidig.ticketVat,
       associationId,
     );
 

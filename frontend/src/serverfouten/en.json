@@ -499,6 +499,7 @@
   "ONGELDIGE_EINDDATUM": "Invalid end date",
   "ONGELDIGE_HANDTEKENING": "Invalid signature",
   "ONGELDIGE_KAARTSOORT": "Invalid ticket type",
+  "ONGELDIGE_KEUZE_VOOR_BTW_OP_KAARTEN": "Invalid choice for VAT on tickets",
   "ONGELDIGE_MFA_CODE": "Invalid verification code",
   "ONGELDIGE_OF_VERLOPEN_RESET_LINK": "Invalid or expired reset link",
   "ONGELDIGE_OF_VERLOPEN_RESET_LINK_VRAAG_EEN": "Invalid or expired reset link. Please request a new one",
