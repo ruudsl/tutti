@@ -1,14 +1,21 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createInvoice } from '../../api/accounting';
 import type { Account, AccountingRelation, CostCenter, CreateInvoiceData } from '../../api/accounting';
+import { getFactuurgegevens } from '../../api/settings';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { addDays, toDateInputValue } from '../../utils/dateFormat';
 import { showError, showSuccess } from '../../utils/toast';
 import { foutmelding } from '../../utils/foutmelding';
+
+/** De Nederlandse btw-tarieven; 0 is geen btw. */
+const BTW_TARIEVEN = [0, 9, 21];
+
+/** Zelfde afronding als `afrondenOpCenten` op de server: het scherm toont wat er op de factuur komt. */
+const opCenten = (bedrag: number) => Math.round((bedrag + Number.EPSILON) * 100) / 100;
 
 // =====================================================
 // INVOICE MODAL
@@ -53,6 +60,11 @@ export function InvoiceModal({
   const { confirmClose, dialog: unsavedDialog } = useUnsavedChanges(isDirty);
   const handleClose = () => confirmClose(onClose);
 
+  // Bij de kleineondernemersregeling, of zonder btw-ondernemerschap, rekent de
+  // vereniging nooit btw. Een inkoopfactuur is van de leverancier; die wel.
+  const { data: factuurgegevens } = useQuery({ queryKey: ['factuurgegevens'], queryFn: getFactuurgegevens });
+  const metBtw = formData.invoiceType === 'purchase' || !['kor', 'geen'].includes(factuurgegevens?.ticketVat ?? 'laag');
+
   const createMutation = useMutation({
     mutationFn: (data: CreateInvoiceData) => createInvoice(data),
     onSuccess: () => {
@@ -71,13 +83,20 @@ export function InvoiceModal({
       showError(t('accounting.minOneLine'));
       return;
     }
-    createMutation.mutate({ ...formData, lines: validLines });
+    createMutation.mutate({
+      ...formData,
+      lines: metBtw ? validLines : validLines.map((line) => ({ ...line, vatRate: undefined })),
+    });
   };
 
   const addLine = () => {
     setFormData({
       ...formData,
-      lines: [...formData.lines, { description: '', quantity: 1, unitPrice: 0 }],
+      // Meestal geldt op een factuur één tarief; neem dat van de vorige regel over.
+      lines: [
+        ...formData.lines,
+        { description: '', quantity: 1, unitPrice: 0, vatRate: formData.lines[formData.lines.length - 1]?.vatRate },
+      ],
     });
   };
 
@@ -100,6 +119,13 @@ export function InvoiceModal({
   const relevantAccounts = formData.invoiceType === 'sales' ? incomeAccounts : expenseAccounts;
 
   const subtotal = formData.lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
+  const btw = metBtw
+    ? formData.lines.reduce(
+        (som, l) => som + opCenten(opCenten(l.quantity * l.unitPrice) * ((l.vatRate ?? 0) / 100)),
+        0,
+      )
+    : 0;
+  const heeftBtw = metBtw && formData.lines.some((l) => l.vatRate);
 
   return (
     <Modal title={t('accounting.newInvoice')} onClose={handleClose} size="large">
@@ -202,6 +228,7 @@ export function InvoiceModal({
                 <th className="text-right">{t('accounting.unitPrice')}</th>
                 <th>{t('accounting.account')}</th>
                 <th className="text-right">{t('accounting.lineTotal')}</th>
+                {metBtw && <th>{t('accounting.vat')}</th>}
                 <th className="w-16"></th>
               </tr>
             </thead>
@@ -232,6 +259,7 @@ export function InvoiceModal({
                       type="number"
                       step="0.01"
                       className="input input-bordered input-sm w-24 text-right"
+                      style={{ minWidth: '6rem' }}
                       value={line.unitPrice}
                       onChange={(e) => updateLine(index, 'unitPrice', parseFloat(e.target.value) || 0)}
                     />
@@ -251,6 +279,23 @@ export function InvoiceModal({
                     </select>
                   </td>
                   <td className="text-right font-mono">{(line.quantity * line.unitPrice).toFixed(2)}</td>
+                  {metBtw && (
+                    <td>
+                      <select
+                        className="select select-bordered select-sm"
+                        style={{ minWidth: '5.5rem' }}
+                        aria-label={t('accounting.vatOfLine', { regel: index + 1 })}
+                        value={line.vatRate ?? 0}
+                        onChange={(e) => updateLine(index, 'vatRate', Number(e.target.value) || undefined)}
+                      >
+                        {BTW_TARIEVEN.map((tarief) => (
+                          <option key={tarief} value={tarief}>
+                            {tarief === 0 ? t('accounting.noVat') : `${tarief}%`}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                   <td>
                     <button
                       type="button"
@@ -270,11 +315,30 @@ export function InvoiceModal({
                   {t('accounting.subtotal')}
                 </td>
                 <td className="text-right font-mono">{subtotal.toFixed(2)}</td>
-                <td></td>
+                <td colSpan={metBtw ? 2 : 1}></td>
               </tr>
+              {heeftBtw && (
+                <>
+                  <tr>
+                    <td colSpan={4} className="text-right">
+                      {t('accounting.vat')}
+                    </td>
+                    <td className="text-right font-mono">{btw.toFixed(2)}</td>
+                    <td colSpan={2}></td>
+                  </tr>
+                  <tr className="font-bold">
+                    <td colSpan={4} className="text-right">
+                      {t('accounting.total')}
+                    </td>
+                    <td className="text-right font-mono">{(subtotal + btw).toFixed(2)}</td>
+                    <td colSpan={2}></td>
+                  </tr>
+                </>
+              )}
             </tfoot>
           </table>
         </div>
+        <p className="piece-meta">{t(metBtw ? 'accounting.pricesExclVat' : 'accounting.noVatCharged')}</p>
 
         <button type="button" className="btn btn-ghost btn-sm gap-2" onClick={addLine}>
           <Icon name="plus" size={14} />

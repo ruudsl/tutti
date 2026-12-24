@@ -5034,7 +5034,12 @@
     "invoiceMarkedPaid": "Factuur op betaald gezet.",
     "invoiceDeleted": "Factuur verwijderd.",
     "confirmDeleteInvoice": "Weet je zeker dat je deze factuur wilt verwijderen?",
-    "errorLoad": "Laden mislukt."
+    "errorLoad": "Laden mislukt.",
+    "vat": "Btw",
+    "noVat": "Geen",
+    "vatOfLine": "Btw op regel {{regel}}",
+    "pricesExclVat": "Vul de prijzen in zonder btw.",
+    "noVatCharged": "De vereniging rekent geen btw. Dat is ingesteld bij Instellingen, Factuurgegevens."
   },
   "projects": {
     "title": "Projecten",
