@@ -1428,6 +1428,7 @@ export const SECTIES: Sectie[] = [
       'description',
       'subtotal',
       'vat_amount',
+      'vat_scheme',
       'total',
       'amount_paid',
       'currency',

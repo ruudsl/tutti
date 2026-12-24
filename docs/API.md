@@ -305,7 +305,9 @@ alleen de vorm gecontroleerd. `GET` op hetzelfde pad geeft de huidige stand.
 `ticketVat` is de btw op kaarten: `laag` (9%, de standaard), of geen btw met de
 reden die op de factuur komt: `kor` (kleineondernemersregeling), `vrijgesteld`
 (vrijstelling) of `geen` (geen btw-ondernemer). Een factuur bewaart de keuze
-waarmee zij is gemaakt; de creditfactuur volgt de factuur.
+waarmee zij is gemaakt; de creditfactuur volgt de factuur. Een factuur uit de
+boekhouding zonder btw krijgt dezelfde reden (`vatScheme` in het factuurdetail)
+en legt haar vast bij het versturen of betalen.
 
 ## Rate Limiting
 

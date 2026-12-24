@@ -180,17 +180,26 @@
   margin: 0 0 2mm 0;
 }
 
+/* Waarom er geen btw op staat */
+.invoice-document .invoice-vat-note {
+  font-size: 0.9rem;
+  color: #555;
+  margin: 0 0 4mm 0;
+}
+
 /* Print styles: only the invoice is printed */
 @media print {
-  body.invoice-printing * {
-    visibility: hidden;
+  body.invoice-printing {
+    background: white;
+  }
+
+  /* Weg, niet onzichtbaar: anders houdt de pagina haar hoogte en komt er een leeg vel achteraan. */
+  body.invoice-printing > *:not(.invoice-printer) {
+    display: none !important;
   }
 
   .invoice-printer {
-    position: absolute;
-    inset: auto;
-    top: 0;
-    left: 0;
+    position: static;
     width: 100%;
     background: white;
     padding: 0;
@@ -201,15 +210,7 @@
     display: none !important;
   }
 
-  .invoice-printer .print-area,
-  .invoice-printer .print-area * {
-    visibility: visible;
-  }
-
   .invoice-printer .print-area {
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
     max-width: none;
     margin: 0;

@@ -1892,7 +1892,7 @@
         "vrijgesteld": "Geen btw: vrijstelling",
         "geen": "Geen btw: de vereniging is geen btw-ondernemer"
       },
-      "ticketVatUitleg": "Bij geen btw staat de reden op de factuur. De keuze geldt voor nieuwe facturen. Weet je niet wat voor de vereniging geldt, vraag het dan aan de penningmeester of de Belastingdienst."
+      "ticketVatUitleg": "Bij geen btw staat de reden op de factuur. Dat geldt ook voor een factuur zonder btw uit de boekhouding. De keuze geldt voor nieuwe facturen. Weet je niet wat voor de vereniging geldt, vraag het dan aan de penningmeester of de Belastingdienst."
     },
     "herinneringen": {
       "titel": "Herinneringen",
@@ -6110,7 +6110,12 @@
       "paymentInstructions": "Betaalinstructies",
       "paymentInstructionsText": "Gelieve het openstaande bedrag van {{amount}} te voldoen vóór {{dueDate}}, onder vermelding van factuurnummer {{invoiceNumber}}.",
       "paymentReference": "Betalingskenmerk",
-      "notes": "Opmerkingen"
+      "notes": "Opmerkingen",
+      "zonderBtw": {
+        "kor": "Geen btw berekend: de vereniging maakt gebruik van de kleineondernemersregeling.",
+        "vrijgesteld": "Geen btw berekend: er is een btw-vrijstelling van toepassing.",
+        "geen": "Geen btw berekend: de vereniging is geen btw-ondernemer."
+      }
     }
   },
   "musicSharing": {

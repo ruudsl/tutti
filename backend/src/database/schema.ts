@@ -2565,6 +2565,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     created_by TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    vat_scheme TEXT CHECK (vat_scheme IN ('laag', 'kor', 'vrijgesteld', 'geen')), -- vastgelegd bij versturen of betalen; NULL = volgt de vereniging
     FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE,
     FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
     FOREIGN KEY (relation_id) REFERENCES accounting_relations(id) ON DELETE RESTRICT,

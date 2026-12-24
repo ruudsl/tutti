@@ -16,7 +16,9 @@ import db from '../database/connection';
  * vereniging die geen btw-ondernemer is.
  *
  * De factuur bewaart de keuze van dat moment (`ticket_invoices.vat_scheme`).
- * Wie later iets anders kiest, verandert geen factuur die er al is.
+ * Wie later iets anders kiest, verandert geen factuur die er al is. Een factuur
+ * uit de boekhouding legt haar vast bij het versturen of betalen
+ * (`invoices.vat_scheme`).
  */
 export const BTW_REGELINGEN = ['laag', 'kor', 'vrijgesteld', 'geen'] as const;
 export type BtwRegeling = (typeof BTW_REGELINGEN)[number];
