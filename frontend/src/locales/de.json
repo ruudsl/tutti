@@ -6265,7 +6265,8 @@
     "manage": "Offline-Speicher verwalten",
     "totalSize": "Gesamtgröße",
     "noItems": "Keine Elemente im Offline-Speicher",
-    "noItemsHint": "Öffnen Sie Noten, dann werden sie automatisch offline gespeichert.",
+    "noItemsHint": "Wählen Sie unter Meine Musik eine Liste und speichern Sie sie für die Offline-Nutzung.",
+    "unnamed": "Noten ohne Titel",
     "clearAll": "Alles löschen",
     "deleted": "Elemente aus dem Offline-Speicher entfernt",
     "cleared": "Offline-Speicher geleert"

@@ -6265,7 +6265,8 @@
     "manage": "Offline opslag beheren",
     "totalSize": "Totale grootte",
     "noItems": "Geen items in de offline opslag",
-    "noItemsHint": "Bekijk een partituur en hij wordt vanzelf offline bewaard.",
+    "noItemsHint": "Kies bij Mijn muziek een lijst en bewaar hem voor offline gebruik.",
+    "unnamed": "Bladmuziek zonder titel",
     "clearAll": "Alles wissen",
     "deleted": "Items uit de offline opslag verwijderd",
     "cleared": "Offline opslag gewist"

@@ -56,6 +56,7 @@ All notable changes to this application are documented here.
 - **The buttons below the sheet music fit on a phone.** The buttons for turning pages were squashed there. The texts are translated; some were always in English and some always in Dutch.
 - **The guest list belongs to ticketing.** With ticketing turned off, the guest list can no longer be reached through the API either.
 - **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
+- **Offline storage shows the sheet music you saved.** The list stayed empty, and **Clear all** left the sheet music in place. The section is now on your profile too, so members can reach it.
 - **Uploads over 1 MB work in the Docker setup without Traefik**, and `.env.example` works with `docker compose` as it is.
 - **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
 - **Downloading a poster gives you the whole poster.** The image showed only a quarter of it. The PDF button now really gives a PDF; it used to give a PNG.

@@ -62,7 +62,10 @@ function zetCacheOpslag(inhoud: Record<string, Record<string, number>>) {
         const url = sleutelVan(verzoek);
         if (!cache.has(url)) return undefined;
         const inhoudVanBestand = new Blob(['x'.repeat(cache.get(url)!)]);
-        return { clone: () => ({ blob: async () => inhoudVanBestand }) };
+        return {
+          headers: new Headers(titels[url] ? { 'X-Titel': encodeURIComponent(titels[url]) } : {}),
+          clone: () => ({ blob: async () => inhoudVanBestand }),
+        };
       },
       delete: async (verzoek: unknown) => cache.delete(sleutelVan(verzoek)),
       put: async (verzoek: unknown, _respons: unknown) => {
@@ -74,6 +77,9 @@ function zetCacheOpslag(inhoud: Record<string, Record<string, number>>) {
   vi.stubGlobal('caches', { open });
   return { opslag, open };
 }
+
+/** Titels die bij het bewaren zijn meegegeven, per adres. */
+const titels: Record<string, string> = {};
 
 const PDF = 'https://tutti.example/files/Also%20sprach%20Zarathustra.pdf';
 const PDF2 = 'https://tutti.example/files/Marsboek.pdf';
@@ -170,6 +176,37 @@ describe('offline-opslag - wat er op dit apparaat staat', () => {
 
     expect(await screen.findByText('offline.noItems')).toBeInTheDocument();
     expect(screen.getByText('offline.manager')).toBeInTheDocument();
+  });
+});
+
+describe('offline-opslag - bladmuziek die je bij Mijn muziek bewaart', () => {
+  const BEWAARD = 'https://tutti.example/api/music-pieces/stuk-1/download';
+  const OUDER = 'https://tutti.example/api/music-pieces/stuk-2/download';
+
+  beforeEach(() => {
+    titels[BEWAARD] = 'Ode aan de Vreugde - Klarinet';
+  });
+
+  it('staat in de lijst onder zijn titel, en is los te verwijderen', async () => {
+    const { opslag } = zetCacheOpslag({ 'pdf-offline-cache': { [BEWAARD]: 2048, [OUDER]: 512 } });
+    const { gebruiker } = await toon();
+
+    expect(screen.getByText('offline.unnamed')).toBeInTheDocument();
+    await gebruiker.click(screen.getByText('Ode aan de Vreugde - Klarinet'));
+    await gebruiker.click(await screen.findByRole('button', { name: /common\.delete \(1\)/ }));
+
+    await waitFor(() => expect(opslag.get('pdf-offline-cache')!.has(BEWAARD)).toBe(false));
+    expect(opslag.get('pdf-offline-cache')!.has(OUDER)).toBe(true);
+  });
+
+  it('gaat mee met alles wissen', async () => {
+    const { opslag } = zetCacheOpslag({ 'pdf-offline-cache': { [BEWAARD]: 2048 } });
+    const { gebruiker } = await toon();
+
+    await gebruiker.click(screen.getByRole('button', { name: 'offline.clearAll' }));
+
+    await waitFor(() => expect(showSuccess).toHaveBeenCalledWith('offline.cleared'));
+    expect(opslag.get('pdf-offline-cache')!.size).toBe(0);
   });
 });
 

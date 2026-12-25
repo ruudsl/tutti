@@ -145,6 +145,7 @@ Uit de eigen beveiligingsreview van september:
 - **De knoppen onder de bladmuziek passen op een telefoon.** De knoppen om te bladeren waren daar platgedrukt. De teksten zijn vertaald; een deel stond altijd in het Engels en een deel altijd in het Nederlands.
 - **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
 - **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
+- **Offline opslag laat je bewaarde bladmuziek zien.** De lijst bleef leeg, en **Alles wissen** liet de bladmuziek staan. Het onderdeel staat nu ook op je profiel, zodat ook leden erbij kunnen.
 - **Uploads boven 1 MB werken in de Docker-opstelling zonder Traefik**, en `.env.example` werkt zonder aanpassing met `docker compose`.
 - **Kleinere punten:** pushmeldingen tonen het icoon van de app, en bij Mijn muziek staat "1 titel" in plaats van "1 titels".
 - **Een poster downloaden geeft de hele poster.** Op de afbeelding stond maar een kwart. De PDF-knop geeft nu ook echt een PDF; daar kwam een PNG uit.

@@ -6265,7 +6265,8 @@
     "manage": "Manage offline storage",
     "totalSize": "Total size",
     "noItems": "No items in offline storage",
-    "noItemsHint": "Open sheet music and it is kept offline automatically.",
+    "noItemsHint": "Choose a list in My music and save it for offline use.",
+    "unnamed": "Sheet music without a title",
     "clearAll": "Clear all",
     "deleted": "Items removed from offline storage",
     "cleared": "Offline storage cleared"

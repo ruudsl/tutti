@@ -267,6 +267,10 @@ offline bent.
 | Bladmuziek die je eerder opende of bewaarde | Bladmuziek die je nog niet eerder opende              |
 | Aantekeningen maken op die bladmuziek       | Stemmen, reageren, een fout melden, kaarten bestellen |
 
+Onder **Profiel → Offline opslag** zie je welke bladmuziek op je toestel staat, en
+kun je die verwijderen. Doe dat ook voordat je een gedeelde tablet doorgeeft:
+**Alles wissen** haalt alles weg.
+
 **Voor een concert:** open de lijst terwijl je internet hebt en klik op
 **Offline beschikbaar maken**.
 
