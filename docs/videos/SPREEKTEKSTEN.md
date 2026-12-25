@@ -126,13 +126,13 @@ Vanaf nu open je Tutti met één tik, net als elke andere app.
 Wil je een seintje bij nieuwe muziek of een gewijzigde repetitie? Ga dan naar je Profiel, en kies bij de notificatievoorkeuren hoe Tutti je mag bereiken.
 ```
 
-| Alinea | In beeld                                                                        |
-| ------ | ------------------------------------------------------------------------------- |
-| 1      | Titelkaart met een telefoon                                                     |
-| 2      | iPhone: Safari, deel-icoon, **Zet op beginscherm** (opname op een echte iPhone) |
-| 3      | Android: Chrome-menu, **App installeren** (opname op een echt toestel)          |
-| 4      | Tutti op volledig scherm op een telefoon                                        |
-| 5      | **Profiel**, vak **Notificatie voorkeuren**                                     |
+| Alinea | In beeld                                                      |
+| ------ | ------------------------------------------------------------- |
+| 1      | Titelkaart met een telefoon                                   |
+| 2      | iPhone: Safari, deel-icoon, **Zet op beginscherm** (getekend) |
+| 3      | Android: Chrome-menu, **App installeren** (getekend)          |
+| 4      | Tutti op volledig scherm op een telefoon                      |
+| 5      | **Profiel**, vak **Notificatie voorkeuren**                   |
 
 ---
 
@@ -252,9 +252,10 @@ Elk lid ziet onder Mijn muziek alleen de partijen voor het eigen instrument. Con
 ## Beeld maken
 
 De schermopnames komen uit een testversie met verzonnen leden en verzonnen
-muziek. Er komen dus geen echte namen of adressen in beeld. Alleen het installeren
-op een telefoon (video 4, alinea 2 en 3) moet op een echt toestel worden
-opgenomen, omdat dat buiten de app gebeurt.
+muziek. Er komen dus geen echte namen of adressen in beeld. Het installeren op een
+telefoon (video 4, alinea 2 en 3) en de authenticator-app (video 5) gebeuren
+buiten Tutti. Die stappen zijn nagetekend, en kunnen op een echt toestel iets
+anders heten of op een andere plek staan.
 
 Video 5 beschrijft de knop **Herstelcode gebruiken** en de herstelcodes op het
-profiel. Neem die pas op als die wijziging is uitgerold.
+profiel. Zet die video pas online als die wijziging is uitgerold.
