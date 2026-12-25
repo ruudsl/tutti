@@ -46,7 +46,10 @@ vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));
 // Zonder deze export klapt het bestand al bij de import, vóór er één test
 // gedraaid heeft.
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (sleutel: string) => sleutel }),
+  useTranslation: () => ({
+    t: (sleutel: string, opties?: { count?: number }) =>
+      opties?.count === undefined ? sleutel : `${opties.count} ${sleutel}`,
+  }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 

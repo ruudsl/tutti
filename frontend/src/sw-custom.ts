@@ -333,15 +333,15 @@ self.addEventListener('push', (event: PushEvent) => {
     payload = event.data.json() as PushData;
   } catch {
     payload = {
-      title: 'Harmonie',
+      title: 'Tutti',
       body: event.data.text(),
     };
   }
 
-  const title = payload.title || 'Harmonie';
+  const title = payload.title || 'Tutti';
   const options: ExtendedNotificationOptions = {
     body: payload.body || '',
-    icon: payload.icon || '/icons/icon-192x192.png',
+    icon: payload.icon || '/icons/apple-touch-icon.png',
     badge: payload.badge || '/icons/badge-72x72.png',
     tag: payload.tag || 'harmonie-notification',
     data: payload.data || {},

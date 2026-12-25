@@ -54,6 +54,10 @@ All notable changes to this application are documented here.
 - **Musical symbols are the same size on every screen.** An _ff_ or breath mark was two to three times smaller on a sharp phone or tablet than on a computer, and so were arrowheads. Symbols you had already placed therefore become larger on such screens.
 - **Sharp sheet music on phones and tablets.** The page was drawn at half or a third of the screen's sharpness and then stretched.
 - **The buttons below the sheet music fit on a phone.** The buttons for turning pages were squashed there. The texts are translated; some were always in English and some always in Dutch.
+- **The guest list belongs to ticketing.** With ticketing turned off, the guest list can no longer be reached through the API either.
+- **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
+- **Uploads over 1 MB work in the Docker setup without Traefik**, and `.env.example` works with `docker compose` as it is.
+- **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
 - **Signing in with a recovery code works.** If you have lost your phone, choose **Use a recovery code** on the login screen; the field used to accept six digits only. If you turn on two-factor authentication in your profile, you now see your recovery codes there too. Previously only the dashboard showed them.
 - **Sheet music always opens at full size.** With _reduce motion_ turned on on your device, a part often opened at the size of a stamp. The page now also adapts when you rotate your tablet or phone, and your annotations move with it.
 - **Annotations stay with the same note on every screen.** If you drew on your tablet, the drawing appeared in a different place on your phone. This applies to new annotations. For earlier ones the screen size was not stored; those stay where they were.

@@ -143,6 +143,10 @@ Uit de eigen beveiligingsreview van september:
 - **Muziektekens zijn op elk scherm even groot.** Een _ff_ of ademteken stond op een scherpe telefoon of tablet twee tot drie keer zo klein als op een computer, en pijlpunten ook. Tekens die je al had geplaatst, worden op zulke schermen dus groter.
 - **Scherpe bladmuziek op telefoon en tablet.** De pagina werd op de helft of een derde van de scherpte getekend en daarna opgerekt.
 - **De knoppen onder de bladmuziek passen op een telefoon.** De knoppen om te bladeren waren daar platgedrukt. De teksten zijn vertaald; een deel stond altijd in het Engels en een deel altijd in het Nederlands.
+- **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
+- **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
+- **Uploads boven 1 MB werken in de Docker-opstelling zonder Traefik**, en `.env.example` werkt zonder aanpassing met `docker compose`.
+- **Kleinere punten:** pushmeldingen tonen het icoon van de app, en bij Mijn muziek staat "1 titel" in plaats van "1 titels".
 - **Inloggen:** een onbekend en een bekend adres krijgen hetzelfde antwoord, ook in de tijd die het kost. Een ingetrokken sessie blijft ingetrokken zolang het token geldig is. Als de sessiecontrole de database niet bereikt, wordt het verzoek geweigerd in plaats van doorgelaten.
 - **Uploads:** een zip met bladmuziek wordt begrensd op de uitgepakte grootte, vóór en tijdens het uitpakken. Samenvoegen van PDF's heeft een grens aan het aantal bestanden en de omvang.
 - **Eigen velden:** een controlepatroon dat de server lang bezig zou houden, wordt na korte tijd afgebroken; een ongeldig patroon wordt bij het opslaan geweigerd.
