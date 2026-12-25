@@ -10,6 +10,7 @@ import type {
   HighlightAnnotation,
   ShapeType,
 } from './types';
+import { PIJLPUNT } from './paginamaat';
 
 const CURSOR_STYLES: Record<string, string> = {
   select: 'default',
@@ -302,7 +303,7 @@ export const AnnotationCanvas: React.FC<
               ctx.moveTo(x1, y1);
               ctx.lineTo(x2, y2);
               const angle = Math.atan2(y2 - y1, x2 - x1);
-              const headLength = (15 * s) / dpr;
+              const headLength = ((shape.pijlpunt ?? PIJLPUNT) * s) / dpr;
               ctx.lineTo(
                 x2 - headLength * Math.cos(angle - Math.PI / 6),
                 y2 - headLength * Math.sin(angle - Math.PI / 6),
@@ -402,7 +403,7 @@ export const AnnotationCanvas: React.FC<
             ctx.lineTo(x2, y2);
             if (selectedShapeType === 'arrow') {
               const angle = Math.atan2(y2 - y1, x2 - x1);
-              const headLength = (15 * s) / dpr;
+              const headLength = (PIJLPUNT * s) / dpr;
               ctx.lineTo(
                 x2 - headLength * Math.cos(angle - Math.PI / 6),
                 y2 - headLength * Math.sin(angle - Math.PI / 6),

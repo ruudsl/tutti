@@ -14,7 +14,7 @@ import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Annotation, AnnotationCanvasProps } from '../PdfAnnotation/types';
+import type { Annotation, AnnotationCanvasProps, Stroke } from '../PdfAnnotation/types';
 
 vi.mock('idb', () => import('../../lib/__tests__/nepIdb'));
 vi.mock('react-i18next', () => ({
@@ -30,6 +30,7 @@ vi.mock('../PdfAnnotation/AnnotationCanvas', () => {
     pageNumber,
   }: AnnotationCanvasProps) => (
     <div data-testid="doek">
+      <span data-testid="plek">{annotations.map((a) => JSON.stringify((a.data as Stroke).points[0])).join()}</span>
       <span data-testid="opdoek">{annotations.map((a) => a.color).join(',') || 'leeg'}</span>
       <button
         onClick={() =>
@@ -128,10 +129,12 @@ afterEach(() => {
 });
 
 /** De pagina openen, of herladen: niets uit het geheugen van het component blijft over. */
-async function herlaad() {
+async function herlaad(breedte = 600) {
   cleanup();
   await closeDB();
-  render(<PdfAnnotator musicPieceId={STUK} pageNumber={1} pageWidth={600} pageHeight={800} scale={1} />);
+  render(
+    <PdfAnnotator musicPieceId={STUK} pageNumber={1} pageWidth={breedte} pageHeight={(breedte * 4) / 3} scale={1} />,
+  );
   await screen.findByTestId('doek');
 }
 const opDoek = () => screen.getByTestId('opdoek').textContent;
@@ -161,6 +164,23 @@ describe('tekenen en herladen', () => {
     await herlaad();
 
     expect(opDoek()).toBe('#haal1');
+  });
+
+  it('zet een tekening op een groter scherm bij dezelfde noot', async () => {
+    await herlaad(600);
+    await klik('teken iets'); // op (1, 2) van een pagina van 600 breed
+    await waitFor(() => expect(opServer).toHaveLength(1));
+
+    await closeDB();
+    nepIdb.reset();
+    await herlaad(1200);
+    expect(screen.getByTestId('plek')).toHaveTextContent('{"x":2,"y":4}');
+
+    // En terug: het bewaarde blijft ongewijzigd, er wordt niet op omgerekend werk verder gerekend.
+    await klik('teken iets');
+    await waitFor(() => expect(opServer).toHaveLength(2));
+    await herlaad(600);
+    expect(screen.getByTestId('plek')).toHaveTextContent('{"x":1,"y":2},{"x":0.5,"y":1}');
   });
 
   it('houdt gegumd werk weg na herladen, ook bij meer haken in één veeg', async () => {
