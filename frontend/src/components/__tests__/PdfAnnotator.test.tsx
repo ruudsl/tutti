@@ -22,7 +22,7 @@
  */
 
 import '@testing-library/jest-dom';
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PdfAnnotator } from '../PdfAnnotation';
@@ -270,6 +270,96 @@ describe('tekenlaag - maat en plek', () => {
 
     await gebruiker.click(screen.getByTitle('Toon gereedschap'));
     expect(screen.getByText('annotationToolbar.title')).toBeInTheDocument();
+  });
+});
+
+describe('tekenlaag - alleen kijken', () => {
+  it('toont de aantekeningen zonder gereedschap, en laat aanraken door naar de pagina', async () => {
+    apiGet.mockResolvedValue({ data: [vanServer('a', '#rood')] });
+    const { container, rerender } = await toonLaag({ alleenKijken: true });
+
+    await waitFor(() => expect(opDoek()).toBe('#rood'));
+    expect(screen.queryByText('annotationToolbar.title')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Verberg gereedschap')).not.toBeInTheDocument();
+    expect((container.firstElementChild as HTMLElement).style.pointerEvents).toBe('none');
+
+    rerender(<PdfAnnotator musicPieceId="stuk-1" pageNumber={3} pageWidth={600} pageHeight={800} scale={1} />);
+    expect(screen.getByText('annotationToolbar.title')).toBeInTheDocument();
+    expect((container.firstElementChild as HTMLElement).style.pointerEvents).toBe('auto');
+  });
+
+  it('toont wat op het toestel staat meteen, ook als de server niet antwoordt', async () => {
+    apiGet.mockReturnValue(new Promise(() => {}));
+    getOffline.mockResolvedValue({ alles: [vanServer('a', '#lokaal')], gaatVoor: new Set(), verwijderd: new Set() });
+
+    render(
+      <PdfAnnotator musicPieceId="stuk-1" pageNumber={3} pageWidth={600} pageHeight={800} scale={1} alleenKijken />,
+    );
+
+    await waitFor(() => expect(opDoek()).toBe('#lokaal'));
+  });
+
+  it('laat bij het omslaan de aantekeningen van de vorige bladzijde niet staan', async () => {
+    apiGet.mockResolvedValue({ data: [vanServer('a', '#rood')] });
+    const { rerender } = await toonLaag({ alleenKijken: true });
+    await waitFor(() => expect(opDoek()).toBe('#rood'));
+
+    apiGet.mockReturnValue(new Promise(() => {}));
+    rerender(
+      <PdfAnnotator musicPieceId="stuk-1" pageNumber={4} pageWidth={600} pageHeight={800} scale={1} alleenKijken />,
+    );
+
+    await waitFor(() => expect(opDoek()).toBe('leeg'));
+  });
+});
+
+describe('tekenlaag - op een klein scherm', () => {
+  let echt: typeof window.matchMedia;
+  beforeEach(() => {
+    echt = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...echt(query), matches: query.includes('767px') })) as typeof echt;
+  });
+  afterEach(() => {
+    window.matchMedia = echt;
+  });
+  const paneel = () => screen.queryByText('annotationToolbar.title');
+
+  it('begint met het paneel dicht, en sluit het na een keuze', async () => {
+    const gebruiker = userEvent.setup();
+    await toonLaag();
+    expect(paneel()).not.toBeInTheDocument();
+
+    await gebruiker.click(screen.getByTitle('Toon gereedschap'));
+    await gebruiker.click(screen.getByRole('button', { name: 'annotationToolbar.tools.eraser' }));
+    expect(paneel()).not.toBeInTheDocument();
+
+    // Bij een vorm hoort nog een keuze; pas daarna gaat het dicht.
+    await gebruiker.click(screen.getByTitle('Toon gereedschap'));
+    await gebruiker.click(screen.getByRole('button', { name: 'annotationToolbar.tools.shape' }));
+    expect(paneel()).toBeInTheDocument();
+    await gebruiker.click(screen.getByRole('button', { name: 'annotationToolbar.shapes.circle' }));
+    expect(paneel()).not.toBeInTheDocument();
+  });
+
+  it('gaat dicht zodra je op de muziek begint te tekenen', async () => {
+    const gebruiker = userEvent.setup();
+    await toonLaag();
+    await gebruiker.click(screen.getByTitle('Toon gereedschap'));
+    expect(paneel()).toBeInTheDocument();
+
+    await gebruiker.click(screen.getByRole('button', { name: 'teken iets' }));
+    expect(paneel()).not.toBeInTheDocument();
+  });
+
+  it('laat de laatste haal ongedaan maken zonder het paneel te openen', async () => {
+    const gebruiker = userEvent.setup();
+    await toonLaag();
+    expect(screen.queryByRole('button', { name: 'annotationToolbar.undo' })).not.toBeInTheDocument();
+
+    await gebruiker.click(screen.getByRole('button', { name: 'teken iets' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'annotationToolbar.undo' }));
+
+    expect(opDoek()).toBe('leeg');
   });
 });
 

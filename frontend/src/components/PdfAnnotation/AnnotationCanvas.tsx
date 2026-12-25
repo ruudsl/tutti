@@ -10,6 +10,7 @@ import type {
   HighlightAnnotation,
   ShapeType,
 } from './types';
+import { raaktGum } from './gum';
 import { PIJLPUNT } from './paginamaat';
 
 const CURSOR_STYLES: Record<string, string> = {
@@ -528,27 +529,9 @@ export const AnnotationCanvas: React.FC<
 
     if (activeTool === 'eraser') {
       const eraserRadius = strokeWidth * 3;
-      const toDelete: string[] = [];
-
-      for (const annotation of annotations) {
-        if (annotation.annotationType === 'freehand') {
-          const stroke = annotation.data as Stroke;
-          for (const strokePoint of stroke.points) {
-            for (const erasePoint of currentStroke) {
-              const distance = Math.sqrt(
-                Math.pow(strokePoint.x - erasePoint.x, 2) + Math.pow(strokePoint.y - erasePoint.y, 2),
-              );
-              if (distance < eraserRadius) {
-                toDelete.push(annotation.id);
-                break;
-              }
-            }
-            if (toDelete.includes(annotation.id)) break;
-          }
-        }
-      }
-
-      toDelete.forEach((id) => onAnnotationDelete(id));
+      annotations
+        .filter((annotation) => raaktGum(annotation, currentStroke, eraserRadius, 1 / dpr))
+        .forEach(({ id }) => onAnnotationDelete(id));
     } else if (activeTool === 'freehand' && currentStroke.length > 1) {
       const freehandAnnotation: Omit<Annotation, 'id' | 'createdAt' | 'updatedAt'> = {
         musicPieceId,
