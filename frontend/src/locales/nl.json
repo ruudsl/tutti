@@ -3275,6 +3275,19 @@
     "noResults": "Geen secties gevonden voor je zoekopdracht.",
     "needHelp": "Meer hulp nodig?",
     "contactSupport": "Neem contact op met support",
+    "videos": {
+      "title": "Video's",
+      "login": "Voor het eerst inloggen",
+      "attendance": "Aan- en afmelden voor repetities",
+      "sheetMusic": "Je bladmuziek openen en meenemen",
+      "phone": "Tutti op je telefoon zetten",
+      "twoStep": "Je account extra beveiligen",
+      "adminStart": "De eerste stappen als beheerder",
+      "addMembers": "Leden toevoegen",
+      "uploadMusic": "Bladmuziek uploaden en klaarzetten",
+      "duration": "({{seconds}} seconden)",
+      "dutchOnly": "De video's zijn in het Nederlands gesproken, met Nederlandse ondertitels."
+    },
     "sections": {
       "gettingStarted": {
         "title": "Aan de slag",

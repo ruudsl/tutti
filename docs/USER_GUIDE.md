@@ -316,5 +316,6 @@ van de kolom boven elke waarde.
 ## Hulp nodig?
 
 - Vraag het de beheerder van je vereniging.
-- Kijk in de app onder **Handleiding**, of kies **Start rondleiding**.
+- Kijk in de app onder **Handleiding**, of kies **Start rondleiding**. Bij
+  **Handleiding → Video's** staan korte uitlegvideo's met ondertitels.
 - Lees de [veelgestelde vragen](FAQ.md).

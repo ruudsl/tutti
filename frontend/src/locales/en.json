@@ -4266,6 +4266,19 @@
     "noResults": "No sections found for your search.",
     "needHelp": "Need more help?",
     "contactSupport": "Contact support",
+    "videos": {
+      "title": "Videos",
+      "login": "Signing in for the first time",
+      "attendance": "Signing up for rehearsals, or signing off",
+      "sheetMusic": "Opening your sheet music and taking it with you",
+      "phone": "Putting Tutti on your phone",
+      "twoStep": "Adding extra security to your account",
+      "adminStart": "First steps as an administrator",
+      "addMembers": "Adding members",
+      "uploadMusic": "Uploading sheet music and making it available",
+      "duration": "({{seconds}} seconds)",
+      "dutchOnly": "The videos are spoken in Dutch, with Dutch subtitles."
+    },
     "sections": {
       "gettingStarted": {
         "title": "Getting Started",

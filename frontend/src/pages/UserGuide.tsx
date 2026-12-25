@@ -5,11 +5,14 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../context/AuthContext';
 import { ROLES } from '../utils/constants';
 import { Icon } from '../components/Icon';
+import { UitlegVideos } from '../components/UitlegVideos';
+import { UITLEGVIDEOS } from '../utils/uitlegvideos';
 
 interface GuideSection {
   id: string;
   titleKey: string;
-  contentKey: string;
+  /** Ontbreekt bij het overzicht van de video's. */
+  contentKey?: string;
   roles?: string[];
 }
 
@@ -19,6 +22,7 @@ const guideSections: GuideSection[] = [
     titleKey: 'userGuide.sections.gettingStarted.title',
     contentKey: 'userGuide.sections.gettingStarted.content',
   },
+  { id: 'videos', titleKey: 'userGuide.videos.title' },
   {
     id: 'my-music',
     titleKey: 'userGuide.sections.myMusic.title',
@@ -77,18 +81,20 @@ export default function UserGuide() {
   const [activeSection, setActiveSection] = useState('getting-started');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const magZien = ({ roles }: { roles?: string[] }) => !roles || (!!user && roles.includes(user.role));
+  const videos = UITLEGVIDEOS.filter(magZien);
+  const videosBij = (onderdeel: string) =>
+    onderdeel === 'videos' ? videos : videos.filter((video) => video.onderdeel === onderdeel);
+
   // Filter sections based on user role
-  const visibleSections = guideSections.filter((section) => {
-    if (!section.roles) return true;
-    return user && section.roles.includes(user.role);
-  });
+  const visibleSections = guideSections.filter(magZien);
 
   // Filter by search query
   const filteredSections = visibleSections.filter((section) => {
     if (!searchQuery) return true;
-    const title = t(section.titleKey).toLowerCase();
-    const content = t(section.contentKey).toLowerCase();
-    return title.includes(searchQuery.toLowerCase()) || content.includes(searchQuery.toLowerCase());
+    const zoekterm = searchQuery.toLowerCase();
+    const teksten = [section.titleKey, section.contentKey, ...videosBij(section.id).map((video) => video.titelKey)];
+    return teksten.some((sleutel) => sleutel && t(sleutel).toLowerCase().includes(zoekterm));
   });
 
   const currentSection = filteredSections.find((s) => s.id === activeSection) || filteredSections[0];
@@ -132,10 +138,13 @@ export default function UserGuide() {
           {currentSection && (
             <>
               <h2>{t(currentSection.titleKey)}</h2>
-              <div
-                className="user-guide-text"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t(currentSection.contentKey)) }}
-              />
+              <UitlegVideos videos={videosBij(currentSection.id)} />
+              {currentSection.contentKey && (
+                <div
+                  className="user-guide-text"
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t(currentSection.contentKey)) }}
+                />
+              )}
             </>
           )}
 

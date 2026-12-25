@@ -250,6 +250,31 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Uitlegvideo's: twee naast elkaar waar dat past, op een telefoon onder elkaar. */
+.uitlegvideos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.uitlegvideo {
+  margin: 0;
+}
+
+.uitlegvideo video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--radius);
+}
+
+.uitlegvideo figcaption {
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
 .user-guide-text {
   line-height: 1.8;
 }
