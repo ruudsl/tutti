@@ -4,6 +4,7 @@ import { setupMfa, enableMfa, disableMfa } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from './Modal';
 import { FormField } from './FormField';
+import { Herstelcodes } from './Herstelcodes';
 import { showSuccess, showError } from '../utils/toast';
 import { foutmelding } from '../utils/foutmelding';
 
@@ -55,26 +56,6 @@ export function MfaSettings() {
       showError(foutmelding(error, t('mfa.errorEnable')));
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleCopyRecoveryCodes = async () => {
-    try {
-      await navigator.clipboard.writeText(recoveryCodes.join('\n'));
-      showSuccess(t('mfa.recoveryCodesCopied'));
-    } catch {
-      // GEREPAREERD. Hier stond `t('mfa.errorEnable')`: mislukte het kopiëren
-      // naar het klembord, dan las het lid dat het inschakelen van MFA was
-      // mislukt. Dat was net wél gelukt - de herstelcodes stonden in beeld -
-      // en wie die melding gelooft gaat een probleem zoeken dat er niet is en
-      // klikt de codes weg zonder ze te bewaren. Terwijl dat juist de enige
-      // keer is dat ze te zien zijn.
-      //
-      // Het klembord is ook niet altijd beschikbaar: zonder beveiligde
-      // verbinding bestaat `navigator.clipboard` niet eens. Een neutrale
-      // melding zegt wat er is: het kopiëren ging niet, de codes staan er nog
-      // en zijn met de hand te selecteren.
-      showError(t('errors.generic'));
     }
   };
 
@@ -143,51 +124,13 @@ export function MfaSettings() {
 
       {/* Setup Modal */}
       {showSetupModal && recoveryCodes.length > 0 && (
-        <Modal
-          title={t('mfa.recoveryCodesTitle')}
+        <Herstelcodes
+          codes={recoveryCodes}
           onClose={() => {
             setShowSetupModal(false);
             resetSetupState();
           }}
-        >
-          <p style={{ marginBottom: '0.75rem' }}>{t('mfa.recoveryCodesDescription')}</p>
-          <p style={{ marginBottom: '1rem', fontWeight: 600, color: 'var(--danger, #b91c1c)' }}>
-            {t('mfa.recoveryCodesWarning')}
-          </p>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, 1fr)',
-              gap: '0.5rem',
-              marginBottom: '1rem',
-              padding: '0.75rem',
-              background: 'var(--bg-light, #f5f5f5)',
-              borderRadius: '6px',
-            }}
-          >
-            {recoveryCodes.map((code) => (
-              <code key={code} style={{ userSelect: 'all', textAlign: 'center' }}>
-                {code}
-              </code>
-            ))}
-          </div>
-
-          <div className="flex gap-1 justify-end">
-            <button className="btn btn-outline" onClick={handleCopyRecoveryCodes}>
-              {t('mfa.recoveryCodesCopy')}
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                setShowSetupModal(false);
-                resetSetupState();
-              }}
-            >
-              {t('mfa.recoveryCodesDone')}
-            </button>
-          </div>
-        </Modal>
+        />
       )}
 
       {showSetupModal && recoveryCodes.length === 0 && (

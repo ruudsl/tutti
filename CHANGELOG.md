@@ -50,6 +50,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Inloggen met een herstelcode werkt.** Wie zijn telefoon kwijt is, kiest op het inlogscherm **Herstelcode gebruiken**; eerder nam het veld alleen zes cijfers aan. Zet je tweestapsverificatie aan op je profiel, dan zie je daar nu ook je herstelcodes. Eerder toonde alleen het dashboard ze.
 - **Ook de andere pagina's passen op een telefoon**, waaronder Concerten, Titels, Lijsten, Opstelling, Uniformen, Instrumenten, Kortingscodes, Ticketverkoop, Thema en het auditlogboek. Tabellen staan er in blokken, knoppen en filters lopen door op een volgende regel, en een lange titel past op het scherm.
 - **Leden, Uitleningen, Muziekstukken, Profiel en Beschikbaarheid passen op een telefoon.** Elke rij van een tabel is daar een blok met de kolomnaam boven de waarde, zodat je niet meer opzij hoeft te schuiven en de knoppen in beeld blijven.
 - **De bovenbalk past op een smalle telefoon.** Een lange verenigingsnaam wordt ingekort in plaats van de knoppen uit beeld te duwen, en het meldingenvenster valt niet meer half buiten het scherm. Ook de knoppen en tabbladen bij Repetities passen nu.

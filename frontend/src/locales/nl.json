@@ -315,7 +315,11 @@
       "code": "Verificatiecode",
       "verify": "Verifiëren",
       "backToLogin": "Terug naar inloggen",
-      "invalidCode": "Ongeldige MFA code."
+      "invalidCode": "Ongeldige MFA code.",
+      "recoveryDescription": "Vul een van de herstelcodes in die je kreeg toen je tweestapsverificatie aanzette. Elke code werkt één keer.",
+      "recoveryCode": "Herstelcode",
+      "useRecoveryCode": "Herstelcode gebruiken",
+      "useAppCode": "Code uit de app gebruiken"
     },
     "microsoft": {
       "loginButton": "Inloggen met Microsoft",
@@ -1671,11 +1675,11 @@
     "errorSetup": "Fout bij starten MFA setup",
     "errorEnable": "Fout bij inschakelen MFA",
     "errorDisable": "Fout bij uitschakelen MFA",
-    "recoveryCodesTitle": "Recovery codes",
-    "recoveryCodesDescription": "Bewaar deze recovery codes op een veilige plek. Met een recovery code kun je inloggen als je geen toegang meer hebt tot je authenticator app. Elke code is eenmalig bruikbaar.",
+    "recoveryCodesTitle": "Herstelcodes",
+    "recoveryCodesDescription": "Bewaar deze herstelcodes op een veilige plek. Met een herstelcode kun je inloggen als je geen toegang meer hebt tot je authenticator-app. Elke code is eenmalig bruikbaar.",
     "recoveryCodesWarning": "Deze codes worden maar één keer getoond. Kopieer ze nu.",
     "recoveryCodesCopy": "Codes kopiëren",
-    "recoveryCodesCopied": "Recovery codes gekopieerd",
+    "recoveryCodesCopied": "Herstelcodes gekopieerd",
     "recoveryCodesDone": "Ik heb ze opgeslagen"
   },
   "backup": {
