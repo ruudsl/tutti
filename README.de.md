@@ -4,8 +4,8 @@
 [![CodeQL](https://github.com/ruudsl/tutti/actions/workflows/codeql.yml/badge.svg)](https://github.com/ruudsl/tutti/actions/workflows/codeql.yml)
 [![codecov](https://codecov.io/gh/ruudsl/tutti/branch/main/graph/badge.svg)](https://codecov.io/gh/ruudsl/tutti)
 ![Node.js](https://img.shields.io/badge/Node.js-24+-339933?logo=node.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
@@ -23,7 +23,7 @@ Tutti ist eine mandantenfähige Webanwendung, die für Blasorchester, Brass Band
 - **Proben & Anwesenheit** — Proben planen, Spond für automatische Anwesenheitserfassung einbinden
 - **Konzertprogramme** — Setlists mit Zeitberechnung und Stücknummerierung erstellen
 - **Mitgliederverwaltung** — Mitglieder, Instrumente, Orchester und Rollen verwalten
-- **Tickets & Konzerte** — Online-Ticketverkauf mit QR-Scanning und Sitzplatzverwaltung
+- **Tickets & Konzerte** — Online-Ticketverkauf über Mollie oder Stripe, mit Rabattcodes, Rechnungen und QR-Scanning
 - **Mandantenfähig** — Unterstützung mehrerer Vereine auf einer einzigen Installation
 
 Siehe [docs/FEATURES.md](docs/FEATURES.md) für die vollständige Funktionsliste.
@@ -55,7 +55,7 @@ cd tutti
 # Abhängigkeiten installieren
 npm install
 
-# Konfiguration erstellen (siehe .env.example für alle 69 dokumentierten Variablen)
+# Konfiguration erstellen (backend/.env.example erklärt jede Variable)
 cp backend/.env.example backend/.env
 
 # Entwicklungsserver starten
@@ -72,7 +72,7 @@ Die Anwendung ist jetzt verfügbar unter:
 Beim ersten Start wird automatisch ein Admin-Konto erstellt:
 
 - **E-Mail:** `admin@harmonie.nl`
-- **Passwort:** Generiert und in der Konsolenausgabe angezeigt
+- **Passwort:** Generiert und in `backend/data/admin-password.txt` gespeichert. Löschen Sie die Datei, sobald Sie das Passwort gesichert haben
 
 Sie können ein Passwort über die Umgebungsvariable `ADMIN_INIT_PASSWORD` voreinstellen.
 
@@ -96,16 +96,15 @@ npm test --workspace=frontend
 npm run build
 ```
 
-### Dateinamenformat für Musik-Uploads
+### Dateinamen beim Hochladen von Noten
 
-```
-Titel_Arrangeur_Instrument_Tonart_Gruppennummer_Schlüssel.pdf
-```
+Gewöhnliche Namen werden als Titel, Instrument, Stimmung und Stimmennummer gelesen:
 
-Beispiele:
+- `Bolero - Trompet 1.pdf`
+- `Bolero - Klarinet in Bb 2.pdf`
 
-- `The Pacific_Ted Ricketts_Bariton_Bb__sol.pdf`
-- `Shannon Song_Rowwen Heze_Altsaxophon_Eb_1.pdf`
+Die Form `Titel_Arrangeur_Instrument_Tonart_Gruppennummer_Schlüssel.pdf`
+funktioniert ebenfalls, zum Beispiel `The Pacific_Ted Ricketts_Bariton_Bb__sol.pdf`.
 
 ## Deployment
 
@@ -123,56 +122,84 @@ Siehe [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) für detaillierte Deployment-Anle
 ```bash
 cp .env.example .env
 # .env mit Ihren Einstellungen bearbeiten
-docker-compose up -d
+docker compose up -d
 ```
 
 Siehe [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) für Self-Hosting-Optionen.
 
 ## Dokumentation
 
-### Benutzerdokumentation
+### Für Mitglieder
 
-| Dokument                                            | Beschreibung                                    |
-| --------------------------------------------------- | ----------------------------------------------- |
-| [USER_GUIDE.md](docs/USER_GUIDE.md)                 | Vollständige Benutzeranleitung (Niederländisch) |
-| [FEATURES.md](docs/FEATURES.md)                     | Vollständige Funktionsliste                     |
-| [KEYBOARD_SHORTCUTS.md](docs/KEYBOARD_SHORTCUTS.md) | Tastenkürzel-Referenz                           |
-| [MOBILE_APP.md](docs/MOBILE_APP.md)                 | Mobile App / PWA-Anleitung                      |
-| [FAQ.md](docs/FAQ.md)                               | Häufig gestellte Fragen (Niederländisch)        |
-| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)       | Fehlerbehebung (Niederländisch)                 |
+| Dokument                                            | Beschreibung                                 |
+| --------------------------------------------------- | -------------------------------------------- |
+| [USER_GUIDE.md](docs/USER_GUIDE.md)                 | Benutzerhandbuch (Niederländisch)            |
+| [FEATURES.md](docs/FEATURES.md)                     | Alle Funktionen (Englisch)                   |
+| [MOBILE_APP.md](docs/MOBILE_APP.md)                 | Tutti als App auf dem Handy (Niederländisch) |
+| [KEYBOARD_SHORTCUTS.md](docs/KEYBOARD_SHORTCUTS.md) | Tastenkürzel                                 |
+| [FAQ.md](docs/FAQ.md)                               | Häufige Fragen (Niederländisch)              |
+| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)       | Problembehebung                              |
 
-### Administration & Betrieb
+### Für Administratoren
 
-| Dokument                                        | Beschreibung                                |
-| ----------------------------------------------- | ------------------------------------------- |
-| [ADMIN.md](docs/ADMIN.md)                       | Administrationshandbuch                     |
-| [ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) | Rollenbasierte Berechtigungsmatrix          |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md)             | Deployment-Anleitung (Render/Vercel/Docker) |
-| [SELF_HOSTING.md](docs/SELF_HOSTING.md)         | Self-Hosting-Anleitung                      |
-| [MONITORING.md](docs/MONITORING.md)             | Monitoring & Observability                  |
+| Dokument                                        | Beschreibung                                         |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| [PILOT_ONBOARDING.md](docs/PILOT_ONBOARDING.md) | Die erste Woche eines neuen Vereins (Niederländisch) |
+| [ADMIN.md](docs/ADMIN.md)                       | Verwaltungshandbuch (Niederländisch)                 |
+| [ROLE_PERMISSIONS.md](docs/ROLE_PERMISSIONS.md) | Wer was darf                                         |
+| [MODULES.md](docs/MODULES.md)                   | Module ein- und ausschalten                          |
+| [IMPORTEREN.md](docs/IMPORTEREN.md)             | Daten aus einer Tabelle importieren                  |
+| [PARTNERSCHAPPEN.md](docs/PARTNERSCHAPPEN.md)   | Noten mit einem anderen Verein teilen                |
 
-### Entwicklerdokumentation
+### Installieren und betreiben
 
-| Dokument                                        | Beschreibung                        |
-| ----------------------------------------------- | ----------------------------------- |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md)         | Systemarchitektur                   |
-| [DATABASE.md](docs/DATABASE.md)                 | Datenbankschema & ERD               |
-| [API.md](docs/API.md)                           | REST-API-Dokumentation              |
-| [AUTHENTICATION.md](docs/AUTHENTICATION.md)     | Authentifizierungsabläufe & JWT/MFA |
-| [WEBSOCKET.md](docs/WEBSOCKET.md)               | WebSocket-Events-Referenz           |
-| [STATE_MANAGEMENT.md](docs/STATE_MANAGEMENT.md) | Frontend-State-Patterns             |
-| [HOOKS.md](docs/HOOKS.md)                       | React-Hooks-Dokumentation           |
-| [TESTING.md](docs/TESTING.md)                   | Teststrategie & Richtlinien         |
-| [THEMING.md](docs/THEMING.md)                   | Theming-System                      |
+| Dokument                                    | Beschreibung                                  |
+| ------------------------------------------- | --------------------------------------------- |
+| [SELF_HOSTING.md](docs/SELF_HOSTING.md)     | Selbst hosten                                 |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md)         | Bereitstellung auf Render, Vercel oder Docker |
+| [BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md) | Sicherungen erstellen und zurückspielen       |
+| [MONITORING.md](docs/MONITORING.md)         | Überwachung und Protokolle                    |
+| [INTEGRATIONS.md](docs/INTEGRATIONS.md)     | Anbindungen an andere Dienste                 |
 
-### Integration & Compliance
+### Wie es funktioniert
 
-| Dokument                                      | Beschreibung                    |
-| --------------------------------------------- | ------------------------------- |
-| [INTEGRATIONS.md](docs/INTEGRATIONS.md)       | Externe Integrationen           |
-| [GDPR.md](docs/GDPR.md)                       | DSGVO-Compliance-Anleitung      |
-| [EMAIL_TEMPLATES.md](docs/EMAIL_TEMPLATES.md) | E-Mail-Vorlagen-Referenz        |
-| [PRINT_TEMPLATES.md](docs/PRINT_TEMPLATES.md) | Druckvorlagen (Tickets, Poster) |
+| Dokument                                            | Beschreibung                                           |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md)             | Wie es heute aufgebaut ist                             |
+| [DOELARCHITECTUUR.md](docs/DOELARCHITECTUUR.md)     | Zielarchitektur: wohin es geht (Niederländisch)        |
+| [DATABASE.md](docs/DATABASE.md)                     | Datenbankschema                                        |
+| [MIGRATIONS.md](docs/MIGRATIONS.md)                 | Schemaänderungen                                       |
+| [POSTGRES_MIGRATION.md](docs/POSTGRES_MIGRATION.md) | Was ein Umstieg auf PostgreSQL erfordert               |
+| [API.md](docs/API.md)                               | REST-API                                               |
+| [AUTHENTICATION.md](docs/AUTHENTICATION.md)         | Anmeldung, Sitzungen und Zwei-Faktor-Authentifizierung |
+| [WEBSOCKET.md](docs/WEBSOCKET.md)                   | WebSocket-Ereignisse                                   |
+| [ERROR_HANDLING.md](docs/ERROR_HANDLING.md)         | Fehlerbehandlung                                       |
+| [ACHTERGRONDTAKEN.md](docs/ACHTERGRONDTAKEN.md)     | Hintergrundaufgaben                                    |
+| [VEERKRACHT.md](docs/VEERKRACHT.md)                 | Umgang mit Ausfällen anderer Dienste                   |
+
+### Mitentwickeln
+
+| Dokument                                        | Beschreibung                                   |
+| ----------------------------------------------- | ---------------------------------------------- |
+| [COMPONENTS.md](docs/COMPONENTS.md)             | Komponenten                                    |
+| [HOOKS.md](docs/HOOKS.md)                       | React-Hooks                                    |
+| [STATE_MANAGEMENT.md](docs/STATE_MANAGEMENT.md) | Zustand im Frontend                            |
+| [THEMING.md](docs/THEMING.md)                   | Themes und Farben                              |
+| [PERFORMANCE.md](docs/PERFORMANCE.md)           | Performance                                    |
+| [TESTING.md](docs/TESTING.md)                   | Tests                                          |
+| [EMAIL_TEMPLATES.md](docs/EMAIL_TEMPLATES.md)   | E-Mail-Vorlagen                                |
+| [PRINT_TEMPLATES.md](docs/PRINT_TEMPLATES.md)   | Druckvorlagen                                  |
+| [CONTRIBUTING.md](CONTRIBUTING.md)              | Mitwirken: Branches, Commits und Pull Requests |
+| [ROADMAP.md](ROADMAP.md)                        | Was geplant ist                                |
+| [CHANGELOG_de.md](CHANGELOG_de.md)              | Was sich pro Version geändert hat              |
+
+### Datenschutz und Standards
+
+| Dokument                                    | Beschreibung                                     |
+| ------------------------------------------- | ------------------------------------------------ |
+| [GDPR.md](docs/GDPR.md)                     | DSGVO                                            |
+| [PIA.md](docs/PIA.md)                       | Grundlage für eine Datenschutz-Folgenabschätzung |
+| [MUSIC_METADATA.md](docs/MUSIC_METADATA.md) | MusicXML und JSKOS                               |
 
 ### Architekturentscheidungen
 
@@ -180,7 +207,7 @@ Siehe [docs/adr/](docs/adr/) für Architecture Decision Records (ADRs).
 
 ### API-Tests
 
-Importieren Sie die [Postman-Sammlung](docs/postman/tutti-api-collection.json) für interaktive API-Tests.
+Importieren Sie die [Postman-Sammlung](docs/postman/tutti-api.postman_collection.json) für interaktive API-Tests.
 
 ## Sicherheit
 
@@ -191,9 +218,9 @@ Siehe [SECURITY.md](SECURITY.md) für unsere Sicherheitsrichtlinie und das Melde
 | Backend         | Frontend           |
 | --------------- | ------------------ |
 | Node.js 24+     | React 19           |
-| Express 4.x     | Vite 5.x           |
-| TypeScript 5.x  | TanStack Query 5.x |
-| SQLite (sql.js) | React Router 6.x   |
+| Express 5.x     | Vite 7.x           |
+| TypeScript 6.x  | TanStack Query 5.x |
+| SQLite (sql.js) | React Router 7.x   |
 | JWT + TOTP MFA  | i18next (NL/EN/DE) |
 
 Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) für die vollständige Technologieliste.

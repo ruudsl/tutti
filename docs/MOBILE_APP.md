@@ -1,13 +1,13 @@
-# Mobiele App (PWA) Installatie
+# Tutti als app op je telefoon
 
-Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de website kunt installeren als een app op je telefoon of tablet. De app werkt dan ook offline en je krijgt push-notificaties.
+Tutti is een webapp die je op je telefoon, tablet of computer kunt installeren (een _Progressive Web App_). Daar is geen App Store of Play Store voor nodig.
 
 ## Voordelen van de PWA
 
 - **Altijd bij de hand**: De app staat op je startscherm, net als een normale app
-- **Offline toegang**: Bekijk bladmuziek en gegevens zonder internet
+- **Zonder internet**: elke pagina opent, met wat er eerder is opgehaald
 - **Push-notificaties**: Blijf op de hoogte van nieuwe muziek, repetitiewijzigingen en berichten
-- **Snellere toegang**: Start direct op, zonder browser te openen
+- **Delen naar Tutti**: stuur een PDF vanuit een andere app naar de uploadpagina (Android)
 - **Volledig scherm**: Geen adresbalk of browser-interface
 - **Automatische updates**: Altijd de nieuwste versie
 
@@ -20,7 +20,7 @@ Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de we
 1. **Open Safari** op je iPhone of iPad
    - _Let op: De installatie werkt alleen via Safari, niet via Chrome of andere browsers_
 
-2. **Ga naar de Harmonie website**
+2. **Ga naar de website van je vereniging**
    - Typ de URL van je vereniging in de adresbalk
    - Log indien nodig in
 
@@ -28,10 +28,10 @@ Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de we
    - Dit is het vierkantje met een pijl omhoog, onderaan het scherm (iPhone) of bovenaan (iPad)
 
 4. **Scroll naar beneden en tik op "Zet op beginscherm"**
-   - Je ziet het Harmonie-icoon met de tekst
+   - Je ziet het icoon van Tutti
 
 5. **Geef de app een naam** (optioneel)
-   - Standaard heet de app "Harmonie"
+   - Standaard heet de app "Tutti"
    - Je kunt dit aanpassen
 
 6. **Tik op "Voeg toe"**
@@ -39,7 +39,7 @@ Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de we
 
 ### iOS tips
 
-- De app werkt het beste op iOS 16 of nieuwer
+- Pushmeldingen werken vanaf iOS 16.4, en alleen als Tutti op je beginscherm staat
 - Na installatie kun je Safari sluiten; de app draait standalone
 - Bij problemen: verwijder de app van je startscherm en installeer opnieuw
 
@@ -51,7 +51,7 @@ Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de we
 
 1. **Open Chrome** op je Android telefoon of tablet
 
-2. **Ga naar de Harmonie website**
+2. **Ga naar de website van je vereniging**
    - Typ de URL in de adresbalk
    - Log indien nodig in
 
@@ -76,116 +76,61 @@ Harmonie is beschikbaar als Progressive Web App (PWA). Dit betekent dat je de we
 
 ---
 
-## Beschikbare functies in PWA-modus
+## Wat werkt zonder internet
 
-### Volledig werkend
+De geïnstalleerde app kan alles wat de website kan. Zonder verbinding:
 
-| Functie                   | Beschikbaar |
-| ------------------------- | ----------- |
-| Bladmuziek bekijken       | Ja          |
-| Bladmuziek downloaden     | Ja          |
-| PDF annotaties            | Ja          |
-| Repetities bekijken       | Ja          |
-| Beschikbaarheid doorgeven | Ja          |
-| Concertprogramma bekijken | Ja          |
-| Dashboard                 | Ja          |
-| Profiel bewerken          | Ja          |
-| Zoeken                    | Ja          |
-| Berichten lezen           | Ja          |
-| Peilingen invullen        | Ja          |
-| Taken beheren             | Ja          |
+| Functie                                             | Zonder internet                          |
+| --------------------------------------------------- | ---------------------------------------- |
+| Een pagina openen                                   | Ja, met wat er eerder is opgehaald       |
+| Bladmuziek die je eerder opende of bewaarde         | Ja                                       |
+| Aantekeningen op die bladmuziek                     | Ja, ze gaan later vanzelf naar de server |
+| Kaarten scannen bij de ingang                       | Ja, als de lijst vooraf is opgehaald     |
+| Aan- en afmelden, beschikbaarheid, stemmen, chatten | Nee                                      |
 
-### Offline werkend (na eerste keer laden)
+### Bladmuziek klaarzetten voor een concert
 
-| Functie                   | Offline       |
-| ------------------------- | ------------- |
-| Eerder bekeken bladmuziek | Ja            |
-| Dashboard (gecachte data) | Ja            |
-| PDF's in cache            | Ja            |
-| Repetitieschema           | Gedeeltelijk* |
-| Beschikbaarheid wijzigen  | Wachtlijst**  |
+1. Open **Mijn muziek** terwijl je wifi hebt.
+2. Kies de lijst en klik op **Offline beschikbaar maken**.
+3. Wacht tot er **Offline beschikbaar** staat.
 
-*Gecachte gegevens worden getoond, nieuwe data pas na verbinding
-**Wijzigingen worden opgeslagen en gesynchroniseerd wanneer je weer online bent
+Uitloggen wist alles wat op het apparaat is bewaard.
+
+### Weer online
+
+Bovenaan zie je of je offline bent en of er nog wijzigingen wachten. Zodra er
+verbinding is, gaan ze vanzelf naar de server.
 
 ---
 
-## Push-notificaties instellen
+## Een PDF delen naar Tutti
 
-### Inschakelen
+Voor de beheerder en de muziekcommissie, op toestellen die dit ondersteunen
+(zoals Android):
 
-1. **Open de app** (geinstalleerd als PWA)
-
-2. **Ga naar Profiel > Meldingsvoorkeuren**
-
-3. **Schakel "Push meldingen" in**
-
-4. **Geef toestemming** als je browser dit vraagt
-   - Tik op "Toestaan"
-
-5. **Kies je voorkeuren**
-   - Nieuwe muziek
-   - Repetitie wijzigingen
-   - Zitplaats updates
-   - Chat berichten
-   - Oefen herinneringen
-   - Concert herinneringen
-
-### Notificatie-instellingen per type
-
-| Type                  | Beschrijving                                  |
-| --------------------- | --------------------------------------------- |
-| Nieuwe muziek         | Wanneer er nieuwe bladmuziek wordt toegevoegd |
-| Repetitie wijzigingen | Bij wijzigingen in het repetitierooster       |
-| Zitplaats updates     | Bij wijzigingen in de opstelling              |
-| Chat berichten        | Nieuwe berichten in je stemgroep              |
-| Oefen herinneringen   | Herinneringen om te oefenen                   |
-| Concert herinneringen | Herinneringen voor aankomende concerten       |
-
-### Problemen oplossen
-
-**Geen notificaties ontvangen?**
-
-1. Controleer de app-instellingen op je telefoon
-2. Zorg dat notificaties zijn toegestaan voor de Harmonie app
-3. Controleer of "Niet storen" uit staat
-4. Op iOS: ga naar Instellingen > Berichtgeving > Harmonie
+1. Open de PDF in een andere app, bijvoorbeeld je mail.
+2. Kies **Delen** en dan **Tutti**.
+3. Het bestand staat klaar. Kies een orkest en een lijst en upload het.
 
 ---
 
-## Offline mogelijkheden
+## Pushmeldingen
 
-### Automatische caching
+1. Open de geïnstalleerde app en klik op de bel bovenaan.
+2. Kies **Push meldingen inschakelen** en geef toestemming als je telefoon
+   daarom vraagt.
+3. Ga naar **Profiel**, naar **Notificatie voorkeuren**, en kies waarover je een
+   melding wilt: nieuwe muziek, wijzigingen in repetities, de opstelling,
+   chatberichten, oefenherinneringen en concertherinneringen.
 
-De app slaat automatisch op:
+Staat er bij push _niet geconfigureerd_, dan heeft de installatie dit niet
+ingesteld.
 
-- Bezochte pagina's
-- Bekeken PDF's
-- Je bladmuziek (Mijn Muziek)
-- Basis app-bestanden (voor snelle opstart)
+**Je krijgt geen meldingen?**
 
-### Gegevens vooraf laden
-
-Voor belangrijke repetities of concerten:
-
-1. Open de app terwijl je wifi hebt
-2. Navigeer naar de muzieklijst die je nodig hebt
-3. Open elk PDF bestand dat je nodig hebt
-4. De bestanden zijn nu offline beschikbaar
-
-### Offline-indicator
-
-- Wanneer je offline bent, zie je een indicator in de app
-- Acties die niet offline werken worden uitgeschakeld
-- Na herstel van verbinding synchroniseert alles automatisch
-
-### Synchronisatie
-
-Wanneer je weer online komt:
-
-- Wijzigingen in beschikbaarheid worden verzonden
-- Nieuwe data wordt opgehaald
-- Je ziet een melding dat synchronisatie voltooid is
+1. Kijk in de instellingen van je telefoon of meldingen voor Tutti aan staan.
+2. Controleer of "Niet storen" uit staat.
+3. Op een iPhone: staat Tutti op je beginscherm? In Safari zelf werkt het niet.
 
 ---
 
@@ -193,14 +138,14 @@ Wanneer je weer online komt:
 
 ### Hoeveel opslagruimte gebruikt de app?
 
-De app zelf is klein (enkele MB). PDF bestanden worden lokaal opgeslagen en kunnen oplopen afhankelijk van hoeveel muziek je bekijkt. Gemiddeld 50-200 MB.
+De app zelf is klein (enkele MB). Bladmuziek die je opent of bewaart komt daarbij; hoeveel dat is, hangt af van je partijen. Onder **Instellingen → Offline opslag** ziet een beheerder het gebruik op het eigen apparaat.
 
 ### Kan ik de cache wissen?
 
 Ja, via je telefooninstellingen:
 
 - **iOS**: Instellingen > Safari > Geavanceerd > Websitegegevens
-- **Android**: Instellingen > Apps > Harmonie > Opslag > Cache wissen
+- **Android**: Instellingen > Apps > Tutti > Opslag > Cache wissen
 
 ### Werkt de app ook op desktop?
 
@@ -220,5 +165,5 @@ Ja! Je kunt de PWA ook installeren op:
 Ja. Wanneer er een nieuwe versie beschikbaar is:
 
 1. Je krijgt een melding in de app
-2. Klik op "Bijwerken" om de nieuwe versie te laden
-3. De app herstart met de nieuwste functies
+2. Klik op **Nu bijwerken**
+3. De app start opnieuw met de nieuwe versie

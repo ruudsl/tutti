@@ -1,166 +1,222 @@
-# Administration Guide
+# Beheerhandleiding
 
-## Role Model
+Voor wie een vereniging in Tutti beheert, en voor wie de installatie beheert.
+Begin je net, volg dan [PILOT_ONBOARDING.md](PILOT_ONBOARDING.md): dat is
+dezelfde stof in de volgorde van de eerste week.
 
-Tutti has two levels of administration:
+## Twee soorten beheer
 
-1. **Association Admins** — Manage a single organization
-2. **Super Admins** — Platform-level access to manage all organizations
+| Wie                                   | Beheert                                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Beheerder** (rol `admin`)           | Eén vereniging: leden, instellingen, modules, geld                                           |
+| **Superbeheerder** (los van elke rol) | De installatie: alle verenigingen, abonnementen, reservekopieën en mislukte achtergrondtaken |
 
-### Association Roles
+Iemand kan het een zijn zonder het ander.
 
-| Role              | Permissions                                                                             |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| `member`          | View and download own sheet music, manage profile                                       |
-| `section_leader`  | All member permissions + manage own instrument section                                  |
-| `conductor`       | All member permissions + manage rehearsals and concert programs                         |
-| `music_committee` | All conductor permissions + upload music, manage instruments, handle issues             |
-| `admin`           | Full access to organization: member management, settings, backup/restore, configuration |
+### Rollen binnen een vereniging
 
-### Super Admin
+| Rol                   | In de app             | In het kort                                                           |
+| --------------------- | --------------------- | --------------------------------------------------------------------- |
+| `admin`               | Beheerder             | Alles binnen de eigen vereniging                                      |
+| `board`               | Bestuur               | Tournees, uitnodigingen en verenigingszaken                           |
+| `music_committee`     | Muziekcommissie       | Bladmuziek, lijsten, uitleningen, concerten, kaarten en kortingscodes |
+| `conductor`           | Dirigent              | Concerten, projecten, opstelling                                      |
+| `equipment_committee` | Instrumentencommissie | Instrumenten, apparatuur, ruimtes                                     |
+| `uniforms_committee`  | Uniformencommissie    | Uniformen                                                             |
+| `member`              | Lid                   | Eigen bladmuziek, repetities en profiel                               |
 
-Super admins have platform-level access and can:
+De volledige matrix staat in [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md). Een rol
+wijzig je onder **Vereniging → Leden**.
 
-- View and manage **all** organizations
-- Create new organizations
-- Manage subscription tiers and limits
-- Add/remove other super admins
-- View platform-wide activity logs
+## Waar je wat vindt
 
-> **Important:** Super admin is separate from the `admin` role. A user can be an organization admin without being a super admin, and vice versa.
+Het menu is gesplitst in **Vereniging** (leden en geld) en **Beheer** (de
+inrichting).
 
-## Default Admin Account
+| Vereniging            | Waarvoor                                                                        |
+| --------------------- | ------------------------------------------------------------------------------- |
+| **Leden**             | Leden toevoegen, wijzigen, een rol geven, koppelen aan orkest en instrument     |
+| **Ledenbeheer**       | Een nieuw lid stap voor stap aanmelden, eventueel met een Microsoft 365-account |
+| **Uitnodigingen**     | Iemand uitnodigen die al een account in Tutti heeft                             |
+| **Orkesten**          | Orkesten en hun leden                                                           |
+| **Aangepaste velden** | Eigen velden bij leden                                                          |
+| **Boekhouding**       | Facturen, boekingen, budgetten, rapporten                                       |
+| **Importeren**        | Gegevens uit een spreadsheet; zie [IMPORTEREN.md](IMPORTEREN.md)                |
+| **AVG-beheer**        | Verwijderverzoeken en bewaartermijnen                                           |
 
-On first start, an admin account is automatically created:
+| Beheer            | Waarvoor                                                   |
+| ----------------- | ---------------------------------------------------------- |
+| **Instellingen**  | Zie [hieronder](#instellingen)                             |
+| **Modules**       | Onderdelen aan- en uitzetten; zie [MODULES.md](MODULES.md) |
+| **Betalingen**    | Mollie of Stripe, toeslagen, factuur mailen                |
+| **Entra ID Sync** | Leden uit Microsoft 365 ophalen                            |
+| **Thema**         | Kleuren en huisstijl                                       |
+| **Changelog**     | Wat er per versie veranderde                               |
+| **Auditlogboek**  | Wie wat wijzigde                                           |
+| **Systeemstatus** | Database, schijfruimte en geheugen                         |
+| **Verenigingen**  | Alleen voor de superbeheerder                              |
 
-- **Email:** `admin@harmonie.nl`
-- **Password:** Generated and shown in console output (or set via `ADMIN_INIT_PASSWORD`)
+Op het **dashboard** staat een startlijst met wat er nog te regelen is. Een stap
+gaat vanzelf op gedaan. Zolang e-mail niet is ingesteld, staat er een
+waarschuwing: Tutti verstuurt dan niets.
 
-This user is automatically added as both an organization admin AND a super admin.
+## Instellingen
 
-## Adding Super Admins
+| Onderdeel                       | Wat je er regelt                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Vereniging** en **Logo**      | Naam en logo                                                                                   |
+| **Factuurgegevens**             | Adres, KvK- en btw-nummer, en welke btw voor kaarten geldt                                     |
+| **Microsoft 365 / Entra ID**    | Inloggen met Microsoft, en orkesten koppelen aan M365-groepen                                  |
+| **E-mail (SMTP)**               | De mailserver, met een knop voor een testmail                                                  |
+| **Onbezorgbare e-mailadressen** | Adressen die de mailserver blijvend weigert. Alleen zichtbaar als er zijn                      |
+| **Tweestapsverificatie**        | Verplicht voor niemand, voor beheerders en bestuur, of voor iedereen                           |
+| **Herinneringen**               | Hoeveel dagen vooraf wie nog niet reageerde op een repetitie of peiling één herinnering krijgt |
+| **Telegram** en **WhatsApp**    | Meldingen via die kanalen                                                                      |
+| **Concert types**               | De soorten concerten in de keuzelijst                                                          |
 
-### Via Environment Variable
+Tweestapsverificatie verplichten kan alleen wie het zelf al aan heeft. Wie moet
+en het nog niet heeft, komt na het inloggen eerst op het eigen profiel om het in
+te stellen.
 
-Set the `MAKE_SUPER_ADMIN` environment variable to promote a user:
+## Leden toegang geven
 
-```bash
-# In Render/Vercel/Docker environment
-MAKE_SUPER_ADMIN=user@example.com
-```
+1. **Eén voor één** onder **Leden** of **Ledenbeheer**, met een tijdelijk
+   wachtwoord dat het lid bij de eerste keer inloggen vervangt.
+2. **Met een spreadsheet** onder **Importeren**. Geïmporteerde leden krijgen
+   geen wachtwoord en geen mail: laat ze **Wachtwoord vergeten?** gebruiken.
+3. **Met een uitnodiging**, voor wie al een account heeft bij een andere
+   vereniging op dezelfde installatie. De link is zeven dagen geldig.
 
-After setting this variable, restart the backend. The user will be added as a super admin on startup.
+Zie [PILOT_ONBOARDING.md](PILOT_ONBOARDING.md#3-leden-toegang-geven) voor de
+afweging en een voorbeeldbericht.
 
-### Via Database (Advanced)
+## Kaartverkoop en geld
 
-If you have direct database access:
+De kaartverkoop hoort bij de module **Kaartverkoop**, de rest van dit hoofdstuk
+deels bij **Boekhouding**.
 
-```sql
--- Find the user ID
-SELECT id, email FROM users WHERE email = 'user@example.com';
+**Betaaldienst.** Elke vereniging koppelt onder **Betalingen** haar eigen
+Mollie- of Stripe-account. Mollie heeft een test- en een livesleutel; bij Stripe
+hoort ook een webhook, waarvan het adres op het scherm staat.
 
--- Add as super admin
-INSERT INTO super_admins (id, user_id, permissions)
-VALUES (lower(hex(randomblob(16))), 'user-id-here', '["all"]');
-```
+**Toeslag per betaalmethode.** Je kunt transactiekosten doorberekenen. De koper
+ziet het bedrag vooraf en het telt mee op de factuur. Kijk na welke toeslagen
+wettelijk mogen.
 
-## Multi-Tenant Architecture
+**Factuur mailen.** Staat standaard uit. Doe het in deze volgorde:
 
-Tutti supports multiple organizations on a single installation. Each organization (association) has:
+1. Vul onder **Instellingen → Factuurgegevens** het adres, KvK- en btw-nummer in.
+2. Kies daar bij **Btw op kaarten** wat voor de vereniging geldt: 9% btw, de
+   kleineondernemersregeling, een vrijstelling, of geen btw-ondernemer. Zonder
+   keuze is het 9%. Weet je het niet, vraag het de penningmeester of de
+   Belastingdienst.
+3. Zet daarna onder **Betalingen** het mailen aan. Ontbreekt er iets, dan staat
+   het daar.
 
-- Its own members, instruments, and orchestras
-- Separate music library
-- Independent settings and branding
-- Optional music sharing with partner organizations
+De btw-keuze geldt voor nieuwe facturen; bestaande veranderen niet.
 
-### Data Isolation
+**Terugbetalen.** Je betaalt een hele bestelling, losse kaarten of een bedrag
+terug, nooit meer dan er betaald is. Kreeg de koper een factuur, dan volgt er
+vanzelf een creditfactuur.
 
-All data is filtered by `association_id` to ensure organizations cannot see each other's data:
+**Kortingscodes.** Een percentage of vast bedrag, met desgewenst een maximum,
+een grens per koper, een einddatum en één concert. Zet een gebruikte code liever
+uit dan dat je hem verwijdert.
 
-- Users belong to one primary association
-- Music pieces, rehearsals, concerts are scoped to associations
-- API endpoints automatically filter by the user's association
+**Boekhouding.** Bij **Nieuwe factuur** kies je per regel geen btw, 9% of 21%.
 
-### Multi-Association Access
+## Privacy
 
-Users can belong to multiple associations:
+- **Bewaartermijnen** kies je per soort gegevens onder **AVG-beheer →
+  Bewaring**. Je ziet vooraf hoeveel er verdwijnt, en opruimen is niet terug te
+  draaien. Bij 0 wordt er niets opgeruimd. Financiële gegevens blijven minstens
+  zeven jaar.
+- **Verwijderverzoeken** van leden komen binnen op dezelfde pagina.
+- **Leden** regelen zelf wie wat van hen ziet (**Privacy**) en downloaden hun
+  gegevens onder **Jouw gegevens**.
 
-- Switch between associations via the association switcher in the header
-- Each association has its own role for the user
-- Switching associations issues a new JWT token
+Zie [GDPR.md](GDPR.md).
 
-## Backup & Restore
+## Reservekopie en export
 
-Een reservekopie omvat de hele installatie: alle verenigingen samen. Daarom
-kan alleen een **superbeheerder** er een maken of terugzetten
-(`requireSuperAdmin` in `backend/src/routes/backup.ts`). Een
-verenigingsbeheerder kan wel de gegevens van de eigen vereniging downloaden,
-zonder geheimen en niet om terug te zetten; zie
-[BACKUP_RESTORE.md](./BACKUP_RESTORE.md#gegevens-van-één-vereniging).
+|                     | Gegevens van de vereniging                  | Reservekopie                                 |
+| ------------------- | ------------------------------------------- | -------------------------------------------- |
+| **Wie**             | Beheerder                                   | Superbeheerder                               |
+| **Waar**            | Dashboard, onder _Beheer_                   | Dashboard, onder _Beheer_                    |
+| **Wat**             | Alleen de eigen vereniging, zonder geheimen | De hele installatie, alle verenigingen samen |
+| **Terug te zetten** | Nee                                         | Ja, en dat overschrijft alles                |
 
-### Creating Backups
+De server maakt daarnaast zelf reservekopieën als dat is ingesteld. Hoe je dat
+regelt, controleert en terugzet, staat in
+[BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
-De superbeheerder vindt de kaart _Backup_ op het dashboard, onder
-_Beheer_:
+## Superbeheerder
 
-- Downloads a ZIP file containing the SQLite database and all uploaded files
-- Recommended before major changes or updates
+Bij de eerste start maakt Tutti een account aan dat beheerder én superbeheerder
+is:
 
-### Restoring Backups
+- **E-mail:** `admin@harmonie.nl`
+- **Wachtwoord:** de waarde van `ADMIN_INIT_PASSWORD`, of een willekeurig
+  wachtwoord in `data/admin-password.txt`. Bewaar het en verwijder dat bestand.
 
-To restore a backup:
+Onder **Beheer → Verenigingen** maakt een superbeheerder verenigingen aan,
+regelt de limieten per abonnement, wijst andere superbeheerders aan en ziet de
+**Achtergrondtaken**, met een knop om een mislukte taak opnieuw te proberen.
 
-1. Dashboard → _Beheer_ → _Backup_
-2. Upload the ZIP file
-3. Confirm the restore (this overwrites all data, for every association!)
+Is er geen superbeheerder meer die kan inloggen, zet dan `MAKE_SUPER_ADMIN` op
+het e-mailadres van een bestaand account en herstart de backend. Haal de
+variabele daarna weer weg.
 
-### Automated Backups
+## Verenigingen blijven gescheiden
 
-For production, set up automated backups:
+Eén installatie bedient meerdere verenigingen. Elke vereniging heeft eigen leden,
+muziek, instellingen en huisstijl, en ziet niets van een andere. Muziek delen kan
+alleen na een koppeling waar beide verenigingen aan meedoen; zie
+[PARTNERSCHAPPEN.md](PARTNERSCHAPPEN.md).
 
-- Use cron jobs to call the backup API endpoint
-- Store backups in external storage (S3, Google Cloud Storage, etc.)
+Een gebruiker kan bij meer dan één vereniging horen, met per vereniging een
+eigen rol, en wisselt bovenaan het scherm.
 
-## Environment Variables
+## Belangrijkste omgevingsvariabelen
 
-### Admin-Related Variables
+Alle variabelen staan met uitleg in
+[`backend/.env.example`](../backend/.env.example) en
+[SELF_HOSTING.md](SELF_HOSTING.md).
 
-| Variable              | Description                                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ADMIN_INIT_PASSWORD` | Set the initial admin password (instead of random generation)                                                                              |
-| `MAKE_SUPER_ADMIN`    | Email of user to promote to super admin on startup                                                                                         |
-| `JWT_SECRET`          | **Required in production** — secret for signing JWT tokens                                                                                 |
-| `ENCRYPTION_SECRET`   | **Required in production** — key for stored secrets (SMTP password, integration tokens, MFA, Mollie, Spond); must differ from `JWT_SECRET` |
-| `JWT_EXPIRES_IN`      | Token validity period (default: `7d`)                                                                                                      |
+| Variabele                      | Standaard | Betekenis                                                                                      |
+| ------------------------------ | --------- | ---------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                   | -         | **Verplicht in productie.** Ondertekent de aanmeldtokens                                       |
+| `ENCRYPTION_SECRET`            | -         | **Verplicht in productie.** Versleutelt opgeslagen geheimen; moet anders zijn dan `JWT_SECRET` |
+| `JWT_EXPIRES_IN`               | `7d`      | Hoe lang iemand ingelogd blijft                                                                |
+| `ADMIN_INIT_PASSWORD`          | -         | Wachtwoord van het eerste account                                                              |
+| `MAKE_SUPER_ADMIN`             | -         | Maakt dit account bij het opstarten superbeheerder                                             |
+| `RATE_LIMIT_WINDOW_MS`         | `900000`  | Tijdvak voor de verzoeklimiet (15 minuten)                                                     |
+| `RATE_LIMIT_MAX_REQUESTS`      | `1000`    | Verzoeken per tijdvak                                                                          |
+| `AUTH_RATE_LIMIT_MAX_REQUESTS` | `10`      | Aanmeldverzoeken per tijdvak                                                                   |
 
-### Security Variables
+## Als er iets niet werkt
 
-| Variable                       | Default  | Description                      |
-| ------------------------------ | -------- | -------------------------------- |
-| `RATE_LIMIT_WINDOW_MS`         | `900000` | Rate limit window in ms (15 min) |
-| `RATE_LIMIT_MAX_REQUESTS`      | `100`    | Max requests per window          |
-| `AUTH_RATE_LIMIT_MAX_REQUESTS` | `5`      | Max login attempts per window    |
+**Een lid kan niet inloggen.** Na een paar mislukte pogingen geldt een wachttijd
+die oploopt tot hooguit een kwartier en vanzelf verloopt. Je hoeft niets te
+deblokkeren.
 
-## Troubleshooting
+**Een lid is de telefoon met de authenticator-app kwijt.** Er is in Tutti geen
+knop waarmee een beheerder tweestapsverificatie van een ander uitzet, en het
+inlogscherm neemt nu alleen de zescijferige code aan, geen _recovery code_. Wie de
+server beheert, kan het in de database uitzetten (`mfa_enabled` en `mfa_secret`
+in de tabel `users`). Stop de backend daarvoor eerst: een draaiende backend
+schrijft zijn eigen kopie weer over het bestand heen.
 
-### "Super Admin Rechten Vereist" on Multi-Association Page
+**Er komt geen mail aan.** Verstuur een testmail onder **Instellingen → E-mail
+(SMTP)** en kijk bij **Onbezorgbare e-mailadressen**.
 
-This means your user is not in the `super_admins` table. Solutions:
+**Een onderdeel staat niet in het menu.** Kijk onder **Modules** of het aan
+staat, en of de rol van het lid erbij hoort.
 
-1. Set `MAKE_SUPER_ADMIN=your@email.com` in environment variables and redeploy
-2. Check backend logs for "Adding ... as super-admin" messages
+**"Superbeheerdersrechten vereist".** Die pagina is alleen voor
+superbeheerders; zie [hierboven](#superbeheerder).
 
-### User Cannot See Organization Data After Switching
+**Na het wisselen van vereniging staan er nog oude gegevens.** Herlaad de pagina
+met Ctrl+Shift+R. Helpt dat niet, log dan uit en weer in.
 
-This can be caused by cached data. Solutions:
-
-1. Hard refresh the browser (Ctrl+Shift+R)
-2. Clear localStorage: `localStorage.clear()` in browser console
-3. Log out and log back in
-
-### Cannot Create Music Lists / Orchestras Not Showing
-
-This is usually a caching issue after switching associations:
-
-1. The frontend clears cache on switch, but a hard refresh may help
-2. Check if orchestras exist for the current association in the database
+Meer in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

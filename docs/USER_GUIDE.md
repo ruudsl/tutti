@@ -1,18 +1,25 @@
-# Gebruikershandleiding Harmonie
+# Gebruikershandleiding Tutti
 
-Welkom bij Harmonie, de complete beheer-app voor muziekverenigingen. Deze handleiding helpt je om snel aan de slag te gaan met alle functies.
+Welkom bij Tutti, de app van je muziekvereniging voor bladmuziek, repetities,
+concerten en alles eromheen. Deze handleiding is voor leden. Beheer je de
+vereniging, kijk dan ook in de [beheerhandleiding](ADMIN.md).
+
+Niet elke vereniging gebruikt alles. De beheerder zet onderdelen als
+peilingen, taken, kaartverkoop en de wiki zelf aan of uit. Zie je iets uit deze
+handleiding niet in je menu, dan staat het bij jouw vereniging uit of hoort het
+niet bij jouw rol.
 
 ## Inhoudsopgave
 
 1. [Aan de slag](#aan-de-slag)
-2. [Dashboard overzicht](#dashboard-overzicht)
-3. [Mijn Muziek](#mijn-muziek)
+2. [Het dashboard](#het-dashboard)
+3. [Mijn muziek](#mijn-muziek)
 4. [Repetities en beschikbaarheid](#repetities-en-beschikbaarheid)
-5. [Concerten en kaartverkoop](#concerten-en-kaartverkoop)
+5. [Concerten en kaarten](#concerten-en-kaarten)
 6. [Communicatie](#communicatie)
-7. [Instellingen en profiel](#instellingen-en-profiel)
-8. [Offline gebruik](#offline-gebruik)
-9. [Tips en tricks](#tips-en-tricks)
+7. [Profiel, privacy en je gegevens](#profiel-privacy-en-je-gegevens)
+8. [Zonder internet](#zonder-internet)
+9. [Handig om te weten](#handig-om-te-weten)
 
 ---
 
@@ -20,349 +27,286 @@ Welkom bij Harmonie, de complete beheer-app voor muziekverenigingen. Deze handle
 
 ### Inloggen
 
-1. Ga naar de app via de link die je van je vereniging hebt ontvangen
-2. Vul je e-mailadres en wachtwoord in
-3. Klik op **Inloggen**
+1. Open de link die je van je vereniging kreeg.
+2. Vul je e-mailadres en wachtwoord in.
+3. Klik op **Inloggen**.
 
-Als je vereniging Microsoft-integratie heeft ingeschakeld, kun je ook inloggen via **Inloggen met Microsoft**.
+Gebruikt je vereniging Microsoft 365, dan kan het ook met **Inloggen met
+Microsoft**.
 
-### Twee-factor authenticatie (MFA)
+Kreeg je een tijdelijk wachtwoord van de beheerder, dan kies je na de eerste
+keer inloggen meteen een eigen wachtwoord. Kreeg je geen wachtwoord, gebruik dan
+**Wachtwoord vergeten?** om er zelf een te kiezen.
 
-Als MFA is ingeschakeld voor je account:
+### Tweestapsverificatie
 
-1. Open je authenticator app (zoals Google Authenticator of Authy)
-2. Voer de 6-cijferige code in
-3. Klik op **Verifieren**
+Heb je tweestapsverificatie (MFA) aan staan, dan vraagt Tutti na je wachtwoord
+om een code:
+
+1. Open je authenticator-app, bijvoorbeeld Google Authenticator of Authy.
+2. Vul de zescijferige code in.
+3. Klik op **Verifiëren**.
+
+Je vereniging kan tweestapsverificatie verplicht stellen. Je komt dan na het
+inloggen eerst op je profiel om het in te stellen; daarna werkt de rest weer.
 
 ### Wachtwoord vergeten
 
-1. Klik op **Wachtwoord vergeten?** op de inlogpagina
-2. Vul je e-mailadres in
-3. Je ontvangt een e-mail met een herstel link (controleer ook je spam folder)
-4. Klik op de link en kies een nieuw wachtwoord (minimaal 8 tekens)
+1. Klik op **Wachtwoord vergeten?** op de inlogpagina.
+2. Vul je e-mailadres in.
+3. Open de link in de mail die je krijgt. Kijk ook in je spammap.
+4. Kies een nieuw wachtwoord van minimaal 8 tekens.
+
+Komt er geen mail, vraag dan je beheerder of e-mail voor de vereniging is
+ingesteld.
+
+### Uitnodiging voor een tweede vereniging
+
+Speel je bij twee verenigingen die Tutti op dezelfde installatie gebruiken, dan
+kan de tweede je een uitnodiging sturen. Open de link, log in met het adres
+waarop je de uitnodiging kreeg en neem hem aan. Daarna wissel je bovenaan het
+scherm van vereniging.
 
 ---
 
-## Dashboard overzicht
+## Het dashboard
 
-Na het inloggen kom je op het dashboard. Hier vind je:
+Na het inloggen kom je op het dashboard. Daar staan onder meer:
 
-### Welkomstblok
+- **Komende repetities**, met twee knoppen: **Aanmelden** en **Afmelden**
+- **Nieuwe muziek** en **Recente activiteit**
+- **Mijn muzieklijsten**
+- **Mijn taken** en **Oefenvoortgang**, als je vereniging die gebruikt
+- **Accountbeveiliging**, waar je tweestapsverificatie aanzet
 
-- Je naam en rol binnen de vereniging
-- Snelle toegang tot je profiel
+### Het dashboard aanpassen
 
-### Mijn Orkesten
+1. Klik rechtsboven op **Aanpassen**.
+2. Sleep blokken naar een andere plek, maak ze groter of kleiner, of verberg ze.
+3. Klik op **Klaar**.
 
-- Overzicht van de orkesten waarvan je lid bent
-- Klik op een orkest om direct naar de muziek te gaan
-
-### Mijn Instrumenten
-
-- Je toegewezen instrumenten met stemming en sleutel
-- Dit bepaalt welke bladmuziek je te zien krijgt
-
-### Aankomende repetities
-
-- De eerstvolgende repetities op een rij
-- Je kunt direct je beschikbaarheid aangeven
-
-### Recente activiteit
-
-- Nieuw toegevoegde muziek
-- Wijzigingen in repetities
-- Berichten en meldingen
-
-### Dashboard aanpassen
-
-- Klik op **Aanpassen** (rechtsboven)
-- Sleep widgets om ze te verplaatsen
-- Verberg of toon widgets naar wens
-- Klik op **Klaar** om op te slaan
+Met **Reset** krijg je de oorspronkelijke indeling terug.
 
 ---
 
-## Mijn Muziek
+## Mijn muziek
 
-Dit is je persoonlijke muziekbibliotheek, gefilterd op jouw instrumenten.
+Onder **Mijn muziek** staat de bladmuziek die bij jouw instrumenten en orkesten
+hoort.
 
-### Bladmuziek bekijken
+### Bladmuziek openen
 
-1. Ga naar **Mijn Muziek** in het menu
-2. Je ziet alle muzieklijsten (concertprogramma's, repertoire) waartoe je toegang hebt
-3. Klik op een lijst om de stukken te bekijken
-4. Klik op een titel om de partijen te zien
-5. Klik op een partij om de PDF te openen
+1. Kies een muzieklijst, bijvoorbeeld een concertprogramma.
+2. Klik op een titel om de partijen te zien.
+3. Open een partij. In de weergave kun je zoomen, bladeren en het volledige
+   scherm gebruiken.
 
-### Bladmuziek downloaden
+### Downloaden en bewaren
 
-- **Enkel stuk**: Klik op de download-knop naast een partij
-- **Hele titel**: Klik op "Download alle partijen" om alle relevante partijen in een ZIP te krijgen
-- **Hele lijst**: Download alle stukken van een concertprogramma in een keer
+- De downloadknop bij een partij haalt die ene partij op.
+- **Alles downloaden** geeft een zip met al jouw partijen van de lijst, in de
+  volgorde van de lijst.
+- **Offline beschikbaar maken** bewaart de lijst op dit apparaat, zodat je hem
+  zonder internet kunt openen.
 
-### Favorieten
+### Aantekeningen
 
-- Klik op het hartje bij een muziekstuk om het als favoriet te markeren
-- Favorieten verschijnen bovenaan en zijn snel terug te vinden
-- Handig voor stukken waar je veel mee oefent
+Je kunt op de bladmuziek tekenen, markeren, tekst typen en muziektekens
+plaatsen. Je aantekeningen horen bij je account: je ziet ze ook op een ander
+apparaat. Maak je ze zonder verbinding, dan gaan ze naar de server zodra je weer
+online bent.
 
-### Zoeken en filteren
+### Een fout melden
 
-- Gebruik de zoekbalk om op titel of componist te zoeken
-- Filter op genre, moeilijkheidsgraad of orkest
-- Sorteer op titel, datum toegevoegd of componist
+Staat er een verkeerde noot of mist er een pagina?
 
-### PDF weergave
+1. Klik bij de partij op het pictogram **Fout melden**.
+2. Vul zo mogelijk de pagina en de maat in, en beschrijf wat er mis is.
+3. Klik op **Melding versturen**.
 
-De ingebouwde PDF viewer biedt:
-
-- Zoomen met pinch of knoppen
-- Volledig scherm weergave
-- Navigeren tussen pagina's
-- Annotaties toevoegen (afhankelijk van rechten)
+Onder **Meldkamer** volg je wat er met je melding gebeurt: open, in behandeling,
+opgelost of afgewezen.
 
 ---
 
 ## Repetities en beschikbaarheid
 
-### Repetitie overzicht
+### Aan- en afmelden
 
-Ga naar **Repetities** in het menu om te zien:
+Klik bij een komende repetitie op **Aanmelden** of **Afmelden**, in de lijst
+onder **Repetities** of op het dashboard. Je keuze is meteen zichtbaar en je
+kunt hem later wijzigen. Een vervallen repetitie is als zodanig te herkennen.
 
-- Datum, tijd en locatie
-- Type (regulier, extra, geannuleerd)
-- Aanwezigheidspercentage
-- Te oefenen stukken
+Open een repetitie om de locatie, het repertoire en de aanwijzingen van de
+dirigent te zien.
 
-### Beschikbaarheid doorgeven
+Je vereniging kan een herinnering sturen als je nog niet reageerde. Je krijgt er
+hooguit één per repetitie.
 
-1. Klik op een repetitie
-2. Geef je status aan:
-   - **Aanwezig** - Je komt
-   - **Afwezig** - Je kunt niet komen
-   - **Misschien** - Je weet het nog niet
-3. Voeg eventueel een toelichting toe
-4. Je wijziging wordt automatisch opgeslagen
+### Beschikbaarheid
 
-### Bulk beschikbaarheid
+Onder **Beschikbaarheid** geef je per datum aan of je kunt: **Beschikbaar**,
+**Niet beschikbaar** of **Misschien**. Dat staat los van het aanmelden voor een
+repetitie, en helpt bij het plannen van concerten en extra repetities. Met
+**Snel instellen voor alle weekdagen** doe je een hele reeks tegelijk.
 
-Voor meerdere data tegelijk:
+### Repetities in je eigen agenda
 
-1. Ga naar **Beschikbaarheid** in het menu
-2. Selecteer de periode
-3. Geef voor elke datum je status aan
-4. Klik op **Opslaan**
-
-### Repetitieschema
-
-- Bekijk het standaard repetitierooster per orkest
-- Vakanties worden automatisch weergegeven
-- Geannuleerde repetities zijn duidelijk gemarkeerd
+Met de agendakoppeling op je profiel en bij Repetities zie je de repetities en
+concerten in de agenda op je telefoon of computer.
 
 ---
 
-## Concerten en kaartverkoop
+## Concerten en kaarten
 
-### Concert overzicht
+### Kaarten kopen
 
-Ga naar **Concerten** om te zien:
+Verkoopt je vereniging kaarten via Tutti, dan deelt ze een link naar de
+verkooppagina van het concert. Een account is daarvoor niet nodig.
 
-- Datum en locatie
-- Programma (repertoire)
-- Je rol in het concert
+1. Kies het soort kaart en het aantal.
+2. Vul je naam en e-mailadres in, en een **kortingscode** als je die hebt. De
+   korting gaat van de kaarten af, niet van de servicekosten.
+3. Kies een betaalmethode. Rekent de vereniging daar kosten voor, dan staan die
+   erbij en tellen ze mee in het totaal.
+4. Klik op **Bestelling plaatsen** en betaal.
 
-### Concertprogramma bekijken
+Daarna kom je op een pagina met de stand van je betaling, je bestelnummer en je
+kaarten. Bewaar de link: je kunt die pagina later opnieuw openen. De kaarten
+komen ook per e-mail.
 
-1. Klik op een concert
-2. Bekijk het volledige programma
-3. Download de benodigde bladmuziek direct
+### Mijn tickets
 
-### Kaartjes kopen
-
-Als je vereniging kaartverkoop heeft ingeschakeld:
-
-1. Klik op **Tickets kopen** bij het concert
-2. Selecteer het type kaartje en aantal
-3. Vul je gegevens in
-4. Kies een betaalmethode
-5. Na betaling ontvang je de tickets per e-mail
-
-### Mijn Tickets
-
-Ga naar **Mijn Tickets** om:
-
-- Je gekochte kaartjes te bekijken
-- QR-codes te tonen (digitaal of om af te drukken)
-- Kaartjes over te dragen naar iemand anders
+Onder **Mijn tickets** vind je de kaarten die je als lid kocht. Je toont er de
+QR-code voor bij de ingang, drukt een kaart af of draagt hem over aan iemand
+anders.
 
 ---
 
 ## Communicatie
 
-### Berichten
+Al deze onderdelen kan de vereniging uitzetten.
 
-Onder **Berichten** in het menu vind je:
+- **Berichten** - nieuws en mededelingen, met categorieën om op te filteren.
+- **Peilingen** - breng je stem uit op een vraag of een datum. Sommige
+  peilingen zijn anoniem.
+- **Taken** - wat er aan jou is toegewezen. Zet een taak op **Afgerond** als
+  hij klaar is, of schrijf er een reactie bij.
+- **Wiki** - afspraken, handleidingen en andere vaste informatie.
+- **Smoelenboek** - wie er in de vereniging zitten, met foto en instrument voor
+  zover leden dat laten zien. Van hieruit start je ook een chat.
 
-- Nieuwsberichten van het bestuur
-- Aankondigingen over concerten en repetities
-- Categorieen om berichten te filteren
+### Meldingen
 
-### Peilingen
-
-Neem deel aan verenigingspeilingen:
-
-1. Ga naar **Peilingen**
-2. Bekijk openstaande peilingen
-3. Breng je stem uit
-4. Bekijk (indien toegestaan) de resultaten
-
-### Taken
-
-Als er taken aan je zijn toegewezen:
-
-1. Ga naar **Taken**
-2. Bekijk je openstaande taken
-3. Markeer taken als voltooid wanneer je klaar bent
-4. Voeg opmerkingen toe indien nodig
-
-### Notificaties
-
-- Push-meldingen ontvangen (zie [Offline gebruik](#offline-gebruik))
-- E-mail notificaties instellen via **Profiel > Meldingsvoorkeuren**
-- Keuze per type melding: nieuwe muziek, repetitiewijzigingen, chatberichten, etc.
+Op je **Profiel**, bij **Notificatie voorkeuren**, kies je hoe Tutti je
+bereikt: e-mail, pushmeldingen, WhatsApp of Telegram. Kanalen die je vereniging
+niet heeft ingesteld, staan er als _niet geconfigureerd_. Per soort zet je
+meldingen aan of uit: nieuwe muziek, wijzigingen in repetities, de opstelling,
+chatberichten, oefenherinneringen en concertherinneringen.
 
 ---
 
-## Instellingen en profiel
+## Profiel, privacy en je gegevens
 
-### Profiel bewerken
+### Profiel
 
-Ga naar **Profiel** om:
+Onder **Profiel** vind je:
 
-- Je naam en foto aan te passen
-- Je e-mailadres te bekijken
-- Je rol te zien
+- je naam, e-mailadres en rol; klopt er iets niet, vraag je beheerder dan om het
+  aan te passen
+- **Taal**: Nederlands, Engels of Duits. De keuze hoort bij je account en geldt
+  op elk apparaat, ook voor meldingen en mail
+- **Wachtwoord wijzigen**
+- **Actieve sessies**: op welke apparaten je bent ingelogd, met een knop om er
+  een te beëindigen
+- **Geleende bladmuziek**, met de datum waarop die terug moet
 
-### Wachtwoord wijzigen
+### Tweestapsverificatie aanzetten
 
-1. Ga naar **Profiel**
-2. Scroll naar **Wachtwoord wijzigen**
-3. Vul je huidige wachtwoord in
-4. Kies een nieuw wachtwoord (min. 8 tekens)
-5. Bevestig en klik op **Opslaan**
+1. Ga naar **Dashboard → Accountbeveiliging** of naar je **Profiel**.
+2. Scan de QR-code met je authenticator-app.
+3. Vul de zescijferige code in.
+4. Bewaar daarna de toegang tot je authenticator-app goed, bijvoorbeeld met de
+   back-up van die app zelf.
 
-### MFA instellen
+Via het dashboard krijg je ook **recovery codes** te zien. Het inlogscherm neemt
+op dit moment alleen de zescijferige code aan. Ben je je telefoon kwijt, neem dan
+contact op met je beheerder.
 
-Voor extra beveiliging:
+### Privacy
 
-1. Ga naar **Profiel > Twee-factor authenticatie**
-2. Klik op **MFA instellen**
-3. Scan de QR-code met je authenticator app
-4. Voer de verificatiecode in
-5. MFA is nu actief
+Onder **Privacy** kies je per gegeven wie het ziet: alleen beheerders,
+commissieleden, je orkest, je sectie of alle leden. Dat gaat over je
+telefoonnummer, adres, geboortedatum, profielfoto, instrumenten en meer. De
+vereniging kan sommige gegevens verplicht stellen; die staan er als _Verplicht_.
 
-### Taal instellen
+### Jouw gegevens
 
-- Nederlands, Engels en Duits worden ondersteund
-- Wijzig via **Profiel > Taal**
-
-### Privacy-instellingen
-
-Onder **Profiel > Privacy** kun je instellen:
-
-- Wie je contactgegevens kan zien
-- Of je zichtbaar bent in het smoelenboek
-- Welke informatie je deelt met commissieleden
+Onder **Jouw gegevens** zie je wat Tutti over je bewaart, download je alles in
+één keer, of vraag je om je gegevens te laten verwijderen.
 
 ---
 
-## Offline gebruik
+## Zonder internet
 
-Harmonie werkt ook zonder internetverbinding. Dit is handig tijdens repetities of concerten.
+Handig in een kerk of zaal met slecht bereik: elke pagina van Tutti opent ook
+zonder verbinding, met wat er eerder is opgehaald. Bovenaan zie je dat je
+offline bent.
 
-### Wat werkt offline
+| Zonder verbinding werkt                     | Hiervoor heb je verbinding nodig                      |
+| ------------------------------------------- | ----------------------------------------------------- |
+| Pagina's bekijken die je eerder opende      | Aan- en afmelden, beschikbaarheid doorgeven           |
+| Bladmuziek die je eerder opende of bewaarde | Bladmuziek die je nog niet eerder opende              |
+| Aantekeningen maken op die bladmuziek       | Stemmen, reageren, een fout melden, kaarten bestellen |
 
-- Bladmuziek bekijken (indien eerder geladen)
-- Dashboard bekijken
-- Eerder geladen gegevens raadplegen
+**Voor een concert:** open de lijst terwijl je internet hebt en klik op
+**Offline beschikbaar maken**.
 
-### Gegevens vooraf laden
+Uitloggen wist alles wat op het apparaat is bewaard. Log dus niet uit vlak voor
+een optreden zonder internet.
 
-1. Open de pagina's en muziek die je nodig hebt terwijl je online bent
-2. De app slaat deze automatisch op voor offline gebruik
-3. Een indicatortje toont wanneer je offline bent
-
-### Synchroniseren
-
-- Wanneer je weer online komt, synchroniseert de app automatisch
-- Wijzigingen die je offline maakte worden verzonden
-- Je ziet een melding wanneer de synchronisatie voltooid is
-
-Zie ook: [PWA Installatie](MOBILE_APP.md) voor het installeren als app op je telefoon.
+Tutti als app op je telefoon zetten: zie [MOBILE_APP.md](MOBILE_APP.md).
 
 ---
 
-## Tips en tricks
+## Handig om te weten
+
+### Zoeken
+
+Druk op **Ctrl+K** (Mac: **Cmd+K**) of klik op het vergrootglas. Je zoekt in
+muziek, leden, orkesten, lijsten, repetities, concerten, taken, wiki en
+berichten. Je vindt alleen wat je ook mag openen.
 
 ### Sneltoetsen
 
-Gebruik sneltoetsen om sneller te werken. Druk op **?** om alle sneltoetsen te bekijken.
-Zie ook: [KEYBOARD_SHORTCUTS.md](KEYBOARD_SHORTCUTS.md)
+| Toets           | Doet                   |
+| --------------- | ---------------------- |
+| **?**           | Alle sneltoetsen tonen |
+| **G** dan **H** | Naar het dashboard     |
+| **G** dan **M** | Naar Mijn muziek       |
+| **G** dan **R** | Naar Repetities        |
+| **Esc**         | Een venster sluiten    |
 
-Enkele handige sneltoetsen:
+Alle sneltoetsen: [KEYBOARD_SHORTCUTS.md](KEYBOARD_SHORTCUTS.md).
 
-- **G H** - Ga naar Dashboard (Home)
-- **G M** - Ga naar Mijn Muziek
-- **G R** - Ga naar Repetities
-- **Ctrl+K** / **Cmd+K** - Open snel zoeken
-- **Esc** - Sluit dialoog
+### Metronoom, stemapparaat en stemfluit
 
-### Snel zoeken
+Die staan onder **Tools**. Het stemapparaat heeft toegang tot je microfoon nodig.
 
-Druk op **Ctrl+K** (Windows) of **Cmd+K** (Mac) om de snelzoekfunctie te openen:
+### Oefenen bijhouden
 
-- Zoek naar muziekstukken, leden, repetities
-- Navigeer snel naar elke pagina
-- Typ en selecteer met pijltjestoetsen
+Gebruikt je vereniging **Oefenen**, dan log je daar hoe lang je oefende, stel je
+een dagelijks of wekelijks doel in en zie je je voortgang.
 
-### Recent bekeken
+### Op een telefoon
 
-- Je recent bekeken items staan in de zijbalk
-- Handig om snel terug te navigeren naar waar je was
-
-### Favorieten gebruiken
-
-- Markeer veelgebruikte stukken als favoriet
-- Ze verschijnen apart en zijn altijd snel vindbaar
-
-### PDF annotaties
-
-Tijdens het bekijken van bladmuziek kun je:
-
-- Notities toevoegen
-- Markeringen maken
-- Deze worden lokaal opgeslagen
-
-### Metronoom en stemapparaat
-
-Onder **Tools** vind je:
-
-- Een metronoom om op tempo te oefenen
-- Een stemapparaat om je instrument te stemmen
-
-### Problemen melden
-
-Zie je een fout in de bladmuziek (verkeerde noten, ontbrekende pagina's)?
-
-1. Open het muziekstuk
-2. Klik op **Melding maken**
-3. Beschrijf het probleem
-4. De muziekcommissie wordt op de hoogte gesteld
+Alle pagina's passen op een telefoon. Tabellen staan er in blokken, met de naam
+van de kolom boven elke waarde.
 
 ---
 
 ## Hulp nodig?
 
-- Neem contact op met je verenigingsbeheerder
-- Bekijk de **Changelog** voor nieuwe functies
-- Druk op **?** voor sneltoetsen hulp
+- Vraag het de beheerder van je vereniging.
+- Kijk in de app onder **Handleiding**, of kies **Start rondleiding**.
+- Lees de [veelgestelde vragen](FAQ.md).
