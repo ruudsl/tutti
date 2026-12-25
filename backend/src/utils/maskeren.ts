@@ -39,6 +39,20 @@ export function isGeheimeSleutel(sleutel: string): boolean {
 }
 
 /**
+ * Verbergt geheimen in de querystring van een adres.
+ *
+ * Een downloadlink, agendafeed of herstellink draagt zijn token in het adres
+ * zelf. Dat is één tekst, dus de controle op sleutelnamen ziet het niet. `code`
+ * is alleen hier geheim (inloggen via een ander account); als sleutel in een
+ * object is het meestal een foutcode.
+ */
+export function maskeerAdres(tekst: string): string {
+  return tekst.replace(/([?&])([\w.%[\]-]+)=([^&#\s"'<>]+)/g, (heel, voor: string, naam: string) =>
+    isGeheimeSleutel(naam) || naam === 'code' ? `${voor}${naam}=${WEGGELATEN}` : heel,
+  );
+}
+
+/**
  * Loop recursief door `waarde` en roep `blad` aan op elke waarde die geen
  * object of lijst is. Geheime sleutels worden onderweg vervangen, gevaarlijke
  * sleutels overgeslagen, en een Error wordt een gewoon object met naam,
@@ -101,9 +115,17 @@ export function maskeerEmail(tekst: string): string {
 }
 
 /**
+ * Losse tekst zoals die in een logregel mag: e-mailadressen afgekort, en geen
+ * geheimen in webadressen.
+ */
+export function maskeerTekst(tekst: string): string {
+  return maskeerAdres(maskeerEmail(tekst));
+}
+
+/**
  * Wat er in een logregel mag: geen geheimen, en e-mailadressen afgekort. Werkt
- * op elke waarde; tekst wordt alleen op e-mailadressen nagekeken.
+ * op elke waarde.
  */
 export function maskeerVoorLog(waarde: unknown): unknown {
-  return loop(waarde, 0, (w) => (typeof w === 'string' ? maskeerEmail(w) : w), new WeakSet());
+  return loop(waarde, 0, (w) => (typeof w === 'string' ? maskeerTekst(w) : w), new WeakSet());
 }

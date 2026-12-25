@@ -166,6 +166,23 @@ describe('Sentry', () => {
     expect(uit.user!.email).toBe('l***@example.org');
   });
 
+  it('verbergt geheimen die in een webadres staan', () => {
+    const adres = 'https://tutti.example/api/calendar/feed/u1?token=geheim-a&maand=3';
+    const gebeurtenis = {
+      type: undefined,
+      message: `ophalen van ${adres} mislukt`,
+      request: { url: adres, query_string: 'token=geheim-a&maand=3', headers: { referer: adres } },
+      contexts: { request: { url: '/api/auth/social/google/callback?code=geheim-b&state=x' } },
+      breadcrumbs: [{ category: 'http', data: { url: adres } }],
+      exception: { values: [{ type: 'Error', value: `404 op ${adres}` }] },
+    } as unknown as ErrorEvent;
+
+    const uit = filterSentryGebeurtenis(gebeurtenis);
+
+    expect(JSON.stringify(uit)).not.toContain('geheim');
+    expect(uit.request!.query_string).toBe('token=[weggelaten]&maand=3');
+  });
+
   it('stuurt een aanvraag als tekst die geen JSON is niet mee, en gooit niet', () => {
     const gebeurtenis = { type: undefined, request: { data: 'password=geheim&naam=jan' } } as unknown as ErrorEvent;
 

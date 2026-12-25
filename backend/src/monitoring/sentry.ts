@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/node';
 import { Request, Response, NextFunction, ErrorRequestHandler } from 'express';
 import config from '../config';
 import logger from '../logging/logger';
-import { maskeerEmail, maskeerGeheimen, maskeerVoorLog } from '../utils/maskeren';
+import { maskeerEmail, maskeerGeheimen, maskeerTekst, maskeerVoorLog } from '../utils/maskeren';
 
 // Extended config type for Sentry DSN
 interface SentryConfig {
@@ -25,9 +25,13 @@ const extendedConfig = config as typeof config & SentryConfig;
 export function filterSentryGebeurtenis<T extends Sentry.ErrorEvent>(event: T): T {
   const verzoek = event.request;
   if (verzoek) {
-    if (verzoek.headers) verzoek.headers = maskeerGeheimen(verzoek.headers) as typeof verzoek.headers;
+    if (verzoek.headers) verzoek.headers = maskeerVoorLog(verzoek.headers) as typeof verzoek.headers;
     if (verzoek.cookies) verzoek.cookies = maskeerGeheimen(verzoek.cookies) as typeof verzoek.cookies;
-    if (typeof verzoek.query_string === 'object' && verzoek.query_string !== null) {
+    if (verzoek.url) verzoek.url = maskeerTekst(verzoek.url);
+    if (typeof verzoek.query_string === 'string') {
+      // Met een vraagteken ervoor is het een adres, en dan zijn de namen te herkennen.
+      verzoek.query_string = maskeerTekst(`?${verzoek.query_string.replace(/^\?/, '')}`).slice(1);
+    } else if (verzoek.query_string) {
       verzoek.query_string = maskeerVoorLog(verzoek.query_string) as typeof verzoek.query_string;
     }
     if (verzoek.data !== undefined) {
@@ -49,12 +53,15 @@ export function filterSentryGebeurtenis<T extends Sentry.ErrorEvent>(event: T): 
   if (event.breadcrumbs) {
     event.breadcrumbs = event.breadcrumbs.map((kruimel) => ({
       ...kruimel,
-      message: typeof kruimel.message === 'string' ? maskeerEmail(kruimel.message) : kruimel.message,
+      message: typeof kruimel.message === 'string' ? maskeerTekst(kruimel.message) : kruimel.message,
       data: kruimel.data ? (maskeerVoorLog(kruimel.data) as typeof kruimel.data) : kruimel.data,
     }));
   }
   if (event.user?.email) event.user.email = maskeerEmail(event.user.email);
-  if (typeof event.message === 'string') event.message = maskeerEmail(event.message);
+  if (typeof event.message === 'string') event.message = maskeerTekst(event.message);
+  for (const fout of event.exception?.values ?? []) {
+    if (fout.value) fout.value = maskeerTekst(fout.value);
+  }
 
   return event;
 }

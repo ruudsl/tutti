@@ -1,5 +1,5 @@
 import winston from 'winston';
-import { isGeheimeSleutel, maskeerEmail, maskeerVoorLog, WEGGELATEN } from '../utils/maskeren';
+import { isGeheimeSleutel, maskeerTekst, maskeerVoorLog, WEGGELATEN } from '../utils/maskeren';
 
 /**
  * Een melding blijft één regel. Een regeleinde uit invoer (`%0A` in een adres)
@@ -28,7 +28,7 @@ export const maskeerFormaat = winston.format((info) => {
     if (sleutel === 'level') continue;
     const waarde = regel[sleutel];
     if (sleutel === 'message') {
-      regel.message = typeof waarde === 'string' ? opEenRegel(maskeerEmail(waarde)) : maskeerVoorLog(waarde);
+      regel.message = typeof waarde === 'string' ? opEenRegel(maskeerTekst(waarde)) : maskeerVoorLog(waarde);
     } else if (isGeheimeSleutel(sleutel)) {
       regel[sleutel] = WEGGELATEN;
     } else {
