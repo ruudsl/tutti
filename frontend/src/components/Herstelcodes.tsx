@@ -43,7 +43,7 @@ export function Herstelcodes({ codes, onClose }: HerstelcodesProps) {
           gap: '0.5rem',
           marginBottom: '1rem',
           padding: '0.75rem',
-          background: 'var(--bg-light, #f5f5f5)',
+          background: 'var(--surface-hover)',
           borderRadius: '6px',
         }}
       >

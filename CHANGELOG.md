@@ -146,6 +146,7 @@ Uit de eigen beveiligingsreview van september:
 - **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
 - **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
 - **Offline opslag laat je bewaarde bladmuziek zien.** De lijst bleef leeg, en **Alles wissen** liet de bladmuziek staan. Het onderdeel staat nu ook op je profiel, zodat ook leden erbij kunnen.
+- **Randen en achtergronden die ontbraken, zijn er weer.** Op zo'n vijftig plekken verwees de opmaak naar een kleur die niet bestond. Het duidelijkst zie je het op de pagina waar bezoekers kaarten kopen.
 - **Uploads boven 1 MB werken in de Docker-opstelling zonder Traefik**, en `.env.example` werkt zonder aanpassing met `docker compose`.
 - **Kleinere punten:** pushmeldingen tonen het icoon van de app, en bij Mijn muziek staat "1 titel" in plaats van "1 titels".
 - **Een poster downloaden geeft de hele poster.** Op de afbeelding stond maar een kwart. De PDF-knop geeft nu ook echt een PDF; daar kwam een PNG uit.

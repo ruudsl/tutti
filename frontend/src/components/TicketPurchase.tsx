@@ -282,7 +282,7 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
               flex: 1,
               textAlign: 'center',
               padding: '0.5rem',
-              borderBottom: `3px solid ${step === s || (s === 'select' && step !== 'select') || (s === 'checkout' && (step === 'payment' || step === 'complete')) ? 'var(--primary)' : 'var(--border-color)'}`,
+              borderBottom: `3px solid ${step === s || (s === 'select' && step !== 'select') || (s === 'checkout' && (step === 'payment' || step === 'complete')) ? 'var(--primary)' : 'var(--border)'}`,
               color: step === s ? 'var(--primary)' : 'var(--text-light)',
             }}
           >
@@ -362,7 +362,7 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
 
               {/* Order Summary */}
               {totalTickets > 0 && (
-                <div className="card" style={{ backgroundColor: 'var(--surface-color)', marginTop: '1rem' }}>
+                <div className="card" style={{ backgroundColor: 'var(--surface)', marginTop: '1rem' }}>
                   <div className="card-body">
                     <h4>{t('tickets.orderSummary')}</h4>
                     {selectedItems.map(({ ticketType, quantity }) => (
@@ -526,10 +526,7 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
           </div>
 
           {/* Order Summary */}
-          <div
-            className="card"
-            style={{ backgroundColor: 'var(--surface-color)', marginTop: '1rem', marginBottom: '1rem' }}
-          >
+          <div className="card" style={{ backgroundColor: 'var(--surface)', marginTop: '1rem', marginBottom: '1rem' }}>
             <div className="card-body">
               <h4>{t('tickets.orderSummary')}</h4>
               {selectedItems.map(({ ticketType, quantity }) => (

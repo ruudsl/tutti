@@ -336,7 +336,7 @@ export default function Onboarding() {
             <span
               style={{
                 marginLeft: '0.5rem',
-                background: 'var(--text-secondary)',
+                background: 'var(--text-light)',
                 color: 'white',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
@@ -549,11 +549,11 @@ export default function Onboarding() {
                           width: '80px',
                           height: '80px',
                           borderRadius: '50%',
-                          background: 'var(--bg-secondary)',
+                          background: 'var(--surface-hover)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: 'var(--text-secondary)',
+                          color: 'var(--text-light)',
                         }}
                       >
                         ?
@@ -618,7 +618,7 @@ export default function Onboarding() {
 
                     <div
                       style={{
-                        background: 'var(--bg-secondary)',
+                        background: 'var(--surface-hover)',
                         padding: '1rem',
                         borderRadius: '0.5rem',
                         marginBottom: '1rem',
@@ -844,7 +844,7 @@ export default function Onboarding() {
             {/* Add new mapping form */}
             <div
               style={{
-                background: 'var(--bg-secondary)',
+                background: 'var(--surface-hover)',
                 padding: '1rem',
                 borderRadius: '0.5rem',
                 marginBottom: '1rem',

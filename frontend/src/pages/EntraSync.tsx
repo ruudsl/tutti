@@ -293,8 +293,8 @@ export default function EntraSync() {
         <h1>{t('entraSync.title')}</h1>
         <div className="card">
           <div className="card-body">
-            <p style={{ color: 'var(--text-secondary)' }}>{t('entraSync.notConfigured')}</p>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+            <p style={{ color: 'var(--text-light)' }}>{t('entraSync.notConfigured')}</p>
+            <p style={{ color: 'var(--text-light)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
               {t('entraSync.configureInSettings')}
             </p>
           </div>
@@ -393,7 +393,7 @@ export default function EntraSync() {
             {selectedUserIds.size > 0 && (
               <div
                 className="flex gap-2 mb-3 items-center"
-                style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '0.5rem' }}
+                style={{ background: 'var(--surface-hover)', padding: '0.75rem', borderRadius: '0.5rem' }}
               >
                 <span>{t('entraSync.selectedCount', { count: selectedUserIds.size })}</span>
                 <button className="btn btn-primary btn-sm" onClick={handleImportSelected} disabled={isImporting}>
@@ -441,7 +441,7 @@ export default function EntraSync() {
 
             {/* Stats */}
             {entraData && (
-              <div className="flex gap-3 mb-3" style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              <div className="flex gap-3 mb-3" style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>
                 <span>{t('entraSync.totalUsers', { count: entraData.totalCount })}</span>
                 <span>|</span>
                 <span>{t('entraSync.importedUsers', { count: entraData.importedCount })}</span>
@@ -458,7 +458,7 @@ export default function EntraSync() {
                 <div className="spinner"></div>
               </div>
             ) : filteredUsers.length === 0 ? (
-              <p style={{ color: 'var(--text-secondary)' }}>{t('entraSync.noUsersFound')}</p>
+              <p style={{ color: 'var(--text-light)' }}>{t('entraSync.noUsersFound')}</p>
             ) : (
               <>
                 <div className="flex gap-2 mb-2">
@@ -520,7 +520,7 @@ export default function EntraSync() {
                                 )}
                               </div>
                             ) : (
-                              <span style={{ color: 'var(--text-secondary)' }}>-</span>
+                              <span style={{ color: 'var(--text-light)' }}>-</span>
                             )}
                           </td>
                           <td>
@@ -530,7 +530,7 @@ export default function EntraSync() {
                                   <span
                                     key={idx}
                                     style={{
-                                      background: 'var(--bg-secondary)',
+                                      background: 'var(--surface-hover)',
                                       borderRadius: '0.25rem',
                                       padding: '0.1rem 0.4rem',
                                       fontSize: '0.8rem',
@@ -541,7 +541,7 @@ export default function EntraSync() {
                                 ))}
                               </div>
                             ) : (
-                              <span style={{ color: 'var(--text-secondary)' }}>-</span>
+                              <span style={{ color: 'var(--text-light)' }}>-</span>
                             )}
                           </td>
                           <td>
@@ -615,7 +615,7 @@ export default function EntraSync() {
                 <div className="spinner"></div>
               </div>
             ) : mappings.length === 0 ? (
-              <p style={{ color: 'var(--text-secondary)' }}>{t('entraSync.noMappings')}</p>
+              <p style={{ color: 'var(--text-light)' }}>{t('entraSync.noMappings')}</p>
             ) : (
               <table className="table">
                 <thead>
@@ -634,7 +634,7 @@ export default function EntraSync() {
                       <td>
                         {mapping.instrument_name}
                         {mapping.instrument_tuning && (
-                          <span style={{ color: 'var(--text-secondary)', marginLeft: '0.25rem' }}>
+                          <span style={{ color: 'var(--text-light)', marginLeft: '0.25rem' }}>
                             ({mapping.instrument_tuning})
                           </span>
                         )}
@@ -688,7 +688,7 @@ export default function EntraSync() {
             />
             {!editingMapping && entraData && entraData.uniqueJobTitles.length > 0 && (
               <div className="mt-2">
-                <small style={{ color: 'var(--text-secondary)' }}>{t('entraSync.suggestedJobTitles')}</small>
+                <small style={{ color: 'var(--text-light)' }}>{t('entraSync.suggestedJobTitles')}</small>
                 <div className="flex gap-1 flex-wrap mt-1">
                   {entraData.uniqueJobTitles.slice(0, 10).map((title) => (
                     <button

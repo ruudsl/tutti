@@ -259,8 +259,8 @@ export default function TicketTransferPage() {
             <div
               className="card-body"
               style={{
-                borderBottom: '1px solid var(--border-color)',
-                backgroundColor: 'var(--surface-color)',
+                borderBottom: '1px solid var(--border)',
+                backgroundColor: 'var(--surface)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -283,7 +283,7 @@ export default function TicketTransferPage() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '1rem',
-                    borderBottom: index < tickets.length - 1 ? '1px solid var(--border-color)' : 'none',
+                    borderBottom: index < tickets.length - 1 ? '1px solid var(--border)' : 'none',
                   }}
                 >
                   <div>
@@ -526,9 +526,9 @@ export default function TicketTransferPage() {
             <div
               style={{
                 padding: '1rem',
-                backgroundColor: 'var(--surface-color)',
+                backgroundColor: 'var(--surface)',
                 borderRadius: 'var(--radius)',
-                border: '1px solid var(--border-color)',
+                border: '1px solid var(--border)',
               }}
             >
               <strong>{selectedTicket.ticketType}</strong>
@@ -600,9 +600,9 @@ export default function TicketTransferPage() {
           <div
             style={{
               padding: '1rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: 'var(--radius)',
-              border: '1px solid var(--border-color)',
+              border: '1px solid var(--border)',
               margin: '1rem 0',
             }}
           >
@@ -647,9 +647,9 @@ export default function TicketTransferPage() {
           <div
             style={{
               padding: '1rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: 'var(--radius)',
-              border: '1px solid var(--border-color)',
+              border: '1px solid var(--border)',
               margin: '1rem 0',
             }}
           >

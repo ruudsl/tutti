@@ -579,7 +579,7 @@ export default function InstrumentAssets() {
               key={asset.id}
               style={{
                 padding: '1rem',
-                backgroundColor: asset.isOverdue ? 'rgba(var(--danger-rgb), 0.1)' : 'var(--surface)',
+                backgroundColor: asset.isOverdue ? 'var(--danger-light)' : 'var(--surface)',
                 borderRadius: 'var(--radius)',
                 border: `1px solid ${asset.isOverdue ? 'var(--danger)' : 'var(--border)'}`,
                 display: 'flex',

@@ -206,7 +206,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
 
         {/* WhatsApp/Twilio Settings */}
         {formData.notification_type === 'whatsapp' && (
-          <div style={{ padding: '1rem', background: 'var(--bg-color)', borderRadius: '8px', marginBottom: '1rem' }}>
+          <div style={{ padding: '1rem', background: 'var(--background)', borderRadius: '8px', marginBottom: '1rem' }}>
             <h4 style={{ marginTop: 0 }}>Twilio WhatsApp</h4>
             <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: '1rem' }}>
               {t('seating.notifications.twilioHelp')}
@@ -335,7 +335,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
       </form>
 
       {settings && rehearsalId && (
-        <div style={{ marginTop: '2rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
+        <div style={{ marginTop: '2rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
           <h4>{t('seating.notifications.testSection')}</h4>
           <p className="text-muted">{t('seating.notifications.testDescription')}</p>
           <button className="btn btn-secondary" onClick={handleTestSend} disabled={isSending}>
@@ -346,9 +346,9 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
 
       {/* Setup Instructions */}
       {formData.notification_type === 'whatsapp' && (
-        <div style={{ marginTop: '2rem', padding: '1rem', background: 'var(--bg-color)', borderRadius: '8px' }}>
+        <div style={{ marginTop: '2rem', padding: '1rem', background: 'var(--background)', borderRadius: '8px' }}>
           <h4 style={{ marginBottom: '0.5rem' }}>{t('seating.notifications.setupTitle')}</h4>
-          <ol style={{ fontSize: '0.875rem', color: 'var(--text-light-color)', paddingLeft: '1.5rem', margin: 0 }}>
+          <ol style={{ fontSize: '0.875rem', color: 'var(--text-light)', paddingLeft: '1.5rem', margin: 0 }}>
             <li>{t('seating.notifications.step1')}</li>
             <li>{t('seating.notifications.step2')}</li>
             <li>{t('seating.notifications.step3')}</li>
@@ -359,7 +359,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
       )}
 
       {formData.notification_type === 'webhook' && (
-        <div style={{ marginTop: '2rem', padding: '1rem', background: 'var(--bg-color)', borderRadius: '8px' }}>
+        <div style={{ marginTop: '2rem', padding: '1rem', background: 'var(--background)', borderRadius: '8px' }}>
           <h4 style={{ marginBottom: '0.5rem' }}>{t('seating.notifications.webhookFormat')}</h4>
           <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: '0.5rem' }}>
             {t('seating.notifications.webhookFormatDescription')}
@@ -367,7 +367,7 @@ export default function SeatingNotificationSettings({ orchestraId, rehearsalId, 
           <pre
             style={{
               fontSize: '0.75rem',
-              background: 'var(--surface-color)',
+              background: 'var(--surface)',
               padding: '0.75rem',
               borderRadius: '4px',
               overflow: 'auto',

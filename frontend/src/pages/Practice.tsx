@@ -589,10 +589,7 @@ export default function Practice() {
                       style={{
                         padding: '0.75rem',
                         cursor: 'pointer',
-                        background:
-                          selectedTitleId === title.id
-                            ? 'var(--primary-light, rgba(var(--primary-rgb), 0.1))'
-                            : 'transparent',
+                        background: selectedTitleId === title.id ? 'var(--primary-light)' : 'transparent',
                         borderBottom: '1px solid var(--border)',
                       }}
                     >
@@ -698,10 +695,7 @@ export default function Practice() {
                             style={{
                               padding: '0.75rem',
                               cursor: 'pointer',
-                              background:
-                                selectedTitleId === title.id
-                                  ? 'var(--primary-light, rgba(var(--primary-rgb), 0.1))'
-                                  : 'transparent',
+                              background: selectedTitleId === title.id ? 'var(--primary-light)' : 'transparent',
                               borderBottom: '1px solid var(--border)',
                             }}
                           >

@@ -387,9 +387,9 @@ export default function SeatSelector({
           alignItems: 'center',
           padding: '0.75rem 1rem',
           marginBottom: '0.5rem',
-          background: 'var(--surface-color, #fff)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
           flexWrap: 'wrap',
           gap: '0.5rem',
         }}
@@ -459,9 +459,9 @@ export default function SeatSelector({
           width: '100%',
           height: '500px',
           overflow: 'hidden',
-          background: 'var(--bg-color, #f5f5f5)',
+          background: 'var(--background)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
           cursor: isPanning ? 'grabbing' : 'grab',
         }}
         onMouseDown={handleMouseDown}
@@ -488,7 +488,7 @@ export default function SeatSelector({
           onKeyDown={handleKeyDown}
         >
           {/* Background */}
-          <rect x={-40} y={-40} width={layout.width + 80} height={layout.height + 80} fill="var(--bg-color, #f5f5f5)" />
+          <rect x={-40} y={-40} width={layout.width + 80} height={layout.height + 80} fill="var(--background)" />
 
           {/* Stage area */}
           {layout.stageArea && (
@@ -498,7 +498,7 @@ export default function SeatSelector({
                 y={layout.stageArea.y}
                 width={layout.stageArea.width}
                 height={layout.stageArea.height}
-                fill="var(--primary-color, #1a1a2e)"
+                fill="var(--primary)"
                 rx={8}
               />
               <text
@@ -522,7 +522,7 @@ export default function SeatSelector({
               x={section.labelX ?? 0}
               y={section.labelY ?? 0}
               textAnchor="middle"
-              fill={highlightSection === section.id ? 'var(--primary-color, #3498db)' : 'var(--text-color, #333)'}
+              fill={highlightSection === section.id ? 'var(--primary)' : 'var(--text)'}
               fontSize="14"
               fontWeight={highlightSection === section.id ? 700 : 600}
               style={{
@@ -576,11 +576,11 @@ export default function SeatSelector({
                   fill={getSeatColor(seat)}
                   stroke={
                     isFocused
-                      ? 'var(--focus-color, #2196F3)'
+                      ? 'var(--primary)'
                       : isHighlightedSection
-                        ? 'var(--primary-color, #3498db)'
+                        ? 'var(--primary)'
                         : isHovered
-                          ? 'var(--text-color, #333)'
+                          ? 'var(--text)'
                           : 'transparent'
                   }
                   strokeWidth={isFocused ? 3 : isHighlightedSection || isHovered ? 2 : 0}
@@ -654,7 +654,7 @@ export default function SeatSelector({
             bottom: '8px',
             left: '8px',
             fontSize: '0.75rem',
-            color: 'var(--text-light-color, #666)',
+            color: 'var(--text-light)',
             background: 'rgba(255,255,255,0.9)',
             padding: '4px 8px',
             borderRadius: '4px',
@@ -675,8 +675,8 @@ export default function SeatSelector({
             left: tooltipPos.x,
             top: tooltipPos.y - 10,
             transform: 'translate(-50%, -100%)',
-            background: 'var(--surface-color, white)',
-            border: '1px solid var(--border-color, #ddd)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '8px 12px',
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
@@ -689,14 +689,14 @@ export default function SeatSelector({
             {t('seatSelector.rowLabel', { row: hoveredSeat.row })} -{' '}
             {t('seatSelector.seatLabel', { number: hoveredSeat.number })}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-light-color, #666)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>
             {t(`seatSelector.seatTypes.${hoveredSeat.type}`)}
           </div>
           <div
             style={{
               fontSize: '14px',
               fontWeight: 600,
-              color: 'var(--primary-color, #3498db)',
+              color: 'var(--primary)',
               marginTop: '4px',
             }}
           >
@@ -706,7 +706,7 @@ export default function SeatSelector({
             <div
               style={{
                 fontSize: '11px',
-                color: 'var(--danger-color, #e74c3c)',
+                color: 'var(--danger)',
                 marginTop: '4px',
               }}
             >
@@ -717,7 +717,7 @@ export default function SeatSelector({
             <div
               style={{
                 fontSize: '11px',
-                color: 'var(--success-color, #27ae60)',
+                color: 'var(--success)',
                 marginTop: '4px',
               }}
             >
@@ -738,9 +738,9 @@ export default function SeatSelector({
           justifyContent: 'space-between',
           marginTop: '1rem',
           padding: '1rem',
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
         }}
       >
         {/* Availability legend */}
@@ -750,7 +750,7 @@ export default function SeatSelector({
               fontWeight: 600,
               marginBottom: '0.5rem',
               fontSize: '0.875rem',
-              color: 'var(--text-color, #333)',
+              color: 'var(--text)',
             }}
           >
             {t('seatSelector.legendAvailability')}
@@ -765,9 +765,7 @@ export default function SeatSelector({
                   backgroundColor: SEAT_STATUS_COLORS.available,
                 }}
               />
-              <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>
-                {t('seatSelector.status.available')}
-              </span>
+              <span style={{ fontSize: '12px', color: 'var(--text)' }}>{t('seatSelector.status.available')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span
@@ -778,9 +776,7 @@ export default function SeatSelector({
                   backgroundColor: SEAT_STATUS_COLORS.selected,
                 }}
               />
-              <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>
-                {t('seatSelector.statusSelected')}
-              </span>
+              <span style={{ fontSize: '12px', color: 'var(--text)' }}>{t('seatSelector.statusSelected')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span
@@ -791,9 +787,7 @@ export default function SeatSelector({
                   backgroundColor: SEAT_STATUS_COLORS.sold,
                 }}
               />
-              <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>
-                {t('seatSelector.status.sold')}
-              </span>
+              <span style={{ fontSize: '12px', color: 'var(--text)' }}>{t('seatSelector.status.sold')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span
@@ -804,9 +798,7 @@ export default function SeatSelector({
                   backgroundColor: SEAT_STATUS_COLORS.reserved,
                 }}
               />
-              <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>
-                {t('seatSelector.status.reserved')}
-              </span>
+              <span style={{ fontSize: '12px', color: 'var(--text)' }}>{t('seatSelector.status.reserved')}</span>
             </div>
           </div>
         </div>
@@ -818,7 +810,7 @@ export default function SeatSelector({
               fontWeight: 600,
               marginBottom: '0.5rem',
               fontSize: '0.875rem',
-              color: 'var(--text-color, #333)',
+              color: 'var(--text)',
             }}
           >
             {t('seatSelector.legendSeatTypes')}
@@ -844,9 +836,7 @@ export default function SeatSelector({
                   {type === 'vip' && 'V'}
                   {type === 'companion' && 'C'}
                 </span>
-                <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>
-                  {t(`seatSelector.seatTypes.${type}`)}
-                </span>
+                <span style={{ fontSize: '12px', color: 'var(--text)' }}>{t(`seatSelector.seatTypes.${type}`)}</span>
               </div>
             ))}
           </div>
@@ -860,9 +850,9 @@ export default function SeatSelector({
           style={{
             marginTop: '1rem',
             padding: '1rem',
-            background: 'var(--surface-color, white)',
+            background: 'var(--surface)',
             borderRadius: '8px',
-            border: '1px solid var(--border-color, #eee)',
+            border: '1px solid var(--border)',
           }}
         >
           <div
@@ -870,7 +860,7 @@ export default function SeatSelector({
               fontWeight: 600,
               marginBottom: '0.75rem',
               fontSize: '0.875rem',
-              color: 'var(--text-color, #333)',
+              color: 'var(--text)',
             }}
           >
             {t('seatSelector.selectedSeats')}
@@ -887,7 +877,7 @@ export default function SeatSelector({
                     alignItems: 'center',
                     gap: '8px',
                     padding: '6px 12px',
-                    background: 'var(--bg-color, #f5f5f5)',
+                    background: 'var(--background)',
                     borderRadius: '20px',
                     fontSize: '0.875rem',
                   }}
@@ -895,7 +885,7 @@ export default function SeatSelector({
                   <span>
                     {t('seatSelector.rowLabel', { row: seat.row })}-{seat.number}
                   </span>
-                  <span style={{ color: 'var(--text-light-color, #666)' }}>{formatPrice(seat.price)}</span>
+                  <span style={{ color: 'var(--text-light)' }}>{formatPrice(seat.price)}</span>
                   <button
                     type="button"
                     onClick={() => handleSeatClick(seat)}
@@ -906,7 +896,7 @@ export default function SeatSelector({
                       padding: '0 4px',
                       fontSize: '16px',
                       lineHeight: 1,
-                      color: 'var(--text-light-color, #666)',
+                      color: 'var(--text-light)',
                     }}
                     aria-label={t('seatSelector.removeSeat', { row: seat.row, number: seat.number })}
                   >
@@ -922,11 +912,11 @@ export default function SeatSelector({
               justifyContent: 'space-between',
               alignItems: 'center',
               paddingTop: '0.75rem',
-              borderTop: '1px solid var(--border-color, #eee)',
+              borderTop: '1px solid var(--border)',
             }}
           >
             <span style={{ fontWeight: 600 }}>{t('seatSelector.totalLabel')}</span>
-            <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--primary-color, #3498db)' }}>
+            <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--primary)' }}>
               {formatPrice(totalPrice)}
             </span>
           </div>

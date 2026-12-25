@@ -50,7 +50,7 @@ export function BezettingModal({ concertId, onClose }: { concertId: string; onCl
           style={{
             maxHeight: '300px',
             overflow: 'auto',
-            border: '1px solid var(--border-color)',
+            border: '1px solid var(--border)',
             borderRadius: '4px',
             padding: '0.5rem',
           }}

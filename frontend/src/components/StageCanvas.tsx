@@ -587,7 +587,7 @@ export default function StageCanvas({
       className="stage-canvas-container"
       style={{
         overflow: 'auto',
-        border: '1px solid var(--border-color)',
+        border: '1px solid var(--border)',
         borderRadius: '8px',
         backgroundColor: 'white',
       }}

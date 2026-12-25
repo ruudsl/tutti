@@ -25,7 +25,7 @@
 
 .association-switcher-trigger:hover {
   background: var(--surface-hover);
-  border-color: var(--border-hover);
+  border-color: var(--border-strong);
 }
 
 .association-switcher-trigger .association-name {

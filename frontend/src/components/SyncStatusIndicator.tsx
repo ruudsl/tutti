@@ -38,11 +38,11 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
   };
 
   const getStatusColor = (): string => {
-    if (!isOnline) return 'var(--color-warning, #f59e0b)';
-    if (error) return 'var(--color-danger, #dc2626)';
-    if (isSyncing) return 'var(--color-primary, #1a5276)';
-    if (pendingMutations > 0) return 'var(--color-warning, #f59e0b)';
-    return 'var(--color-success, #22c55e)';
+    if (!isOnline) return 'var(--warning)';
+    if (error) return 'var(--danger)';
+    if (isSyncing) return 'var(--primary)';
+    if (pendingMutations > 0) return 'var(--warning)';
+    return 'var(--success)';
   };
 
   const getStatusText = (): string => {
@@ -86,7 +86,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
               position: 'absolute',
               top: '2px',
               right: '2px',
-              background: 'var(--color-danger, #dc2626)',
+              background: 'var(--danger)',
               color: 'white',
               borderRadius: '50%',
               width: '14px',
@@ -111,9 +111,9 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
         flexDirection: 'column',
         gap: '0.5rem',
         padding: inHeader ? '0' : '1rem',
-        background: inHeader ? 'transparent' : 'var(--color-surface, #fff)',
+        background: inHeader ? 'transparent' : 'var(--surface)',
         borderRadius: inHeader ? '0' : '8px',
-        border: inHeader ? 'none' : '1px solid var(--color-border, #e0e0e0)',
+        border: inHeader ? 'none' : '1px solid var(--border)',
       }}
     >
       {/* Status Row */}
@@ -142,7 +142,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
               border: 'none',
               cursor: 'pointer',
               padding: '0.25rem',
-              color: 'var(--color-primary, #1a5276)',
+              color: 'var(--primary)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.25rem',
@@ -161,7 +161,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
           <div
             style={{
               height: '4px',
-              background: 'var(--color-border, #e0e0e0)',
+              background: 'var(--border)',
               borderRadius: '2px',
               overflow: 'hidden',
             }}
@@ -170,13 +170,13 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
               style={{
                 height: '100%',
                 width: `${syncProgress}%`,
-                background: 'var(--color-primary, #1a5276)',
+                background: 'var(--primary)',
                 transition: 'width 0.3s ease',
               }}
             />
           </div>
           {currentEntity && (
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #666)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               {t(`sync.entity.${currentEntity}`, currentEntity)}
             </span>
           )}
@@ -184,7 +184,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
       )}
 
       {/* Last Sync Info */}
-      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #666)' }}>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         {t('sync.last_sync', 'Laatste sync')}: {formatLastSync(lastSyncAt)}
       </div>
 
@@ -193,9 +193,9 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
         <div
           style={{
             fontSize: '0.75rem',
-            color: 'var(--color-danger, #dc2626)',
+            color: 'var(--danger)',
             padding: '0.5rem',
-            background: 'var(--color-danger-light, #fef2f2)',
+            background: 'var(--danger-light)',
             borderRadius: '4px',
           }}
         >
@@ -208,9 +208,9 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
         <div
           style={{
             fontSize: '0.75rem',
-            color: 'var(--color-warning, #f59e0b)',
+            color: 'var(--warning)',
             padding: '0.5rem',
-            background: 'var(--color-warning-light, #fffbeb)',
+            background: 'var(--warning-light)',
             borderRadius: '4px',
             display: 'flex',
             alignItems: 'center',
@@ -230,9 +230,9 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
             marginTop: '0.5rem',
             padding: '0.5rem',
             fontSize: '0.75rem',
-            color: 'var(--color-text-muted, #666)',
+            color: 'var(--text-muted)',
             background: 'none',
-            border: '1px solid var(--color-border, #e0e0e0)',
+            border: '1px solid var(--border)',
             borderRadius: '4px',
             cursor: 'pointer',
           }}
@@ -302,7 +302,7 @@ function StatusIcon({ isOnline, isSyncing, hasError }: { isOnline: boolean; isSy
 
   if (hasError) {
     return (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger, #dc2626)" strokeWidth="2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2">
         <circle cx="12" cy="12" r="10" />
         <line x1="12" y1="8" x2="12" y2="12" />
         <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -311,7 +311,7 @@ function StatusIcon({ isOnline, isSyncing, hasError }: { isOnline: boolean; isSy
   }
 
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-success, #22c55e)" strokeWidth="2">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" strokeWidth="2">
       <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
       <polyline points="22 4 12 14.01 9 11.01" />
     </svg>

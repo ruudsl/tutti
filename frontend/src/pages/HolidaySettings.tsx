@@ -387,7 +387,7 @@ export default function HolidaySettings() {
                         border: '1px solid var(--border)',
                         borderRadius: 'var(--radius-sm)',
                         borderLeft: `3px solid ${getHolidayTypeColor(holiday.holidayType)}`,
-                        background: 'var(--card-bg)',
+                        background: 'var(--surface)',
                       }}
                     >
                       <div>

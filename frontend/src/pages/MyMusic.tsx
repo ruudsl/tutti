@@ -462,7 +462,7 @@ export default function MyMusic() {
                           gap: '0.5rem',
                           marginBottom: '1rem',
                           padding: '0.5rem',
-                          backgroundColor: 'var(--background-secondary)',
+                          backgroundColor: 'var(--surface-hover)',
                           borderRadius: '0.5rem',
                         }}
                       >
@@ -733,7 +733,7 @@ export default function MyMusic() {
                       <div
                         key={list.id}
                         className="card"
-                        style={{ border: '1px solid var(--border-color)', boxShadow: 'none' }}
+                        style={{ border: '1px solid var(--border)', boxShadow: 'none' }}
                       >
                         <div className="card-body">
                           <h3 className="piece-title">{list.name}</h3>

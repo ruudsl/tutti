@@ -23,7 +23,7 @@
 }
 
 .onboarding-card {
-  background: var(--card-bg, #fff);
+  background: var(--surface);
   border-radius: 1rem;
   padding: 2rem;
   max-width: 480px;
@@ -48,7 +48,7 @@
 .onboarding-card h2 {
   margin: 0.75rem 0 0.5rem;
   font-size: 1.25rem;
-  color: var(--text-color, #1a1a2e);
+  color: var(--text);
 }
 
 .onboarding-card p {
@@ -78,7 +78,7 @@
 }
 
 .onboarding-close:hover {
-  color: var(--text-color, #1a1a2e);
+  color: var(--text);
 }
 
 .onboarding-actions {
@@ -103,7 +103,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--border-color, #e2e8f0);
+  background: var(--border);
   transition: background 0.2s;
 }
 

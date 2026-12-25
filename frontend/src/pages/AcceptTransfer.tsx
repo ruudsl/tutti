@@ -137,9 +137,9 @@ export default function AcceptTransfer() {
           <div
             style={{
               padding: '1.5rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: 'var(--radius)',
-              border: '1px solid var(--border-color)',
+              border: '1px solid var(--border)',
               marginBottom: '1.5rem',
             }}
           >

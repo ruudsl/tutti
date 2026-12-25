@@ -355,8 +355,8 @@ export default function MusicPieces() {
                       right: 0,
                       top: '100%',
                       minWidth: '200px',
-                      backgroundColor: 'var(--card-bg)',
-                      border: '1px solid var(--border-color)',
+                      backgroundColor: 'var(--surface)',
+                      border: '1px solid var(--border)',
                       borderRadius: '4px',
                       boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                       zIndex: 1000,
@@ -416,7 +416,7 @@ export default function MusicPieces() {
                     >
                       {t('bulk.removeFromList')}
                     </button>
-                    <hr style={{ margin: '0.25rem 0', borderColor: 'var(--border-color)' }} />
+                    <hr style={{ margin: '0.25rem 0', borderColor: 'var(--border)' }} />
                     <button
                       className="dropdown-item text-danger"
                       onClick={() => {

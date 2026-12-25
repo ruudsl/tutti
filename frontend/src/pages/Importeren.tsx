@@ -355,7 +355,7 @@ function ImportStap({ soort }: { soort: ImportSoort }) {
           {t('importeren.sjabloon')}
         </button>
       </div>
-      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+      <p className="text-sm" style={{ color: 'var(--text-light)' }}>
         {t('importeren.alleenCsv')}
       </p>
       {kanBijwerken && (

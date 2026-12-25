@@ -57,6 +57,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Die Gästeliste gehört zum Kartenverkauf.** Ist der Kartenverkauf ausgeschaltet, ist die Gästeliste auch über die API nicht mehr erreichbar.
 - **Die nächtliche DSGVO-Bereinigung kann um Mitternacht laufen.** `GDPR_CLEANUP_HOUR=0` wurde als 3 Uhr gelesen.
 - **Der Offline-Speicher zeigt Ihre gespeicherten Noten.** Die Liste blieb leer, und **Alles löschen** ließ die Noten stehen. Der Bereich steht jetzt auch im Profil, sodass auch Mitglieder ihn erreichen.
+- **Fehlende Rahmen und Hintergründe sind wieder da.** An etwa fünfzig Stellen verwies die Gestaltung auf eine Farbe, die es nicht gab. Am deutlichsten sieht man es auf der Seite, auf der Besucher Karten kaufen.
 - **Uploads über 1 MB funktionieren in der Docker-Umgebung ohne Traefik**, und `.env.example` funktioniert unverändert mit `docker compose`.
 - **Kleinigkeit:** Push-Benachrichtigungen zeigen das Symbol der App.
 - **Der Download eines Plakats enthält das ganze Plakat.** Auf dem Bild war nur ein Viertel zu sehen. Die PDF-Schaltfläche liefert jetzt auch wirklich ein PDF; bisher kam ein PNG heraus.

@@ -302,7 +302,7 @@ export default function TicketScanner() {
                 width: '100%',
                 maxWidth: '400px',
                 aspectRatio: '1',
-                backgroundColor: 'var(--surface-color)',
+                backgroundColor: 'var(--surface)',
                 borderRadius: '8px',
                 overflow: 'hidden',
                 margin: '0 auto 1rem',
@@ -385,7 +385,7 @@ export default function TicketScanner() {
             )}
 
             {/* Manual Entry */}
-            <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
+            <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
               <h4>{t('tickets.manualEntry')}</h4>
               <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '0.5rem' }}>
                 <input

@@ -998,7 +998,7 @@ function ManageListsModal({
                             className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
                             style={{
                               backgroundColor: color,
-                              borderColor: editColor === color ? 'var(--bc)' : 'transparent',
+                              borderColor: editColor === color ? 'var(--text)' : 'transparent',
                             }}
                             aria-label={color}
                           />
@@ -1094,7 +1094,7 @@ function ManageListsModal({
                   className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
                   style={{
                     backgroundColor: color,
-                    borderColor: newListColor === color ? 'var(--bc)' : 'transparent',
+                    borderColor: newListColor === color ? 'var(--text)' : 'transparent',
                   }}
                   aria-label={color}
                 />

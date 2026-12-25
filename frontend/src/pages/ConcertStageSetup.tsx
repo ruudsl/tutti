@@ -299,14 +299,14 @@ export default function ConcertStageSetup() {
                         style={{
                           padding: '0.5rem',
                           marginBottom: '4px',
-                          background: assignedUserIds.has(user.id) ? 'var(--border-color)' : 'var(--surface)',
+                          background: assignedUserIds.has(user.id) ? 'var(--border)' : 'var(--surface)',
                           borderRadius: '4px',
                           cursor: assignedUserIds.has(user.id) ? 'default' : 'grab',
                           opacity: assignedUserIds.has(user.id) ? 0.5 : 1,
                           border:
                             selectedPositionId && !assignedUserIds.has(user.id)
                               ? '2px dashed var(--primary)'
-                              : '1px solid var(--border-color)',
+                              : '1px solid var(--border)',
                         }}
                       >
                         <div style={{ fontWeight: 500 }}>

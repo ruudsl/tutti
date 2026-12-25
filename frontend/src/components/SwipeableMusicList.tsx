@@ -244,7 +244,7 @@ export function SwipeableMusicList<T extends MusicItem>({
               onClick={() => goToIndex(index)}
               style={{
                 ...styles.dot,
-                backgroundColor: index === currentIndex ? 'var(--primary, #3b82f6)' : 'var(--border-color, #d1d5db)',
+                backgroundColor: index === currentIndex ? 'var(--primary, #3b82f6)' : 'var(--border)',
               }}
               role="tab"
               aria-selected={index === currentIndex}
@@ -344,7 +344,7 @@ const styles: Record<string, CSSProperties> = {
     fontSize: '1.5rem',
     fontWeight: 'bold',
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    border: '1px solid var(--border-color, #e5e7eb)',
+    border: '1px solid var(--border)',
     borderRadius: '50%',
     cursor: 'pointer',
     zIndex: 10,
@@ -400,7 +400,7 @@ const styles: Record<string, CSSProperties> = {
   musicCardImage: {
     width: '100%',
     height: '200px',
-    backgroundColor: 'var(--background-secondary, #f5f5f5)',
+    backgroundColor: 'var(--surface-hover)',
     overflow: 'hidden',
   },
   musicCardContent: {

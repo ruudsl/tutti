@@ -148,8 +148,8 @@ export default function MyTickets() {
               <div
                 className="card-body"
                 style={{
-                  borderBottom: '1px solid var(--border-color)',
-                  backgroundColor: 'var(--surface-color)',
+                  borderBottom: '1px solid var(--border)',
+                  backgroundColor: 'var(--surface)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -180,7 +180,7 @@ export default function MyTickets() {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '1rem',
-                      borderBottom: index < concertTickets.length - 1 ? '1px solid var(--border-color)' : 'none',
+                      borderBottom: index < concertTickets.length - 1 ? '1px solid var(--border)' : 'none',
                     }}
                   >
                     <div>

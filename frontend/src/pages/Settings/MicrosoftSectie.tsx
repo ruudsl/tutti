@@ -150,7 +150,7 @@ export function MicrosoftSectie({ config }: { config: MicrosoftConfig | null }) 
                   className="form-control"
                   value={config.redirectUri}
                   readOnly
-                  style={{ background: 'var(--bg)', fontSize: '0.85rem' }}
+                  style={{ background: 'var(--background)', fontSize: '0.85rem' }}
                 />
                 <p
                   id={`${omleidingId}-hulp`}

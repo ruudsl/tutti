@@ -248,7 +248,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
           maxWidth: '400px',
           margin: '0 auto',
           overflow: 'hidden',
-          border: `3px dashed ${ticket.status === 'valid' ? 'var(--primary)' : 'var(--border-color)'}`,
+          border: `3px dashed ${ticket.status === 'valid' ? 'var(--primary)' : 'var(--border)'}`,
         }}
       >
         {/* Concert Header */}
@@ -296,7 +296,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: 'var(--surface-color)',
+                backgroundColor: 'var(--surface)',
                 borderRadius: '8px',
               }}
             >
@@ -313,7 +313,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
               letterSpacing: '2px',
               marginTop: '1rem',
               padding: '0.5rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: '4px',
             }}
           >
@@ -322,7 +322,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
         </div>
 
         {/* Ticket Details */}
-        <div className="card-body" style={{ borderTop: '2px dashed var(--border-color)' }}>
+        <div className="card-body" style={{ borderTop: '2px dashed var(--border)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
             <span style={{ color: 'var(--text-light)' }}>{t('tickets.ticketType')}</span>
             <span style={{ fontWeight: 'bold' }}>{ticket.ticketType}</span>
@@ -370,7 +370,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
 
         {/* Actions */}
         {showDownload && ticket.status === 'valid' && !isPastConcert && (
-          <div className="card-body" style={{ borderTop: '1px solid var(--border-color)', textAlign: 'center' }}>
+          <div className="card-body" style={{ borderTop: '1px solid var(--border)', textAlign: 'center' }}>
             <button
               className="btn btn-primary"
               onClick={handleDownloadPdf}
@@ -386,7 +386,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
         <div
           style={{
             padding: '1rem',
-            backgroundColor: 'var(--surface-color)',
+            backgroundColor: 'var(--surface)',
             textAlign: 'center',
             fontSize: '0.75rem',
             color: 'var(--text-light)',

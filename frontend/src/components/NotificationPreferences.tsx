@@ -468,7 +468,7 @@ export default function NotificationPreferences({ onClose }: Props) {
       <style>{`
         .notification-preferences .channel-item {
           padding: 0.75rem 0;
-          border-bottom: 1px solid var(--border-color);
+          border-bottom: 1px solid var(--border);
         }
         .notification-preferences .channel-item:last-child {
           border-bottom: none;

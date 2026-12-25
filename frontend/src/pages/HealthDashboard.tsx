@@ -310,7 +310,7 @@ export default function HealthDashboard() {
                     display: flex;
                     flex-direction: column;
                     padding: 0.75rem;
-                    background: var(--bg-secondary);
+                    background: var(--surface-hover);
                     border-radius: 0.5rem;
                 }
 
@@ -332,10 +332,10 @@ export default function HealthDashboard() {
                 }
 
                 .service-card {
-                    border: 1px solid var(--border-color);
+                    border: 1px solid var(--border);
                     border-radius: 0.5rem;
                     padding: 1rem;
-                    background: var(--bg-secondary);
+                    background: var(--surface-hover);
                 }
 
                 .service-card-header {

@@ -340,7 +340,7 @@ export default function TicketSales() {
           <div
             className="card-body"
             style={{
-              borderTop: '1px solid var(--border-color)',
+              borderTop: '1px solid var(--border)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',

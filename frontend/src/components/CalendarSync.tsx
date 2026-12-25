@@ -373,7 +373,7 @@ export function AddToCalendarButton({ type, id }: AddToCalendarButtonProps) {
               top: '100%',
               right: 0,
               marginTop: '0.25rem',
-              backgroundColor: 'var(--bg)',
+              backgroundColor: 'var(--background)',
               border: '1px solid var(--border)',
               borderRadius: '0.5rem',
               boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',

@@ -367,8 +367,8 @@ function OneDrivePickerModal({ clientId, tenantId, onClose, onPick }: OneDrivePi
                       style={{
                         padding: '0.5rem',
                         cursor: 'pointer',
-                        background: selected.has(item.id) ? 'var(--primary-subtle, #eef)' : 'transparent',
-                        borderBottom: '1px solid var(--border-color, #eee)',
+                        background: selected.has(item.id) ? 'var(--primary-light)' : 'transparent',
+                        borderBottom: '1px solid var(--border)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.5rem',

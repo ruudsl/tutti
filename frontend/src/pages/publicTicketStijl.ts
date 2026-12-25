@@ -2,7 +2,7 @@
 export const publicTicketStijl = `
   .public-ticket-page {
     min-height: 100vh;
-    background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    background: linear-gradient(135deg, var(--background) 0%, var(--surface-hover) 100%);
     padding: 2rem;
   }
 
@@ -15,7 +15,7 @@ export const publicTicketStijl = `
     text-align: center;
     margin-bottom: 2rem;
     padding: 2rem;
-    background: var(--card-bg);
+    background: var(--surface);
     border-radius: 1rem;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   }
@@ -23,7 +23,7 @@ export const publicTicketStijl = `
   .concert-header h1 {
     font-size: 2rem;
     margin: 0 0 1rem 0;
-    color: var(--text-primary);
+    color: var(--text);
   }
 
   .concert-meta {
@@ -49,12 +49,12 @@ export const publicTicketStijl = `
 
   .concert-description {
     margin-top: 1rem;
-    color: var(--text-secondary);
+    color: var(--text-light);
     line-height: 1.6;
   }
 
   .ticket-section {
-    background: var(--card-bg);
+    background: var(--surface);
     border-radius: 1rem;
     padding: 1.5rem;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -66,7 +66,7 @@ export const publicTicketStijl = `
   }
 
   .notice-card h3 {
-    color: var(--text-primary);
+    color: var(--text);
     margin: 0 0 0.5rem 0;
   }
 
@@ -78,7 +78,7 @@ export const publicTicketStijl = `
   .error-card {
     text-align: center;
     padding: 3rem;
-    background: var(--card-bg);
+    background: var(--surface);
     border-radius: 1rem;
   }
 
@@ -98,7 +98,7 @@ export const publicTicketStijl = `
     align-items: center;
     justify-content: center;
     padding: 3rem;
-    background: var(--card-bg);
+    background: var(--surface);
     border-radius: 1rem;
   }
 
