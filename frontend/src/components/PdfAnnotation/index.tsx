@@ -1,7 +1,8 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import AnnotationCanvas from './AnnotationCanvas';
 import AnnotationToolbar from './AnnotationToolbar';
 import type { Annotation, ToolType, Stamp, ShapeType } from './types';
+import { metPaginamaat, naarPagina } from './paginamaat';
 import { bewaarVerschil, leesLokaleStand, legLokaalOver } from '../../lib/offlineDb';
 import api from '../../api/client';
 import { Icon } from '../Icon';
@@ -475,9 +476,10 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   const handleAnnotationAdd = useCallback(
     (newAnnotation: Omit<Annotation, 'id' | 'createdAt' | 'updatedAt'>) => {
       const now = new Date().toISOString();
-      voerUit([...huidige.current, { ...newAnnotation, id: crypto.randomUUID(), createdAt: now, updatedAt: now }]);
+      const opPagina = metPaginamaat(newAnnotation, { breedte: pageWidth, hoogte: pageHeight });
+      voerUit([...huidige.current, { ...opPagina, id: crypto.randomUUID(), createdAt: now, updatedAt: now }]);
     },
-    [voerUit],
+    [voerUit, pageWidth, pageHeight],
   );
 
   const handleAnnotationUpdate = useCallback(
@@ -510,6 +512,9 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   }, [redoStack, annotations, pasToe]);
 
   const handleClear = useCallback(() => voerUit([]), [voerUit]);
+
+  // Bewaard blijft wat er getekend is; alleen het doek krijgt de omgerekende maat.
+  const opDoek = useMemo(() => annotations.map((a) => naarPagina(a, pageWidth)), [annotations, pageWidth]);
 
   const selectedStamp = stamps.find((s) => s.id === selectedStampId) || null;
 
@@ -575,7 +580,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
           selectedStamp={selectedStamp}
           selectedShapeType={selectedShapeType}
           stamps={stamps}
-          annotations={annotations}
+          annotations={opDoek}
           onAnnotationAdd={handleAnnotationAdd}
           onAnnotationUpdate={handleAnnotationUpdate}
           onAnnotationDelete={handleAnnotationDelete}

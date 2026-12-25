@@ -133,6 +133,10 @@ The system includes many built-in stamps organized by category:
 
 Custom stamps are loaded from the server via the `/annotations/stamps` endpoint. If the server returns any, they replace the built-in stamps.
 
+## Plek op de pagina
+
+Een plek wordt bewaard in beeldpunten van de pagina waarop getekend is. De maat van die pagina gaat mee in `data.pagina`, en `naarPagina` in `paginamaat.ts` rekent bij het tekenen om naar de pagina die nu in beeld is. Wat bewaard is verandert daarbij niet. Aantekeningen zonder `data.pagina` zijn van voor deze afspraak en worden niet omgerekend.
+
 ## Data Persistence
 
 Elke wijziging (tekenen, aanpassen, gummen, ongedaan maken, opnieuw, alles wissen) loopt door `pasToe` in `index.tsx`. Die geeft de vorige en de nieuwe lijst aan `bewaarVerschil` uit `lib/offlineDb.ts`, dat elk verschil in de wachtrij zet en verstuurt:

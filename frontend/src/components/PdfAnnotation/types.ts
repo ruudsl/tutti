@@ -7,21 +7,32 @@ export interface Point {
   y: number;
 }
 
-export interface Stroke {
+/** De maat, zonder zoom, van de pagina waarop een aantekening is gezet. */
+export interface Paginamaat {
+  breedte: number;
+  hoogte: number;
+}
+
+interface OpPagina {
+  /** Ontbreekt bij aantekeningen van voor deze maat werd bewaard. */
+  pagina?: Paginamaat;
+}
+
+export interface Stroke extends OpPagina {
   points: Point[];
   color: string;
   width: number;
   opacity: number;
 }
 
-export interface TextAnnotation {
+export interface TextAnnotation extends OpPagina {
   position: Point;
   content: string;
   fontSize: number;
   color: string;
 }
 
-export interface StampAnnotation {
+export interface StampAnnotation extends OpPagina {
   position: Point;
   stampId: string;
   scale: number;
@@ -29,16 +40,18 @@ export interface StampAnnotation {
   rotation: number;
 }
 
-export interface ShapeAnnotation {
+export interface ShapeAnnotation extends OpPagina {
   shapeType: ShapeType;
   start: Point;
   end: Point;
   color: string;
   strokeWidth: number;
   filled: boolean;
+  /** Alleen bij het tekenen: de lengte van de pijlpunt na omrekenen. */
+  pijlpunt?: number;
 }
 
-export interface HighlightAnnotation {
+export interface HighlightAnnotation extends OpPagina {
   points: Point[];
   color: string;
   opacity: number;
