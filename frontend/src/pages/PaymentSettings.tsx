@@ -22,6 +22,7 @@ import { StripeKoppeling } from '../components/StripeKoppeling';
 import { SkeletonTable } from '../components/Skeleton';
 import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   ideal: 'iDEAL',
@@ -430,7 +431,7 @@ export default function PaymentSettings() {
         <div className="card mb-3">
           <div className="card-body">
             <h3 style={{ marginTop: 0 }}>{t('paymentSettings.feesOverview')}</h3>
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('paymentSettings.paymentMethod')}</th>
@@ -493,7 +494,7 @@ export default function PaymentSettings() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           </div>
         </div>
       )}

@@ -170,7 +170,7 @@ export default function HolidaySettings() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+      <div className="page-header">
         <h1>{t('holidays.title')}</h1>
         {isAdmin && (
           <button className="btn btn-outline" onClick={handleSync} disabled={syncHolidays.isPending}>

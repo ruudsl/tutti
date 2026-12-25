@@ -20,6 +20,7 @@ import {
 import { SkeletonTable } from '../components/Skeleton';
 import { Icon } from '../components/Icon';
 import { AttendanceLineChart, SectionBarChart, AttendanceGauge, DayOfWeekHeatmap } from '../components/charts';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 export default function AttendanceAnalytics() {
   const { t } = useTranslation();
@@ -309,7 +310,7 @@ export default function AttendanceAnalytics() {
               </p>
             ) : (
               <div>
-                <table className="table table-sm">
+                <Stapeltabel className="table table-sm">
                   <thead>
                     <tr>
                       <th>{t('common.date', 'Datum')}</th>
@@ -349,7 +350,7 @@ export default function AttendanceAnalytics() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Stapeltabel>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem', marginBottom: 0 }}>
                   {t('attendanceAnalytics.predictionNote', 'Gebaseerd op historische patronen per weekdag')}
                 </p>

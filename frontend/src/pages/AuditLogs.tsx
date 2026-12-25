@@ -7,6 +7,7 @@ import { SkeletonTableRow } from '../components/Skeleton';
 import { Pagination } from '../components/Pagination';
 import { FormField } from '../components/FormField';
 import { Icon, type IconName } from '../components/Icon';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const ACTION_ICONS: Record<string, IconName> = {
   create: 'plus',
@@ -207,7 +208,7 @@ export default function AuditLogs() {
           {error && <div className="alert alert-danger">{t('auditLogs.errorLoading')}</div>}
 
           {isLoading ? (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('auditLogs.table.date')}</th>
@@ -222,7 +223,7 @@ export default function AuditLogs() {
                   <SkeletonTableRow key={i} columns={5} />
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : logs.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">
@@ -231,7 +232,7 @@ export default function AuditLogs() {
               <p>{t('auditLogs.noLogs')}</p>
             </div>
           ) : (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('auditLogs.table.date')}</th>
@@ -262,7 +263,7 @@ export default function AuditLogs() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           )}
         </div>
       </div>

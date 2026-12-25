@@ -17,6 +17,7 @@ import {
   useDeleteExternalMusician,
 } from '../hooks/useExternalMusicians';
 import type { ExternalMusician, CreateExternalMusicianData, ExternalMusicianDetail } from '../api/external-musicians';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const MUSICIAN_TYPE_LABELS: Record<string, string> = {
   alumni: 'Alumni',
@@ -260,7 +261,7 @@ export default function ExternalMusicians() {
       {/* Filters */}
       <div className="card mb-3">
         <div className="card-body">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 filterraster">
             {/* De filterbalk kreeg zijn namen via aria-label in plaats van een
                 zichtbaar label: vier labels boven vier smalle velden maken de
                 balk twee keer zo hoog, terwijl de eerste optie ("alle soorten")
@@ -330,7 +331,7 @@ export default function ExternalMusicians() {
       <div className="card">
         <div className="card-body" style={{ padding: 0 }}>
           {musicians.length > 0 ? (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('common.name')}</th>
@@ -402,7 +403,7 @@ export default function ExternalMusicians() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <div className="empty-state p-4">
               <Icon name="users" size={48} className="text-muted mb-2" />
@@ -507,7 +508,7 @@ export default function ExternalMusicians() {
             {musicianDetail.recentAssignments.length > 0 && (
               <div>
                 <span className="form-label text-muted">{t('externalMusicians.recentAssignments')}</span>
-                <table className="table table-sm">
+                <Stapeltabel className="table table-sm">
                   <thead>
                     <tr>
                       <th>{t('common.date')}</th>
@@ -542,7 +543,7 @@ export default function ExternalMusicians() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Stapeltabel>
               </div>
             )}
           </div>

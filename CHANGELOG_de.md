@@ -50,6 +50,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Auch die übrigen Seiten passen auf ein Smartphone**, darunter Konzerte, Titel, Listen, Sitzordnung, Uniformen, Instrumente, Rabattcodes, Ticketverkauf, Design und das Audit-Protokoll. Tabellen erscheinen als Blöcke, Schaltflächen und Filter laufen in der nächsten Zeile weiter, und ein langer Titel passt auf den Bildschirm.
 - **Mitglieder, Ausleihen, Musikstücke, Profil und Verfügbarkeit passen auf ein Smartphone.** Jede Tabellenzeile ist dort ein Block mit dem Spaltennamen über dem Wert. Sie müssen nicht mehr seitlich scrollen und die Schaltflächen bleiben sichtbar.
 - **Die Kopfleiste passt auf ein schmales Smartphone.** Ein langer Vereinsname wird gekürzt, statt die Schaltflächen aus dem Bild zu schieben, und das Benachrichtigungsfenster ragt nicht mehr aus dem Bildschirm. Auch die Schaltflächen und Reiter bei den Proben passen jetzt.
 - **Das Wiki passt auf ein Smartphone.** Dort sehen Sie entweder die Seitenliste oder die Seite selbst, mit der Schaltfläche **Alle Seiten** zurück zur Liste. Bisher musste man seitlich scrollen.

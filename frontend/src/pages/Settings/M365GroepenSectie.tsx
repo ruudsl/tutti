@@ -14,6 +14,7 @@ import { FormField } from '../../components/FormField';
 import { FormModal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { foutmelding } from '../../utils/foutmelding';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 const LEEG_FORMULIER = {
   orchestraId: '',
@@ -165,7 +166,7 @@ export function M365GroepenSectie({ microsoftIngesteld }: { microsoftIngesteld: 
               </div>
 
               {mappings.length > 0 ? (
-                <table className="table">
+                <Stapeltabel className="table">
                   <thead>
                     <tr>
                       <th>{t('settings.m365Groups.type')}</th>
@@ -205,7 +206,7 @@ export function M365GroepenSectie({ microsoftIngesteld }: { microsoftIngesteld: 
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Stapeltabel>
               ) : (
                 <p style={{ color: 'var(--text-muted)' }}>{t('settings.m365Groups.noMappings')}</p>
               )}

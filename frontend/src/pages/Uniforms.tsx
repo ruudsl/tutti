@@ -24,6 +24,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { SkeletonTable } from '../components/Skeleton';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { UniformItem } from '../types';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 export default function Uniforms() {
   const { t } = useTranslation();
@@ -391,7 +392,7 @@ export default function Uniforms() {
           {/* Items Table */}
           <div className="card">
             <div className="card-body" style={{ padding: 0 }}>
-              <table className="table mb-0">
+              <Stapeltabel className="table mb-0">
                 <thead>
                   <tr>
                     <th>{t('uniforms.itemType')}</th>
@@ -472,7 +473,7 @@ export default function Uniforms() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </Stapeltabel>
             </div>
           </div>
         </>
@@ -488,7 +489,7 @@ export default function Uniforms() {
               </button>
             </div>
             {sets.length > 0 ? (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('common.name')}</th>
@@ -521,7 +522,7 @@ export default function Uniforms() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             ) : (
               <p style={{ color: 'var(--text-muted)' }}>{t('uniforms.noSets')}</p>
             )}
@@ -535,7 +536,7 @@ export default function Uniforms() {
             <h3 style={{ marginTop: 0 }}>{t('uniforms.availableBySize')}</h3>
             <p style={{ color: 'var(--text-muted)' }}>{t('uniforms.sizeSearchDescription')}</p>
             {availability.length > 0 ? (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('uniforms.itemType')}</th>
@@ -554,7 +555,7 @@ export default function Uniforms() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             ) : (
               <p>Geen beschikbare onderdelen.</p>
             )}
@@ -807,7 +808,7 @@ export default function Uniforms() {
 
           <h4>{t('uniforms.assignmentHistory')}</h4>
           {itemDetail.assignmentHistory.length > 0 ? (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('users.title')}</th>
@@ -826,7 +827,7 @@ export default function Uniforms() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <p style={{ color: 'var(--text-muted)' }}>Geen uitgifte historie.</p>
           )}

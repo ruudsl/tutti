@@ -35,6 +35,7 @@ import {
   SuperAdmin,
   type updateAssociationSubscription,
 } from '../api/multi-association';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const MB = 1024 * 1024;
 
@@ -82,7 +83,7 @@ export default function MultiAssociation() {
       </div>
 
       <div className="border-b mb-6">
-        <nav className="flex gap-4">
+        <nav className="flex flex-wrap gap-4">
           {(
             [
               { id: 'associations', label: t('multiAssociation.tabs.associations'), icon: 'building' },
@@ -205,7 +206,7 @@ function AssociationsTab() {
         </div>
       ) : (
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <table className="w-full">
+          <Stapeltabel className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">{t('common.name')}</th>
@@ -285,7 +286,7 @@ function AssociationsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         </div>
       )}
 
@@ -784,7 +785,7 @@ function PartnershipsTab() {
         <div className="space-y-4">
           {partnerships.map((partnership: Partnership) => (
             <div key={partnership.id} className="border rounded-lg p-4 bg-white">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-wrap gap-2 justify-between items-start">
                 <div>
                   <div className="font-medium text-lg">{partnership.partnerAssociationName}</div>
                   <div className="text-sm text-gray-500 mt-1">
@@ -792,7 +793,7 @@ function PartnershipsTab() {
                       ? t('multiAssociation.partnerships.outgoing')
                       : t('multiAssociation.partnerships.incoming')}
                   </div>
-                  <div className="flex gap-4 mt-2 text-sm">
+                  <div className="flex flex-wrap gap-4 mt-2 text-sm">
                     {partnership.shareMusic && (
                       <span className="text-blue-600">{t('multiAssociation.partnerships.shareMusic')}</span>
                     )}
@@ -804,7 +805,7 @@ function PartnershipsTab() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`px-2 py-1 text-xs font-medium rounded-full ${
                       partnership.status === 'active'
@@ -891,7 +892,7 @@ function MembersTab() {
         </div>
       ) : (
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <table className="w-full">
+          <Stapeltabel className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">{t('common.name')}</th>
@@ -946,7 +947,7 @@ function MembersTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         </div>
       )}
 
@@ -1011,7 +1012,7 @@ function SuperAdminsTab() {
         <div className="space-y-2">
           {superAdmins.map((admin: SuperAdmin) => (
             <div key={admin.id} className="flex items-center justify-between p-4 border rounded-lg bg-white">
-              <div>
+              <div className="min-w-0">
                 <div className="font-medium">{admin.name}</div>
                 <div className="text-sm text-gray-500">{admin.email}</div>
               </div>

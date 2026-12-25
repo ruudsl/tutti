@@ -3,6 +3,7 @@ import { currentLocale } from '../../utils/locale';
 import type { Season, SeasonDetail as SeizoenMetEvenementen } from '../../api';
 import { formatDate } from './formatteer';
 import { SeizoenStatus } from './SeizoenStatus';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * De detailweergave van één seizoen: kop met status, notities, budget en de
@@ -115,7 +116,7 @@ export function SeizoenDetail({
         </div>
         <div className="card-body flush">
           {seizoen.events.length > 0 ? (
-            <table className="data-table">
+            <Stapeltabel className="data-table">
               <thead>
                 <tr>
                   <th>{t('common.date')}</th>
@@ -144,7 +145,7 @@ export function SeizoenDetail({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <p className="piece-meta p-4">{t('seasonPlanner.events.empty')}</p>
           )}

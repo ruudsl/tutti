@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/Icon';
 import type { SeasonTemplate } from '../../api';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * Het tabblad met de sjablonen: een knop om er een toe te voegen, daaronder
@@ -38,7 +39,7 @@ export function SjablonenTab({
       <div className="card">
         <div className="card-body flush">
           {templates.length > 0 ? (
-            <table className="data-table">
+            <Stapeltabel className="data-table">
               <thead>
                 <tr>
                   <th>{t('common.name')}</th>
@@ -73,7 +74,7 @@ export function SjablonenTab({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <div className="p-4 text-center">
               <Icon name="fileText" size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />

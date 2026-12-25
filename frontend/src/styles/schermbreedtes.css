@@ -311,3 +311,56 @@
     justify-content: space-between;
   }
 }
+
+/* Lijsten beheren: orkest, lijsten en inhoud naast elkaar, op een smal scherm
+   onder elkaar. */
+.lijstbeheer {
+  grid-template-columns: 200px 1fr 2fr;
+}
+
+/* Een raster- of flexvak wordt standaard nooit smaller dan zijn inhoud. Zonder
+   deze regel rekt één breed onderdeel de hele pagina op. */
+.grid > * {
+  min-width: 0;
+}
+
+/* Een lange bestandsnaam of link breekt af in plaats van door te lopen. */
+.main-content {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1024px) {
+  .lijstbeheer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Paginakoppen en rijen met knoppen gaan zo nodig naar een volgende regel. */
+@media (max-width: 767px) {
+  .flex:has(> .btn + .btn),
+  .flex.justify-between:has(> :is(h1, h2)) {
+    flex-wrap: wrap;
+  }
+
+  .flex.justify-between:has(> :is(h1, h2)) {
+    gap: var(--space-2);
+  }
+
+  .page-header > * {
+    min-width: 0;
+  }
+
+  /* Een titel van één lang woord, zoals "Aanwezigheidsanalyse", past zo op één
+     regel. Lukt dat niet, dan breekt hij af in plaats van de pagina op te
+     rekken. */
+  h1,
+  .main-content > h1 {
+    font-size: clamp(1.4rem, 7.2vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  /* Vier filters naast elkaar laten op een telefoon alleen "Al…" zien. */
+  .grid.filterraster {
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  }
+}

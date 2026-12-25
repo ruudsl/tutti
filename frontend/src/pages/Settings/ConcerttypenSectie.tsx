@@ -10,6 +10,7 @@ import {
 import { FormModal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { FormField } from '../../components/FormField';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 interface Concerttype {
   id: string;
@@ -114,7 +115,7 @@ export function ConcerttypenSectie() {
               </div>
 
               {typen.length > 0 ? (
-                <table className="table">
+                <Stapeltabel className="table">
                   <thead>
                     <tr>
                       <th>{t('settings.concertTypes.value')}</th>
@@ -149,7 +150,7 @@ export function ConcerttypenSectie() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Stapeltabel>
               ) : (
                 <p style={{ color: 'var(--text-muted)' }}>{t('settings.concertTypes.noTypes')}</p>
               )}

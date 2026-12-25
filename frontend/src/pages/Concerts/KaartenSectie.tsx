@@ -7,6 +7,7 @@ import { getConcertTickets } from '../../api';
 import { Icon } from '../../components/Icon';
 import { showSuccess, showError } from '../../utils/toast';
 import type { TicketType } from '../../types';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 const getTicketSaleUrl = (concertId: string) => `${window.location.origin}/tickets/${concertId}`;
 
@@ -67,7 +68,7 @@ export function KaartenSectie({
         </div>
       )}
       {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 ? (
-        <table className="table mb-3">
+        <Stapeltabel className="table mb-3">
           <thead>
             <tr>
               <th>{t('common.name')}</th>
@@ -112,7 +113,7 @@ export function KaartenSectie({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Stapeltabel>
       ) : (
         <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t('tickets.noTicketTypes')}</p>
       )}

@@ -6,6 +6,7 @@ import { getOrchestras, getSeatingSections, getSeatingAssignments, getBezettings
 import type { SeatingSection } from '../types';
 import type { BezettingsLid } from '../api';
 import { SkeletonTable } from '../components/Skeleton';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 interface SectionOccupancy {
   section: SeatingSection;
@@ -208,7 +209,7 @@ export default function Occupancy() {
             <h2>{t('occupancy.sectionOverview')}</h2>
           </div>
           <div className="card-body">
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('occupancy.section')}</th>
@@ -281,7 +282,7 @@ export default function Occupancy() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           </div>
         </div>
       )}

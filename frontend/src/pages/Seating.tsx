@@ -28,6 +28,7 @@ import SeatingChartVisualization from '../components/SeatingChartVisualization';
 import SeatingEditor from '../components/SeatingEditor';
 import SeatingNotificationSettings from '../components/SeatingNotificationSettings';
 import { foutmelding } from '../utils/foutmelding';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const MANAGER_ROLES: string[] = [ROLES.ADMIN, ROLES.MUSIC_COMMITTEE, ROLES.CONDUCTOR];
 
@@ -385,7 +386,7 @@ export default function Seating() {
                 <p>{t('seating.noSections')}</p>
               </div>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('seating.rowNumber')}</th>
@@ -413,7 +414,7 @@ export default function Seating() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
 
@@ -524,7 +525,7 @@ export default function Seating() {
                 <p>{t('seating.noAssignments')}</p>
               </div>
             ) : (
-              <table className="table">
+              <Stapeltabel className="table">
                 <thead>
                   <tr>
                     <th>{t('seating.member')}</th>
@@ -551,7 +552,7 @@ export default function Seating() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Stapeltabel>
             )}
           </div>
 

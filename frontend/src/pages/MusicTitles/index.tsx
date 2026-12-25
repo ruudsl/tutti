@@ -27,6 +27,7 @@ import { initialState, musicTitlesReducer } from './musicTitlesReducer';
 import { TitleRow } from './TitleRow';
 import { TitleMetaModal } from './TitleMetaModal';
 import { foutmelding } from '../../utils/foutmelding';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 // Number of table rows rendered per incremental batch
 const TITLES_BATCH_SIZE = 100;
@@ -351,7 +352,7 @@ export default function MusicTitles() {
         <div className="card-body flush">
           {titles.length > 0 ? (
             <>
-              <table className="table mb-0">
+              <Stapeltabel className="table mb-0">
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: '30px' }}></th>
@@ -381,7 +382,7 @@ export default function MusicTitles() {
                     );
                   })}
                 </tbody>
-              </table>
+              </Stapeltabel>
               {hasMoreTitles && (
                 <div ref={loadMoreRef} style={{ display: 'flex', justifyContent: 'center', padding: '1rem' }}>
                   <button type="button" className="btn btn-outline" onClick={showMoreTitles}>

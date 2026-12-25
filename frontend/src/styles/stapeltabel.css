@@ -12,6 +12,7 @@
 @media (min-width: 768px) {
   /* position: relative houdt ook de verborgen kolomkoppen (.sr-only) binnen de
      kaart; anders rekken die de pagina alsnog op. */
+  .stapeltabel-kader,
   .card-body:has(> .stapeltabel) {
     position: relative;
     overflow-x: auto;
@@ -59,12 +60,23 @@
     border-bottom: none;
   }
 
+  /* !important: een breedte of uitlijning die voor de kolom bedoeld was, slaat
+     in een blok nergens meer op. */
   .stapeltabel tbody td {
     grid-column: 1 / -1;
+    width: auto !important;
     min-width: 0;
+    max-width: none !important;
     padding: 0;
+    text-align: left !important;
+    white-space: normal !important;
     border-bottom: none;
     overflow-wrap: anywhere;
+  }
+
+  /* Een cel over alle kolommen, zoals "nog geen concerten". */
+  .stapeltabel tbody td[colspan] {
+    text-align: center !important;
   }
 
   .stapeltabel tbody td[data-kop] {
@@ -80,12 +92,14 @@
   }
 
   /* Het vinkje staat rechtsboven in het blok, naast de naam. */
+  .stapeltabel tbody td[data-kies],
   .stapeltabel tbody td.stapeltabel-kies {
     position: absolute;
     top: var(--space-3);
     right: var(--space-4);
   }
 
+  .stapeltabel tbody td[data-kies] + td,
   .stapeltabel tbody td.stapeltabel-kies + td {
     padding-right: 2.5rem;
   }
@@ -98,6 +112,7 @@
     flex-wrap: nowrap;
   }
 
+  .stapeltabel td[data-kop]:empty::after,
   .stapeltabel .tags:empty::after {
     content: '-';
   }

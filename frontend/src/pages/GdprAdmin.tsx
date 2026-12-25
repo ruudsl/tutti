@@ -18,6 +18,7 @@ import {
   type RetentionPreview,
   type RetentionSetting,
 } from '../api/gdpr';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const isTeKort = (s: RetentionSetting) => s.retentionDays > 0 && s.retentionDays < (s.minimumDays ?? 0);
 
@@ -178,7 +179,7 @@ export default function GdprAdmin() {
                     <h2 className="card-title">{t('gdprAdmin.pendingRequests', 'Openstaande verzoeken')}</h2>
                   </div>
                   <div className="card-body p-0">
-                    <table className="table">
+                    <Stapeltabel className="table">
                       <thead>
                         <tr>
                           <th>{t('common.user', 'Gebruiker')}</th>
@@ -222,7 +223,7 @@ export default function GdprAdmin() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </Stapeltabel>
                   </div>
                 </div>
               )}
@@ -237,7 +238,7 @@ export default function GdprAdmin() {
                       {t('gdprAdmin.noProcessedRequests', 'Geen verwerkte verzoeken')}
                     </div>
                   ) : (
-                    <table className="table">
+                    <Stapeltabel className="table">
                       <thead>
                         <tr>
                           <th>{t('common.user', 'Gebruiker')}</th>
@@ -260,7 +261,7 @@ export default function GdprAdmin() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </Stapeltabel>
                   )}
                 </div>
               </div>
@@ -361,7 +362,7 @@ export default function GdprAdmin() {
                       </div>
                     </div>
                   ) : (
-                    <table className="table">
+                    <Stapeltabel className="table">
                       <thead>
                         <tr>
                           <th>{t('gdprAdmin.dataType', 'Gegevenstype')}</th>
@@ -387,7 +388,7 @@ export default function GdprAdmin() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </Stapeltabel>
                   )}
                 </div>
               </div>

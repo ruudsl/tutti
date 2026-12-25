@@ -30,6 +30,7 @@ import { KaartenSectie } from './KaartenSectie';
 import { KaartsoortModal } from './KaartsoortModal';
 import { MediaModal } from './MediaModal';
 import { ProgrammaModal } from './ProgrammaModal';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 export function ConcertDetailModal({
   concertId,
@@ -194,7 +195,7 @@ export function ConcertDetailModal({
           </div>
         </div>
         {concertDetail.program.length > 0 ? (
-          <table className="table mb-3">
+          <Stapeltabel className="table mb-3">
             <thead>
               <tr>
                 <th>#</th>
@@ -222,7 +223,7 @@ export function ConcertDetailModal({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         ) : (
           <p style={{ color: 'var(--text-muted)' }}>{t('concerts.noProgramItems')}</p>
         )}
@@ -281,7 +282,7 @@ export function ConcertDetailModal({
           </div>
         </div>
         {concertDetail.attendance.length > 0 ? (
-          <table className="table">
+          <Stapeltabel className="table">
             <thead>
               <tr>
                 <th>{t('concerts.memberName')}</th>
@@ -305,7 +306,7 @@ export function ConcertDetailModal({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         ) : (
           <p style={{ color: 'var(--text-muted)' }}>{t('concerts.noAttendance')}</p>
         )}

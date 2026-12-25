@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon';
 import type { Season } from '../../api';
 import { formatDate } from './formatteer';
 import { SeizoenStatus } from './SeizoenStatus';
+import { Stapeltabel } from '../../components/Stapeltabel';
 
 /**
  * Het tabblad met de seizoenen: een tabel, of een lege toestand met een knop
@@ -29,7 +30,7 @@ export function SeizoenenTab({
     <div className="card">
       <div className="card-body flush">
         {seasons.length > 0 ? (
-          <table className="data-table">
+          <Stapeltabel className="data-table">
             <thead>
               <tr>
                 <th>{t('common.name')}</th>
@@ -71,7 +72,7 @@ export function SeizoenenTab({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Stapeltabel>
         ) : (
           <div className="p-4 text-center">
             <Icon name="calendar" size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />

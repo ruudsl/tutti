@@ -212,6 +212,8 @@ export default function PrivacySettings() {
       <style>{`
         .privacy-field-row {
           display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
           justify-content: space-between;
           align-items: flex-start;
           padding: 0.75rem 0;
@@ -221,8 +223,8 @@ export default function PrivacySettings() {
           border-bottom: none;
         }
         .privacy-field-info {
-          flex: 1;
-          padding-right: 1rem;
+          flex: 1 1 10rem;
+          min-width: 0;
         }
         .privacy-field-label {
           font-weight: 500;

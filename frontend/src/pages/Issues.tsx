@@ -15,6 +15,7 @@ import { ROLES } from '../utils/constants';
 import { Modal } from '../components/Modal';
 import { FormField } from '../components/FormField';
 import { foutmelding } from '../utils/foutmelding';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const STATUS_COLORS: Record<string, string> = {
   open: 'badge-warning',
@@ -187,7 +188,7 @@ export default function Issues() {
       <div className="card">
         <div className="card-body flush">
           {issues.length > 0 ? (
-            <table className="table mb-0">
+            <Stapeltabel className="table mb-0">
               <thead>
                 <tr>
                   <th scope="col">{t('issues.table.piece')}</th>
@@ -287,7 +288,7 @@ export default function Issues() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <div className="empty-state">
               <div className="empty-icon">

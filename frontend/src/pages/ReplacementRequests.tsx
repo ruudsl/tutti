@@ -25,6 +25,7 @@ import type {
   CreateReplacementRequestData,
   ReplacementAssignment,
 } from '../api/replacement-requests';
+import { Stapeltabel } from '../components/Stapeltabel';
 
 const URGENCY_COLORS: Record<string, string> = {
   low: 'badge-secondary',
@@ -237,7 +238,7 @@ export default function ReplacementRequests() {
       {/* Filters */}
       <div className="card mb-3">
         <div className="card-body">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 filterraster">
             {/* Namen via aria-label, niet via een zichtbaar label: zie de
                 toelichting bij dezelfde balk in ExternalMusicians.tsx. */}
             <div className="form-group mb-0">
@@ -288,7 +289,7 @@ export default function ReplacementRequests() {
       <div className="card">
         <div className="card-body" style={{ padding: 0 }}>
           {requests.length > 0 ? (
-            <table className="table">
+            <Stapeltabel className="table">
               <thead>
                 <tr>
                   <th>{t('replacementRequests.event')}</th>
@@ -364,7 +365,7 @@ export default function ReplacementRequests() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Stapeltabel>
           ) : (
             <div className="empty-state p-4">
               <Icon name="clipboard" size={48} className="text-muted mb-2" />
@@ -445,7 +446,7 @@ export default function ReplacementRequests() {
               </div>
 
               {requestDetail.assignments.length > 0 ? (
-                <table className="table table-sm">
+                <Stapeltabel className="table table-sm">
                   <thead>
                     <tr>
                       <th>{t('common.name')}</th>
@@ -496,7 +497,7 @@ export default function ReplacementRequests() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Stapeltabel>
               ) : (
                 <p className="text-muted">{t('replacementRequests.noInvitations')}</p>
               )}
