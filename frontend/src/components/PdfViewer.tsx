@@ -57,6 +57,25 @@ interface PageCache {
   pageNumber: number;
   canvas: HTMLCanvasElement;
   scale: number;
+  /** De eigen maat van de pagina, en die van het vak waarvoor hij is getekend. */
+  pagina: { width: number; height: number };
+  vak: Vak;
+}
+
+interface Vak {
+  breedte: number;
+  hoogte: number;
+}
+
+type Passend = 'width' | 'height' | 'contain';
+
+/** De schaal waarop een pagina precies in het vak past. */
+function pasSchaal(pagina: { width: number; height: number }, vak: Vak, fitMode: Passend): number {
+  const opBreedte = vak.breedte / pagina.width;
+  const opHoogte = vak.hoogte / pagina.height;
+  if (fitMode === 'width') return opBreedte;
+  if (fitMode === 'height') return opHoogte;
+  return Math.min(opBreedte, opHoogte);
 }
 
 type TransitionDirection = 'left' | 'right' | null;
@@ -96,6 +115,14 @@ export function PdfViewer({
   const [transitionDirection, setTransitionDirection] = useState<TransitionDirection>(null);
   const pageCacheRef = useRef<Map<number, PageCache>>(new Map());
   const renderingRef = useRef(false);
+  // Komt er een nieuwe opdracht terwijl er nog een pagina getekend wordt, dan
+  // wacht de laatste hier in plaats van te vervallen.
+  const wachtendRef = useRef<(() => void) | null>(null);
+  const [vakmaat, setVakmaat] = useState('');
+  // De tekenlaag bewaart plekken in beeldpunten van het vak waarin getekend
+  // wordt. Die maat staat vast zodra de tekenlaag opengaat; verandert het vak
+  // daarna, dan schaalt de laag mee en blijft een aantekening bij zijn noot.
+  const tekenvakRef = useRef<Vak | null>(null);
   const indicatorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number } | null>(null);
@@ -108,7 +135,7 @@ export function PdfViewer({
   const [annotationsLoading, setAnnotationsLoading] = useState(false);
   const [annotationFeedback, setAnnotationFeedback] = useState<string | null>(null);
   const [drawingMode, setDrawingMode] = useState(false);
-  const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 });
+  const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0, tekenschaal: 1 });
 
   // Dark mode state - respects prop or system preference
   const [isDarkModeActive, setIsDarkModeActive] = useState(() => {
@@ -288,19 +315,39 @@ export function PdfViewer({
   // Render current page
   const renderPage = useCallback(
     async (pageNum: number, targetZoom?: number) => {
-      if (!pdfDoc || !canvasRef.current || !containerRef.current || renderingRef.current) return;
+      if (!pdfDoc || !canvasRef.current || !containerRef.current) return;
+      if (renderingRef.current) {
+        wachtendRef.current = () => void renderPage(pageNum, targetZoom);
+        return;
+      }
 
       const effectiveZoom = targetZoom ?? zoom;
       const cacheKey = pageNum;
       const cached = pageCacheRef.current.get(cacheKey);
+      const vak: Vak = { breedte: containerRef.current.clientWidth, hoogte: containerRef.current.clientHeight };
 
-      // Use cached canvas if available and zoom matches
-      if (cached && cached.scale === effectiveZoom) {
+      const meldMaten = (pagina: { width: number; height: number }) => {
+        const schaal = pasSchaal(pagina, vak, fitMode) * effectiveZoom;
+        setCanvasDimensions({
+          width: pagina.width * schaal,
+          height: pagina.height * schaal,
+          tekenschaal: schaal / pasSchaal(pagina, tekenvakRef.current ?? vak, fitMode),
+        });
+      };
+
+      // Use cached canvas if available and zoom and size match
+      if (
+        cached &&
+        cached.scale === effectiveZoom &&
+        cached.vak.breedte === vak.breedte &&
+        cached.vak.hoogte === vak.hoogte
+      ) {
         const ctx = canvasRef.current.getContext('2d');
         if (ctx) {
           canvasRef.current.width = cached.canvas.width;
           canvasRef.current.height = cached.canvas.height;
           ctx.drawImage(cached.canvas, 0, 0);
+          meldMaten(cached.pagina);
         }
         return;
       }
@@ -309,7 +356,6 @@ export function PdfViewer({
 
       try {
         const page = await pdfDoc.getPage(pageNum);
-        const container = containerRef.current;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
 
@@ -317,23 +363,7 @@ export function PdfViewer({
 
         // Calculate viewport
         const viewport = page.getViewport({ scale: 1 });
-        let scale: number;
-
-        switch (fitMode) {
-          case 'width':
-            scale = (container.clientWidth / viewport.width) * effectiveZoom;
-            break;
-          case 'height':
-            scale = (container.clientHeight / viewport.height) * effectiveZoom;
-            break;
-          case 'contain':
-          default: {
-            const scaleX = container.clientWidth / viewport.width;
-            const scaleY = container.clientHeight / viewport.height;
-            scale = Math.min(scaleX, scaleY) * effectiveZoom;
-            break;
-          }
-        }
+        const scale = pasSchaal(viewport, vak, fitMode) * effectiveZoom;
 
         const scaledViewport = page.getViewport({ scale });
 
@@ -342,7 +372,7 @@ export function PdfViewer({
         canvas.height = scaledViewport.height;
 
         // Track dimensions for annotation overlay
-        setCanvasDimensions({ width: scaledViewport.width, height: scaledViewport.height });
+        meldMaten(viewport);
 
         // Render page
         await page.render({
@@ -362,6 +392,8 @@ export function PdfViewer({
             pageNumber: pageNum,
             canvas: cacheCanvas,
             scale: effectiveZoom,
+            pagina: { width: viewport.width, height: viewport.height },
+            vak,
           });
         }
 
@@ -376,6 +408,9 @@ export function PdfViewer({
         console.error('Error rendering page:', err);
       } finally {
         renderingRef.current = false;
+        const wachtend = wachtendRef.current;
+        wachtendRef.current = null;
+        wachtend?.();
       }
     },
     [pdfDoc, zoom, fitMode],
@@ -386,7 +421,26 @@ export function PdfViewer({
     if (pdfDoc) {
       void renderPage(currentPage);
     }
-  }, [pdfDoc, currentPage, renderPage]);
+  }, [pdfDoc, currentPage, renderPage, vakmaat]);
+
+  useEffect(() => {
+    const vak = containerRef.current;
+    if (drawingMode && vak && !tekenvakRef.current) {
+      tekenvakRef.current = { breedte: vak.clientWidth, hoogte: vak.clientHeight };
+    }
+  }, [drawingMode]);
+
+  // Het vak kan na het openen nog van maat veranderen: iemand draait de tablet,
+  // of het vak groeit nog door een overgang (met "minder beweging" duurt die
+  // 0,01 ms, en was de pagina dan 32 pixels breed getekend). Gemeten wordt de
+  // buitenmaat; die verandert niet als er een schuifbalk bij komt.
+  useEffect(() => {
+    const vak = containerRef.current;
+    if (loading || error || !vak || typeof ResizeObserver === 'undefined') return;
+    const waarnemer = new ResizeObserver(() => setVakmaat(`${vak.offsetWidth}x${vak.offsetHeight}`));
+    waarnemer.observe(vak);
+    return () => waarnemer.disconnect();
+  }, [loading, error]);
 
   // Notify parent of page changes
   useEffect(() => {
@@ -730,9 +784,9 @@ export function PdfViewer({
               <PdfAnnotator
                 musicPieceId={musicPieceId}
                 pageNumber={currentPage}
-                pageWidth={canvasDimensions.width / zoom}
-                pageHeight={canvasDimensions.height / zoom}
-                scale={zoom}
+                pageWidth={canvasDimensions.width / canvasDimensions.tekenschaal}
+                pageHeight={canvasDimensions.height / canvasDimensions.tekenschaal}
+                scale={canvasDimensions.tekenschaal}
               />
             )}
           </div>
