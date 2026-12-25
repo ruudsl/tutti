@@ -29,7 +29,7 @@ Bekijk de taak via:
 ${data.taskUrl}
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `
@@ -60,7 +60,7 @@ Het Harmonie Team
     <p>Of kopieer deze link in je browser:<br>
     <a href="${data.taskUrl}">${data.taskUrl}</a></p>
     <div class="footer">
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>Met vriendelijke groet,<br>Het team van Tutti</p>
     </div>
   </div>
 </body>

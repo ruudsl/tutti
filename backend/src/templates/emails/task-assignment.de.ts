@@ -29,7 +29,7 @@ Sehen Sie sich die Aufgabe hier an:
 ${data.taskUrl}
 
 Mit freundlichen Grüßen,
-Das Harmonie Team
+Das Tutti-Team
 `;
 
   const html = `
@@ -60,7 +60,7 @@ Das Harmonie Team
     <p>Oder kopieren Sie diesen Link in Ihren Browser:<br>
     <a href="${data.taskUrl}">${data.taskUrl}</a></p>
     <div class="footer">
-      <p>Mit freundlichen Grüßen,<br>Das Harmonie Team</p>
+      <p>Mit freundlichen Grüßen,<br>Das Tutti-Team</p>
     </div>
   </div>
 </body>

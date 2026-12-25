@@ -33,7 +33,7 @@ ${data.respondUrl}
 Alvast bedankt!
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `
@@ -66,7 +66,7 @@ Het Harmonie Team
     <a href="${data.respondUrl}">${data.respondUrl}</a></p>
     <div class="footer">
       <p>Alvast bedankt!</p>
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>Met vriendelijke groet,<br>Het team van Tutti</p>
     </div>
   </div>
 </body>

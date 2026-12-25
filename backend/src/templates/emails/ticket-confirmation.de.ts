@@ -48,7 +48,7 @@ Bitte zeigen Sie den QR-Code am Eingang vor. Sie finden den QR-Code in der HTML-
 Wir freuen uns auf Sie!
 
 Mit freundlichen Grussen,
-Das Harmonie Team
+Das Tutti-Team
 `;
 
   const html = `

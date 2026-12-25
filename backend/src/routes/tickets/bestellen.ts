@@ -797,7 +797,7 @@ router.post(
     // Get base URL for redirects
     const baseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const redirectUrl = returnUrl || `${baseUrl}/tickets/orders/${orderId}`;
-    const webhookUrl = `${process.env.API_URL || 'http://localhost:3000'}/api/tickets/webhooks/payment`;
+    const webhookUrl = `${process.env.API_URL || 'http://localhost:3001'}/api/tickets/webhooks/payment`;
 
     // De toeslag voor de gekozen betaalmethode, over het bedrag zonder een
     // eventuele eerdere toeslag: wie van methode wisselt, betaalt er één.

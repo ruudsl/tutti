@@ -816,7 +816,7 @@ router.post(
       const { subject, text, html } = getWelcomeEmail(
         {
           userName: data.firstName,
-          associationName: association?.name || 'Harmonie App',
+          associationName: association?.name || 'Tutti',
           loginUrl: `${frontendUrl}/login`,
         },
         // Van het nieuwe lid is nog niets bekend; de taal van wie het toevoegt

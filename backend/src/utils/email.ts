@@ -32,7 +32,7 @@ interface SmtpKeuze {
   bron: 'vereniging' | 'installatie';
 }
 
-const STANDAARD_AFZENDER = '"Harmonie App" <noreply@harmonie.app>';
+const STANDAARD_AFZENDER = '"Tutti" <noreply@harmonie.app>';
 
 /**
  * Via welke SMTP-server en met welke afzender gaat een bericht de deur uit?

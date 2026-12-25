@@ -149,6 +149,7 @@ Uit de eigen beveiligingsreview van september:
 - **Kleinere punten:** pushmeldingen tonen het icoon van de app, en bij Mijn muziek staat "1 titel" in plaats van "1 titels".
 - **Een poster downloaden geeft de hele poster.** Op de afbeelding stond maar een kwart. De PDF-knop geeft nu ook echt een PDF; daar kwam een PNG uit.
 - **De MusicXML van een titel is weer te downloaden.** De knop stuurde je inlog niet mee en gaf een foutmelding.
+- **Mails en Telegram-berichten noemen de app Tutti.** Er stond nog "Harmonie App" in, onder andere bij het welkom en bij een nieuw wachtwoord.
 - **Inloggen:** een onbekend en een bekend adres krijgen hetzelfde antwoord, ook in de tijd die het kost. Een ingetrokken sessie blijft ingetrokken zolang het token geldig is. Als de sessiecontrole de database niet bereikt, wordt het verzoek geweigerd in plaats van doorgelaten.
 - **Uploads:** een zip met bladmuziek wordt begrensd op de uitgepakte grootte, vóór en tijdens het uitpakken. Samenvoegen van PDF's heeft een grens aan het aantal bestanden en de omvang.
 - **Eigen velden:** een controlepatroon dat de server lang bezig zou houden, wordt na korte tijd afgebroken; een ongeldig patroon wordt bij het opslaan geweigerd.

@@ -29,7 +29,7 @@ Date: ${formattedDate}${data.location ? `\nLocation: ${data.location}` : ''}${da
 We are counting on your attendance. Good luck!
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const html = `
@@ -59,7 +59,7 @@ The Harmonie Team
     </div>
     <p>We are counting on your attendance. Good luck!</p>
     <div class="footer">
-      <p>Best regards,<br>The Harmonie Team</p>
+      <p>Best regards,<br>The Tutti team</p>
     </div>
   </div>
 </body>

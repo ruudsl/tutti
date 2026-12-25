@@ -60,6 +60,7 @@ All notable changes to this application are documented here.
 - **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
 - **Downloading a poster gives you the whole poster.** The image showed only a quarter of it. The PDF button now really gives a PDF; it used to give a PNG.
 - **You can download the MusicXML of a title again.** The button did not send your login and returned an error.
+- **Emails and Telegram messages call the app Tutti.** They still said "Harmonie App", for example in the welcome message and when resetting a password.
 - **Signing in with a recovery code works.** If you have lost your phone, choose **Use a recovery code** on the login screen; the field used to accept six digits only. If you turn on two-factor authentication in your profile, you now see your recovery codes there too. Previously only the dashboard showed them.
 - **Sheet music always opens at full size.** With _reduce motion_ turned on on your device, a part often opened at the size of a stamp. The page now also adapts when you rotate your tablet or phone, and your annotations move with it.
 - **Annotations stay with the same note on every screen.** If you drew on your tablet, the drawing appeared in a different place on your phone. This applies to new annotations. For earlier ones the screen size was not stored; those stay where they were.

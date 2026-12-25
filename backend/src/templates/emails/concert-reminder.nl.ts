@@ -29,7 +29,7 @@ Datum: ${formattedDate}${data.location ? `\nLocatie: ${data.location}` : ''}${da
 We rekenen op je aanwezigheid. Veel succes!
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `
@@ -59,7 +59,7 @@ Het Harmonie Team
     </div>
     <p>We rekenen op je aanwezigheid. Veel succes!</p>
     <div class="footer">
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>Met vriendelijke groet,<br>Het team van Tutti</p>
     </div>
   </div>
 </body>

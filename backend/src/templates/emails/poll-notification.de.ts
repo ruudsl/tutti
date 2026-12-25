@@ -29,7 +29,7 @@ ${data.pollUrl}
 Vielen Dank für Ihre Teilnahme!
 
 Mit freundlichen Grüßen,
-Das Harmonie Team
+Das Tutti-Team
 `;
 
   const html = `
@@ -59,7 +59,7 @@ Das Harmonie Team
     <a href="${data.pollUrl}">${data.pollUrl}</a></p>
     <div class="footer">
       <p>Vielen Dank für Ihre Teilnahme!</p>
-      <p>Mit freundlichen Grüßen,<br>Das Harmonie Team</p>
+      <p>Mit freundlichen Grüßen,<br>Das Tutti-Team</p>
     </div>
   </div>
 </body>
