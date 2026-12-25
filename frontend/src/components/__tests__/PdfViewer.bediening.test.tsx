@@ -57,20 +57,27 @@ vi.mock('../../api', () => ({
 
 // De tekenlaag is een eigen component met eigen netwerkverkeer. Hier telt
 // alleen wát de lezer eraan doorgeeft: welke pagina, hoe groot en op welke
-// schaal.
+// schaal, en of er getekend mag worden of alleen gekeken.
 vi.mock('../PdfAnnotation', () => ({
   PdfAnnotator: ({
     pageNumber,
     pageWidth,
     pageHeight,
     scale,
+    alleenKijken,
   }: {
     pageNumber: number;
     pageWidth: number;
     pageHeight: number;
     scale: number;
+    alleenKijken?: boolean;
   }) => (
-    <div data-testid="tekenlaag" data-pagina={pageNumber} data-breedte={pageWidth} data-hoogte={pageHeight}>
+    <div
+      data-testid={alleenKijken ? 'kijklaag' : 'tekenlaag'}
+      data-pagina={pageNumber}
+      data-breedte={pageWidth}
+      data-hoogte={pageHeight}
+    >
       schaal {scale}
     </div>
   ),
@@ -131,6 +138,9 @@ function geefDocument(aantalPaginas: number) {
   return document_;
 }
 
+/** De rand rond de pagina; `clientWidth` telt die mee. */
+const RAND = 16;
+
 beforeAll(() => {
   // Zie punt 2 en 3 van de kop.
   HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
@@ -138,8 +148,8 @@ beforeAll(() => {
     clearRect: vi.fn(),
   })) as unknown as HTMLCanvasElement['getContext'];
 
-  Object.defineProperty(HTMLDivElement.prototype, 'clientWidth', { configurable: true, get: () => 800 });
-  Object.defineProperty(HTMLDivElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+  Object.defineProperty(HTMLDivElement.prototype, 'clientWidth', { configurable: true, get: () => 800 + 2 * RAND });
+  Object.defineProperty(HTMLDivElement.prototype, 'clientHeight', { configurable: true, get: () => 600 + 2 * RAND });
 });
 
 beforeEach(() => {
@@ -708,6 +718,38 @@ describe('pdf-lezer - annotaties', () => {
 });
 
 describe('pdf-lezer - tekenmodus', () => {
+  it('maakt de pagina niet breder dan de ruimte binnen de rand, zodat de tekenlaag er precies op past', async () => {
+    // Een telefoon rechtop: de breedte is de grens. Rekende de lezer de rand
+    // mee, dan kromp de browser de pagina na, maar de tekenlaag niet.
+    vi.spyOn(HTMLDivElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    await toonLezer({ musicPieceId: 'stuk-1' });
+
+    expect(await screen.findByTestId('kijklaag')).toHaveAttribute('data-breedte', '288');
+    expect((document.querySelector('.pdf-viewer canvas') as HTMLCanvasElement).width).toBe(288);
+    vi.restoreAllMocks();
+  });
+
+  it('toont je aantekeningen ook als je niet tekent', async () => {
+    const gebruiker = userEvent.setup();
+    const { unmount } = await toonLezer({ musicPieceId: 'stuk-1' });
+
+    const laag = await screen.findByTestId('kijklaag');
+    expect(laag).toHaveAttribute('data-pagina', '1');
+    expect(laag).toHaveAttribute('data-breedte', '450');
+
+    // Tekenen aan en weer uit: ze blijven in beeld.
+    await gebruiker.keyboard('d');
+    expect(screen.queryByTestId('kijklaag')).not.toBeInTheDocument();
+    await gebruiker.keyboard('d');
+    expect(screen.getByTestId('kijklaag')).toBeInTheDocument();
+    unmount();
+
+    // Zonder muziekstuk zijn er geen aantekeningen om op te halen.
+    geefDocument(3);
+    await toonLezer();
+    expect(screen.queryByTestId('kijklaag')).not.toBeInTheDocument();
+  });
+
   it('legt de tekenlaag over de open pagina en haalt hem er met Escape weer af', async () => {
     const gebruiker = userEvent.setup();
     await toonLezer({ musicPieceId: 'stuk-1' });
@@ -774,7 +816,7 @@ describe('pdf-lezer - het vak verandert van maat', () => {
     const maten = { clientWidth: 'breedte', offsetWidth: 'breedte', clientHeight: 'hoogte', offsetHeight: 'hoogte' };
     for (const [eigenschap, welke] of Object.entries(maten)) {
       vi.spyOn(HTMLDivElement.prototype, eigenschap as 'clientWidth', 'get').mockImplementation(
-        () => maat[welke as 'breedte' | 'hoogte'],
+        () => maat[welke as 'breedte' | 'hoogte'] + 2 * RAND,
       );
     }
     vi.stubGlobal(

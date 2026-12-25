@@ -119,6 +119,10 @@ plaatsen. Je aantekeningen horen bij je account: je ziet ze ook op een ander
 apparaat. Maak je ze zonder verbinding, dan gaan ze naar de server zodra je weer
 online bent.
 
+Tik op het potlood om te tekenen, en nog een keer om te stoppen. Je aantekeningen
+blijven daarna in beeld. De gum haalt weg wat je aanraakt. Op een telefoon is het
+gereedschap ingeklapt; tik op de blauwe knop linksboven om iets anders te kiezen.
+
 ### Een fout melden
 
 Staat er een verkeerde noot of mist er een pagina?
