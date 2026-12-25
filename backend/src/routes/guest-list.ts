@@ -1,13 +1,19 @@
 import { Router, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import db from '../database/connection';
-import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
+import { authenticateToken, optionalAuth, requireRole, AuthRequest } from '../middleware/auth';
+import { requireModule } from '../middleware/requireModule';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { generateSecureTicketCode, generateQRCode, sendTicketConfirmationEmail } from '../services/ticketing';
 import logger from '../utils/logger';
 
 const router = Router();
+
+// De gastenlijst hoort bij de kaartverkoop en verdwijnt dus met die module. Met
+// de paden erbij, om dezelfde reden als in tickets/index.ts: deze router hangt
+// aan /api en een kale router.use() raakt ook verzoeken voor andere routers.
+router.use(['/concerts/:id/guest-list', '/guest-list'], optionalAuth, requireModule('ticketing'));
 
 // Validation schemas
 const createGuestSchema = z.object({

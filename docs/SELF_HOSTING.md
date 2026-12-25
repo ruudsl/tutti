@@ -66,18 +66,12 @@ cp .env.example .env
 sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48)|" .env
 sed -i "s|^ENCRYPTION_SECRET=.*|ENCRYPTION_SECRET=$(openssl rand -base64 48)|" .env
 
-# 4. Zet aanhalingstekens om SMTP_FROM: op de regel uit .env.example loopt
-#    docker compose vast (unexpected character "<")
-sed -i "s|^SMTP_FROM=.*|SMTP_FROM='\"Tutti App\" <noreply@example.com>'|" .env
-
-# 5. Start Tutti
+# 4. Start Tutti
 docker compose up -d
 
-# 6. Open in browser
+# 5. Open in browser
 open http://localhost:5173
 ```
-
-Uploads boven 1 MB worden in deze opstelling geweigerd (413); [TROUBLESHOOTING.md](TROUBLESHOOTING.md#file-too-large) beschrijft hoe je die grens verhoogt.
 
 `docker compose up` haalt de gepubliceerde images op; je hebt dus geen bouwomgeving nodig. Wil je toch zelf bouwen, bijvoorbeeld na een eigen aanpassing, dan doet `docker compose build` dat en zet dezelfde naam erop.
 
@@ -138,7 +132,7 @@ cp .env.example .env
 nano .env
 ```
 
-Zet `SMTP_FROM` tussen enkele aanhalingstekens (`SMTP_FROM='"Tutti App" <noreply@example.com>'`); zoals de regel in `.env.example` staat, weigert `docker compose` het bestand.
+Laat de enkele aanhalingstekens om `SMTP_FROM` staan (`SMTP_FROM='"Tutti App" <noreply@example.com>'`); zonder weigert `docker compose` het bestand.
 
 Edit `.env` with your settings:
 

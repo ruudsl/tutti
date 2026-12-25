@@ -196,7 +196,7 @@ nano .env
 docker compose up -d
 ```
 
-The application will be available at `http://localhost:5173`. Read [SELF_HOSTING.md](SELF_HOSTING.md) first: the `SMTP_FROM` line in `.env` needs quotes, and only part of `.env` reaches the container.
+The application will be available at `http://localhost:5173`. Read [SELF_HOSTING.md](SELF_HOSTING.md) first: only part of `.env` reaches the container.
 
 **Features:**
 
