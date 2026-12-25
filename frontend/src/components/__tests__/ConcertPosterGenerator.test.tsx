@@ -233,10 +233,13 @@ describe('downloaden', () => {
     expect(downloads[0].naam).toBe('concert-poster-Nieuwjaar.png');
     expect(downloads[0].bron).toContain('data:image/png');
 
-    // Wat er gefotografeerd is, is een kopie van de poster op ware grootte.
-    const gefotografeerd = tekenPlaat.mock.calls[0][0] as HTMLElement;
-    expect(gefotografeerd.style.width).toBe('600px');
-    expect(gefotografeerd.style.height).toBe('800px');
+    // Een kopie op de maat van het voorbeeld, zonder vergroting: die knipte de
+    // poster af tot een kwart. De scherpte komt van html2canvas zelf.
+    const [gefotografeerd, opties] = tekenPlaat.mock.calls[0] as [HTMLElement, { scale: number }];
+    expect(gefotografeerd.style.width).toBe('300px');
+    expect(gefotografeerd.style.height).toBe('400px');
+    expect(gefotografeerd.style.transform).toBe('none');
+    expect(opties.scale).toBe(8);
     expect(gefotografeerd).toHaveClass('poster-preview');
 
     expect(gedownload).toHaveBeenCalledWith('png', expect.objectContaining({ title: 'Nieuwjaar' }));

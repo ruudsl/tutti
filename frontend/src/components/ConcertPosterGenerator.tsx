@@ -586,6 +586,9 @@ function PosterPreview({
   );
 }
 
+/** Zo breed wordt een gedownloade poster, in beeldpunten: genoeg voor een scherpe A4. */
+const POSTERBREEDTE = 2400;
+
 export function ConcertPosterGenerator({ initialData, onDownload, customThemes = [] }: ConcertPosterGeneratorProps) {
   const { t } = useTranslation();
   const { isDark } = useDarkMode();
@@ -653,13 +656,15 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
           return;
         }
 
-        // Create a clone at full size
+        // Een kopie op de maat van het voorbeeld; de scherpte komt van `scale`
+        // hieronder. Maak je de kopie groter, dan blijven de letters even groot
+        // en klopt de poster niet meer met het voorbeeld.
+        const breedte = posterElement.offsetWidth || 300;
         const clone = posterElement.cloneNode(true) as HTMLElement;
-        clone.style.transform = 'scale(2)';
-        clone.style.transformOrigin = 'top left';
-        clone.style.width = '600px';
-        clone.style.height = '800px';
-        clone.style.fontSize = '16px';
+        clone.style.transform = 'none';
+        clone.style.width = `${breedte}px`;
+        clone.style.height = `${posterElement.offsetHeight || 400}px`;
+        clone.style.borderRadius = '0';
         clone.style.position = 'absolute';
         clone.style.left = '-9999px';
         document.body.appendChild(clone);
@@ -671,7 +676,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
         let canvas;
         try {
           canvas = await html2canvas(clone, {
-            scale: 2,
+            scale: POSTERBREEDTE / breedte,
             useCORS: true,
             logging: false,
             backgroundColor: selectedTheme.background,
