@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { Icon } from './Icon';
+import { beeldAlsPdf } from '../utils/beeldAlsPdf';
 import { showError } from '../utils/toast';
 
 export interface PosterData {
@@ -685,14 +686,18 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
           link.href = canvas.toDataURL('image/png');
           link.click();
         } else {
-          // For PDF, we'll create a simple PDF with the image
-          // This is a simplified implementation
-          const imgData = canvas.toDataURL('image/png');
+          const jpeg = atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]);
+          const pdf = beeldAlsPdf(
+            Uint8Array.from(jpeg, (teken) => teken.charCodeAt(0)),
+            canvas.width,
+            canvas.height,
+          );
+          const url = URL.createObjectURL(pdf);
           const link = document.createElement('a');
-          link.download = `concert-poster-${data.title || 'poster'}.png`;
-          link.href = imgData;
+          link.download = `concert-poster-${data.title || 'poster'}.pdf`;
+          link.href = url;
           link.click();
-          // Note: For proper PDF export, you'd need a library like jsPDF
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         onDownload?.(format, data);

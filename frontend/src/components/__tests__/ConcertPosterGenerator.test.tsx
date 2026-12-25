@@ -251,18 +251,25 @@ describe('downloaden', () => {
     expect(downloads[0].naam).toBe('concert-poster-poster.png');
   });
 
-  it('levert bij de pdf-knop nog steeds een png', async () => {
-    // Vastgelegd, niet goedgekeurd. De knop heet PDF, maar wat eruit komt is
-    // een png met een png-naam; dat staat zo in de bron ("simplified
-    // implementation") en een echte pdf vraagt om een bibliotheek die er niet
-    // is. De aanroeper krijgt wel 'pdf' te horen, dus wie daar een melding op
-    // baseert, meldt iets wat niet klopt.
+  it('levert bij de pdf-knop een echte pdf met de poster erin', async () => {
+    tekenPlaat.mockResolvedValue({
+      width: 2400,
+      height: 3200,
+      toDataURL: (soort: string) => `data:${soort};base64,/9j/`,
+    });
+    let bestand: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      bestand = blob;
+      return 'blob:poster';
+    });
+    URL.revokeObjectURL = vi.fn();
     const { gebruiker, gedownload } = toon();
 
     await gebruiker.click(screen.getByRole('button', { name: 'PDF' }));
 
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0].naam).toMatch(/\.png$/);
+    expect(downloads[0]).toEqual({ naam: 'concert-poster-poster.pdf', bron: 'blob:poster' });
+    expect(bestand?.type).toBe('application/pdf');
     expect(gedownload).toHaveBeenCalledWith('pdf', expect.anything());
   });
 

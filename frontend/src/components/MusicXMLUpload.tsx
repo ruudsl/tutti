@@ -8,6 +8,8 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDropzone } from 'react-dropzone';
 import { useUploadMusicXML, useDeleteMusicXML } from '../hooks/useVocabulary';
+import { downloadMusicXml } from '../api/music';
+import { showError } from '../utils/toast';
 import { Icon } from './Icon';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -33,6 +35,14 @@ export function MusicXMLUpload({ titleId, hasExistingData, onSuccess, id }: Musi
   } | null>(null);
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const haalOp = async () => {
+    try {
+      await downloadMusicXml(titleId);
+    } catch {
+      showError(t('pdfTools.downloadFailed'));
+    }
+  };
 
   const uploadMutation = useUploadMusicXML();
   const deleteMutation = useDeleteMusicXML();
@@ -156,10 +166,10 @@ export function MusicXMLUpload({ titleId, hasExistingData, onSuccess, id }: Musi
           <Icon name="fileText" size={20} />
           <span>{t('metadata.hasMusicXML')}</span>
           <div className="flex gap-2">
-            <a href={`/api/music-pieces/title-musicxml/${titleId}`} download className="btn btn-sm btn-ghost">
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => void haalOp()}>
               <Icon name="download" size={16} />
               {t('common.download')}
-            </a>
+            </button>
             <button
               type="button"
               className="btn btn-sm btn-ghost text-error"

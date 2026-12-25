@@ -58,6 +58,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Die nächtliche DSGVO-Bereinigung kann um Mitternacht laufen.** `GDPR_CLEANUP_HOUR=0` wurde als 3 Uhr gelesen.
 - **Uploads über 1 MB funktionieren in der Docker-Umgebung ohne Traefik**, und `.env.example` funktioniert unverändert mit `docker compose`.
 - **Kleinigkeit:** Push-Benachrichtigungen zeigen das Symbol der App.
+- **Die PDF-Schaltfläche beim Plakat liefert ein PDF.** Bisher kam ein PNG heraus.
+- **Die MusicXML-Datei eines Titels lässt sich wieder herunterladen.** Die Schaltfläche schickte die Anmeldung nicht mit und führte zu einem Fehler.
 - **Die Anmeldung mit einem Wiederherstellungscode funktioniert.** Wer sein Handy verloren hat, wählt auf der Anmeldeseite **Wiederherstellungscode verwenden**; bisher nahm das Feld nur sechs Ziffern an. Wer die Zwei-Faktor-Authentifizierung im Profil aktiviert, sieht dort jetzt auch die Wiederherstellungscodes. Bisher zeigte nur das Dashboard sie an.
 - **Noten öffnen sich immer in voller Größe.** War auf dem Gerät _Bewegung reduzieren_ eingeschaltet, öffnete sich eine Stimme oft winzig klein. Die Seite passt sich jetzt auch an, wenn Sie Tablet oder Handy drehen, und Ihre Anmerkungen wandern mit.
 - **Anmerkungen stehen auf jedem Bildschirm bei derselben Note.** Was auf dem Tablet gezeichnet wurde, stand auf dem Handy an einer anderen Stelle. Das gilt für neue Anmerkungen. Bei früheren wurde die Bildschirmgröße nicht gespeichert; diese bleiben, wo sie waren.

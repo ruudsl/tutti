@@ -58,6 +58,8 @@ All notable changes to this application are documented here.
 - **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
 - **Uploads over 1 MB work in the Docker setup without Traefik**, and `.env.example` works with `docker compose` as it is.
 - **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
+- **The PDF button for the poster gives you a PDF.** It used to give a PNG.
+- **You can download the MusicXML of a title again.** The button did not send your login and returned an error.
 - **Signing in with a recovery code works.** If you have lost your phone, choose **Use a recovery code** on the login screen; the field used to accept six digits only. If you turn on two-factor authentication in your profile, you now see your recovery codes there too. Previously only the dashboard showed them.
 - **Sheet music always opens at full size.** With _reduce motion_ turned on on your device, a part often opened at the size of a stamp. The page now also adapts when you rotate your tablet or phone, and your annotations move with it.
 - **Annotations stay with the same note on every screen.** If you drew on your tablet, the drawing appeared in a different place on your phone. This applies to new annotations. For earlier ones the screen size was not stored; those stay where they were.
