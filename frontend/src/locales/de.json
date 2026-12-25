@@ -315,7 +315,11 @@
       "code": "Bestätigungscode",
       "verify": "Bestätigen",
       "backToLogin": "Zurück zur Anmeldung",
-      "invalidCode": "Ungültiger MFA-Code."
+      "invalidCode": "Ungültiger MFA-Code.",
+      "recoveryDescription": "Geben Sie einen der Wiederherstellungscodes ein, die Sie beim Aktivieren der Zwei-Faktor-Authentifizierung erhalten haben. Jeder Code funktioniert einmal.",
+      "recoveryCode": "Wiederherstellungscode",
+      "useRecoveryCode": "Wiederherstellungscode verwenden",
+      "useAppCode": "Code aus der App verwenden"
     },
     "microsoft": {
       "loginButton": "Mit Microsoft anmelden",

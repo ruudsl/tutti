@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { changePassword, setupMfa, enableMfa, disableMfa } from '../api';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { FormField } from '../components/FormField';
+import { Herstelcodes } from '../components/Herstelcodes';
 import { SessionsManager } from '../components/SessionsManager';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { GdprExport } from '../components/GdprExport';
@@ -29,6 +30,7 @@ export default function Profile() {
   // MFA state
   const [mfaSetup, setMfaSetup] = useState<{ qrCode: string; secret: string } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  const [herstelcodes, setHerstelcodes] = useState<string[]>([]);
   const [mfaError, setMfaError] = useState('');
   const [mfaSuccess, setMfaSuccess] = useState('');
   const [isSettingUpMfa, setIsSettingUpMfa] = useState(false);
@@ -86,14 +88,26 @@ export default function Profile() {
     e.preventDefault();
     setMfaError('');
     try {
-      await enableMfa(mfaCode);
+      const { recoveryCodes } = await enableMfa(mfaCode);
       setMfaSuccess(t('profile.mfa.enableSuccess'));
       setMfaSetup(null);
       setMfaCode('');
-      void refreshProfile();
+      if (recoveryCodes?.length) {
+        // Eerst de codes, dan pas het verse profiel. Was tweestapsverificatie
+        // verplicht, dan geeft dat profiel de app vrij en kan het
+        // privacyvenster of de rondleiding over de codes heen komen.
+        setHerstelcodes(recoveryCodes);
+      } else {
+        void refreshProfile();
+      }
     } catch (error) {
       setMfaError(foutmelding(error, t('mfa.errorEnable')));
     }
+  };
+
+  const sluitHerstelcodes = () => {
+    setHerstelcodes([]);
+    void refreshProfile();
   };
 
   const handleDisableMfa = async (e: React.FormEvent) => {
@@ -206,6 +220,8 @@ export default function Profile() {
           )}
 
           {!user?.tweestapInstellenVerplicht && <MijnUitleningen />}
+
+          {herstelcodes.length > 0 && <Herstelcodes codes={herstelcodes} onClose={sluitHerstelcodes} />}
 
           {/* MFA Section */}
           <div className="card mt-2">
