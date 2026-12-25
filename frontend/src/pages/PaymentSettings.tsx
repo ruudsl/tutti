@@ -418,7 +418,7 @@ export default function PaymentSettings() {
                 padding: '1rem',
               }}
             >
-              <div style={{ color: 'var(--warning-dark, #e65100)' }}>{t('paymentSettings.notConnected')}</div>
+              <div style={{ color: 'var(--text)' }}>{t('paymentSettings.notConnected')}</div>
             </div>
           )}
         </div>

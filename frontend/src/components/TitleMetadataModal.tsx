@@ -514,7 +514,7 @@ export function TitleMetadataModal({
                 color: 'var(--danger)',
                 fontSize: '0.8rem',
                 padding: '0.5rem',
-                background: 'var(--danger-bg, #fee)',
+                background: 'var(--danger-light)',
                 borderRadius: '0.25rem',
               }}
             >
@@ -748,7 +748,7 @@ export function TitleMetadataModal({
             onChange={(e) => setForm((f) => ({ ...f, internalNotes: e.target.value }))}
             rows={2}
             placeholder={t('titles.internalNotesPlaceholder')}
-            style={{ background: 'var(--warning-bg, #fff8e1)', borderColor: 'var(--warning, #ffc107)' }}
+            style={{ background: 'var(--warning-light)', borderColor: 'var(--warning, #ffc107)' }}
           />
           <small id="title-meta-notities-hulp" className="text-light">
             {t('titles.internalNotesHelp')}

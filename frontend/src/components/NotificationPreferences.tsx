@@ -483,8 +483,8 @@ export default function NotificationPreferences({ onClose }: Props) {
           font-size: 0.875rem;
         }
         .notification-preferences .status-success {
-          background: var(--success-bg, #d4edda);
-          color: var(--success, #155724);
+          background: var(--success-light);
+          color: var(--text);
         }
         .notification-preferences .linked-status {
           display: flex;

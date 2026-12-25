@@ -590,7 +590,7 @@ export default function Onboarding() {
               <div>
                 <div
                   style={{
-                    background: onboardingResult?.success ? 'var(--success-bg, #d4edda)' : 'var(--danger-bg, #f8d7da)',
+                    background: onboardingResult?.success ? 'var(--success-light)' : 'var(--danger-light)',
                     border: `1px solid ${onboardingResult?.success ? 'var(--success)' : 'var(--danger)'}`,
                     borderRadius: '0.5rem',
                     padding: '1rem',
@@ -668,7 +668,7 @@ export default function Onboarding() {
 
                     <div
                       style={{
-                        background: 'var(--info-bg, #cfe2ff)',
+                        background: 'var(--info-light)',
                         border: '1px solid var(--info)',
                         borderRadius: '0.5rem',
                         padding: '1rem',
@@ -695,7 +695,7 @@ export default function Onboarding() {
                       !onboardingResult.emailForwardingSet && (
                         <div
                           style={{
-                            background: 'var(--warning-bg, #fff3cd)',
+                            background: 'var(--warning-light)',
                             border: '1px solid var(--warning)',
                             borderRadius: '0.5rem',
                             padding: '1rem',

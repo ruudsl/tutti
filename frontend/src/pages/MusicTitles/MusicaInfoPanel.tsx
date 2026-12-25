@@ -67,7 +67,7 @@ export function MusicaInfoPanel({
             color: 'var(--danger)',
             fontSize: '0.8rem',
             padding: '0.5rem',
-            background: 'var(--danger-bg, #fee)',
+            background: 'var(--danger-light)',
             borderRadius: '0.25rem',
           }}
         >

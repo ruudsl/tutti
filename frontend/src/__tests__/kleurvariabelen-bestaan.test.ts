@@ -35,4 +35,16 @@ describe('css-variabelen', () => {
     );
     expect([...new Set(onbekend)]).toEqual([]);
   });
+
+  // Een terugval is één vaste kleur. In het donkere thema bleef zo'n vlak licht,
+  // met de lichte letters van het thema erop.
+  it('bestaan ook als er een kleur als terugval bij staat', () => {
+    const onbekend = bestanden.flatMap(({ pad, tekst }) =>
+      [...tekst.matchAll(/var\(\s*(--[a-z0-9-]+)\s*,\s*#/g)]
+        // De stoelen van het zaalplan hebben in elk thema dezelfde kleur.
+        .filter(([, naam]) => !gezet.has(naam) && !naam.startsWith('--seat-'))
+        .map(([, naam]) => `${pad}: ${naam}`),
+    );
+    expect([...new Set(onbekend)]).toEqual([]);
+  });
 });

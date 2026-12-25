@@ -410,7 +410,7 @@ export default function EntraSync() {
               <div
                 className="mb-3"
                 style={{
-                  background: 'var(--info-bg, #cfe2ff)',
+                  background: 'var(--info-light)',
                   border: '1px solid var(--info, #0d6efd)',
                   borderRadius: '0.5rem',
                   padding: '0.75rem 1rem',
@@ -576,7 +576,7 @@ export default function EntraSync() {
               <div
                 className="mb-3"
                 style={{
-                  background: 'var(--warning-bg, #fff3cd)',
+                  background: 'var(--warning-light)',
                   border: '1px solid var(--warning)',
                   borderRadius: '0.5rem',
                   padding: '1rem',
