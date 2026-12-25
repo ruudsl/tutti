@@ -51,48 +51,32 @@ export function generateToken(user: {
 
 ### Token Validation
 
-```typescript
-export function authenticateToken(req: AuthRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers['authorization'];
-  const token = (authHeader && authHeader.split(' ')[1]) || (req.query.token as string);
+`authenticateToken` in `backend/src/middleware/auth.ts` guards every protected route. It does more than check the signature. On each request it also looks up:
 
-  if (!token) {
-    return res.status(401).json({ error: 'Toegang geweigerd. Geen token opgegeven.' });
-  }
+- the session in `user_sessions` (only a hash of the token is stored); a revoked session gets a 401;
+- the member and the association: a deleted or inactive member, or a closed association, gets a 401;
+- whether the member must first do something else; that gives a 403 with a fixed `code`:
+  - `WACHTWOORD_WIJZIGEN_VERPLICHT`: choose an own password first (someone else set the current one);
+  - `TWEESTAP_INSTELLEN_VERPLICHT`: set up two-step verification first (see below).
 
-  try {
-    const decoded = jwt.verify(token, config.jwtSecret) as UserPayload;
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(401).json({ error: 'Token verlopen of ongeldig.' });
-  }
-}
+If the database cannot be read, the request is refused with a 503. The WebSocket connection applies the same rules.
+
+A session token only counts in the `Authorization` header. In the URL (`?token=`) it is refused.
+
+### Download Tokens
+
+An `<img>`, `<audio>` or a new browser window cannot send a header. For those there are short-lived tokens, valid for 5 minutes and only for reading:
+
 ```
+POST /api/download-token                                   # general download token
+POST /api/download-token/bron  { "soort": "mp3", "id": "<filename>" }   # one source only
+```
+
+The response contains `token` and `expiresIn`; append the token to the URL as `?token=`. A token for one source stops working when the session it was requested with ends.
 
 ### Optional Authentication
 
-For routes that work with or without authentication:
-
-```typescript
-export function optionalAuth(req: AuthRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader?.split(' ')[1] || (req.query.token as string);
-
-  if (!token) {
-    return next(); // Continue without user context
-  }
-
-  try {
-    const decoded = jwt.verify(token, config.jwtSecret) as UserPayload;
-    req.user = decoded;
-  } catch {
-    // Ignore invalid tokens in optional auth
-  }
-
-  next();
-}
-```
+`optionalAuth` is for routes that work with or without authentication. Without a valid token the request continues without a user.
 
 ## Login Flow
 
@@ -112,7 +96,7 @@ Content-Type: application/json
 
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "token": "<jwt>",
   "user": {
     "id": "uuid",
     "email": "user@example.com",
@@ -120,10 +104,16 @@ Content-Type: application/json
     "lastName": "Doe",
     "role": "member",
     "associationId": "association-uuid",
-    "mfaEnabled": false
+    "associationName": "Harmonie Example",
+    "mfaEnabled": false,
+    "mustChangePassword": false,
+    "tweestapInstellenVerplicht": false,
+    "taal": "nl"
   }
 }
 ```
+
+A wrong password and an unknown address give the same 401. After a correct password, an inactive member or a closed association gives a 403.
 
 ### Login with MFA
 
@@ -149,12 +139,25 @@ Content-Type: application/json
 }
 ```
 
+Instead of the code from the app, `mfaCode` can also be a recovery code. Each recovery code works once.
+
+### Logout
+
+```
+POST /api/auth/logout
+Authorization: Bearer <token>
+```
+
+This revokes the session on the server, so the token no longer works.
+
 ### Rate Limiting
 
-Login attempts are rate-limited:
+Login attempts are limited in two ways. Both return 429 Too Many Requests:
 
-- **5 attempts per 15 minutes per IP address**
-- Returns 429 Too Many Requests when exceeded
+- **5 failed attempts per 15 minutes per IP address.** `AUTH_RATE_LIMIT_MAX_REQUESTS` (default 10) sets a second limit on the same route, so only a value below 5 has an effect.
+- **An increasing wait per e-mail address and IP address**: after 5 failures 1 minute, then 2, 4 and so on, up to 15 minutes. The response has a `Retry-After` header. Wrong MFA codes also count per account.
+
+There is no account lock: attempts from one address do not keep the member out elsewhere. See `backend/src/utils/inlogvertraging.ts`.
 
 ## Multi-Factor Authentication (MFA)
 
@@ -171,7 +174,7 @@ Response:
 
 ```json
 {
-  "secret": "JBSWY3DPEHPK3PXP",
+  "secret": "<base32-secret>",
   "qrCode": "data:image/png;base64,...",
   "message": "Scan de QR code met je authenticator app en verifieer met een code."
 }
@@ -181,6 +184,22 @@ Response:
 
 ```
 POST /api/auth/mfa/enable
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "code": "123456"
+}
+```
+
+The response contains `recoveryCodes`. They are shown only once.
+
+### New Recovery Codes
+
+Replaces all existing recovery codes. Requires a code from the app:
+
+```
+POST /api/auth/mfa/recovery-codes/regenerate
 Authorization: Bearer <token>
 Content-Type: application/json
 
@@ -257,7 +276,7 @@ Microsoft SSO is configured per association in the database:
 ```typescript
 interface MicrosoftConfig {
   microsoft_client_id: string;
-  microsoft_client_secret: string;
+  microsoft_client_secret: string; // stored encrypted
   microsoft_tenant_id: string;
   microsoft_enabled: boolean;
 }
@@ -318,6 +337,10 @@ DELETE /api/auth/microsoft/config # Remove config (admin only)
 
 Social login is used for guest ticket purchases, not full account login.
 
+> The server side works as described here, but the frontend has no page on the
+> callback address, so the login is not completed in the app. See
+> [INTEGRATIONS.md](INTEGRATIONS.md#google-oauth).
+
 ### Google OAuth
 
 1. **Check Availability**
@@ -342,7 +365,7 @@ Returns guest checkout token:
 
 ```json
 {
-  "token": "eyJ...",
+  "token": "<jwt>",
   "user": {
     "email": "user@gmail.com",
     "name": "John Doe",
@@ -398,7 +421,10 @@ Content-Type: application/json
 - Rate limited: 3 requests per hour per email
 - Returns success even for non-existent emails (prevents enumeration)
 - Invalidates any existing reset tokens for the user
-- Token expires after 1 hour
+- Token expires after 1 hour; only a hash is stored
+- The e-mail is sent through the background queue, so the response time does not reveal whether the address exists
+
+After a reset all sessions of the user are revoked.
 
 ### Validate Token
 
@@ -417,6 +443,21 @@ Content-Type: application/json
   "newPassword": "newpassword123"
 }
 ```
+
+## Changing the Password
+
+```
+POST /api/auth/change-password
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "currentPassword": "<current>",
+  "newPassword": "<new>"
+}
+```
+
+All other sessions of the user are revoked; the current one stays.
 
 ## Session Management
 
@@ -465,11 +506,17 @@ Revokes all sessions except the current one.
 
 ### Available Roles
 
-1. **admin** - Full system access
-2. **music_committee** - Music library management
-3. **conductor** - Rehearsal and concert management
-4. **section_leader** - Section-specific management
-5. **member** - Basic member access
+- **admin** - Full access within the association
+- **board** - Events, tours and invitations
+- **music_committee** - Music library, concerts and communication
+- **equipment_committee** - Instruments and equipment
+- **uniforms_committee** - Uniforms
+- **conductor** - Rehearsals and seating
+- **member** - Basic member access
+
+Super admins manage the whole installation. That is not a role but a row in the table `super_admins`. See [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md) for what each role can do.
+
+A user can be a member of several associations with a different role in each. The role in the token belongs to the association in the token. When an administrator changes a role, the sessions of that user are revoked.
 
 ### Role Hierarchy
 
@@ -483,11 +530,16 @@ const roleHierarchy: Record<string, number> = {
 };
 ```
 
+Only `requireMinRole` uses this. Other roles count as 0, so prefer `requireRole` with the roles by name. `section_leader` cannot be assigned in the application.
+
 ### Role Middleware
 
 ```typescript
 // Require specific role
 router.get('/admin-only', authenticateToken, requireRole('admin'), handler);
+
+// Super admins only
+router.get('/installation', authenticateToken, requireSuperAdmin, handler);
 
 // Require minimum role level
 router.get('/conductor-plus', authenticateToken, requireMinRole('conductor'), handler);
@@ -505,53 +557,32 @@ router.put(
 
 ### Storing Token
 
-```typescript
-// On successful login
-localStorage.setItem('token', response.token);
-
-// In API calls
-const token = localStorage.getItem('token');
-fetch('/api/endpoint', {
-  headers: {
-    Authorization: `Bearer ${token}`,
-  },
-});
-```
+`AuthContext` stores the token and the user in `localStorage`. The API layer in `frontend/src/api/client.ts` adds the `Authorization` header to every request, so call the API through `frontend/src/api/` and not with a bare `fetch`. After a 401 the client removes the token and goes to the login page; after a 403 with one of the codes above it goes to the profile page.
 
 ### Auth Context
 
 ```typescript
 // frontend/src/context/AuthContext.tsx
 interface AuthContextType {
-  user: User | null;
-  isAuthenticated: boolean;
-  login: (email: string, password: string, mfaCode?: string) => Promise<void>;
+  user: User | null; // null when nobody is logged in
+  login: (email: string, password: string, mfaCode?: string) => Promise<LoginResponse>;
+  loginWithToken: (token: string, user: User) => void;
   logout: () => void;
-  refreshUser: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 // Usage
-const { user, isAuthenticated, login, logout } = useAuth();
+const { user, login, logout } = useAuth();
 ```
 
 ### Protected Routes
 
+`PrivateRoute` in `frontend/src/App.tsx` sends visitors without a user to `/login`, members who still have to choose a password or set up two-step verification to `/profile`, and members without the right role to the home page. It also hides pages of a module that is off.
+
 ```tsx
-// Redirect to login if not authenticated
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  const location = useLocation();
-
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  return children;
-}
+<PrivateRoute roles={[ROLES.ADMIN]}>
+  <Users />
+</PrivateRoute>
 ```
 
 ## Security Considerations
@@ -564,7 +595,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 ### CSRF Protection
 
 - State parameter used in OAuth flows
-- CSRF middleware available (can be enabled via `CSRF_ENABLED` env var)
+- The API expects the token in the `Authorization` header, which a browser never adds by itself
+- CSRF middleware available for requests without that header (can be enabled via `CSRF_ENABLED` env var)
 
 ### Password Requirements
 
@@ -573,7 +605,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 ### Rate Limiting
 
-- Login: 5 attempts per 15 minutes per IP
+- Login: 5 failed attempts per 15 minutes per IP, plus an increasing wait per address
 - Password reset: 3 requests per hour per email
 
 ### Audit Logging

@@ -17,24 +17,24 @@ The `ApiError` class (`backend/src/middleware/errorHandler.ts`) is the standard 
 import { ApiError, errors } from '../middleware/errorHandler';
 
 // Throw with custom message
-throw new ApiError(400, 'Invalid email format');
+throw new ApiError(400, 'Een e-mailadres is verplicht');
 
 // Use predefined error factories
-throw errors.notFound('User not found');
-throw errors.unauthorized('Session expired');
-throw errors.forbidden('Admin access required');
-throw errors.badRequest('Missing required field');
-throw errors.conflict('Email already exists');
-throw errors.internal('Database connection failed');
+throw errors.notFound('Gebruiker niet gevonden');
+throw errors.forbidden();
+throw errors.conflict('Dit item bestaat al');
 ```
+
+Messages are written in Dutch; see [Error Codes and Translations](#error-codes-and-translations).
 
 ### ApiError Properties
 
 ```typescript
 class ApiError extends Error {
   statusCode: number; // HTTP status code
-  message: string; // Error message
+  message: string; // Error message, in Dutch
   isOperational: boolean; // true = expected error, false = programming error
+  code?: string; // Optional fixed code, returned next to the message
 }
 ```
 
@@ -61,34 +61,43 @@ router.get(
   asyncHandler(async (req, res) => {
     const user = await findUser(req.params.id);
     if (!user) {
-      throw errors.notFound('User not found');
+      throw errors.notFound('Gebruiker niet gevonden');
     }
     res.json(user);
   }),
 );
 ```
 
+### Validation
+
+Validate the request with `validate(schema)` (`backend/src/middleware/validate.ts`) and a Zod schema built from the helpers in `backend/src/utils/velden.ts`, not with a series of `if` statements. An invalid request gets a 400 before the handler runs.
+
 ### Error Middleware
 
-The central error handler (`errorHandler`) processes all errors:
+The central error handler (`errorHandler`) turns every error into a response:
 
-```typescript
-// Handles:
-// 1. ApiError instances -> returns appropriate status code
-// 2. ZodError (validation) -> 400 with validation details
-// 3. SQLite constraint errors -> 400/409 with user-friendly message
-// 4. Unknown errors -> 500 Internal Server Error
-```
+| Error Type                                     | HTTP Status  | Response                                                                                       |
+| ---------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `ApiError`                                     | As specified | `{ error: message }`, plus `code` if it has one                                                |
+| `ZodError`                                     | 400          | `{ error: "Validatiefout.", details: [...] }`, or a message of its own from the schema         |
+| `FileValidationError`                          | 400          | `{ error: message }`                                                                           |
+| External service unavailable (circuit breaker) | 503          | `{ error: "Een externe dienst reageert nu niet. Probeer het over een paar minuten opnieuw." }` |
+| External service gave an unexpected answer     | 502          | `{ error: "Een externe dienst gaf een onverwacht antwoord." }`                                 |
+| UNIQUE constraint                              | 409          | `{ error: "Dit item bestaat al." }`                                                            |
+| FOREIGN KEY constraint                         | 400          | `{ error: "Ongeldige referentie." }`                                                           |
+| Other errors                                   | 500          | `{ error: "Interne serverfout." }`                                                             |
 
-### Automatic Error Transformations
+An unknown path under `/api/` ends up in `notFoundHandler`, which returns a 404.
 
-| Error Type             | HTTP Status  | Response                                      |
-| ---------------------- | ------------ | --------------------------------------------- |
-| `ApiError`             | As specified | `{ error: message }`                          |
-| `ZodError`             | 400          | `{ error: "Validatiefout.", details: [...] }` |
-| UNIQUE constraint      | 409          | `{ error: "Dit item bestaat al." }`           |
-| FOREIGN KEY constraint | 400          | `{ error: "Ongeldige referentie." }`          |
-| Other errors           | 500          | `{ error: "Interne serverfout." }`            |
+### Error Codes and Translations
+
+The API answers in Dutch, with a fixed code that the frontend uses to translate:
+
+1. The message is in the catalogue `backend/src/fouten/catalogus.ts`, under its code. Variable parts are written as `{{name}}`.
+2. The middleware `foutcodes` looks up the message of every error response and adds `code`, plus `gegevens` for the variable parts.
+3. The frontend translates the code with `frontend/src/serverfouten/en.json` and `de.json`. This happens in the axios interceptor, so components receive a message in the user's language.
+
+A new message therefore goes in three places: the catalogue and both translation files. `backend/src/__tests__/foutcodes-volledig.test.ts` checks this.
 
 ## Frontend Error Handling
 
@@ -142,12 +151,17 @@ const SafeMusicPlayer = withSectionErrorBoundary(MusicPlayer, 'Music Player');
 
 #### SectionErrorBoundary Props
 
-| Prop          | Type                                      | Description                       |
-| ------------- | ----------------------------------------- | --------------------------------- |
-| `sectionName` | string                                    | Section name for display          |
-| `compact`     | boolean                                   | Minimal error display             |
-| `showRetry`   | boolean                                   | Show retry button (default: true) |
-| `onError`     | `(error, errorInfo, sectionName) => void` | Error callback                    |
+| Prop          | Type                                      | Description                                                  |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `sectionName` | string                                    | Section name for display                                     |
+| `compact`     | boolean                                   | Minimal error display                                        |
+| `showRetry`   | boolean                                   | Show retry button (default: true)                            |
+| `onRetry`     | `() => void`                              | Custom retry handler                                         |
+| `fallback`    | ReactNode                                 | Custom fallback UI                                           |
+| `resetKey`    | string                                    | Clears the error when it changes (default: the current path) |
+| `onError`     | `(error, errorInfo, sectionName) => void` | Error callback                                               |
+
+When a page fails to load because a new version was deployed (a missing chunk), the boundary reloads the page by itself, at most once a minute.
 
 ### Toast Notifications
 
@@ -170,30 +184,38 @@ await showPromise(saveData(), {
 });
 ```
 
+The same message twice shows one toast. `showUndoToast(message, undoLabel, onUndo)` adds an undo button and stays for eight seconds.
+
 Toast functions include screen reader announcements for accessibility.
 
 ### API Error Handling
 
-The frontend uses utilities in `frontend/src/utils/errors.ts` and `frontend/src/utils/errorHandling.ts`:
+To show the server's message with a fallback, use `foutmelding` from `frontend/src/utils/foutmelding.ts`:
 
 ```typescript
-import { getErrorMessage, getErrorCode, getLocalizedErrorMessage } from '../utils/errors';
+import { foutmelding, foutcode } from '../utils/foutmelding';
 
 try {
   await api.post('/users', data);
 } catch (error) {
-  // Get user-friendly message
-  const message = getErrorMessage(error);
+  // The (translated) message of the server, or the fallback
+  showError(foutmelding(error, t('common.error')));
 
-  // Get error code for handling specific cases
-  const code = getErrorCode(error);
-  if (code === 'UNAUTHORIZED') {
-    // Redirect to login
+  // The fixed code, for handling a specific case
+  if (foutcode(error) === 'OPSLAGLIMIET_BEREIKT') {
+    // ...
   }
-
-  // Get localized message with i18n
-  const localizedMessage = getLocalizedErrorMessage(error, t, 'en');
 }
+```
+
+`frontend/src/utils/errors.ts` has helpers that look at the HTTP status instead. `frontend/src/utils/errorHandling.ts` has comparable functions with a slightly different signature, plus the class `AppError`; mind which of the two you import.
+
+```typescript
+import { getErrorMessage, getErrorCode, getLocalizedErrorMessage } from '../utils/errors';
+
+const message = getErrorMessage(error);
+const code = getErrorCode(error); // For example 'UNAUTHORIZED'
+const localizedMessage = getLocalizedErrorMessage(error, t, 'en');
 ```
 
 #### Error Codes
@@ -208,13 +230,14 @@ try {
 | `SERVER_ERROR`     | 5xx - Server error       |
 | `NETWORK_ERROR`    | No response              |
 | `TIMEOUT`          | Request timeout          |
+| `UNKNOWN_ERROR`    | Anything else            |
 
 ### Error Handler Factory
 
 Create reusable error handlers:
 
 ```typescript
-import { createErrorHandler } from '../utils/errorHandling';
+import { createErrorHandler } from '../utils/errors';
 
 const handleError = createErrorHandler('UserForm', t, 'en');
 
@@ -264,7 +287,9 @@ logSecurity('rate-limit-exceeded', { ip: req.ip, endpoint: '/api/auth' });
 | `logs/combined.log` | All log levels        |
 | `logs/access.log`   | HTTP request logs     |
 
-Log files are rotated at 10MB with 5-10 file retention.
+Log files are rotated at 10MB with 5-10 file retention. Secrets and e-mail addresses are masked.
+
+Most routes use the simpler logger in `backend/src/utils/logger.ts`, with the same methods (`info`, `warn`, `error`, `debug`).
 
 ## Sentry Integration
 
@@ -299,43 +324,23 @@ captureMessage('Payment provider timeout', 'warning');
 
 ### Express Integration
 
+The order of the error middleware in `backend/src/index.ts` matters:
+
 ```typescript
-import express from 'express';
-import { sentryErrorHandler, setupSentryExpressErrorHandler } from './monitoring/sentry';
-
-const app = express();
-
 // Routes...
 
-// Add Sentry error handler before your error middleware
+app.use('/api/{*pad}', notFoundHandler);
+app.use(foutInVerzoek);
+app.use(errorLoggerMiddleware);
 app.use(sentryErrorHandler);
 app.use(errorHandler);
-
-// Or use the built-in Express integration
-setupSentryExpressErrorHandler(app);
 ```
 
 ### Data Filtering
 
-Sentry automatically filters sensitive data:
+`filterSentryGebeurtenis` masks sensitive data before an event leaves the server: request headers, cookies, query string and body, extra data, contexts and breadcrumbs, and e-mail addresses in texts. The rules are in `backend/src/utils/maskeren.ts` and also apply to the log files.
 
-**Redacted Headers:**
-
-- `authorization`
-- `cookie`
-- `x-csrf-token`
-
-**Redacted Body Fields:**
-
-- `password`
-- `token`
-- `secret`
-- `apiKey`
-
-**Excluded Breadcrumbs:**
-
-- `/auth/login`
-- `/auth/reset-password`
+Breadcrumbs for `/auth/login` and `/auth/reset-password` are left out entirely.
 
 ### Performance Monitoring
 
@@ -351,7 +356,7 @@ Sentry tracks performance in production:
 
 ```typescript
 // Good: Specific error with context
-throw errors.notFound(`User ${userId} not found`);
+throw errors.notFound('Gebruiker niet gevonden');
 
 // Avoid: Generic errors
 throw new Error('Not found');
@@ -384,7 +389,7 @@ router.post(
 // Good: Rich context
 logger.error('Order creation failed', {
   orderId,
-  userId: req.user.id,
+  userId: req.user!.id,
   items: order.items.length,
   error: error.message,
 });
@@ -411,9 +416,9 @@ logger.error('Error creating order');
 ### 5. Provide User-Friendly Messages
 
 ```typescript
-// Backend: Return translatable error codes
-throw new ApiError(400, 'INVALID_EMAIL_FORMAT');
+// Backend: a clear Dutch message that is in the catalogue
+throw errors.notFound('Gebruiker niet gevonden');
 
-// Frontend: Map to localized messages
-const message = t(`errors.${errorCode}`, { defaultValue: 'An error occurred' });
+// Frontend: show that message, with a fallback of your own
+showError(foutmelding(error, t('common.error')));
 ```

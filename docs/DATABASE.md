@@ -4,9 +4,9 @@
 
 Harmonie uses **SQLite** as its database engine, chosen for its simplicity, portability, and excellent performance for single-server deployments typical of music association management applications.
 
-**Database file location:** `backend/data/harmonie.db`
+**Database file location:** `backend/data/harmonie.db`, or the path in `DB_PATH`. [sql.js](https://github.com/sql-js/sql.js) keeps the whole database in memory and writes it to that file after changes.
 
-**Schema management:** Migrations are located in `/backend/src/migrations/` and run automatically on application startup.
+**Schema management:** A new database is created from `backend/src/database/schema.ts`. Changes for existing databases are migrations in `backend/src/migrations/`; `npm run dev`, `npm start` and the Docker image run them before the server starts. See [MIGRATIONS.md](./MIGRATIONS.md).
 
 ---
 
@@ -156,51 +156,70 @@ erDiagram
 
 Parent organizations that own orchestras, users, and all other data.
 
-| Column                  | Type     | Description                                         |
-| ----------------------- | -------- | --------------------------------------------------- |
-| id                      | TEXT     | Primary key (UUID)                                  |
-| name                    | TEXT     | Unique identifier name                              |
-| display_name            | TEXT     | Human-readable display name                         |
-| logo_path               | TEXT     | Path to logo image                                  |
-| theme_json              | TEXT     | JSON theme configuration                            |
-| microsoft_client_id     | TEXT     | Microsoft Entra ID client ID                        |
-| microsoft_client_secret | TEXT     | Microsoft Entra ID client secret                    |
-| microsoft_tenant_id     | TEXT     | Microsoft Entra tenant ID                           |
-| microsoft_enabled       | BOOLEAN  | SSO enabled flag                                    |
-| smtp_host               | TEXT     | Email server host                                   |
-| smtp_port               | INTEGER  | Email server port (default: 587)                    |
-| smtp_secure             | BOOLEAN  | Use TLS                                             |
-| smtp_user               | TEXT     | SMTP username                                       |
-| smtp_pass               | TEXT     | SMTP password                                       |
-| smtp_from               | TEXT     | From email address                                  |
-| smtp_enabled            | BOOLEAN  | Email sending enabled                               |
-| telegram_webhook_secret | TEXT     | Encrypted secret of this association's webhook      |
-| telegram_webhook_set_at | TEXT     | When Telegram accepted the webhook                  |
-| google_drive_client_id  | TEXT     | Google Drive client ID                              |
-| google_drive_api_key    | TEXT     | Google Drive API key                                |
-| google_drive_enabled    | BOOLEAN  | Google Drive integration enabled                    |
-| parent_id               | TEXT     | FK to parent association (for hierarchies)          |
-| subscription_tier       | TEXT     | Subscription level (free, basic, premium)           |
-| subscription_expires    | DATETIME | Subscription expiration date                        |
-| max_members             | INTEGER  | Maximum allowed members                             |
-| max_orchestras          | INTEGER  | Maximum allowed orchestras                          |
-| max_storage_mb          | INTEGER  | Opgeslagen, niet gehandhaafd (zie hieronder)        |
-| opslag_limiet_bytes     | INTEGER  | Eigen opslaggrens; NULL = abonnement, 0 = onbeperkt |
-| is_active               | BOOLEAN  | Association is active                               |
-| slug                    | TEXT     | URL-friendly identifier                             |
-| website                 | TEXT     | Association website                                 |
-| phone                   | TEXT     | Contact phone                                       |
-| email                   | TEXT     | Contact email                                       |
-| address                 | TEXT     | Street address                                      |
-| city                    | TEXT     | City                                                |
-| postal_code             | TEXT     | Postal code                                         |
-| country                 | TEXT     | Country (default: Nederland)                        |
-| billing_email           | TEXT     | Billing contact email                               |
-| kvk_number              | TEXT     | Chamber of Commerce number                          |
-| vat_number              | TEXT     | VAT number, printed on invoices                     |
-| ticket_vat_scheme       | TEXT     | VAT on tickets: laag, kor, vrijgesteld, geen        |
-| iban                    | TEXT     | Bank account IBAN                                   |
-| created_at              | DATETIME | Creation timestamp                                  |
+| Column                        | Type     | Description                                                    |
+| ----------------------------- | -------- | -------------------------------------------------------------- |
+| id                            | TEXT     | Primary key (UUID)                                             |
+| name                          | TEXT     | Unique identifier name                                         |
+| display_name                  | TEXT     | Human-readable display name                                    |
+| logo_path                     | TEXT     | Path to logo image                                             |
+| theme_json                    | TEXT     | JSON theme configuration                                       |
+| microsoft_client_id           | TEXT     | Microsoft Entra ID client ID                                   |
+| microsoft_client_secret       | TEXT     | Encrypted Microsoft Entra ID client secret                     |
+| microsoft_tenant_id           | TEXT     | Microsoft Entra tenant ID                                      |
+| microsoft_enabled             | BOOLEAN  | SSO enabled flag                                               |
+| smtp_host                     | TEXT     | Email server host                                              |
+| smtp_port                     | INTEGER  | Email server port (default: 587)                               |
+| smtp_secure                   | BOOLEAN  | Use TLS                                                        |
+| smtp_user                     | TEXT     | SMTP username                                                  |
+| smtp_pass                     | TEXT     | Encrypted SMTP password                                        |
+| smtp_from                     | TEXT     | From email address                                             |
+| smtp_enabled                  | BOOLEAN  | Email sending enabled                                          |
+| tweestap_verplicht            | TEXT     | Who must use MFA: uit, beheer, iedereen                        |
+| repetitie_herinnering_dagen   | INTEGER  | Days before a rehearsal for the reminder (1-14), NULL = none   |
+| peiling_herinnering_dagen     | INTEGER  | Days before a poll closes for the reminder (1-14), NULL = none |
+| telegram_bot_token            | TEXT     | Encrypted Telegram bot token                                   |
+| telegram_enabled              | BOOLEAN  | Telegram enabled                                               |
+| telegram_webhook_secret       | TEXT     | Encrypted secret of this association's webhook                 |
+| telegram_webhook_set_at       | TEXT     | When Telegram accepted the webhook                             |
+| whatsapp_provider             | TEXT     | WhatsApp provider: meta or twilio                              |
+| whatsapp_enabled              | BOOLEAN  | WhatsApp enabled                                               |
+| whatsapp_phone_number_id      | TEXT     | WhatsApp phone number ID (Meta)                                |
+| whatsapp_access_token         | TEXT     | Encrypted WhatsApp access token (Meta)                         |
+| twilio_account_sid            | TEXT     | Twilio account SID                                             |
+| twilio_auth_token             | TEXT     | Encrypted Twilio auth token                                    |
+| twilio_whatsapp_from          | TEXT     | Twilio sender number                                           |
+| google_drive_client_id        | TEXT     | Google Drive client ID                                         |
+| google_drive_api_key          | TEXT     | Google Drive API key                                           |
+| google_drive_enabled          | BOOLEAN  | Google Drive integration enabled                               |
+| google_calendar_client_id     | TEXT     | Google Calendar client ID                                      |
+| google_calendar_client_secret | TEXT     | Encrypted Google Calendar client secret                        |
+| parent_id                     | TEXT     | FK to parent association (for hierarchies)                     |
+| subscription_tier             | TEXT     | Subscription level (free, basic, premium)                      |
+| subscription_expires          | DATETIME | Subscription expiration date                                   |
+| max_members                   | INTEGER  | Maximum allowed members                                        |
+| max_orchestras                | INTEGER  | Maximum allowed orchestras                                     |
+| max_storage_mb                | INTEGER  | Opgeslagen, niet gehandhaafd (zie hieronder)                   |
+| opslag_limiet_bytes           | INTEGER  | Eigen opslaggrens; NULL = abonnement, 0 = onbeperkt            |
+| is_active                     | BOOLEAN  | Association is active                                          |
+| slug                          | TEXT     | URL-friendly identifier                                        |
+| website                       | TEXT     | Association website                                            |
+| phone                         | TEXT     | Contact phone                                                  |
+| email                         | TEXT     | Contact email                                                  |
+| address                       | TEXT     | Street address                                                 |
+| city                          | TEXT     | City                                                           |
+| postal_code                   | TEXT     | Postal code                                                    |
+| country                       | TEXT     | Country (default: Nederland)                                   |
+| billing_email                 | TEXT     | Billing contact email                                          |
+| kvk_number                    | TEXT     | Chamber of Commerce number                                     |
+| vat_number                    | TEXT     | VAT number, printed on invoices                                |
+| ticket_vat_scheme             | TEXT     | VAT on tickets: laag, kor, vrijgesteld, geen                   |
+| iban                          | TEXT     | Bank account IBAN                                              |
+| created_at                    | DATETIME | Creation timestamp                                             |
+| show_rehearsals_public        | INTEGER  | Show rehearsals in the public calendar                         |
+
+**Foreign Keys:**
+
+- `parent_id` -> `associations(id)` ON DELETE SET NULL
 
 **Indexes:** `idx_associations_slug` (unique)
 
@@ -239,32 +258,38 @@ Music ensembles within an association.
 
 Members and administrators of the system.
 
-| Column             | Type     | Description                                                                                              |
-| ------------------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| id                 | TEXT     | Primary key (UUID)                                                                                       |
-| email              | TEXT     | Unique email address                                                                                     |
-| password_hash      | TEXT     | Bcrypt password hash                                                                                     |
-| first_name         | TEXT     | First name                                                                                               |
-| last_name          | TEXT     | Last name                                                                                                |
-| role               | TEXT     | Role: admin, music_committee, equipment_committee, uniforms_committee, conductor, section_leader, member |
-| status             | TEXT     | Status: active, inactive, pending                                                                        |
-| association_id     | TEXT     | FK to associations                                                                                       |
-| mfa_secret         | TEXT     | TOTP secret for MFA                                                                                      |
-| mfa_enabled        | BOOLEAN  | MFA enabled flag                                                                                         |
-| microsoft_id       | TEXT     | Microsoft Entra Object ID                                                                                |
-| profile_photo_path | TEXT     | Path to profile photo                                                                                    |
-| private_email      | TEXT     | Private email (for forwarding)                                                                           |
-| last_login         | DATETIME | Last login timestamp                                                                                     |
-| onboarded_at       | DATETIME | Onboarding completion date                                                                               |
-| offboarded_at      | DATETIME | Offboarding date                                                                                         |
-| deleted_at         | DATETIME | Soft delete timestamp                                                                                    |
-| created_at         | DATETIME | Creation timestamp                                                                                       |
+| Column                   | Type     | Description                                                                                     |
+| ------------------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| id                       | TEXT     | Primary key (UUID)                                                                              |
+| email                    | TEXT     | Unique email address                                                                            |
+| password_hash            | TEXT     | Bcrypt password hash                                                                            |
+| first_name               | TEXT     | First name                                                                                      |
+| last_name                | TEXT     | Last name                                                                                       |
+| role                     | TEXT     | Role: admin, board, music_committee, equipment_committee, uniforms_committee, conductor, member |
+| status                   | TEXT     | Status: active, inactive                                                                        |
+| association_id           | TEXT     | FK to associations                                                                              |
+| mfa_secret               | TEXT     | Encrypted TOTP secret for MFA                                                                   |
+| mfa_enabled              | BOOLEAN  | MFA enabled flag                                                                                |
+| microsoft_id             | TEXT     | Microsoft Entra Object ID                                                                       |
+| profile_photo_path       | TEXT     | Path to profile photo                                                                           |
+| private_email            | TEXT     | Private email (for forwarding)                                                                  |
+| last_login               | DATETIME | Last login timestamp                                                                            |
+| password_changed_at      | TEXT     | Last password change                                                                            |
+| moet_wachtwoord_wijzigen | INTEGER  | Must choose an own password first                                                               |
+| failed_login_attempts    | INTEGER  | No longer used, see inlogvertragingen                                                           |
+| locked_until             | TEXT     | No longer used, see inlogvertragingen                                                           |
+| taal                     | TEXT     | Preferred language: nl, en, de; NULL = not chosen                                               |
+| onboarded_at             | DATETIME | Onboarding completion date                                                                      |
+| offboarded_at            | DATETIME | Offboarding date                                                                                |
+| deleted_at               | DATETIME | Soft delete timestamp                                                                           |
+| email_before_delete      | TEXT     | Email address from before the soft delete                                                       |
+| created_at               | DATETIME | Creation timestamp                                                                              |
 
 **Foreign Keys:**
 
 - `association_id` -> `associations(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_users_email`, `idx_users_association`, `idx_users_deleted_at`
+**Indexes:** `idx_users_email`, `idx_users_association`, `idx_users_deleted_at`, `idx_users_association_status`, `idx_users_last_login`, `idx_users_microsoft_id`, `idx_users_role`, `idx_users_status`
 
 ---
 
@@ -272,15 +297,22 @@ Members and administrators of the system.
 
 Musical instruments with tuning and clef information.
 
-| Column     | Type     | Description              |
-| ---------- | -------- | ------------------------ |
-| id         | TEXT     | Primary key (UUID)       |
-| name       | TEXT     | Instrument name          |
-| tuning     | TEXT     | Tuning (Bb, Eb, C, etc.) |
-| clef       | TEXT     | Music clef: sol, fa, ut  |
-| created_at | DATETIME | Creation timestamp       |
+| Column         | Type     | Description                                    |
+| -------------- | -------- | ---------------------------------------------- |
+| id             | TEXT     | Primary key (UUID)                             |
+| association_id | TEXT     | FK to associations; NULL = standard instrument |
+| name           | TEXT     | Instrument name                                |
+| tuning         | TEXT     | Tuning (Bb, Eb, C, etc.)                       |
+| clef           | TEXT     | Music clef: sol, fa, ut                        |
+| created_at     | DATETIME | Creation timestamp                             |
 
-**Unique Constraint:** `(name, tuning, clef)`
+**Foreign Keys:**
+
+- `association_id` -> `associations(id)` ON DELETE CASCADE
+
+**Unique Index:** `(association_id, name, tuning, clef)`, with all standard instruments counted as one association
+
+**Indexes:** `idx_instruments_naam_per_vereniging` (unique), `idx_instruments_vereniging`
 
 ---
 
@@ -321,6 +353,8 @@ Junction table: users play instruments.
 - `user_id` -> `users(id)` ON DELETE CASCADE
 - `instrument_id` -> `instruments(id)` ON DELETE CASCADE
 
+**Indexes:** `idx_user_instruments_instrument`, `idx_user_instruments_user`
+
 ---
 
 #### user_orchestras
@@ -338,6 +372,8 @@ Junction table: users belong to orchestras.
 
 - `user_id` -> `users(id)` ON DELETE CASCADE
 - `orchestra_id` -> `orchestras(id)` ON DELETE CASCADE
+
+**Indexes:** `idx_user_orchestras_orchestra`, `idx_user_orchestras_user`
 
 ---
 
@@ -369,6 +405,7 @@ Metadata for music compositions.
 | association_id    | TEXT     | FK to associations              |
 | deleted_at        | DATETIME | Soft delete timestamp           |
 | created_at        | DATETIME | Creation timestamp              |
+| updated_at        | DATETIME | Last update                     |
 
 **Foreign Keys:**
 
@@ -412,7 +449,7 @@ Individual sheet music files (parts).
 - `association_id` -> `associations(id)` ON DELETE CASCADE
 - `uploaded_by` -> `users(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_music_pieces_instrument`, `idx_music_pieces_association`, `idx_music_pieces_title`, `idx_music_pieces_assoc_title`, `idx_music_pieces_deleted_at`
+**Indexes:** `idx_music_pieces_instrument`, `idx_music_pieces_association`, `idx_music_pieces_title`, `idx_music_pieces_assoc_title`, `idx_music_pieces_deleted_at`, `idx_music_pieces_created_at`, `idx_music_pieces_title_association`, `idx_music_pieces_uploaded_by`
 
 ---
 
@@ -420,15 +457,20 @@ Individual sheet music files (parts).
 
 Music genres/categories.
 
-| Column     | Type     | Description        |
-| ---------- | -------- | ------------------ |
-| id         | TEXT     | Primary key (UUID) |
-| name       | TEXT     | Unique genre name  |
-| created_at | DATETIME | Creation timestamp |
+| Column         | Type     | Description                               |
+| -------------- | -------- | ----------------------------------------- |
+| id             | TEXT     | Primary key (UUID)                        |
+| association_id | TEXT     | FK to associations; NULL = standard genre |
+| name           | TEXT     | Genre name                                |
+| created_at     | DATETIME | Creation timestamp                        |
 
-**Unique Constraint:** `name`
+**Foreign Keys:**
 
-**Indexes:** `idx_genres_name`
+- `association_id` -> `associations(id)` ON DELETE CASCADE
+
+**Unique Index:** `(association_id, name)`, with all standard genres counted as one association
+
+**Indexes:** `idx_genres_name`, `idx_genres_naam_per_vereniging` (unique), `idx_genres_vereniging`
 
 ---
 
@@ -453,7 +495,7 @@ Playlists/setlists per orchestra.
 
 - `orchestra_id` -> `orchestras(id)` ON DELETE CASCADE
 
-**Indexes:** `idx_music_lists_deleted_at`
+**Indexes:** `idx_music_lists_deleted_at`, `idx_music_lists_active`, `idx_music_lists_orchestra`
 
 ---
 
@@ -475,6 +517,8 @@ Junction: pieces in lists.
 - `music_list_id` -> `music_lists(id)` ON DELETE CASCADE
 - `music_piece_id` -> `music_pieces(id)` ON DELETE CASCADE
 
+**Indexes:** `idx_music_list_pieces_list`, `idx_music_list_pieces_piece`
+
 ---
 
 #### music_title_genres
@@ -493,33 +537,37 @@ Junction: titles have genres.
 - `music_title_id` -> `music_titles(id)` ON DELETE CASCADE
 - `genre_id` -> `genres(id)` ON DELETE CASCADE
 
+**Indexes:** `idx_music_title_genres_genre`, `idx_music_title_genres_title`
+
 ---
 
 #### loans
 
 Music title lending system.
 
-| Column                | Type     | Description               |
-| --------------------- | -------- | ------------------------- |
-| id                    | TEXT     | Primary key (UUID)        |
-| music_title_id        | TEXT     | FK to music_titles        |
-| borrower_name         | TEXT     | Borrower's name           |
-| borrower_email        | TEXT     | Borrower's email          |
-| borrower_organization | TEXT     | Borrower's organization   |
-| notes                 | TEXT     | Loan notes                |
-| date_out              | DATETIME | Loan start date           |
-| expected_return       | DATETIME | Expected return date      |
-| date_returned         | DATETIME | Actual return date        |
-| status                | TEXT     | active, returned, overdue |
-| created_by            | TEXT     | FK to users               |
-| created_at            | DATETIME | Creation timestamp        |
+| Column                | Type     | Description                                |
+| --------------------- | -------- | ------------------------------------------ |
+| id                    | TEXT     | Primary key (UUID)                         |
+| music_title_id        | TEXT     | FK to music_titles                         |
+| borrower_name         | TEXT     | Borrower's name                            |
+| borrower_email        | TEXT     | Borrower's email                           |
+| borrower_user_id      | TEXT     | FK to users, when the borrower is a member |
+| borrower_organization | TEXT     | Borrower's organization                    |
+| notes                 | TEXT     | Loan notes                                 |
+| date_out              | DATETIME | Loan start date                            |
+| expected_return       | DATETIME | Expected return date                       |
+| date_returned         | DATETIME | Actual return date                         |
+| status                | TEXT     | active, returned, overdue                  |
+| created_by            | TEXT     | FK to users                                |
+| created_at            | DATETIME | Creation timestamp                         |
 
 **Foreign Keys:**
 
 - `music_title_id` -> `music_titles(id)` ON DELETE CASCADE
 - `created_by` -> `users(id)` ON DELETE CASCADE
+- `borrower_user_id` -> `users(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_loans_title`, `idx_loans_status`, `idx_loans_created_by`, `idx_loans_expected_return`, `idx_loans_date_out`
+**Indexes:** `idx_loans_title`, `idx_loans_status`, `idx_loans_created_by`, `idx_loans_expected_return`, `idx_loans_date_out`, `idx_loans_music_title_id`
 
 ---
 
@@ -529,21 +577,22 @@ Music title lending system.
 
 Individual rehearsal sessions.
 
-| Column         | Type     | Description                   |
-| -------------- | -------- | ----------------------------- |
-| id             | TEXT     | Primary key (UUID)            |
-| association_id | TEXT     | FK to associations            |
-| orchestra_id   | TEXT     | FK to orchestras (NULL = all) |
-| date           | TEXT     | Date (YYYY-MM-DD)             |
-| start_time     | TEXT     | Start time (HH:MM)            |
-| end_time       | TEXT     | End time (HH:MM)              |
-| location       | TEXT     | Venue                         |
-| type           | TEXT     | regular, extra, cancelled     |
-| notes          | TEXT     | Notes                         |
-| spond_event_id | TEXT     | Spond integration ID          |
-| series_id      | TEXT     | Recurring series ID           |
-| created_by     | TEXT     | FK to users                   |
-| created_at     | DATETIME | Creation timestamp            |
+| Column                   | Type     | Description                   |
+| ------------------------ | -------- | ----------------------------- |
+| id                       | TEXT     | Primary key (UUID)            |
+| association_id           | TEXT     | FK to associations            |
+| orchestra_id             | TEXT     | FK to orchestras (NULL = all) |
+| date                     | TEXT     | Date (YYYY-MM-DD)             |
+| start_time               | TEXT     | Start time (HH:MM)            |
+| end_time                 | TEXT     | End time (HH:MM)              |
+| location                 | TEXT     | Venue                         |
+| type                     | TEXT     | regular, extra, cancelled     |
+| notes                    | TEXT     | Notes                         |
+| spond_event_id           | TEXT     | Spond integration ID          |
+| series_id                | TEXT     | Recurring series ID           |
+| herinnering_verstuurd_op | TEXT     | When the reminder was sent    |
+| created_by               | TEXT     | FK to users                   |
+| created_at               | DATETIME | Creation timestamp            |
 
 **Foreign Keys:**
 
@@ -551,7 +600,7 @@ Individual rehearsal sessions.
 - `orchestra_id` -> `orchestras(id)` ON DELETE SET NULL
 - `created_by` -> `users(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_rehearsals_association`, `idx_rehearsals_date`, `idx_rehearsals_series_id`
+**Indexes:** `idx_rehearsals_association`, `idx_rehearsals_date`, `idx_rehearsals_series_id`, `idx_rehearsals_date_association`, `idx_rehearsals_orchestra`, `idx_rehearsals_type`
 
 ---
 
@@ -655,7 +704,7 @@ Concert events and archive.
 - `created_by` -> `users(id)` ON DELETE SET NULL
 - `venue_layout_id` -> `venue_layouts(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_concerts_association`, `idx_concerts_date`, `idx_concerts_type`, `idx_concerts_deleted_at`
+**Indexes:** `idx_concerts_association`, `idx_concerts_date`, `idx_concerts_type`, `idx_concerts_deleted_at`, `idx_concerts_date_association`
 
 ---
 
@@ -757,44 +806,45 @@ Photos, videos, audio for concerts.
 
 Extended event planning.
 
-| Column             | Type     | Description                           |
-| ------------------ | -------- | ------------------------------------- |
-| id                 | TEXT     | Primary key (UUID)                    |
-| association_id     | TEXT     | FK to associations                    |
-| concert_id         | TEXT     | FK to concerts (optional)             |
-| name               | TEXT     | Event name                            |
-| event_type         | TEXT     | performance, rehearsal, meeting, etc. |
-| status             | TEXT     | planned, confirmed, cancelled         |
-| location_id        | TEXT     | FK to event_locations                 |
-| location_name      | TEXT     | Venue name                            |
-| address            | TEXT     | Address                               |
-| city               | TEXT     | City                                  |
-| latitude           | REAL     | GPS latitude                          |
-| longitude          | REAL     | GPS longitude                         |
-| indoor_outdoor     | TEXT     | indoor, outdoor, both                 |
-| start_datetime     | DATETIME | Start date/time                       |
-| end_datetime       | DATETIME | End date/time                         |
-| setup_time         | DATETIME | Setup start                           |
-| soundcheck_time    | DATETIME | Soundcheck time                       |
-| doors_time         | DATETIME | Doors open                            |
-| performance_time   | DATETIME | Performance start                     |
-| break_time         | DATETIME | Break time                            |
-| pack_down_time     | DATETIME | Pack down start                       |
-| expected_audience  | INTEGER  | Expected attendance                   |
-| dress_code         | TEXT     | Dress code                            |
-| description        | TEXT     | Description                           |
-| internal_notes     | TEXT     | Internal notes                        |
-| public_notes       | TEXT     | Public notes                          |
-| fee_amount         | REAL     | Payment/fee                           |
-| fee_currency       | TEXT     | Currency (EUR)                        |
-| expenses_budget    | REAL     | Budget                                |
-| is_public          | BOOLEAN  | Public event                          |
-| requires_tickets   | BOOLEAN  | Ticketed event                        |
-| weather_sensitive  | BOOLEAN  | Weather dependent                     |
-| backup_location_id | TEXT     | Backup venue                          |
-| created_by         | TEXT     | FK to users                           |
-| created_at         | DATETIME | Creation timestamp                    |
-| updated_at         | DATETIME | Last update                           |
+| Column               | Type     | Description                              |
+| -------------------- | -------- | ---------------------------------------- |
+| id                   | TEXT     | Primary key (UUID)                       |
+| association_id       | TEXT     | FK to associations                       |
+| concert_id           | TEXT     | FK to concerts (optional)                |
+| name                 | TEXT     | Event name                               |
+| event_type           | TEXT     | performance, rehearsal, meeting, etc.    |
+| status               | TEXT     | planned, confirmed, cancelled, completed |
+| location_id          | TEXT     | FK to event_locations                    |
+| location_name        | TEXT     | Venue name                               |
+| address              | TEXT     | Address                                  |
+| city                 | TEXT     | City                                     |
+| latitude             | REAL     | GPS latitude                             |
+| longitude            | REAL     | GPS longitude                            |
+| indoor_outdoor       | TEXT     | indoor, outdoor, both                    |
+| start_datetime       | DATETIME | Start date/time                          |
+| end_datetime         | DATETIME | End date/time                            |
+| setup_time           | DATETIME | Setup start                              |
+| soundcheck_time      | DATETIME | Soundcheck time                          |
+| doors_time           | DATETIME | Doors open                               |
+| performance_time     | DATETIME | Performance start                        |
+| break_time           | DATETIME | Break time                               |
+| pack_down_time       | DATETIME | Pack down start                          |
+| expected_audience    | INTEGER  | Expected attendance                      |
+| dress_code           | TEXT     | Dress code                               |
+| description          | TEXT     | Description                              |
+| internal_notes       | TEXT     | Internal notes                           |
+| public_notes         | TEXT     | Public notes                             |
+| fee_amount           | REAL     | Payment/fee                              |
+| fee_currency         | TEXT     | Currency (EUR)                           |
+| expenses_budget      | REAL     | Budget                                   |
+| is_public            | BOOLEAN  | Public event                             |
+| requires_tickets     | BOOLEAN  | Ticketed event                           |
+| weather_sensitive    | BOOLEAN  | Weather dependent                        |
+| backup_location_id   | TEXT     | Backup venue                             |
+| backup_location_name | TEXT     | Backup venue name                        |
+| created_by           | TEXT     | FK to users                              |
+| created_at           | DATETIME | Creation timestamp                       |
+| updated_at           | DATETIME | Last update                              |
 
 **Foreign Keys:**
 
@@ -812,21 +862,21 @@ Extended event planning.
 
 Event RSVP tracking.
 
-| Column               | Type     | Description                        |
-| -------------------- | -------- | ---------------------------------- |
-| id                   | TEXT     | Primary key (UUID)                 |
-| event_id             | TEXT     | FK to events                       |
-| user_id              | TEXT     | FK to users                        |
-| status               | TEXT     | pending, accepted, declined, maybe |
-| response_date        | DATETIME | When responded                     |
-| instrument_id        | TEXT     | FK to instruments                  |
-| transport_needed     | BOOLEAN  | Needs transport                    |
-| can_drive            | BOOLEAN  | Can drive others                   |
-| available_seats      | INTEGER  | Available car seats                |
-| dietary_requirements | TEXT     | Dietary needs                      |
-| notes                | TEXT     | Notes                              |
-| created_at           | DATETIME | Creation timestamp                 |
-| updated_at           | DATETIME | Last update                        |
+| Column               | Type     | Description                              |
+| -------------------- | -------- | ---------------------------------------- |
+| id                   | TEXT     | Primary key (UUID)                       |
+| event_id             | TEXT     | FK to events                             |
+| user_id              | TEXT     | FK to users                              |
+| status               | TEXT     | pending, attending, not_attending, maybe |
+| response_date        | DATETIME | When responded                           |
+| instrument_id        | TEXT     | FK to instruments                        |
+| transport_needed     | BOOLEAN  | Needs transport                          |
+| can_drive            | BOOLEAN  | Can drive others                         |
+| available_seats      | INTEGER  | Available car seats                      |
+| dietary_requirements | TEXT     | Dietary needs                            |
+| notes                | TEXT     | Notes                                    |
+| created_at           | DATETIME | Creation timestamp                       |
+| updated_at           | DATETIME | Last update                              |
 
 **Foreign Keys:**
 
@@ -910,6 +960,8 @@ Purchase orders.
 | total            | REAL     | Order total, including payment_fee          |
 | payment_fee      | REAL     | Surcharge for the chosen payment method     |
 | refunded_amount  | REAL     | Amount refunded so far                      |
+| discount_code_id | TEXT     | FK to discount_codes                        |
+| discount_amount  | REAL     | Discount from that code                     |
 | status           | TEXT     | pending, paid, cancelled, refunded, expired |
 | payment_id       | TEXT     | Payment provider ID                         |
 | payment_method   | TEXT     | Payment method                              |
@@ -933,8 +985,9 @@ Purchase orders.
 
 - `user_id` -> `users(id)` ON DELETE SET NULL
 - `concert_id` -> `concerts(id)` ON DELETE CASCADE
+- `discount_code_id` -> `discount_codes(id)` ON DELETE SET NULL
 
-**Indexes:** `idx_ticket_orders_concert`, `idx_ticket_orders_user`, `idx_ticket_orders_status`
+**Indexes:** `idx_ticket_orders_concert`, `idx_ticket_orders_user`, `idx_ticket_orders_status`, `idx_ticket_orders_buyer_email`, `idx_ticket_orders_created_at`, `idx_ticket_orders_paid_at`
 
 ---
 
@@ -979,32 +1032,42 @@ Individual tickets.
 
 Invoice generation for orders.
 
-| Column             | Type     | Description                          |
-| ------------------ | -------- | ------------------------------------ |
-| id                 | TEXT     | Primary key (UUID)                   |
-| order_id           | TEXT     | FK to ticket_orders (unique)         |
-| invoice_number     | TEXT     | Unique invoice number                |
-| buyer_company_name | TEXT     | Company name                         |
-| buyer_vat_number   | TEXT     | VAT number                           |
-| buyer_address      | TEXT     | Address                              |
-| buyer_postal_code  | TEXT     | Postal code                          |
-| buyer_city         | TEXT     | City                                 |
-| buyer_country      | TEXT     | Country (default: NL)                |
-| subtotal           | REAL     | Subtotal                             |
-| vat_amount         | REAL     | VAT amount                           |
-| vat_rate           | REAL     | VAT rate (default: 9%)               |
-| vat_scheme         | TEXT     | Scheme at creation, see associations |
-| total              | REAL     | Total                                |
-| service_fee        | REAL     | Service fee                          |
-| pdf_path           | TEXT     | Invoice PDF path                     |
-| sent_at            | TEXT     | When it was emailed                  |
-| created_at         | DATETIME | Creation timestamp                   |
+| Column             | Type     | Description                            |
+| ------------------ | -------- | -------------------------------------- |
+| id                 | TEXT     | Primary key (UUID)                     |
+| order_id           | TEXT     | FK to ticket_orders (unique)           |
+| association_id     | TEXT     | Association that issued the invoice    |
+| concert_id         | TEXT     | Concert                                |
+| concert_name       | TEXT     | Concert name at creation               |
+| invoice_number     | TEXT     | Invoice number, unique per association |
+| buyer_name         | TEXT     | Buyer name                             |
+| buyer_email        | TEXT     | Buyer email                            |
+| buyer_company_name | TEXT     | Company name                           |
+| buyer_vat_number   | TEXT     | VAT number                             |
+| buyer_address      | TEXT     | Address                                |
+| buyer_postal_code  | TEXT     | Postal code                            |
+| buyer_city         | TEXT     | City                                   |
+| buyer_country      | TEXT     | Country (default: NL)                  |
+| subtotal           | REAL     | Subtotal                               |
+| vat_amount         | REAL     | VAT amount                             |
+| vat_rate           | REAL     | VAT rate (default: 9%)                 |
+| vat_scheme         | TEXT     | Scheme at creation, see associations   |
+| total              | REAL     | Total                                  |
+| service_fee        | REAL     | Service fee                            |
+| service_fee_vat    | REAL     | VAT on the service fee                 |
+| pdf_path           | TEXT     | Invoice PDF path                       |
+| sent_at            | TEXT     | When it was emailed                    |
+| issued_at          | TEXT     | Issue date                             |
+| due_date           | TEXT     | Due date                               |
+| status             | TEXT     | Status (default: issued)               |
+| created_at         | DATETIME | Creation timestamp                     |
+| updated_at         | TEXT     | Last update                            |
 
 **Foreign Keys:**
 
 - `order_id` -> `ticket_orders(id)` ON DELETE CASCADE
 
-**Indexes:** `idx_invoices_order`, `idx_invoices_number`, `idx_ticket_invoices_created_at`
+**Indexes:** `idx_invoices_order`, `idx_invoices_number`, `idx_ticket_invoices_created_at`, `idx_ticket_invoices_association`, `idx_ticket_invoices_buyer`, `idx_ticket_invoices_nummer_per_vereniging` (unique)
 
 ---
 
@@ -1225,6 +1288,8 @@ Per-user notification settings.
 | chat_messages      | BOOLEAN  | Chat notifications             |
 | practice_reminders | BOOLEAN  | Practice reminders             |
 | concert_reminders  | BOOLEAN  | Concert reminders              |
+| announcements      | BOOLEAN  | Announcements                  |
+| general            | BOOLEAN  | General notifications          |
 | email_enabled      | BOOLEAN  | Email enabled                  |
 | push_enabled       | BOOLEAN  | Push enabled                   |
 | created_at         | DATETIME | Creation timestamp             |
@@ -1292,31 +1357,36 @@ Chat messages.
 
 Voting/survey polls.
 
-| Column                    | Type     | Description                     |
-| ------------------------- | -------- | ------------------------------- |
-| id                        | TEXT     | Primary key (UUID)              |
-| association_id            | TEXT     | FK to associations              |
-| title                     | TEXT     | Poll title                      |
-| description               | TEXT     | Description                     |
-| poll_type                 | TEXT     | single, multiple, ranked        |
-| status                    | TEXT     | draft, active, closed, archived |
-| is_anonymous              | INTEGER  | Anonymous voting                |
-| show_results_before_close | INTEGER  | Show results early              |
-| allow_comments            | INTEGER  | Allow comments                  |
-| max_selections            | INTEGER  | Max selections                  |
-| starts_at                 | DATETIME | Start date                      |
-| ends_at                   | DATETIME | End date                        |
-| target_orchestras         | TEXT     | JSON array of orchestra IDs     |
-| target_roles              | TEXT     | JSON array of roles             |
-| created_by                | TEXT     | FK to users                     |
-| created_at                | DATETIME | Creation timestamp              |
-| updated_at                | DATETIME | Last update                     |
-| closed_at                 | DATETIME | When closed                     |
+| Column                    | Type     | Description                              |
+| ------------------------- | -------- | ---------------------------------------- |
+| id                        | TEXT     | Primary key (UUID)                       |
+| association_id            | TEXT     | FK to associations                       |
+| title                     | TEXT     | Poll title                               |
+| description               | TEXT     | Description                              |
+| poll_type                 | TEXT     | single, multiple, ranked                 |
+| status                    | TEXT     | draft, active, closed, archived          |
+| is_anonymous              | INTEGER  | Anonymous voting                         |
+| show_results_before_close | INTEGER  | Show results early                       |
+| allow_comments            | INTEGER  | Allow comments                           |
+| max_selections            | INTEGER  | Max selections                           |
+| starts_at                 | DATETIME | Start date                               |
+| ends_at                   | DATETIME | End date                                 |
+| target_orchestras         | TEXT     | JSON array of orchestra IDs              |
+| target_roles              | TEXT     | JSON array of roles                      |
+| is_date_poll              | INTEGER  | Poll that picks a date                   |
+| auto_create_rehearsal     | INTEGER  | Create a rehearsal from the winning date |
+| target_orchestra_id       | TEXT     | FK to orchestras, for that rehearsal     |
+| herinnering_verstuurd_op  | TEXT     | When the reminder was sent               |
+| created_by                | TEXT     | FK to users                              |
+| created_at                | DATETIME | Creation timestamp                       |
+| updated_at                | DATETIME | Last update                              |
+| closed_at                 | DATETIME | When closed                              |
 
 **Foreign Keys:**
 
 - `association_id` -> `associations(id)` ON DELETE CASCADE
 - `created_by` -> `users(id)` ON DELETE CASCADE
+- `target_orchestra_id` -> `orchestras(id)` ON DELETE SET NULL
 
 **Indexes:** `idx_polls_assoc`, `idx_polls_status`, `idx_polls_created_by`
 
@@ -1326,14 +1396,15 @@ Voting/survey polls.
 
 Poll answer options.
 
-| Column             | Type     | Description        |
-| ------------------ | -------- | ------------------ |
-| id                 | TEXT     | Primary key (UUID) |
-| poll_id            | TEXT     | FK to polls        |
-| option_text        | TEXT     | Option text        |
-| option_description | TEXT     | Description        |
-| sort_order         | INTEGER  | Display order      |
-| created_at         | DATETIME | Creation timestamp |
+| Column             | Type     | Description                           |
+| ------------------ | -------- | ------------------------------------- |
+| id                 | TEXT     | Primary key (UUID)                    |
+| poll_id            | TEXT     | FK to polls                           |
+| option_text        | TEXT     | Option text                           |
+| option_description | TEXT     | Description                           |
+| option_value       | TEXT     | Machine-readable value, e.g. the date |
+| sort_order         | INTEGER  | Display order                         |
+| created_at         | DATETIME | Creation timestamp                    |
 
 **Foreign Keys:**
 
@@ -1370,7 +1441,8 @@ Individual votes.
 
 #### equipment
 
-Physical instruments for loan.
+Older model for physical instruments. `/api/maintenance` still uses this table; `/api/equipment`
+works with `equipment_items` and instruments with `instrument_assets`.
 
 | Column                      | Type     | Description                            |
 | --------------------------- | -------- | -------------------------------------- |
@@ -1403,7 +1475,8 @@ Physical instruments for loan.
 
 #### equipment_loans
 
-Equipment loan history.
+Equipment loan history. Not used by the application; loans are in `equipment_item_loans` and
+`instrument_loans`.
 
 | Column              | Type     | Description          |
 | ------------------- | -------- | -------------------- |
@@ -1429,7 +1502,7 @@ Equipment loan history.
 
 #### equipment_damage_logs
 
-Damage/repair reports.
+Damage/repair reports. Not used by the application; reports are in `equipment_damage_reports`.
 
 | Column       | Type     | Description                   |
 | ------------ | -------- | ----------------------------- |
@@ -1454,23 +1527,23 @@ Damage/repair reports.
 
 Uniform inventory.
 
-| Column          | Type     | Description                     |
-| --------------- | -------- | ------------------------------- |
-| id              | TEXT     | Primary key (UUID)              |
-| association_id  | TEXT     | FK to associations              |
-| item_type       | TEXT     | Item type (jacket, pants, etc.) |
-| size_standard   | TEXT     | Standard size (S, M, L, XL)     |
-| size_length     | INTEGER  | Length measurement              |
-| size_width      | INTEGER  | Width measurement               |
-| color           | TEXT     | Color                           |
-| condition       | TEXT     | Condition                       |
-| status          | TEXT     | available, assigned, retired    |
-| current_user_id | TEXT     | FK to current holder            |
-| notes           | TEXT     | Notes                           |
-| purchase_date   | TEXT     | Purchase date                   |
-| purchase_price  | REAL     | Purchase price                  |
-| created_at      | DATETIME | Creation timestamp              |
-| updated_at      | DATETIME | Last update                     |
+| Column          | Type     | Description                               |
+| --------------- | -------- | ----------------------------------------- |
+| id              | TEXT     | Primary key (UUID)                        |
+| association_id  | TEXT     | FK to associations                        |
+| item_type       | TEXT     | Item type (jacket, pants, etc.)           |
+| size_standard   | TEXT     | Standard size (S, M, L, XL)               |
+| size_length     | INTEGER  | Length measurement                        |
+| size_width      | INTEGER  | Width measurement                         |
+| color           | TEXT     | Color                                     |
+| condition       | TEXT     | Condition                                 |
+| status          | TEXT     | available, issued, in_repair, written_off |
+| current_user_id | TEXT     | FK to current holder                      |
+| notes           | TEXT     | Notes                                     |
+| purchase_date   | TEXT     | Purchase date                             |
+| purchase_price  | REAL     | Purchase price                            |
+| created_at      | DATETIME | Creation timestamp                        |
+| updated_at      | DATETIME | Last update                               |
 
 **Foreign Keys:**
 
@@ -1567,22 +1640,23 @@ Comprehensive instrument asset management.
 
 Active login sessions.
 
-| Column      | Type     | Description         |
-| ----------- | -------- | ------------------- |
-| id          | TEXT     | Primary key (UUID)  |
-| user_id     | TEXT     | FK to users         |
-| token_hash  | TEXT     | Session token hash  |
-| ip_address  | TEXT     | Client IP           |
-| user_agent  | TEXT     | Browser/client info |
-| last_active | DATETIME | Last activity       |
-| created_at  | DATETIME | Session start       |
-| expires_at  | DATETIME | Expiration          |
+| Column      | Type     | Description                  |
+| ----------- | -------- | ---------------------------- |
+| id          | TEXT     | Primary key (UUID)           |
+| user_id     | TEXT     | FK to users                  |
+| token_hash  | TEXT     | Session token hash           |
+| ip_address  | TEXT     | Client IP                    |
+| user_agent  | TEXT     | Browser/client info          |
+| last_active | DATETIME | Last activity                |
+| created_at  | DATETIME | Session start                |
+| expires_at  | DATETIME | Expiration                   |
+| revoked_at  | TEXT     | When the session was revoked |
 
 **Foreign Keys:**
 
 - `user_id` -> `users(id)` ON DELETE CASCADE
 
-**Indexes:** `idx_user_sessions_expires_at`
+**Indexes:** `idx_user_sessions_expires_at`, `idx_user_sessions_expires`, `idx_user_sessions_token`, `idx_user_sessions_token_hash`, `idx_user_sessions_user`
 
 ---
 
@@ -1610,24 +1684,25 @@ rijen zonder mislukking in de afgelopen dag.
 
 Administrative action logging.
 
-| Column      | Type     | Description         |
-| ----------- | -------- | ------------------- |
-| id          | TEXT     | Primary key (UUID)  |
-| user_id     | TEXT     | FK to users         |
-| action      | TEXT     | Action performed    |
-| entity_type | TEXT     | Entity type         |
-| entity_id   | TEXT     | Entity ID           |
-| entity_name | TEXT     | Entity name         |
-| changes     | TEXT     | JSON change details |
-| ip_address  | TEXT     | Client IP           |
-| user_agent  | TEXT     | Browser/client info |
-| created_at  | DATETIME | Timestamp           |
+| Column         | Type     | Description                      |
+| -------------- | -------- | -------------------------------- |
+| id             | TEXT     | Primary key (UUID)               |
+| association_id | TEXT     | Association the entry belongs to |
+| user_id        | TEXT     | FK to users                      |
+| action         | TEXT     | Action performed                 |
+| entity_type    | TEXT     | Entity type                      |
+| entity_id      | TEXT     | Entity ID                        |
+| entity_name    | TEXT     | Entity name                      |
+| changes        | TEXT     | JSON change details              |
+| ip_address     | TEXT     | Client IP                        |
+| user_agent     | TEXT     | Browser/client info              |
+| created_at     | DATETIME | Timestamp                        |
 
 **Foreign Keys:**
 
 - `user_id` -> `users(id)` ON DELETE CASCADE
 
-**Indexes:** `idx_audit_logs_user`, `idx_audit_logs_action`, `idx_audit_logs_entity`, `idx_audit_logs_date`, `idx_audit_logs_created_at`
+**Indexes:** `idx_audit_logs_user`, `idx_audit_logs_action`, `idx_audit_logs_entity`, `idx_audit_logs_date`, `idx_audit_logs_created_at`, `idx_audit_logs_association`
 
 ---
 
@@ -1681,14 +1756,14 @@ Admin access control.
 
 Password reset requests.
 
-| Column     | Type     | Description        |
-| ---------- | -------- | ------------------ |
-| id         | TEXT     | Primary key (UUID) |
-| user_id    | TEXT     | FK to users        |
-| token      | TEXT     | Reset token        |
-| expires_at | DATETIME | Expiration         |
-| used       | BOOLEAN  | Token used         |
-| created_at | DATETIME | Creation timestamp |
+| Column     | Type     | Description                     |
+| ---------- | -------- | ------------------------------- |
+| id         | TEXT     | Primary key (UUID)              |
+| user_id    | TEXT     | FK to users                     |
+| token      | TEXT     | SHA-256 hash of the reset token |
+| expires_at | DATETIME | Expiration                      |
+| used       | BOOLEAN  | Token used                      |
+| created_at | DATETIME | Creation timestamp              |
 
 **Foreign Keys:**
 
@@ -1718,7 +1793,7 @@ Payment provider configuration.
 | stripe_connected_at             | TEXT     | When Stripe was connected      |
 | stripe_publishable_key          | TEXT     | Stripe public key              |
 | pass_fees_to_customer           | BOOLEAN  | Pass fees to customer          |
-| send_ticket_invoices            | BOOLEAN  | Email an invoice after payment |
+| send_ticket_invoices            | INTEGER  | Email an invoice after payment |
 | is_connected                    | BOOLEAN  | Provider connected             |
 | can_receive_payments            | BOOLEAN  | Can receive payments           |
 | can_receive_payouts             | BOOLEAN  | Can receive payouts            |
@@ -1751,6 +1826,10 @@ row, and rows not confirmed for a year are removed.
 | first_seen_at  | TEXT    | First rejection        |
 | last_seen_at   | TEXT    | Latest rejection       |
 
+**Foreign Keys:**
+
+- `association_id` -> `associations(id)` ON DELETE CASCADE
+
 **Unique:** `(association_id, email)`
 
 #### achtergrondtaken
@@ -1782,6 +1861,37 @@ De wachtrij voor werk buiten een verzoek. Zie [ACHTERGRONDTAKEN.md](./ACHTERGRON
 
 ---
 
+### Other Tables
+
+The tables above are described in full. The database has 262 tables in total; these are the others:
+
+| Domain                             | Tables                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core                               | `user_associations`, `super_admins`, `association_invitations`, `association_activity_log`, `association_partnerships`, `association_link_codes`, `association_modules`, `association_privacy_defaults`, `user_privacy_settings`, `privacy_consents`, `catalogus_verborgen`, `custom_field_definitions`, `custom_field_values`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Music library                      | `music_metadata`, `music_title_instruments`, `music_title_vocabulary`, `vocabulary_cache`, `music_title_shares`, `music_share_exclusions`, `music_file_requests`, `music_wanted_posts`, `music_wanted_replies`, `music_performance_reports`, `music_performance_report_lines`, `audio_recordings`, `pdf_annotations`, `annotation_stamps`, `piece_issues`, `user_favorites`, `user_recent_views`, `shared_music_access`, `failed_imports`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Music library, not used by the app | `shared_title_access`, `shared_libraries`, `shared_library_titles`, `library_access`, `imported_titles`, `collaboration_requests`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Practice                           | `practice_logs`, `practice_goals`, `practice_streaks`, `practice_schedules`, `practice_schedule_milestones`, `practice_section_progress`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Events and planning                | `rehearsal_instances`, `attendance_stats`, `section_attendance_stats`, `event_locations`, `event_orchestras`, `event_schedule_items`, `event_transport`, `event_transport_passengers`, `event_meeting_points`, `event_packing_lists`, `event_packing_items`, `packing_list_templates`, `packing_list_template_items`, `event_weather`, `weather_settings`, `shared_events`, `seasons`, `season_events`, `season_templates`, `school_holidays`, `association_holiday_settings`, `projects`, `project_members`, `project_concerts`, `project_rehearsals`, `project_setlist`, `tours`, `tour_days`, `tour_activities`, `tour_participants`, `tour_transport`, `tour_accommodations`, `tour_room_assignments`, `tour_room_occupants`, `resources`, `resource_categories`, `resource_availability`, `resource_bookings`, `booking_recurrence`, `user_calendar_settings`, `public_calendar_settings` |
+| Stage and substitutes              | `seating_sections`, `seating_section_instruments`, `seating_assignments`, `seating_neighbors`, `rehearsal_seating`, `seating_notification_settings`, `seating_notification_logs`, `stage_layouts`, `concert_stage_assignments`, `external_musicians`, `external_musician_instruments`, `replacement_requests`, `replacement_assignments`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Ticketing                          | `ticket_order_items`, `ticket_transfers`, `ticket_offline_scans`, `ticket_group_discounts`, `ticket_sales_snapshots`, `discount_code_usage`, `concert_seat_reservations`, `payment_method_fees`, `payment_webhooks`, `offline_scan_queue`, `scanner_sync_tokens`, `qr_validation_attempts`, `checkout_rate_limits`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Accounting                         | `fiscal_years`, `accounts`, `cost_centers`, `accounting_relations`, `transactions`, `transaction_lines`, `budgets`, `invoices`, `invoice_lines`, `invoice_line_items`, `bank_accounts`, `bank_statements`, `bank_statement_lines`, `sepa_mandates`, `sepa_batches`, `sepa_batch_items`, `membership_fee_types`, `memberships`, `donations`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Communication                      | `posts`, `post_categories`, `post_category_mapping`, `post_comments`, `post_reads`, `post_attachments`, `poll_comments`, `chat_messages`, `section_chat_read_status`, `email_campaigns`, `email_campaign_recipients`, `email_campaign_attachments`, `email_templates`, `contacts`, `contact_categories`, `contact_category_links`, `contact_persons`, `wiki_pages`, `wiki_page_versions`, `wiki_attachments`, `push_subscriptions`, `notification_channel_preferences`, `notification_type_channels`, `user_notification_channels`, `telegram_link_codes`, `whatsapp_verifications`                                                                                                                                                                                                                                                                                                            |
+| Tasks and workflows                | `tasks`, `task_lists`, `task_assignments`, `task_checklist_items`, `task_comments`, `task_templates`, `workflows`, `workflow_triggers`, `workflow_actions`, `workflow_executions`, `workflow_entity_runs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Equipment and clothing             | `equipment_items`, `equipment_categories`, `equipment_item_loans`, `equipment_damage_reports`, `equipment_maintenance`, `equipment_reservations`, `equipment_maintenance_log`, `instrument_loans`, `instrument_repairs`, `instrument_valuations`, `instrument_documents`, `instrument_history`, `instrument_maintenance_schedules`, `instrument_insurance_policies`, `instrument_insurance_coverage`, `instrument_insurance_claims`, `uniform_assignments`, `uniform_set_requirements`, `outfits`, `concert_outfits`                                                                                                                                                                                                                                                                                                                                                                           |
+| Integrations                       | `spond_config`, `spond_member_links`, `spond_orchestra_groups`, `pending_spond_links`, `job_title_instrument_mappings`, `instrument_job_title_mappings`, `m365_group_mappings`, `onboarding_tasks`, `oauth_states`, `sync_queue`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Privacy and security               | `mfa_recovery_codes`, `blocked_ips`, `data_retention_settings`, `deletion_requests`, `user_recent_searches`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Migrations                         | `migrations`, `schema_migrations`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+Some of these exist in the schema but are not read or written by the application (for
+example `donations`, `booking_recurrence`, `sync_queue`, `public_calendar_settings`).
+`rehearsal_instances` is not the rehearsal calendar: that is `rehearsals`. It holds
+rehearsals created from a date poll and copies of rehearsals linked to a project.
+
+For the exact columns, query the running database (`PRAGMA table_info(<table>)`) or
+read `backend/src/database/rijen.ts`, which is generated from the schema.
+
+---
+
 ## Database Views
 
 ### active_users
@@ -1806,17 +1916,9 @@ SELECT * FROM music_pieces WHERE deleted_at IS NULL
 
 ## Index Summary
 
-The database uses extensive indexing for performance optimization:
-
-| Category            | Index Count | Purpose                   |
-| ------------------- | ----------- | ------------------------- |
-| Primary Keys        | ~120        | UUID lookups              |
-| Foreign Keys        | ~200        | Join operations           |
-| Association filters | ~30         | Multi-tenant queries      |
-| Status fields       | ~20         | Active/inactive filtering |
-| Date fields         | ~15         | Time-based queries        |
-| Full-text search    | ~10         | Title/name searches       |
-| Soft delete         | ~5          | Deleted record filtering  |
+The database has about 500 indexes besides the automatic ones for primary keys and
+unique constraints. Most of them support a foreign key or `association_id`; the rest
+serve filters on status, date and `deleted_at`.
 
 ---
 
@@ -1825,20 +1927,24 @@ The database uses extensive indexing for performance optimization:
 ### Unique Constraints
 
 - `associations.name` - Association names must be unique
+- `associations.slug` - Slugs are unique
 - `users.email` - Email addresses are unique
-- `instruments(name, tuning, clef)` - Instrument definition uniqueness
+- `instruments(association_id, name, tuning, clef)` and `genres(association_id, name)` - Unique within the standard list and within an association
 - `music_titles(title, arranger, association_id)` - Title uniqueness per association
 - `(user_id, instrument_id)` - User plays instrument once
 - `(user_id, orchestra_id)` - User in orchestra once
 - `(music_list_id, music_piece_id)` - Piece in list once
 - `(concert_id, user_id)` - Concert attendance once
 - `tickets.qr_code` - QR codes are unique
+- `ticket_invoices(association_id, invoice_number)` - Invoice numbers are unique per association
 
 ### Check Constraints
 
 - `poll_type IN ('single', 'multiple', 'ranked')`
-- `status IN ('pending', 'paid', 'cancelled', 'refunded', 'expired')`
-- `discount_type IN ('percentage', 'fixed_amount', 'fixed_price')`
+- `discount_codes.discount_type IN ('percentage', 'fixed_amount')`
+- `associations.ticket_vat_scheme IN ('laag', 'kor', 'vrijgesteld', 'geen')`
+- `associations.tweestap_verplicht IN ('uit', 'beheer', 'iedereen')`
+- `users.taal IN ('nl', 'en', 'de')`
 - `musician_type IN ('alumni', 'guest', 'substitute', 'friend')`
 - `urgency IN ('low', 'normal', 'high', 'critical')`
 
@@ -1859,35 +1965,75 @@ Some relationships use `ON DELETE SET NULL` for optional references:
 
 ## Migration History
 
-| Migration      | Date       | Description                          |
-| -------------- | ---------- | ------------------------------------ |
-| 20260328000001 | 2026-03-28 | Initial schema                       |
-| 20260328000002 | 2026-03-28 | Rehearsals and Spond integration     |
-| 20260328000003 | 2026-03-28 | Equipment and uniforms               |
-| 20260328000004 | 2026-03-28 | Concert archive                      |
-| 20260328000005 | 2026-03-28 | Seating arrangement                  |
-| 20260328000006 | 2026-03-28 | Notifications                        |
-| 20260328000007 | 2026-03-28 | Entra ID and M365 integration        |
-| 20260328000008 | 2026-03-28 | Audio recordings and section chat    |
-| 20260328000009 | 2026-03-28 | Practice schedules and IP security   |
-| 20260328000010 | 2026-03-28 | Equipment maintenance log            |
-| 20260328000011 | 2026-03-28 | Repertoire statistics                |
-| 20260329000001 | 2026-03-29 | Ticketing enhancements               |
-| 20260424000001 | 2026-04-24 | Mollie test/live keys                |
-| 20260424000002 | 2026-04-24 | Telegram/WhatsApp config             |
-| 20260502000001 | 2026-05-02 | Performance indexes                  |
-| 20260502000002 | 2026-05-02 | Soft delete support                  |
-| 20260503000001 | 2026-05-03 | Practice goals and availability      |
-| 20260503000002 | 2026-05-03 | Rehearsal series and loans           |
-| 20260503000003 | 2026-05-03 | Chat and annotations                 |
-| 20260505000001 | 2026-05-05 | Instrument asset management          |
-| 20260506000001 | 2026-05-06 | Events planner and multi-association |
-| 20260506000002 | 2026-05-06 | Concert accessibility columns        |
-| 20260604000001 | 2026-06-04 | External musicians                   |
-| 20260604000002 | 2026-06-04 | School holidays                      |
-| 20260604000003 | 2026-06-04 | Stage layouts, seasons, attendance   |
-| 20260604000004 | 2026-06-04 | Stage layout columns                 |
-| 20260624000001 | 2026-06-24 | Fix foreign keys and indices         |
+| Migration      | Date       | Description                                                 |
+| -------------- | ---------- | ----------------------------------------------------------- |
+| 20260328000001 | 2026-03-28 | Initial schema                                              |
+| 20260328000002 | 2026-03-28 | Rehearsals and Spond integration                            |
+| 20260328000003 | 2026-03-28 | Equipment and uniforms                                      |
+| 20260328000004 | 2026-03-28 | Concert archive                                             |
+| 20260328000005 | 2026-03-28 | Seating arrangement                                         |
+| 20260328000006 | 2026-03-28 | Notifications                                               |
+| 20260328000007 | 2026-03-28 | Entra ID and M365 integration                               |
+| 20260328000008 | 2026-03-28 | Audio recordings and section chat                           |
+| 20260328000009 | 2026-03-28 | Practice schedules and IP security                          |
+| 20260328000010 | 2026-03-28 | Equipment maintenance log                                   |
+| 20260328000011 | 2026-03-28 | Repertoire statistics                                       |
+| 20260329000001 | 2026-03-29 | Ticketing enhancements                                      |
+| 20260424000001 | 2026-04-24 | Mollie test/live keys                                       |
+| 20260424000002 | 2026-04-24 | Telegram/WhatsApp config                                    |
+| 20260502000001 | 2026-05-02 | Performance indexes                                         |
+| 20260502000002 | 2026-05-02 | Soft delete support                                         |
+| 20260503000001 | 2026-05-03 | Practice goals and availability                             |
+| 20260503000002 | 2026-05-03 | Rehearsal series and loans                                  |
+| 20260503000003 | 2026-05-03 | Chat and annotations                                        |
+| 20260505000001 | 2026-05-05 | Instrument asset management                                 |
+| 20260506000001 | 2026-05-06 | Events planner and multi-association                        |
+| 20260506000002 | 2026-05-06 | Concert accessibility columns                               |
+| 20260604000001 | 2026-06-04 | External musicians                                          |
+| 20260604000002 | 2026-06-04 | School holidays                                             |
+| 20260604000003 | 2026-06-04 | Stage layouts, seasons, attendance                          |
+| 20260604000004 | 2026-06-04 | Stage layout columns                                        |
+| 20260624000001 | 2026-06-24 | Fix foreign keys and indices                                |
+| 20260705000001 | 2026-07-05 | Session and login security                                  |
+| 20260705000002 | 2026-07-05 | MFA recovery codes                                          |
+| 20260705000003 | 2026-07-05 | Email address kept on soft delete                           |
+| 20260818000001 | 2026-08-18 | Columns for date polls                                      |
+| 20260818000002 | 2026-08-18 | Tables and columns the code expected but that were missing  |
+| 20260818000003 | 2026-08-18 | Modules per association                                     |
+| 20260820000001 | 2026-08-20 | Rehearsals in the public calendar                           |
+| 20260820000002 | 2026-08-20 | Announcements and general notifications can be switched off |
+| 20260820000003 | 2026-08-20 | Ticket invoices are stored                                  |
+| 20260820000004 | 2026-08-20 | Section attendance foreign key                              |
+| 20260820000005 | 2026-08-20 | Season status and events                                    |
+| 20260820000006 | 2026-08-20 | A slug for every association                                |
+| 20260820000007 | 2026-08-20 | Sharing music between associations                          |
+| 20260820000008 | 2026-08-20 | Association on audit logs                                   |
+| 20260821000001 | 2026-08-21 | Super admin rights cleaned up                               |
+| 20260823000001 | 2026-08-23 | Submitting offline ticket scans                             |
+| 20260824000001 | 2026-08-24 | Spond module switched on where it was in use                |
+| 20260923171135 | 2026-09-23 | Background task queue                                       |
+| 20260924200000 | 2026-09-24 | Genres and instruments per association                      |
+| 20260925000001 | 2026-09-25 | Initial password no longer stored                           |
+| 20260925100000 | 2026-09-25 | Old ciphertext re-encrypted with ENCRYPTION_SECRET          |
+| 20260925100001 | 2026-09-25 | Integration secrets encrypted                               |
+| 20260925100002 | 2026-09-25 | Webhook address encrypted                                   |
+| 20260925110000 | 2026-09-25 | Login delay stored                                          |
+| 20260925200000 | 2026-09-25 | Storage quota                                               |
+| 20261002200000 | 2026-10-02 | Mandatory MFA                                               |
+| 20261002210000 | 2026-10-02 | Ticket invoice number per association                       |
+| 20261002220000 | 2026-10-02 | Discount code on an order                                   |
+| 20261222000000 | 2026-12-22 | Reminders and preferred language                            |
+| 20261222100000 | 2026-12-22 | Payment surcharge on an order                               |
+| 20261222110000 | 2026-12-22 | Sending ticket invoices                                     |
+| 20261222120000 | 2026-12-22 | Partial refunds                                             |
+| 20261222130000 | 2026-12-22 | Stripe per association                                      |
+| 20261222140000 | 2026-12-22 | Telegram webhook per association                            |
+| 20261222150000 | 2026-12-22 | Undeliverable addresses                                     |
+| 20261222160000 | 2026-12-22 | Workflows on a schedule or around a date                    |
+| 20261223120000 | 2026-12-23 | Credit notes for refunded tickets                           |
+| 20261223130000 | 2026-12-23 | VAT number of the association                               |
+| 20261223140000 | 2026-12-23 | VAT on tickets                                              |
+| 20261224090000 | 2026-12-24 | VAT choice on accounting invoices                           |
 
 ---
 
@@ -1895,16 +2041,16 @@ Some relationships use `ON DELETE SET NULL` for optional references:
 
 ### SQLite Limitations
 
-- No native `ALTER TABLE DROP COLUMN` (requires table recreation)
+- Changing a column constraint requires recreating the table; see `zonderForeignKeys` in [MIGRATIONS.md](./MIGRATIONS.md)
 - No concurrent writes (single-writer model)
-- Limited to 2GB database size in default configuration
-- No stored procedures or triggers (logic in application layer)
+- The whole database lives in the memory of one process; a second process does not see its changes
+- No stored procedures; the schema uses no triggers (logic in application layer)
 
 ### Best Practices Used
 
 1. **UUIDs for primary keys** - Enables distributed ID generation
-2. **Soft deletes** - Important entities use `deleted_at` column
-3. **Timestamps** - All tables have `created_at`, most have `updated_at`
+2. **Soft deletes** - Important entities (17 tables) use a `deleted_at` column
+3. **Timestamps** - Most tables have `created_at`, many also `updated_at`
 4. **JSON columns** - Used for flexible data (theme_json, layout_data)
 5. **Cascading deletes** - Maintains referential integrity
 6. **Comprehensive indexing** - Optimizes common query patterns

@@ -85,11 +85,10 @@ login-mobile.png
 1. **Set up the environment**
 
    ```bash
-   # Start the development server
+   # Fill a separate database with sample data and start the development server on it
+   export DB_PATH=/tmp/harmonie-e2e/harmonie-e2e.db
+   npm run seed:e2e --workspace=backend
    npm run dev
-
-   # Or use the staging environment
-   # https://staging.harmonie-app.nl
    ```
 
 2. **Configure the browser**
@@ -99,7 +98,7 @@ login-mobile.png
    - Set device pixel ratio in DevTools settings
 
 3. **Prepare the view**
-   - Log in with the demo account
+   - Log in with one of the accounts from `backend/src/scripts/seed-e2e.ts`
    - Navigate to the feature/page
    - Ensure all data is loaded
    - Set any required state (modals, selections, etc.)
@@ -128,7 +127,7 @@ login-mobile.png
 
 Consider setting up automated screenshot capture using:
 
-- Playwright or Puppeteer scripts
+- Playwright scripts (Playwright is already used for the E2E tests)
 - Storybook with Chromatic
 - Percy or similar visual testing tools
 
@@ -177,6 +176,8 @@ The following screenshots are currently available:
 - `music-lists.png` - Music list manager (3-column view)
 - `instrumentbeheer.png` - Instrument management
 - `tools.png` - Tools/utilities page
+
+These predate the naming convention above, and the main README files link to them under these names. The screenshots in the PWA install prompt are separate files in `frontend/public/screenshots/`, listed in `frontend/public/manifest.webmanifest`.
 
 ## Maintenance
 

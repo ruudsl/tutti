@@ -6,6 +6,8 @@ Date: 2024-01-15
 
 Accepted
 
+Still in use; some details have changed: the fallback language is Dutch (`nl`), which is also the source language for new texts, and the translation files are loaded on demand. See `frontend/src/i18n.ts`.
+
 ## Context
 
 Tutti is designed for music associations in the Netherlands, Germany, and Belgium. These regions have users who speak:

@@ -24,7 +24,7 @@ Dit document beschrijft de geplande ontwikkeling van Tutti voor de komende 12 ma
 
 ² De externe audit (WP1) moet nog gebeuren. Wat een eigen review vooraf kon vinden, is in september 2026 opgelost; zie WP2 hieronder.
 
-¹ Alle deliverables zijn geleverd, maar de staging-uitrol is _ingericht_ en nog niet _aantoonbaar werkend_: hij heeft nog geen keer gedraaid, en de Build Command in het Render-dashboard staat nog zonder `--include=dev`. Zie WP8 hieronder.
+¹ Alle deliverables zijn geleverd, maar de staging-uitrol is _ingericht_ en nog niet _aantoonbaar werkend_: de workflow draait na elke merge, maar slaat de uitrol over omdat een GitHub-instelling ontbreekt, en de Build Command in het Render-dashboard staat nog zonder `--include=dev`. Zie WP8 hieronder.
 
 ---
 
@@ -37,7 +37,7 @@ pull request achterblijven.
 
 1. ~~`X-Forwarded-For` wordt op twee plekken nog rechtstreeks gelezen.~~
    **Opgelost op 22-09-2026.** `middleware/ipWhitelist.ts` en
-   `routes/tickets.ts` namen het meest linkse adres uit de kopregel — het adres
+   `routes/tickets.ts` (nu de map `routes/tickets/`) namen het meest linkse adres uit de kopregel — het adres
    dat de aanvrager er zelf in zet — waardoor de IP-witlijst voor het
    beheerscherm met één kopregel te omzeilen was, en de teller voor verdachte
    bestellingen bij elk verzonnen adres opnieuw begon. Beide lezen nu `req.ip`.
@@ -61,19 +61,20 @@ pull request achterblijven.
    voor wie niets koppelt. De webhook vraagt de betaling terug met de sleutel
    van de vereniging van de bestelling, en herkent de dienst aan het verzoek
    zelf in plaats van aan de instelling van de installatie. Een onleesbare
-   eigen sleutel valt níét terug op die van de installatie. Nog niet: Stripe
-   per vereniging, en `pass_fees_to_customer` en de toeslagen per betaalmethode
-   (`payment_method_fees`), die het scherm opslaat maar de bestelling nog niet
-   meerekent
+   eigen sleutel valt níét terug op die van de installatie. Sinds 22-12-2026
+   kan een vereniging ook haar eigen Stripe-account koppelen, en rekent de
+   bestelling de toeslag per betaalmethode mee (`payment_method_fees`, als
+   `pass_fees_to_customer` aanstaat)
 3. ~~`notificationChannels` geeft geen `associationId` door.~~ **Opgelost op
    24-09-2026.** Een kanaal verschilt per vereniging: elke vereniging stelt
    haar eigen Telegram-bot en WhatsApp-nummer in (Instellingen), met de
    omgeving als terugval. De route en `sendNotification` geven de vereniging nu
    overal mee. Voorheen zag een lid Telegram als beschikbaar zodra _een_
-   vereniging een bot had, en mislukte het koppelen daarna. Nog open: de
-   Telegram-webhook is één adres met één geheim, dus een eigen bot per
-   vereniging krijgt de antwoorden van leden (`/start`) nog niet binnen; en de
-   tokens staan onversleuteld in `associations` (zie de securityreview)
+   vereniging een bot had, en mislukte het koppelen daarna. De tokens staan
+   inmiddels versleuteld in `associations` (migratie
+   `20260925100001_koppelingsgeheimen_versleutelen`), en sinds 22-12-2026 heeft
+   elke bot een eigen webhookadres met een eigen geheim, zodat de antwoorden
+   van leden (`/start`) bij de goede vereniging binnenkomen
 4. ~~`controleerBetaalId` kapt af op 64 tekens.~~ **Opgelost op 24-09-2026.**
    De grens is nu die van Stripe, 255 tekens. Een echt sessiekenmerk
    (`cs_test_` plus 58 tekens) leverde eerder stilzwijgend 'geen gegevens' op,
@@ -81,7 +82,7 @@ pull request achterblijven.
    grens vastlegde, legt nu de nieuwe vast
 5. ~~`backend/src/database/migrations.ts` is dood gewicht.~~ **Onjuist,
    24-09-2026.** `database/connection.ts` roept bij elke start `runMigrations`
-   uit dat bestand aan, en die draait vijftien oudere, genummerde migraties
+   uit dat bestand aan, en die draait veertien oudere, genummerde migraties
    (tabel `schema_migrations`), met een eigen test in
    `schema-migraties.test.ts`. Weghalen zou installaties breken die er nog niet
    langs zijn gekomen. Het blijft staan; opruimen kan pas als die migraties in
@@ -138,9 +139,11 @@ pull request achterblijven.
     `(association_id, invoice_number)`. De foreign keys staan tijdens de herbouw
     uit, zodat `invoice_line_items` (`ON DELETE CASCADE`) blijft staan.
 
-Daarnaast wachten twee GitHub-instellingen die alleen de eigenaar van de
-repository kan zetten. Zonder deze twee stopt `deploy-staging.yml` met een
-uitleg in plaats van met een fout, en rolt er dus niets uit:
+Daarnaast vraagt de staging-uitrol twee GitHub-instellingen die alleen de
+eigenaar van de repository kan zetten. Zonder deze twee stopt
+`deploy-staging.yml` met een uitleg in plaats van met een fout, en rolt er dus
+niets uit. Op 25-12-2026 meldde de workflow nog dat minstens één van de twee
+ontbreekt:
 
 - secret `RENDER_STAGING_DEPLOY_HOOK`
 - variable `STAGING_URL`
@@ -245,7 +248,7 @@ Formele audit van WCAG 2.1 AA compliance:
 - [x] Backup/restore scripts
 - [x] Health check endpoints
 - [x] PostgreSQL migratiepad gedocumenteerd — _`docs/POSTGRES_MIGRATION.md`: wat er werkelijk aan sql.js vastzit, de obstakels op volgorde van kosten, en een pad in vier fasen waarvan elke fase los bruikbaar is_
-  - Kern van de bevinding: de koppeling met sql.js is **smal maar diep**. Eén bestand kent sql.js (`backend/src/database/connection.ts`, één `require` op regel 13), maar het biedt een _synchrone_ API aan en die aanname zit in 1.753 aanroepen verspreid over 160 productiebestanden. Postgres kan niet synchroon; dat maakt de overstap een herontwerp van de opslaglaag, geen configuratiewijziging
+  - Kern van de bevinding: de koppeling met sql.js is **smal maar diep**. Eén bestand kent sql.js (`backend/src/database/connection.ts`, één `require` op regel 13), maar het biedt een _synchrone_ API aan en die aanname zit in ruim 3.400 aanroepen verspreid over 237 productiebestanden (gemeten december 2026). Postgres kan niet synchroon; dat maakt de overstap een herontwerp van de opslaglaag, geen configuratiewijziging
   - Meevallers: sleutels zijn door de applicatie gemaakte uuid's (geen enkele plek leest `lastInsertRowid`), geen BLOB-kolommen, één toegangspunt, en `schema-usage.test.ts` is al het gereedschap dat je bij een schemaherbouw wilt hebben
   - Tegenvallers: het schema staat op vier plaatsen met twee migratiesystemen, 135 × `BOOLEAN DEFAULT 1` (in Postgres een harde fout), 104 bedragen in `REAL`, 89 transactieblokken die een verbinding door de aanroepketen moeten gaan doorgeven
   - Onderweg gevonden en meteen rechtgezet: drie documenten noemden `better-sqlite3` als de gebruikte bibliotheek terwijl die in geen enkele `package.json` staat, en ADR 0001 noemt WAL als mitigatie terwijl sql.js geen journal heeft — `journal_mode` wordt nergens gezet
@@ -295,19 +298,19 @@ Gestructureerde GDPR / privacy-by-design review:
 
 - [x] Privacy Impact Assessment (PIA) — _`docs/PIA.md`: de technische helft ingevuld en onderbouwd; de beoordelingshelft staat als vragenlijst in §9 en hoort bij het bestuur, niet bij de software_
   - Een PIA heeft twee helften. De feitelijke — welke gegevens, wie ziet ze, waar gaan ze heen, hoe lang blijven ze, wat gebeurt er bij inzage en wissen — is uit de code af te leiden en staat er nu in, met bestandsnamen en regelnummers. De beoordeling — noodzaak, evenredigheid, grondslag, restrisico — kan software niet maken
-  - **De inzage-export dekt 10 van de 70 tabellen** die gegevens over een lid bevatten. Aanwezigheid, kaartaankopen, stemmen op peilingen, chatberichten en opgegeven beschikbaarheid ontbreken. `docs/GDPR.md` beschrijft bovendien een ZIP met acht losse bestanden; wat de code maakt is één JSON zonder die inhoud
+  - ~~De inzage-export dekt 10 van de 70 tabellen die gegevens over een lid bevatten, en `docs/GDPR.md` beschrijft een andere export dan de code maakt.~~ **Opgelost op 22-12-2026** (`docs/PIA.md` §5)
   - **Een lid dat ooit een chatbericht heeft gestuurd, is niet definitief te verwijderen.** `chat_messages`, `annotation_stamps` en `sync_queue` hebben een foreign key zonder `ON DELETE`-clausule; SQLite leest dat als `NO ACTION` en weigert de verwijdering. Uitgeprobeerd tegen een kopie van een echte database: `FOREIGN KEY constraint failed`
-  - **`instrument_history` bewaart naam en ip-adres na een harde verwijdering.** Het is de enige tabel met een `user_id` zonder foreign key naar `users`, en hij bewaart daarnaast `user_name` en `ip_address`. Ook uitgeprobeerd: de rij blijft staan met beide velden erin
-  - **62 van de 70 tabellen kennen geen bewaartermijn.** De opruimtaak dekt er acht, precies de acht die `GDPR.md` noemt
-  - Deze vier staan er als bevinding, niet als reparatie: ze veranderen wat een export en een verwijdering betékenen, en dat is een keuze van het bestuur voordat de code hem vastlegt
+  - ~~`instrument_history` bewaart naam en ip-adres na een harde verwijdering.~~ **Opgelost op 22-12-2026** (`docs/PIA.md` §6)
+  - ~~62 van de 70 tabellen kennen geen bewaartermijn.~~ **In te stellen sinds 22-12-2026** (`docs/PIA.md` §4)
+  - Alleen het chatbericht staat er nog als bevinding, niet als reparatie: wat een verwijdering met een gesprek van anderen doet, is een keuze van het bestuur voordat de code hem vastlegt
   - Onderweg rechtgezet: mijn eerste analyse las de foreign keys uit de broncode en miste de inline gedeclareerde. Vijf tabellen leken persoonsgegevens te bewaren na verwijdering; het bleek er één. De cijfers hierboven komen uit `PRAGMA foreign_key_list` op de draaiende database
 - [ ] PIA: de beoordelingshelft — _§9 van `docs/PIA.md` is een vragenlijst, geen ingevuld oordeel. Noodzaak, evenredigheid, grondslag per verwerking, welke koppelingen werkelijk aanstaan, wie super-admin is en welke restrisico's het bestuur accepteert: dat kan software niet vaststellen. Zolang die vragen open staan is er een onderbouwing en nog geen PIA_
 - [x] Data Processing Agreement (DPA) template
 - [x] Leden data export functie (GDPR Art. 20) — _werkte tot 19-08-2026 niet: de route stond onder `/:id` en was daardoor onbereikbaar, en de query eronder vroeg kolommen op die niet in `activity_log` bestaan. Beide gerepareerd en geverifieerd tegen een draaiende server_
-  - **Werkt, maar dekt niet alles.** De onderbouwing voor de PIA laat zien dat de export 10 van de 70 tabellen met gegevens over dat lid meeneemt. Aanwezigheid, kaartaankopen, stemmen op peilingen, chatberichten en beschikbaarheid ontbreken. Wat er wél in hoort is een keuze van het bestuur — zie `docs/PIA.md` §5
+  - Dekte eerst 10 van de 70 tabellen met gegevens over dat lid. Sinds 22-12-2026 is van elke tabel vastgelegd of hij meegaat (`backend/src/services/avgExport.ts`), en bewaakt `avg-export-waaktest.test.ts` dat; zie `docs/PIA.md` §5
 - [x] Account verwijdering met cascade (GDPR Art. 17) — _57 van de 70 tabellen cascaden mee, 9 anonimiseren de verwijzing zoals bedoeld_
   - **Loopt stuk bij een lid met een chatbericht.** `chat_messages`, `annotation_stamps` en `sync_queue` hebben een foreign key zonder `ON DELETE`-clausule; met foreign keys aan weigert SQLite dan de verwijdering. Uitgeprobeerd tegen een kopie van een echte database: `FOREIGN KEY constraint failed`. Zie `docs/PIA.md` §6
-  - **`instrument_history` blijft staan, mét naam en ip-adres.** Enige tabel met een `user_id` zonder foreign key naar `users`
+  - ~~`instrument_history` blijft staan, mét naam en ip-adres.~~ Opgelost op 22-12-2026; zie `docs/PIA.md` §6
 - [x] Bewaartermijnen configuratie per data type
 - [x] Privacy policy template
 
@@ -358,7 +361,9 @@ Gemeten 23-08-2026, over de **hele** backend respectievelijk frontend:
 - De frontend ging op 22-08-2026 van 6,9% naar 24,2%, met 2.641 tests over 93 bestanden (was 774 over 32), en staat nu op 3.010 tests over 138 bestanden. `src/api.ts` - 4.149 regels, eerder zonder ook maar één test - is op 23-08-2026 opgeheven: dat bestand schaduwde de map `src/api/` ernaast, waardoor die map jarenlang onbereikbaar was. De api-laag staat nu op 87%
 - Op 22-08-2026 zijn de grote pagina's opgeknipt, met per pagina eerst een karakteriseringstest als vangnet. **Branches ging daarmee van 8,7% naar 14,0%** terwijl statements maar drie punten steeg - dat bevestigt dat daar het overgrote deel van de vertakkingen zat, en dat geen enkele hoeveelheid api- en hooktests dat getal kon meetillen:
 
-| pagina        | was   | index nu                  |
+_Stand van eind augustus 2026:_
+
+| pagina        | was   | index toen                |
 | ------------- | ----- | ------------------------- |
 | Accounting    | 2.680 | 851                       |
 | Rehearsals    | 1.950 | 886                       |
@@ -368,13 +373,13 @@ Gemeten 23-08-2026, over de **hele** backend respectievelijk frontend:
 | MusicTitles   | 1.317 | 411                       |
 | Settings      | 1.495 | ongewijzigd, wel 17 tests |
 
-- **`Settings.tsx` is bewust niet opgeknipt.** 40 useState, 6 useQuery, 5 useEffect en 19 handlers in één functie. De secties lijken zelfstandig, maar de toestand hoort bij de sectie en niet bij de pagina: alleen de opmaak van de SMTP-sectie verplaatsen geeft een component met twintig props, en de toestand meeverhuizen is geen verhuizing meer maar een herontwerp - bij de Microsoft 365-sectie verandert dat aantoonbaar gedrag, want die query draait nu onvoorwaardelijk terwijl de sectie alleen zichtbaar is als Microsoft is ingesteld. Daarbij bedient één bevestigingsdialoog vijf secties. Wat wél goedkoop te knippen viel is samen 150 van de 1.495 regels: dat haalt tien procent weg, laat de zware negentig procent staan, en levert wel een map op die suggereert dat de pagina opgedeeld is. Een herontwerp per sectie is een aparte, bewuste keuze; het vangnet dat er nu staat maakt hem na te lopen
+- **`Settings.tsx` is toen bewust niet opgeknipt.** _Inmiddels wel: `frontend/src/pages/Settings/` heeft een bestand per sectie, elk met zijn eigen toestand. De afweging van toen:_ 40 useState, 6 useQuery, 5 useEffect en 19 handlers in één functie. De secties lijken zelfstandig, maar de toestand hoort bij de sectie en niet bij de pagina: alleen de opmaak van de SMTP-sectie verplaatsen geeft een component met twintig props, en de toestand meeverhuizen is geen verhuizing meer maar een herontwerp - bij de Microsoft 365-sectie verandert dat aantoonbaar gedrag, want die query draait nu onvoorwaardelijk terwijl de sectie alleen zichtbaar is als Microsoft is ingesteld. Daarbij bedient één bevestigingsdialoog vijf secties. Wat wél goedkoop te knippen viel is samen 150 van de 1.495 regels: dat haalt tien procent weg, laat de zware negentig procent staan, en levert wel een map op die suggereert dat de pagina opgedeeld is. Een herontwerp per sectie is een aparte, bewuste keuze; het vangnet dat er nu staat maakt hem na te lopen
 - **Waarom de eerdere cijfers niet klopten:** er stond geen `include` in de coverage-instellingen, en de v8-provider telt dan alleen bestanden die een test toevallig inlaadt. Bestanden die geen enkele test aanraakt verdwenen uit de noemer in plaats van als nul mee te tellen. Aan de backendkant ging de meting over 6.140 van de 21.664 statements; aan de frontendkant over 2.134 van de 24.789, wat als 82 procent las. Dat gaf ook een averechtse prikkel: een test toevoegen trok het aangeroepen bestand de noemer in, waardoor het percentage dáálde terwijl er méér getest werd
 - Er zijn twee waaktests bijgekomen die een hele klasse fouten afvangen in plaats van één geval: `route-shadowing.test.ts` (een letterlijk pad onder een parameterpad — dat kwam vijf keer eerder voor) en `wijzigingsschema-standaardwaarden.test.ts`
 - De backendsuite draait sinds #163 parallel (`fileParallelism: true`): 19m35s → 7m52s lokaal, 11m06s op CI. De oude reden om dat uit te zetten — "om databaseconflicten te voorkomen" — gold niet: de testdatabase zit volledig in het geheugen
 - Integratietests draaien tegen het echte schema (`src/database/schema.ts` + migraties)
 - CI: GitHub Actions — jobs voor backend, frontend, E2E (Playwright), lint, security audit, CodeQL, Lighthouse en Docker build
-- CD: images naar ghcr.io bij elke merge op `main`; staging-uitrol staat klaar maar wacht op twee instellingen (zie hieronder)
+- CD: images naar ghcr.io bij elke merge op `main`; staging-uitrol staat klaar maar wacht op een GitHub-instelling (zie hieronder)
 
 ### Scope
 
@@ -394,7 +399,7 @@ Gemeten 23-08-2026, over de **hele** backend respectievelijk frontend:
   - Branches (72,9%) en functions (76,2%) blijven onder de 80. Dat is eerlijk zo gelaten: de resterende vertakkingen zijn grotendeels `?? null`-terugvallen en stijltakken, en daar een test op zetten bewaakt niets
   - Twee bestanden zijn bewust ongedekt gebleven: `sw-custom.ts` (113 statements) draait als service worker in een eigen levenscyclus, en `src/index.ts` en `migrations/cli.ts` aan de serverkant zijn opstartbestanden. Die testen vraagt om een eigen aanpak, niet om een dekkingsronde
 - [x] Integration tests voor tenant isolatie
-- [x] E2E tests voor kritieke flows — _Playwright draait in CI (`e2e` job): `e2e/smoke.spec.ts` plus drie flowbestanden, 17 tests_
+- [x] E2E tests voor kritieke flows — _Playwright draait in CI (`e2e` job): `e2e/smoke.spec.ts` plus zes flowbestanden (repetities, leden, concerten, kaartverkoop, rollen en smalle telefoon)_
   - `e2e/repetities.spec.ts`: een beheerder plant een repetitie, een lid meldt zich aan en weer af, en een lid krijgt de beheerknoppen niet te zien
   - `e2e/leden.spec.ts`: een beheerder voegt een lid toe en koppelt het aan een orkest, en een lid komt niet op de ledenbeheerpagina
   - De seed (`backend/src/scripts/seed-e2e.ts`) zet daar repetities en een tweede orkest voor klaar, met vaste id's
@@ -403,8 +408,8 @@ Gemeten 23-08-2026, over de **hele** backend respectievelijk frontend:
 - [x] Dependabot of Renovate configuratie
 - [x] SAST scanning (CodeQL of Semgrep)
 - [x] Automated staging deployments — _`.github/workflows/deploy-staging.yml`: rolt uit zodra CI op `main` slaagt, wacht tot de omgeving antwoordt en draait daarna `scripts/smoke-test.mjs`_
-  - De twee GitHub-instellingen zijn gezet (24-08-2026): secret `RENDER_STAGING_DEPLOY_HOOK` en variable `STAGING_URL`. Zonder die twee sloeg de workflow zichzelf over met een uitleg in plaats van een fout
-  - **Dit vinkje betekent ingericht, niet aantoonbaar werkend.** De uitrol heeft nog geen enkele keer gedraaid. Één keer met de hand starten (Actions → _Deploy naar staging_ → _Run workflow_) is wat er nodig is om dat verschil weg te nemen; pas dan is bewezen dat de hook, de wachtlus en de rooktest samen doen wat ze horen te doen
+  - De workflow vraagt twee GitHub-instellingen: secret `RENDER_STAGING_DEPLOY_HOOK` en variable `STAGING_URL`. Hier stond dat ze op 24-08-2026 gezet zijn, maar op 25-12-2026 meldde de workflow nog dat minstens één ontbreekt en sloeg hij de uitrol over
+  - **Dit vinkje betekent ingericht, niet aantoonbaar werkend.** Zet de ontbrekende instelling. Één keer met de hand starten (Actions → _Deploy naar staging_ → _Run workflow_) is wat er nodig is om dat verschil weg te nemen; pas dan is bewezen dat de hook, de wachtlus en de rooktest samen doen wat ze horen te doen
   - **De Build Command in het Render-dashboard staat nog op `npm install` zonder `--include=dev`.** `render.yaml` is daarvoor gerepareerd, maar een service die eerder met de hand is aangemaakt leest dat bestand niet: die houdt de waarde uit het dashboard. Dat gaat pas mis bij de eerstvolgende uitrol die een dev-afhankelijkheid nodig heeft — de build is `tsc`, en typescript staat juist daar. De juiste waarde staat in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - [x] Coverage badges in README
 
@@ -438,7 +443,7 @@ Gemeten 23-08-2026, over de **hele** backend respectievelijk frontend:
 
 ### Huidige Status
 
-Zie [PWA_IMPLEMENTATION_PLAN.md](./PWA_IMPLEMENTATION_PLAN.md) voor details.
+Zie [PWA_IMPLEMENTATION_PLAN.md](docs/PWA_IMPLEMENTATION_PLAN.md) voor details.
 
 Fase 1-4 zijn geïmplementeerd:
 
@@ -533,7 +538,7 @@ applicatie draait. Dat is te overzien zolang er één instantie is, maar het val
 op drie manieren stil.
 
 **1. De wachtrij die er is, wordt nergens gebruikt.**
-`backend/src/utils/backgroundQueue.ts` is 290 regels: een `BackgroundQueue` met
+`backend/src/utils/backgroundQueue.ts` (inmiddels verwijderd; het werk loopt nu via `backend/src/taken/`) was 290 regels: een `BackgroundQueue` met
 statussen, herkansingen, een maximum aan gelijktijdige taken en een eigen
 testbestand. Er is geen enkele plek in de productiecode die hem aanroept. Zwaar
 werk - PDF's samenvoegen, rapporten maken, exports - gebeurt gewoon binnen het

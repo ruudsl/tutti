@@ -62,11 +62,12 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 4. **Start development servers**
 
    ```bash
-   # Terminal 1: Backend
-   npm run dev --workspace=backend
+   # Backend and frontend together
+   npm run dev
 
-   # Terminal 2: Frontend
-   npm run dev --workspace=frontend
+   # Or separately, in two terminals
+   npm run dev:backend
+   npm run dev:frontend
    ```
 
 5. **Access the application**
@@ -107,14 +108,16 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 - `test` - Adding or updating tests
 - `chore` - Maintenance tasks
 
+The type stays English; the scope and description are in Dutch, like the code comments, test names and most of the documentation (see [CLAUDE.md](CLAUDE.md)).
+
 **Examples:**
 
 ```
-feat(music): add MusicXML import support
+feat(boekhouding): afdrukbare factuur zonder btw
 
-fix(auth): resolve session expiration redirect
+fix(menu): uitklapmenu's staan niet meer altijd open
 
-docs(api): add endpoint documentation for /rehearsals
+docs(api): eindpunten voor /rehearsals beschreven
 ```
 
 ## Pull Request Process
@@ -123,8 +126,9 @@ docs(api): add endpoint documentation for /rehearsals
 2. **Make your changes** with clear, focused commits
 3. **Write/update tests** for your changes
 4. **Update documentation** if needed
-5. **Run the test suite** locally:
+5. **Run the linter and the test suite** locally (a pre-commit hook also runs ESLint and Prettier on staged files):
    ```bash
+   npm run lint
    npm test --workspace=backend
    npm test --workspace=frontend
    ```
@@ -189,7 +193,7 @@ npm test --workspace=backend
 npm test --workspace=backend -- --coverage
 
 # Run specific test file
-npm test --workspace=backend -- src/routes/__tests__/users.test.ts
+npm test --workspace=backend -- src/__tests__/routes/users.test.ts
 ```
 
 ### Frontend Tests
@@ -204,8 +208,8 @@ npm test --workspace=frontend -- --coverage
 
 ### Writing Tests
 
-- Place tests in `__tests__` directories or `.test.ts` files
-- Use descriptive test names
+- Place tests in `__tests__` directories (`backend/src/__tests__/`, or next to the component in the frontend)
+- Name test files after the behaviour they check, not after the source file
 - Test both success and error cases
 - Mock external dependencies
 
@@ -219,7 +223,8 @@ npm test --workspace=frontend -- --coverage
 
 ### API Documentation
 
-- Document new endpoints in the OpenAPI spec
+- The OpenAPI spec at `/api/docs` is generated from the routes and their Zod schemas; add an `@swagger` block for a summary or response
+- Describe new endpoints in `docs/API.md`
 - Include request/response examples
 - Note authentication requirements
 

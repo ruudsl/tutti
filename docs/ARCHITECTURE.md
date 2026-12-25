@@ -2,7 +2,9 @@
 
 ## Overview
 
-Tutti is a multi-tenant web application for music associations (concert bands, brass bands, wind orchestras). It manages sheet music, rehearsals, concerts, and members.
+Tutti is a multi-tenant web application for music associations (concert bands, fanfares, brass bands, choirs). It manages sheet music, rehearsals, concerts, and members. Everything beyond that core, such as ticketing or accounting, is a module an administrator can switch on; see [MODULES.md](MODULES.md).
+
+This document describes how Tutti is built today. Where it is heading is in [DOELARCHITECTUUR.md](DOELARCHITECTUUR.md) (Dutch).
 
 ## System Architecture
 
@@ -28,7 +30,7 @@ Tutti is a multi-tenant web application for music associations (concert bands, b
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
                               │
-                              ▼ REST API
+                              ▼ REST API + WebSocket
 ┌─────────────────────────────────────────────────────────────┐
 │                    Backend (Express)                         │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
@@ -37,6 +39,9 @@ Tutti is a multi-tenant web application for music associations (concert bands, b
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │                   Authentication                      │   │
 │  │              (JWT + Optional MFA/SSO)                 │   │
+│  └──────────────────────────────────────────────────────┘   │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │        Task queue (background work, in-process)       │   │
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -69,12 +74,13 @@ Tutti is a multi-tenant web application for music associations (concert bands, b
 | Technology | Purpose            |
 | ---------- | ------------------ |
 | Node.js 24 | Runtime            |
-| Express    | HTTP framework     |
+| Express 5  | HTTP framework     |
 | TypeScript | Type safety        |
 | sql.js     | Database (SQLite)  |
 | Zod        | Request validation |
 | JWT        | Authentication     |
-| bcrypt     | Password hashing   |
+| bcryptjs   | Password hashing   |
+| socket.io  | Chat, live updates |
 
 ## Multi-Tenancy
 
@@ -103,7 +109,9 @@ Tutti uses a **shared database, shared schema** multi-tenant architecture:
 └─────────────────────────────────────────┘
 ```
 
-**Key principle**: Every query filters by `association_id` from the authenticated user's JWT token.
+**Key principle**: Every query filters by `association_id` from the authenticated user's JWT token. No middleware does this for you.
+
+sql.js keeps the whole database in the memory of the backend process and writes it to one file. Only one backend process can run on a database; see [POSTGRES_MIGRATION.md](POSTGRES_MIGRATION.md).
 
 ## Authentication Flow
 
@@ -128,6 +136,7 @@ Tutti uses a **shared database, shared schema** multi-tenant architecture:
     │              │ + Auth Header│              │
     │              │─────────────►│              │
     │              │              │ Verify JWT   │
+    │              │              │ and session  │
     │              │              │ Extract user │
     │              │              │ + assoc_id   │
     │              │              │─────────────►│
@@ -145,7 +154,16 @@ tutti/
 │   │   ├── middleware/      # Auth, error handling, cache
 │   │   ├── services/        # Business logic
 │   │   ├── validation/      # Zod schemas
-│   │   ├── database/        # DB connection, migrations
+│   │   ├── database/        # DB connection, schema, row types
+│   │   ├── migrations/      # Migrations for existing databases
+│   │   ├── modules/         # Modules an association can switch on
+│   │   ├── taken/           # Task queue for background work
+│   │   ├── scheduler/       # The work behind the scheduled tasks
+│   │   ├── websocket/       # socket.io: chat, live updates
+│   │   ├── fouten/          # Catalogue of error messages and codes
+│   │   ├── documentatie/    # OpenAPI description from the routes
+│   │   ├── logging/         # Logger, request log
+│   │   ├── templates/       # Email templates
 │   │   └── utils/           # Helpers
 │   └── uploads/             # PDF/audio storage
 ├── frontend/
@@ -153,12 +171,16 @@ tutti/
 │   │   ├── pages/           # Route components
 │   │   ├── components/      # Reusable UI
 │   │   ├── hooks/           # Custom React hooks
-│   │   ├── context/         # React context (auth)
+│   │   ├── context/         # React context (auth, modules)
+│   │   ├── api/             # All calls to the backend
+│   │   ├── lib/             # Query client, offline storage, pdf.js
 │   │   ├── utils/           # Helpers
+│   │   ├── serverfouten/    # Translations of backend error messages
 │   │   └── locales/         # i18n translations
 │   └── public/              # Static assets
+├── e2e/                     # Playwright tests
 ├── docs/                    # Documentation
-└── scripts/                 # Deployment scripts
+└── scripts/                 # Backup, restore, smoke test, checks
 ```
 
 ## API Design
@@ -166,21 +188,19 @@ tutti/
 RESTful API with consistent patterns:
 
 ```
-GET    /api/resource          # List (paginated)
+GET    /api/resource          # List (many are paginated)
 GET    /api/resource/:id      # Get single
 POST   /api/resource          # Create
 PUT    /api/resource/:id      # Update
 DELETE /api/resource/:id      # Delete
 ```
 
-### Response Format
+### Response Format (paginated lists)
 
 ```json
 {
   "data": [...],
-  "total": 100,
-  "page": 1,
-  "limit": 20
+  "pagination": { "page": 1, "limit": 25, "total": 100, "totalPages": 4, "hasNext": true, "hasPrev": false }
 }
 ```
 
@@ -189,17 +209,20 @@ DELETE /api/resource/:id      # Delete
 ```json
 {
   "error": "Error message",
+  "code": "...",
   "details": [...]
 }
 ```
+
+`code` is present for messages with their own code, `details` after a validation error. See [API.md](API.md).
 
 ## Caching Strategy
 
 ### Frontend (React Query)
 
-- Stale time: 5 minutes
-- Cache persisted to localStorage
-- Background refetch on focus
+- Stale time: 5 minutes by default, 30 seconds to 30 minutes per data type (`lib/queryClient.ts`)
+- Only reference data (instruments, genres, orchestras and the like) is persisted to localStorage, for 24 hours; personal data is not
+- No refetch on window focus
 
 ### Offline opslag (IndexedDB)
 
@@ -220,20 +243,21 @@ Alles staat in één database, `harmonie-offline`, via `idb` (`frontend/src/lib/
 
 ### PWA (Service Worker)
 
-- Precache: App shell, fonts, icons
+- Precache: App shell, fonts, icons (built from `frontend/src/sw-custom.ts`)
 - Runtime cache: API responses, PDFs
-- Zonder verbinding, of na vijf seconden zonder antwoord, opent elke pagina uit de bewaarde `index.html`
+- Without a connection, or after five seconds without an answer, every page opens from the precached `index.html`
 
 ## Security Measures
 
-1. **Authentication**: JWT with configurable expiry
-2. **Authorization**: Role-based (admin, music_committee, member, etc.)
+1. **Authentication**: JWT with configurable expiry; each token belongs to a session in the database that can be revoked
+2. **Authorization**: Role-based (admin, board, music_committee, member, etc.)
 3. **Input validation**: Zod schemas on all endpoints
 4. **SQL injection**: Parameterized queries only
-5. **XSS**: React's built-in escaping
-6. **CSRF**: SameSite cookies
-7. **Rate limiting**: Per-IP and per-user limits
-8. **File uploads**: Type validation, size limits
+5. **XSS**: React's built-in escaping, DOMPurify for HTML and markdown from users, Content Security Policy
+6. **CSRF**: The token is sent in the `Authorization` header, not in a cookie; a double-submit cookie can be switched on with `CSRF_ENABLED`
+7. **Rate limiting**: Per-IP limits, stricter on login; failed logins also delay per account
+8. **File uploads**: Type validation, size limits, storage quota per association
+9. **Stored secrets**: Integration secrets and MFA secrets are encrypted with `ENCRYPTION_SECRET`
 
 ## Deployment
 
@@ -241,30 +265,32 @@ See [SELF_HOSTING.md](SELF_HOSTING.md) for deployment instructions.
 
 ### Docker Architecture
 
+This is production, with `docker-compose.prod.yml` on top of `docker-compose.yml`. Without it there is no Traefik, and the frontend container (nginx) serves the site and passes `/api` on to the backend.
+
 ```
 ┌─────────────────────────────────────────┐
 │              Docker Compose              │
 │  ┌─────────────┐  ┌─────────────┐       │
 │  │   Traefik   │  │   Backend   │       │
 │  │   (Proxy)   │──│  (Node.js)  │       │
-│  └─────────────┘  └──────┬──────┘       │
-│         │                │              │
-│         │         ┌──────┴──────┐       │
-│         │         │   Volumes   │       │
-│         │         │ - database  │       │
-│         │         │ - uploads   │       │
-│         │         └─────────────┘       │
-│  ┌──────┴──────┐                        │
-│  │ Let's Encrypt│                       │
-│  │    (SSL)     │                       │
-│  └─────────────┘                        │
+│  └──┬───────┬──┘  └──────┬──────┘       │
+│     │       │            │              │
+│     │       │     ┌──────┴──────┐       │
+│     │       │     │   Volumes   │       │
+│     │       │     │ - database  │       │
+│     │       │     │ - uploads   │       │
+│     │       │     └─────────────┘       │
+│  ┌──┴───────┴──┐  ┌─────────────┐       │
+│  │Let's Encrypt│  │  Frontend   │       │
+│  │    (SSL)    │  │   (nginx)   │       │
+│  └─────────────┘  └─────────────┘       │
 └─────────────────────────────────────────┘
 ```
 
 ## Performance Considerations
 
-1. **Database**: SQLite is fast for read-heavy workloads
-2. **Pagination**: All list endpoints are paginated
+1. **Database**: SQLite in memory is fast for read-heavy workloads, limited to one process
+2. **Pagination**: Long lists are paginated
 3. **Lazy loading**: PDF.js loaded on demand
 4. **Code splitting**: Vite chunks by route
 5. **Image optimization**: SVG icons, lazy loaded images

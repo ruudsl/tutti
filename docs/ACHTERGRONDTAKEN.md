@@ -91,6 +91,9 @@ laatste twee gaan alleen uit als de vereniging er een aantal dagen voor koos
 Elke taak, repetitie en peiling krijgt er hooguit één; een taakmoment van langer
 dan een dag geleden wordt overgeslagen.
 
+`avg-opschonen` werkt met de bewaartermijnen die elke vereniging zelf kiest
+(AVG-beheer); zie [GDPR.md](./GDPR.md).
+
 De back-up wordt niet ingepland als `BACKUP_ENABLED=false`.
 
 `wachtwoordherstel-mail` is geen periodieke taak: `POST /auth/forgot-password`
@@ -168,7 +171,7 @@ onderbroken terwijl hij nog loopt.
 
 ## Het beheerscherm
 
-Superbeheerders zien de wachtrij op de pagina _Verenigingen Beheer_, tabblad
+Superbeheerders zien de wachtrij op de pagina _Verenigingen beheren_, tabblad
 _Achtergrondtaken_. Het scherm opent op de mislukte taken, met per taak de
 laatste fout, en heeft bij een mislukte taak een knop om hem opnieuw te
 proberen: dan staat hij weer op `wachtend` met een verse teller. De API staat

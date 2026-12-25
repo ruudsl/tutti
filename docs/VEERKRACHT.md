@@ -1,9 +1,10 @@
 # Veerkracht bij externe diensten
 
-Tutti praat met een handvol diensten waar we niets over te zeggen hebben:
-Spond, Spotify, Apple Music, Telegram, WhatsApp (Meta en Twilio). Die vallen om,
-zijn een halve minuut traag, of geven een keer een 503 zonder dat er iets aan de
-hand is.
+Tutti praat met diensten waar we niets over te zeggen hebben: Mollie en Stripe,
+Microsoft, Google, Facebook, Spond, Spotify, Apple Music, YouTube, IMSLP,
+MusicaInfo, hCaptcha, Telegram en WhatsApp (Meta en Twilio), en de webhooks die
+verenigingen zelf instellen. Die vallen om, zijn een halve minuut traag, of
+geven een keer een 503 zonder dat er iets aan de hand is.
 
 Dit document beschrijft wat er dan gebeurt. De code staat in
 [`backend/src/utils/veerkracht.ts`](../backend/src/utils/veerkracht.ts).
@@ -50,14 +51,26 @@ Een leesactie mag zonder gevolgen nog eens. Een bericht versturen niet: als het
 verzoek is aangekomen en alleen het antwoord onderweg verloren ging, staat het
 bericht er na een tweede poging twee keer.
 
-| Dienst            | Herkansingen | Waarom                                                                        |
-| ----------------- | ------------ | ----------------------------------------------------------------------------- |
-| Spotify           | 3 pogingen   | zoeken en een nummer opvragen zijn leesacties                                 |
-| Apple Music       | 3 pogingen   | idem                                                                          |
-| Spond             | 3 pogingen   | ophalen leest; een aanwezigheid zetten overschrijft een waarde en mag dus ook |
-| Telegram          | **1** (geen) | een bericht versturen is niet te herhalen                                     |
-| WhatsApp (Meta)   | **1** (geen) | idem                                                                          |
-| WhatsApp (Twilio) | **1** (geen) | idem                                                                          |
+| Dienst                               | Herkansingen                                                            | Waarom                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Spotify                              | 3 pogingen                                                              | zoeken en een nummer opvragen zijn leesacties                                 |
+| Apple Music                          | 3 pogingen                                                              | idem                                                                          |
+| Spond                                | 3 pogingen                                                              | ophalen leest; een aanwezigheid zetten overschrijft een waarde en mag dus ook |
+| Telegram                             | **1** (geen)                                                            | een bericht versturen is niet te herhalen                                     |
+| WhatsApp (Meta)                      | **1** (geen)                                                            | idem                                                                          |
+| WhatsApp (Twilio)                    | **1** (geen)                                                            | idem                                                                          |
+| Mollie, Stripe                       | 3 pogingen bij opvragen, anders **1**                                   | een tweede betaling of terugbetaling mag nooit                                |
+| Microsoft                            | 3 pogingen, of **1** bij aanmaken en inlogcodes                         | `graphFetch` leidt het af uit de aanroep                                      |
+| Google (agenda, inlog), Facebook     | 3 pogingen, of **1** bij inlogcodes, intrekken en een afspraak aanmaken | een inlogcode is eenmalig                                                     |
+| hCaptcha                             | **1** (geen)                                                            | een antwoord van de robotcontrole is eenmalig                                 |
+| IMSLP, MusicaInfo, YouTube           | 3 pogingen                                                              | leesacties                                                                    |
+| Bestand uit OneDrive of Google Drive | 3 pogingen                                                              | een download is een leesactie                                                 |
+| Webhooks                             | **1** (geen)                                                            | een webhook is een bericht of een actie                                       |
+
+De tijdslimiet is tien seconden per poging, tenzij de aanroep iets anders
+opgeeft: 15 seconden voor betalingen, Microsoft, Spond en MusicaInfo, 20 voor
+zoeken in IMSLP en 60 voor een bestand daarvandaan, en 120 voor een bestand uit
+de cloud.
 
 De wachttijd verdubbelt per poging en heeft spreiding: bij een storing die
 honderd aanvragen tegelijk raakt komen ze anders honderd keer tegelijk terug en
@@ -86,8 +99,8 @@ Drie standen:
 Elke dienst heeft zijn eigen onderbreker. Meta en Twilio ook apart - het zijn
 twee diensten, en de een ligt er niet uit omdat de ander dat doet.
 
-De open-tijd is 30 seconden voor de muziekdiensten (waar het om een aardigheid
-bij een titel gaat) en 60 seconden voor Spond, Telegram en WhatsApp.
+De open-tijd is standaard 30 seconden, en 60 seconden voor Spond, Telegram en
+WhatsApp.
 
 ## Waar zie je het
 
@@ -112,9 +125,8 @@ In het logboek:
 Voor een `fetch` is er `beschermdeFetch`. Die zet de tijdslimiet, laat een
 tijdelijke status (429, 5xx) herkansen en meetellen voor de onderbreker, en
 gedraagt zich verder als `fetch`: je krijgt een `Response` terug, ook een 404 of
-
-- na de laatste poging - een 503, en je eigen afhandeling van `!res.ok` blijft
-  werken.
+(na de laatste poging) een 503, en je eigen afhandeling van `!res.ok` blijft
+werken.
 
 ```ts
 import { beschermdeFetch } from '../utils/veerkracht';

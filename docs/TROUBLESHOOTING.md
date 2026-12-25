@@ -16,29 +16,12 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
 
 ## Databaseproblemen
 
-### "Database is locked"
+Tutti houdt de database in het geheugen en schrijft het hele bestand binnen een
+halve seconde na een wijziging naar schijf. Verander het bestand dus nooit
+terwijl de server draait: hij schrijft zijn eigen versie er weer overheen.
 
-**Oorzaak:** SQLite kan vastlopen bij gelijktijdige schrijfbewerkingen.
-
-**Oplossingen:**
-
-1. **Herstart de backend:**
-
-   ```bash
-   docker compose restart backend
-   ```
-
-2. **Controleer op vastgelopen processen:**
-
-   ```bash
-   docker compose exec backend ps aux | grep node
-   ```
-
-3. **Forceer herstart:**
-   ```bash
-   docker compose down
-   docker compose up -d
-   ```
+De Docker-image bevat geen `sqlite3`. Kopieer het bestand eruit en gebruik
+`sqlite3` op de host.
 
 ### "SQLITE_CORRUPT: database disk image is malformed"
 
@@ -49,21 +32,20 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
 1. **Controleer integriteit:**
 
    ```bash
-   docker compose exec backend sqlite3 /app/data/tutti.db "PRAGMA integrity_check;"
+   docker compose cp backend:/app/data/tutti.db ./tutti-controle.db
+   sqlite3 ./tutti-controle.db "PRAGMA integrity_check;"
    ```
 
-2. **Herstel van backup:**
-
-   ```bash
-   docker compose down
-   ./scripts/restore.sh /pad/naar/backup.tar.gz --docker
-   docker compose up -d
-   ```
+2. **Herstel van backup:** zie
+   [SELF_HOSTING.md](SELF_HOSTING.md#restore-from-backup), of gebruik een van de
+   automatische kopieën in `/app/data/backups`
+   ([BACKUP_RESTORE.md](BACKUP_RESTORE.md#automatische-back-ups-op-de-server)).
 
 3. **Probeer te repareren (experimenteel):**
    ```bash
-   docker compose exec backend sqlite3 /app/data/tutti.db ".recover" | sqlite3 /app/data/tutti-recovered.db
+   sqlite3 ./tutti-controle.db ".recover" | sqlite3 ./tutti-hersteld.db
    ```
+   Zet het resultaat terug zoals een back-up, met een gestopte backend.
 
 ### "Database connection failed"
 
@@ -75,10 +57,13 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
    docker compose exec backend ls -la /app/data/
    ```
 
-2. **Zijn de rechten correct?**
+2. **Is het bestand van de gebruiker `tutti`?** De backend draait niet als root.
+   Een bestand dat je met `docker compose cp` hebt teruggezet is van root, en
+   dan stopt de backend met `EACCES`. De rechten zelf horen `0600` te zijn.
 
    ```bash
-   docker compose exec backend chmod 664 /app/data/tutti.db
+   docker compose run --rm --user root backend chown tutti:tutti /app/data/tutti.db
+   docker compose up -d
    ```
 
 3. **Is er genoeg schijfruimte?**
@@ -92,27 +77,53 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
 
 ### "File too large"
 
-**Standaard limiet:** 25 MB per bestand.
+**Limieten per bestand:**
 
-**Verhogen:**
+| Upload                           | Maximum |
+| -------------------------------- | ------- |
+| Bladmuziek (PDF)                 | 50 MB   |
+| ZIP met bladmuziek               | 200 MB  |
+| Mp3 bij een muziekstuk           | 30 MB   |
+| MusicXML                         | 10 MB   |
+| Opname                           | 100 MB  |
+| Bijlage bij wiki of mailcampagne | 10 MB   |
+| Logo of profielfoto              | 2 MB    |
 
-1. Pas de omgevingsvariabele aan:
+Deze grenzen staan vast in de code. `MAX_FILE_SIZE` (standaard 50 MB) geldt
+alleen voor bestanden die je uit OneDrive of Google Drive haalt.
 
-   ```env
-   MAX_FILE_SIZE=52428800  # 50 MB in bytes
-   ```
+**Foutcode 413 al bij bestanden boven 1 MB?** In de opstelling zonder Traefik
+(`docker-compose.yml` alleen, adres `http://localhost:5173`) loopt alles via
+nginx, en dat staat standaard niet meer dan 1 MB toe. Verhoog de grens met een
+eigen bestand `uploadgrens.conf`:
 
-2. Herstart de applicatie:
-   ```bash
-   docker compose restart backend
-   ```
+```nginx
+client_max_body_size 500m;
+```
+
+en een `docker-compose.override.yml`:
+
+```yaml
+services:
+  frontend:
+    volumes:
+      - ./uploadgrens.conf:/etc/nginx/conf.d/uploadgrens.conf:ro
+```
+
+Met `docker-compose.prod.yml` gaan uploads rechtstreeks van Traefik naar de
+backend en speelt dit niet.
+
+**"Opslaglimiet bereikt"?** Dan is de opslaggrens van de vereniging vol
+(`STORAGE_QUOTA_BYTES`, of een eigen grens die een superbeheerder heeft gezet).
 
 ### "Invalid file type"
 
 **Toegestane types:**
 
 - Bladmuziek: PDF
-- Audio: MP3, WAV, M4A
+- Mp3 bij een muziekstuk: MP3
+- MusicXML: XML, MUSICXML, MXL
+- Opnames: MP3, WAV, M4A/MP4, OGG, WebM
 - Bulk: ZIP
 
 **Controleer:**
@@ -142,9 +153,10 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
    docker compose exec backend ls -la /app/uploads/
    ```
 
-4. **Controleer rechten:**
+4. **Controleer de eigenaar:** de bestanden horen van de gebruiker `tutti` te
+   zijn.
    ```bash
-   docker compose exec backend chmod -R 755 /app/uploads/
+   docker compose run --rm --user root backend chown -R tutti:tutti /app/uploads
    ```
 
 ### ZIP-upload werkt niet
@@ -161,7 +173,8 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
    De ZIP moet PDF-bestanden bevatten in de root of in submappen.
 
 3. **Is de ZIP niet te groot?**
-   De totale gedecomprimeerde grootte heeft ook een limiet.
+   Uitgepakt mag een bestand hooguit 50 MB zijn, en alles samen 500 MB. Er
+   mogen hooguit 200 PDF's in zitten.
 
 ---
 
@@ -169,22 +182,31 @@ Deze handleiding helpt je bij het oplossen van veelvoorkomende problemen met Tut
 
 ### E-mails worden niet verzonden
 
-**Controleer SMTP-configuratie:**
+Een vereniging kan bij **Instellingen** een eigen SMTP-server opgeven; die gaat
+voor. Anders gebruikt Tutti de `SMTP_*`-variabelen van de installatie. Is geen
+van beide ingesteld, dan verstuurt Tutti niets en staat er "E-mail niet
+verstuurd" in het logboek.
+
+**Controleer SMTP-configuratie van de installatie:**
 
 ```bash
 # Bekijk huidige configuratie (verberg wachtwoord)
-docker compose exec backend env | grep -E "(SMTP|EMAIL)" | grep -v PASSWORD
+docker compose exec backend env | grep SMTP | grep -v PASS
 ```
+
+Zie je niets, terwijl de variabelen wel in `.env` staan? De compose-bestanden
+geven ze niet vanzelf door; zie
+[SELF_HOSTING.md](SELF_HOSTING.md#4-vul-de-compose-bestanden-aan).
 
 **Benodigde variabelen:**
 
 ```env
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
-SMTP_SECURE=true
+SMTP_SECURE=false   # true alleen bij poort 465
 SMTP_USER=noreply@example.com
-SMTP_PASSWORD=your-password
-EMAIL_FROM=Tutti <noreply@example.com>
+SMTP_PASS=your-password
+SMTP_FROM='"Tutti" <noreply@example.com>'
 ```
 
 ### "SMTP connection failed"
@@ -204,8 +226,18 @@ EMAIL_FROM=Tutti <noreply@example.com>
    ```
 
 3. **Controleer SSL/TLS:**
-   - Poort 587 gebruikt meestal STARTTLS
-   - Poort 465 gebruikt meestal SSL/TLS
+   - Poort 587 gebruikt meestal STARTTLS (`SMTP_SECURE=false`)
+   - Poort 465 gebruikt meestal SSL/TLS (`SMTP_SECURE=true`)
+
+4. **Staat de SMTP-server van een vereniging op een intern adres?** Dat weigert
+   Tutti, om te voorkomen dat iemand via die instelling je eigen netwerk
+   aanspreekt. Een interne server kan wel als `SMTP_HOST` van de installatie.
+
+### Eén lid krijgt geen e-mail
+
+Weigert de ontvangende mailserver een adres blijvend, dan staat het bij
+**Instellingen** onder de onbezorgbare e-mailadressen. Tutti blijft het adres
+wel proberen; na een geslaagde verzending verdwijnt de markering.
 
 ### E-mails komen in spam terecht
 
@@ -235,6 +267,9 @@ EMAIL_FROM=Tutti <noreply@example.com>
    ```bash
    docker compose logs backend | grep -i mail
    ```
+5. Is de taak mislukt? De mail gaat via de wachtrij. Een superbeheerder ziet
+   mislukte taken onder **Verenigingen** → **Achtergrondtaken**; zie
+   [ACHTERGRONDTAKEN.md](ACHTERGRONDTAKEN.md).
 
 ---
 
@@ -242,15 +277,17 @@ EMAIL_FROM=Tutti <noreply@example.com>
 
 ### Microsoft SSO werkt niet
 
-**Vereiste configuratie:**
+**Vereiste configuratie:** elke vereniging stelt dit zelf in, bij
+**Instellingen** → **Microsoft 365 / Entra ID**: Tenant ID, Client ID, Client
+Secret, en de schakelaar voor de knop op de loginpagina. Er zijn geen
+omgevingsvariabelen voor. Het Tenant ID moet dat van de eigen organisatie zijn;
+`common` en `organizations` werken niet.
 
-```env
-# Azure Entra ID (voorheen Azure AD)
-AZURE_CLIENT_ID=your-client-id
-AZURE_CLIENT_SECRET=your-client-secret
-AZURE_TENANT_ID=your-tenant-id
-AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
-```
+De redirect URI staat op datzelfde scherm en volgt uit `FRONTEND_URL`:
+`https://tutti.example.com/auth/microsoft/callback`.
+
+Draaien er meer verenigingen op de installatie, dan verschijnt de knop alleen op
+de eigen inlogpagina van de vereniging (`/login/<slug>`).
 
 **Controleer in Azure Portal:**
 
@@ -268,7 +305,8 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
 **Oorzaken:**
 
 1. **Mismatch tussen configuratie en Azure:**
-   De redirect URI in je `.env` moet exact overeenkomen met die in Azure Portal.
+   De redirect URI onder Instellingen moet exact overeenkomen met die in Azure
+   Portal. Klopt het adres daar niet, pas dan `FRONTEND_URL` aan.
 
 2. **HTTP vs HTTPS:**
    Azure vereist HTTPS voor productie.
@@ -276,29 +314,31 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
 3. **Trailing slash:**
    `/callback` is anders dan `/callback/`
 
-### "User not found" na SSO login
+### "Geen account gevonden" na SSO login
 
 **Mogelijke oorzaken:**
 
 1. **Gebruiker bestaat niet** in Tutti
-   - Maak de gebruiker aan met hetzelfde e-mailadres
-   - Of configureer automatische gebruikersaanmaak
+   - Inloggen maakt geen account aan. Maak de gebruiker zelf aan, of importeer
+     hem via **Entra ID Sync**
 
 2. **E-mailadres mismatch:**
-   - Azure-email moet exact overeenkomen met Tutti-email
+   - De eerste keer koppelt Tutti op de _user principal name_ uit Entra ID. Die
+     moet gelijk zijn aan het e-mailadres in Tutti; hoofdletters maken niet uit
+   - Gastaccounts, en een Tenant ID dat als domeinnaam is ingevuld, worden niet
+     vanzelf gekoppeld: gebruik dan de import
 
-### Automatische gebruikerssynchronisatie werkt niet
+### Importeren uit Entra ID werkt niet
+
+Importeren doet een beheerder zelf, op de pagina **Entra ID Sync**; er is geen
+automatische synchronisatie op de achtergrond.
 
 **Controleer:**
 
-1. Is Entra Sync geconfigureerd?
-
-   ```bash
-   docker compose exec backend env | grep AZURE
-   ```
+1. Zijn Tenant ID, Client ID en Client Secret ingevuld bij Instellingen?
 
 2. Heeft de app voldoende permissions?
-   - `User.Read.All` (voor sync)
+   - `User.Read.All` (als toepassingsmachtiging, voor het ophalen van leden)
 
 3. Bekijk sync logs:
    ```bash
@@ -325,8 +365,9 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
    docker stats
    ```
 
-3. **Controleer database queries:**
-   - Schakel query logging in via `LOG_LEVEL=debug`
+3. **Bekijk trage verzoeken in het logboek:** alles boven 2 seconden komt er als
+   waarschuwing in, boven 5 seconden als fout. Zie
+   [MONITORING.md](MONITORING.md).
 
 **Frontend diagnostiek:**
 
@@ -336,24 +377,10 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
 
 ### Database queries zijn traag
 
-**Optimalisaties:**
-
-1. **Controleer indices:**
-
-   ```bash
-   docker compose exec backend sqlite3 /app/data/tutti.db ".indices"
-   ```
-
-2. **Analyseer database:**
-
-   ```bash
-   docker compose exec backend sqlite3 /app/data/tutti.db "ANALYZE;"
-   ```
-
-3. **Vacuum database:**
-   ```bash
-   docker compose exec backend sqlite3 /app/data/tutti.db "VACUUM;"
-   ```
+De database staat in het geheugen; zoek de oorzaak dus niet bij de schijf. Wil je
+het bestand kleiner maken, stop dan de backend, kopieer het bestand naar de host,
+draai `sqlite3 ./tutti.db "VACUUM;"` en zet het terug zoals bij een
+[back-up](SELF_HOSTING.md#restore-from-backup).
 
 ### Hoog geheugengebruik
 
@@ -362,8 +389,11 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
 1. **Container statistieken:**
 
    ```bash
-   docker stats tutti-backend
+   docker stats
    ```
+
+   De database en een kopie bij elke keer opslaan staan in het geheugen: een
+   grote database vraagt dus meer.
 
 2. **Verhoog memory limit** in `docker-compose.prod.yml`:
 
@@ -374,18 +404,17 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
          memory: 2G
    ```
 
-3. **Controleer op memory leaks:**
-   ```bash
-   docker compose exec backend node --expose-gc -e "global.gc(); console.log(process.memoryUsage())"
-   ```
+3. **Bekijk het geheugen van de server zelf** met `GET /api/health/detailed`
+   (rol beheerder), of op de pagina voor systeemgezondheid.
 
 ### Veel gelijktijdige gebruikers
 
 **Overwegingen:**
 
-- SQLite is single-writer; overweeg bij hoge load een andere database
-- Configureer connection pooling
-- Gebruik een reverse proxy met caching (Nginx, Cloudflare)
+- De database leeft in het geheugen van één proces. Draai dus niet meer dan één
+  backend op dezelfde database: ze overschrijven elkaars bestand
+- Bezoekers achter één IP-adres delen de limiet op verzoeken; verhoog zo nodig
+  `RATE_LIMIT_MAX_REQUESTS`
 
 ---
 
@@ -451,8 +480,9 @@ AZURE_REDIRECT_URI=https://tutti.example.com/api/auth/azure/callback
 **Opschonen:**
 
 ```bash
-# Verwijder ongebruikte images, containers, volumes
-docker system prune -a --volumes
+# Verwijder ongebruikte images en containers. Zonder --volumes: daarmee kun je
+# de database en uploads verwijderen
+docker system prune -a
 
 # Bekijk schijfgebruik
 docker system df
@@ -482,7 +512,7 @@ docker system df
 
 ## Veelvoorkomende Foutmeldingen
 
-### "JWT_SECRET is required in production"
+### "JWT_SECRET ontbreekt" (of "is korter dan 32 tekens", "is de voorbeeldwaarde")
 
 **Oplossing:**
 
@@ -490,11 +520,14 @@ Stel een sterk JWT-geheim in:
 
 ```bash
 # Genereer geheim
-openssl rand -base64 64
+openssl rand -base64 48
 
 # Voeg toe aan .env
 JWT_SECRET=je-gegenereerde-geheim
 ```
+
+Na een wijziging in `.env` is `docker compose up -d` nodig; `docker compose
+restart` neemt nieuwe waarden niet over.
 
 ### "ENCRYPTION_SECRET ontbreekt" (of "is korter dan 32 tekens", "is gelijk aan JWT_SECRET")
 
@@ -528,7 +561,7 @@ tweede factor opnieuw instellen.
 **Oplossing voor gebruikers:**
 Log uit en log opnieuw in.
 
-### "Association not found"
+### "Vereniging niet gevonden"
 
 **Oorzaken:**
 
@@ -539,21 +572,26 @@ Log uit en log opnieuw in.
 **Controleer:**
 
 ```bash
-docker compose exec backend sqlite3 /app/data/tutti.db "SELECT * FROM associations;"
+docker compose cp backend:/app/data/tutti.db ./tutti-controle.db
+sqlite3 ./tutti-controle.db "SELECT id, name, slug, is_active FROM associations;"
 ```
 
-### "Rate limit exceeded"
+### "Te veel verzoeken" (429)
 
 **Betekenis:** Te veel verzoeken in korte tijd.
 
 **Oplossingen:**
 
 1. **Wacht** — Standaard 15 minuten
-2. **Verhoog limieten** (voor beheerders):
+2. **Verhoog limieten** (voor beheerders). Standaard zijn het 1000 verzoeken per
+   IP-adres per kwartier; lager dan 300 kan niet:
    ```env
-   RATE_LIMIT_MAX_REQUESTS=200
+   RATE_LIMIT_MAX_REQUESTS=2000
    RATE_LIMIT_WINDOW_MS=900000
    ```
+
+Bij het inloggen gelden eigen, vaste limieten; zie
+[AUTHENTICATION.md](AUTHENTICATION.md).
 
 ### "CORS error" in browser console
 
@@ -564,10 +602,11 @@ docker compose exec backend sqlite3 /app/data/tutti.db "SELECT * FROM associatio
 
 **Oplossing:**
 
-Configureer `CORS_ORIGIN` in de backend:
+Zet `FRONTEND_URL` van de backend op precies het adres in de browser, met
+`https://` en zonder schuine streep aan het eind:
 
 ```env
-CORS_ORIGIN=https://tutti.example.com
+FRONTEND_URL=https://tutti.example.com
 ```
 
 ### "Network error" of "Failed to fetch"

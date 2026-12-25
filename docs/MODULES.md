@@ -14,8 +14,8 @@ staat alles er precies zo bij als op het moment van uitzetten.
 
 ## Waarom
 
-Het inlogscherm toont elke vereniging alles wat de applicatie kan: 59
-navigatie-items in twaalf groepen. Voor een fanfare van veertig leden die
+Zonder modules ziet elke vereniging alles wat de applicatie kan: 67
+navigatie-items in dertien groepen. Voor een fanfare van veertig leden die
 alleen repetities, bladmuziek en concerten bijhoudt, is dat overweldigend. De
 rollenfilter helpt daar niet bij: die bepaalt wie wát mag, niet of de
 vereniging het onderdeel überhaupt gebruikt.
@@ -61,6 +61,8 @@ CREATE TABLE association_modules (
     enabled INTEGER NOT NULL DEFAULT 1,
     updated_by TEXT,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (association_id) REFERENCES associations(id) ON DELETE CASCADE,
+    FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL,
     UNIQUE(association_id, module_key)
 );
 ```
@@ -81,28 +83,28 @@ Alle modules staan standaard uit. Een vereniging die niets instelt houdt het
 kleine menu; wie een onderdeel gebruikt, zet het in twee klikken aan onder
 **Beheer → Modules**.
 
-| Groep           | Sleutel        | Naam                    | Verbergt                                                                                 |
-| --------------- | -------------- | ----------------------- | ---------------------------------------------------------------------------------------- |
-| `music`         | `stage`        | Podium en opstelling    | `/seating`, `/voice-parts`, `/occupancy`, `/neighbor-preferences`, `/stage-designer`     |
-|                 | `practice`     | Thuis oefenen           | `/practice`, `/practice-schedules`                                                       |
-|                 | `externals`    | Invallers en vervangers | `/external-musicians`, `/replacement-requests`                                           |
-|                 | `performances` | Uitvoeringshistorie     | `/performances`                                                                          |
-|                 | `attendance`   | Aanwezigheidsanalyse    | `/attendance-analytics`                                                                  |
-| `planning`      | `seasons`      | Seizoensplanning        | `/season-planner`                                                                        |
-|                 | `projects`     | Projecten en reizen     | `/projects`, `/tours`                                                                    |
-|                 | `resources`    | Ruimtes reserveren      | `/resources`                                                                             |
-|                 | `tasks`        | Taken                   | `/tasks`                                                                                 |
-|                 | `workflows`    | Workflow-automatisering | `/workflows`                                                                             |
-|                 | `spond`        | Spond-koppeling         | _geen menu-item_ — de kaart op het repetitiescherm                                       |
-| `communication` | `posts`        | Nieuwsberichten         | `/posts`                                                                                 |
-|                 | `mailings`     | Mailings                | `/email-campaigns`                                                                       |
-|                 | `polls`        | Peilingen               | `/polls`                                                                                 |
-|                 | `wiki`         | Wiki                    | `/wiki`                                                                                  |
-|                 | `contacts`     | Externe contacten       | `/contacts`                                                                              |
-| `assets`        | `inventory`    | Inventaris              | `/instrument-assets`, `/uniforms`, `/equipment`, `/outfits`                              |
-|                 | `issues`       | Meldingen               | `/issues`                                                                                |
-| `finance`       | `accounting`   | Boekhouding             | `/accounting`                                                                            |
-|                 | `ticketing`    | Kaartverkoop            | `/my-tickets`, `/ticket-sales`, `/kortingscodes`, `/ticket-scanner`, `/payment-settings` |
+| Groep           | Sleutel        | Naam                    | Verbergt                                                                                                      |
+| --------------- | -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `music`         | `stage`        | Podium en opstelling    | `/seating`, `/voice-parts`, `/occupancy`, `/neighbor-preferences`, `/stage-designer`                          |
+|                 | `practice`     | Thuis oefenen           | `/practice`, `/practice-schedules`                                                                            |
+|                 | `externals`    | Invallers en vervangers | `/external-musicians`, `/replacement-requests`                                                                |
+|                 | `performances` | Uitvoeringshistorie     | `/performances`                                                                                               |
+|                 | `attendance`   | Aanwezigheidsanalyse    | `/attendance-analytics`                                                                                       |
+| `planning`      | `seasons`      | Seizoensplanning        | `/season-planner`                                                                                             |
+|                 | `projects`     | Projecten en reizen     | `/projects`, `/tours`                                                                                         |
+|                 | `resources`    | Ruimtes reserveren      | `/resources`                                                                                                  |
+|                 | `tasks`        | Taken                   | `/tasks`                                                                                                      |
+|                 | `workflows`    | Workflow-automatisering | `/workflows`                                                                                                  |
+|                 | `spond`        | Spond-koppeling         | _geen menu-item_ — de kaart op het repetitiescherm                                                            |
+| `communication` | `posts`        | Nieuwsberichten         | `/posts`                                                                                                      |
+|                 | `mailings`     | Mailings                | `/email-campaigns`                                                                                            |
+|                 | `polls`        | Peilingen               | `/polls`                                                                                                      |
+|                 | `wiki`         | Wiki                    | `/wiki`                                                                                                       |
+|                 | `contacts`     | Externe contacten       | `/contacts`                                                                                                   |
+| `assets`        | `inventory`    | Inventaris              | `/instrument-assets`, `/uniforms`, `/equipment`, `/outfits`                                                   |
+|                 | `issues`       | Meldingen               | `/issues`                                                                                                     |
+| `finance`       | `accounting`   | Boekhouding             | `/accounting`                                                                                                 |
+|                 | `ticketing`    | Kaartverkoop            | `/my-tickets`, `/tickets/transfer`, `/ticket-sales`, `/kortingscodes`, `/ticket-scanner`, `/payment-settings` |
 
 ### Spond is de uitzondering
 
@@ -136,7 +138,7 @@ komt. De groep bepaalt alleen de plek op het scherm en verder niets. De namen
 van de kopjes staan in de vertalingen van de frontend onder
 `modules.categories`; welke module bij welke groep hoort staat in de registry.
 
-Samen halen die 32 navigatie-items weg voor een vereniging die er niets van
+Samen halen die 33 navigatie-items weg voor een vereniging die er niets van
 gebruikt.
 
 ### Wat kern blijft
@@ -146,8 +148,8 @@ repetities, beschikbaarheid, concerten, leden, de bladmuziekbibliotheek en het
 beheer zelf. Die staan bewust niet in de tabel, want zonder die onderdelen is er
 geen applicatie meer.
 
-De globale zoekfunctie doorzoekt alleen kern — bladmuziek, leden, orkesten,
-lijsten, repetities — en hoeft dus niet mee te kijken met de modulestand.
+De globale zoekfunctie doorzoekt naast de kern ook taken, wikipagina's en
+nieuwsberichten, en slaat die over zolang hun module uit staat.
 
 ### Waarom standaard uit
 
@@ -162,7 +164,12 @@ gegevens staan er dan nog gewoon.
 2. Zet de guard op de mount in `backend/src/index.ts`:
    `app.use('/api/x', optionalAuth, requireModule('x'), xRoutes)`.
    `optionalAuth` moet ervoor, anders kent de guard de vereniging niet.
+   Hoort maar een deel van een router bij de module, zet dan een eigen regel
+   voor dat pad boven de mount, zoals bij `/api/analytics/attendance` en
+   `/api/import/instrumenten`.
 3. Voeg de paden toe aan `MODULE_BY_PATH` in `frontend/src/utils/modules.ts`.
+   Een pagina met een id in het midden, zoals `/concerts/:id/stage`, hoort in
+   `MODULE_BY_PATROON`.
 
 De definitie in stap 1 heeft een `category` nodig; zonder geldige groep valt de
 module in het beheerscherm onder "Overig". Een test in
@@ -178,12 +185,17 @@ De router `routes/tickets/` hangt aan `/api` en bedient paden onder zowel `/tick
 dus staat de guard daar in de router zelf:
 
 ```ts
-router.use(optionalAuth, requireModule('ticketing'));
+router.use(TICKET_PATHS, optionalAuth, requireModule('ticketing'));
 ```
 
 Verzoeken zonder token gaan er ongehinderd doorheen: de betaal-webhook en een
 bezoeker op de publieke bestelpagina moeten blijven werken. Een lopende betaling
-mag niet stukgaan doordat een beheerder op dat moment de module uitzet.
+mag niet stukgaan doordat een beheerder op dat moment de module uitzet. Een
+nieuwe bestelling plaatsen kan dan niet meer: `routes/tickets/bestellen.ts` kijkt
+daar zelf naar de modulestand van de vereniging van het concert.
+
+`TICKET_PATHS` noemt de paden van deze router. Zonder die lijst zou de guard ook
+verzoeken raken die alleen langs de router komen.
 
 ## Doorsnijdende weergaven
 
@@ -199,7 +211,9 @@ Wat er is nagelopen en wat eruit kwam:
 | Infoscherm (`/api/calendar/info-screen`) | `posts`                      | ja — geen vastgezet bericht op het scherm in de hal                               |
 | Workflow-uitvoering                      | `workflows`                  | ja — in `executeWorkflow`, het knooppunt waar alle triggers langskomen            |
 | Opstellingsmeldingen                     | `stage`                      | ja — `scheduler/seating-notifications`                                            |
-| Globale zoekfunctie                      | alleen kern                  | niet nodig                                                                        |
+| Herinneringen                            | `tasks`, `polls`             | ja — `scheduler/herinneringen`                                                    |
+| Ledengids                                | `inventory`                  | ja — het geleende instrument staat er alleen bij als de module aan is             |
+| Globale zoekfunctie                      | `tasks`, `wiki`, `posts`     | ja — `routes/search.ts` slaat die soorten over                                    |
 | Snelle acties                            | alleen kern                  | niet nodig                                                                        |
 
 De widgetvoorkeuren van een gebruiker blijven gewoon opgeslagen; de indeling
@@ -208,8 +222,9 @@ niet verwijderen.
 
 De guard op workflows staat bewust in `executeWorkflow` en niet in de scheduler.
 Handmatig, gepland en op gebeurtenis komen daar allemaal langs, dus één controle
-dekt ze alle drie. (Een planner voor geplande workflows is er sinds september
-2026 niet meer; zie `docs/ACHTERGRONDTAKEN.md`.) De regels zelf blijven staan en doen het weer zodra de module
+dekt ze alle drie. De planner (`services/workflowPlanner.ts`) kijkt daarnaast zelf
+al, zodat er voor een uitgezette module geen taken in de wachtrij komen; zie
+`docs/ACHTERGRONDTAKEN.md`. De regels zelf blijven staan en doen het weer zodra de module
 aan gaat.
 
 ## Wat nog aandacht vraagt

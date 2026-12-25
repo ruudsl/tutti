@@ -29,14 +29,14 @@ interface PdfAnnotatorProps {
   pageWidth: number; // Width of the PDF page
   pageHeight: number; // Height of the PDF page
   scale: number; // Current zoom scale
-  onClose?: () => void; // Optional close callback
+  onClose?: () => void; // Accepted, but not used yet
 }
 ```
 
 **Features:**
 
-- Manages annotation state (add, update, delete)
-- Handles undo/redo stacks
+- Manages annotation state (add, delete); moving or resizing an existing annotation is not built yet
+- Handles undo/redo stacks (cleared when the page changes)
 - Loads and saves annotations (online and offline)
 - Provides a floating toolbar interface
 - Includes built-in musical stamps
@@ -98,6 +98,7 @@ interface Annotation {
   strokeWidth: number;
   opacity: number;
   isShared: boolean;
+  isOwn?: boolean; // false = shared by someone else
   createdAt: string;
   updatedAt: string;
 }
@@ -130,7 +131,7 @@ The system includes many built-in stamps organized by category:
 - **Navigation**: coda, segno, repeat, D.C., D.S., Fine
 - **General**: check mark, cross, star, question mark, exclamation, circle, arrows, heart, plus
 
-Custom stamps can be loaded from the server via the `/annotations/stamps` endpoint.
+Custom stamps are loaded from the server via the `/annotations/stamps` endpoint. If the server returns any, they replace the built-in stamps.
 
 ## Data Persistence
 
@@ -162,20 +163,18 @@ Bij het laden is het antwoord van de server de basis, met daarover wat er nog in
 
 ## Styling
 
-The toolbar and canvas adapt to dark mode using CSS custom properties and the `useDarkMode` hook.
+The toolbar adapts to dark mode with the `useDarkMode` hook, which chooses between fixed colors.
 
 The toolbar uses inline styles for positioning and appearance, making it easy to customize.
 
 ## Exports
 
 ```tsx
-// Main component
-export { PdfAnnotator } from './index';
-
-// Sub-components
-export { AnnotationCanvas } from './AnnotationCanvas';
-export { AnnotationToolbar } from './AnnotationToolbar';
-
-// Types
+// index.tsx
+export { PdfAnnotator }; // also the default export
 export * from './types';
+
+// AnnotationCanvas.tsx and AnnotationToolbar.tsx
+export { AnnotationCanvas };
+export { AnnotationToolbar };
 ```

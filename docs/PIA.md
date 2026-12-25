@@ -15,7 +15,9 @@ ertoe deed ook uitgeprobeerd tegen een draaiende database. De tweede helft staat
 in §9 als een lijst vragen — die horen bij het bestuur van de vereniging, niet
 bij de software.
 
-Gemeten op `main` van 2026-08-24.
+Gemeten op `main` van 2026-08-24. De aantallen tabellen, het gedrag bij wissen en de
+bestemmingen in §3 zijn in december 2026 opnieuw nagelopen; de 167 tabellen met een
+persoonsgegeven niet.
 
 Zie ook [GDPR.md](GDPR.md), dat beschrijft hoe het bedoeld is. Waar dit stuk
 daarvan afwijkt, staat dat er expliciet bij: dan doet de code iets anders dan de
@@ -27,16 +29,20 @@ documentatie zegt.
 
 |                                                      | Aantal |
 | ---------------------------------------------------- | -----: |
-| Tabellen in de database                              |    256 |
+| Tabellen in de database                              |    262 |
 | Tabellen met een persoonsgegeven erin                |    167 |
 | Tabellen met een verwijzing naar een lid (`user_id`) |     70 |
-| Tabellen met een e-mailadres als kolom               |     12 |
+| Tabellen met een e-mailadres als kolom               |     22 |
 | Tabellen met binaire gegevens (BLOB)                 |      0 |
 
-De twaalf tabellen met een e-mailadres: `users`, `notification_preferences`,
-`tickets`, `ticket_orders`, `guest_list`, `contacts`, `contact_persons`,
-`email_campaign_recipients`, `accounting_relations`, `tour_accommodations`,
-`association_invitations`, `external_musicians`.
+De tabellen met een e-mailadres: `users`, `notifications`, `tickets`,
+`ticket_orders`, `ticket_transfers`, `ticket_invoices`, `discount_code_usage`,
+`donations`, `guest_list`, `contacts`, `contact_persons`,
+`email_campaign_recipients`, `undeliverable_addresses`, `accounting_relations`,
+`association_invitations`, `external_musicians`, `loans`, `spond_member_links`,
+`pending_spond_links`, `event_locations`, `tour_accommodations` en
+`instrument_insurance_policies`. Daarnaast hebben `associations` en `concerts`
+een contactadres van de vereniging.
 
 Bestanden (bladmuziek, foto's, audio-opnamen) staan op schijf en niet in de
 database; de database bewaart alleen paden. Dat is voor een PIA relevant: een
@@ -57,7 +63,9 @@ probleem maar een organisatorisch aandachtspunt; zie §9.
 
 Rollen worden afgedwongen door `backend/src/middleware/auth.ts`
 (`requireRole`, `requireMinRole`, met de reeks `admin`, `music_committee`,
-`conductor`, `section_leader`, `member`). De verenigingsgrens is een aparte laag: vrijwel elke query
+`conductor`, `section_leader`, `member`; de rollen `board`,
+`equipment_committee` en `uniforms_committee` staan buiten die reeks en komen
+alleen langs `requireRole`). De verenigingsgrens is een aparte laag: vrijwel elke query
 filtert op `association_id`, en de dekkingsronde van augustus 2026 heeft daar
 negen plekken gerepareerd waar dat ontbrak.
 
@@ -88,7 +96,10 @@ installatie verschillend en hoort in §9 ingevuld te worden.
 | `api.twilio.com`, `graph.facebook.com`                                | Telefoonnummer, berichtinhoud                                                                                 | WhatsApp-berichten                              |
 | `api.telegram.org`                                                    | Chat-id, berichtinhoud                                                                                        | Telegram-berichten                              |
 | `api.spond.com`                                                       | Naam, e-mailadres, aanwezigheidsantwoorden                                                                    | Spond-synchronisatie                            |
-| `api.mollie.com`                                                      | Naam, e-mailadres, bedrag                                                                                     | Kaartverkoop en betalingen                      |
+| `api.mollie.com`, `api.stripe.com`                                    | Naam, e-mailadres, bedrag                                                                                     | Kaartverkoop en betalingen                      |
+| `hcaptcha.com`                                                        | Ip-adres en browsergegevens van de bezoeker                                                                   | Als hCaptcha is ingesteld                       |
+| Pushdienst van de browser (Google, Mozilla, Apple)                    | Inhoud van de melding, versleuteld                                                                            | Als een lid pushmeldingen aanzet                |
+| Sentry                                                                | Foutmeldingen, met gemaskeerde persoonsgegevens                                                               | Als `SENTRY_DSN` is ingesteld                   |
 | SMTP-server van de vereniging                                         | Alle e-mail: uitnodigingen, kaarten, herinneringen                                                            | Altijd, als e-mail is ingesteld                 |
 | `imslp.org`, `open.spotify.com`, `music.apple.com`, `www.youtube.com` | Geen persoonsgegevens in de aanvraag — maar de aanvraag zelf verraadt aan die partij welk stuk iemand opzoekt | Bladmuziek en metadata opzoeken                 |
 
@@ -166,7 +177,7 @@ Verwijderen loopt via `backend/src/routes/gdpr.ts`. Er is een verzoek
 (`POST /delete-request`), een beheerder die het afhandelt
 (`/deletion-requests/:requestId/process`), en daarna een zachte verwijdering: het
 lid krijgt `status = 'deleted'`, persoonsgegevens worden overschreven, en
-zestien tabellen worden direct leeggehaald. Na een instelbare termijn haalt de
+ruim dertig tabellen worden direct leeggehaald. Na een instelbare termijn haalt de
 opruimtaak de rij zelf weg — dát is het moment waarop de foreign keys hun werk
 doen.
 
@@ -186,7 +197,7 @@ In rijen die blijven (aanwezigheid, zitplaatsen, vervoer, instrumenthistorie)
 wordt de naam `Deleted User` en verdwijnen telefoonnummer, kenteken, ophaaladres
 en ip-adres; dieetwensen bij reizen en evenementen worden leeggemaakt.
 
-`PRAGMA foreign_keys = ON` staat aan (`backend/src/database/connection.ts:67`),
+`PRAGMA foreign_keys = ON` staat aan (`backend/src/database/connection.ts:68`),
 dus dat werkt. Van de 70 tabellen met een `user_id`, uit de draaiende database
 opgevraagd met `PRAGMA foreign_key_list`:
 
@@ -258,8 +269,11 @@ Feitelijk, zonder oordeel over of het genoeg is:
 - Auditlogboek van beheerhandelingen (`audit_logs`), zelf onder een bewaartermijn
 - Een strak Content-Security-Policy en de gebruikelijke helmet-kopregels
 - Snelheidsbegrenzing: een algemene op alle verzoeken plus een strengere op
-  inloggen en op wachtwoordherstel (`backend/src/routes/auth.ts:25` en `:48`)
-- Reservekopieën met een eigen planning en bewaartermijn
+  inloggen en op wachtwoordherstel (`backend/src/routes/auth.ts:46` en `:70`)
+- Reservekopieën met een eigen planning en bewaartermijn, versleuteld zodra
+  `ENCRYPTION_SECRET` is ingesteld
+- Geheimen van koppelingen en tweefactor staan versleuteld in de database
+  (AES-256-GCM, `backend/src/utils/encryption.ts`)
 
 Twee dingen die het bestuur moet weten omdat ze een keuze vragen:
 
@@ -274,7 +288,7 @@ Twee dingen die het bestuur moet weten omdat ze een keuze vragen:
    een. Het aantal vertrouwde proxy's is in te stellen met `TRUST_PROXY`
    (`docs/SELF_HOSTING.md`).
 2. **De database is één bestand.** Wie toegang heeft tot de schijf van de server
-   heeft alles. Versleuteling in rust is niet ingericht; dat is bij een
+   heeft alles behalve de versleutelde geheimen. Versleuteling van het hele bestand is niet ingericht; dat is bij een
    zelf-gehoste opzet een keuze van degene die host.
 
 ---
@@ -352,6 +366,7 @@ De beoordelingshelft. Deze vragen zijn niet uit code te beantwoorden.
 - `docs/templates/` — DPA- en privacyverklaringsjablonen
 - `backend/src/routes/gdpr.ts` — verzoek, afhandeling, bewaartermijnen, opruimen
 - `backend/src/services/avgExport.ts` — wat er in de inzage-export staat
+- `backend/src/services/avgWissen.ts` — wat er bij het wissen van een lid buiten de tabellen om gebeurt
 - `backend/src/services/bewaartermijnen.ts` — de categorieën en hun tabellen
 - `backend/src/scheduler/gdpr-cleanup.ts` — de dagelijkse opruimtaak
-- `backend/src/database/connection.ts:67` — waar de foreign keys aan gaan
+- `backend/src/database/connection.ts:68` — waar de foreign keys aan gaan

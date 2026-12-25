@@ -3,6 +3,15 @@
 **Doorlooptijd:** 4-5 weken (75 uur)  
 **Afhankelijkheden:** Geen
 
+> **Status:** grotendeels gebouwd. Een vinkje betekent dat het onderdeel in de code terug te vinden is; een leeg vakje
+> dat het er niet is, of niet aan de code te zien valt. De paden en schema's hieronder zijn het oorspronkelijke ontwerp.
+> Wat er echt staat - tabellen, eindpunten, commando's - beschrijft [MUSIC_METADATA.md](./MUSIC_METADATA.md).
+>
+> Bewust anders of niet gebouwd: Tutti bevraagt geen externe JSKOS-diensten maar gebruikt een vaste lijst
+> (`backend/src/database/seeds/vocabularySeeds.ts`), de export geeft het geüploade MusicXML-bestand terug in plaats van
+> er een te genereren, en er is geen bulk-export als MusicXML, geen publiek federatie-eindpunt en geen API-sleutel voor
+> externe afnemers.
+
 ---
 
 ## Week 1: Research & Database Schema (15 uur)
@@ -10,13 +19,13 @@
 ### 1.1 Research MusicXML standaard (4 uur)
 
 - [ ] Analyseer MusicXML 4.0 specification (W3C)
-- [ ] Identificeer relevante metadata velden voor orkestbeheer:
+- [x] Identificeer relevante metadata velden voor orkestbeheer:
   - `work-title`, `work-number`, `movement-title`, `movement-number`
   - `creator` (composer, arranger, lyricist)
   - `rights`, `publisher`, `source`
   - `part-list` (instrumentatie)
   - `identification` (encoding date, software)
-- [ ] Documenteer welke velden we ondersteunen vs. negeren
+- [x] Documenteer welke velden we ondersteunen vs. negeren
 - [ ] Verzamel 5-10 voorbeeld MusicXML bestanden voor testing
 
 ### 1.2 Research JSKOS vocabularies (4 uur)
@@ -26,12 +35,12 @@
   - **IAML Medium of Performance** - instrumentatie
   - **LCSH Music Genre/Form** - genres
   - **GND Musikalische Ausgabeform** - uitgavevorm
-- [ ] Bepaal of we vocabularies lokaal cachen of extern bevragen
+- [x] Bepaal of we vocabularies lokaal cachen of extern bevragen
 - [ ] Documenteer JSON-LD context voor onze implementatie
 
 ### 1.3 Database schema uitbreiding (7 uur)
 
-- [ ] Ontwerp `music_metadata` tabel:
+- [x] Ontwerp `music_metadata` tabel:
   ```sql
   CREATE TABLE music_metadata (
     id UUID PRIMARY KEY,
@@ -54,7 +63,7 @@
     updated_at TIMESTAMP
   );
   ```
-- [ ] Ontwerp `vocabulary_cache` tabel voor JSKOS:
+- [x] Ontwerp `vocabulary_cache` tabel voor JSKOS:
   ```sql
   CREATE TABLE vocabulary_cache (
     uri VARCHAR(500) PRIMARY KEY,
@@ -75,8 +84,8 @@
 
 ### 2.1 MusicXML parser implementatie (10 uur)
 
-- [ ] Installeer XML parsing library (`fast-xml-parser` of `xml2js`)
-- [ ] Maak `MusicXMLParser` service:
+- [x] Installeer XML parsing library (`fast-xml-parser` of `xml2js`)
+- [x] Maak `MusicXMLParser` service (`backend/src/services/musicxml.ts`):
   ```typescript
   interface ParsedMusicXML {
     workTitle: string;
@@ -89,26 +98,26 @@
     raw: string;
   }
   ```
-- [ ] Implementeer parsing van `<work>` element
-- [ ] Implementeer parsing van `<identification>` element
-- [ ] Implementeer parsing van `<part-list>` voor instrumentatie
+- [x] Implementeer parsing van `<work>` element
+- [x] Implementeer parsing van `<identification>` element
+- [x] Implementeer parsing van `<part-list>` voor instrumentatie
 - [ ] Valideer tegen MusicXML schema (optioneel, XSD)
-- [ ] Unit tests voor parser met diverse MusicXML bestanden
+- [x] Unit tests voor parser met diverse MusicXML bestanden
 
 ### 2.2 Import functionaliteit (5 uur)
 
-- [ ] Maak upload endpoint: `POST /api/music-titles/:id/musicxml`
-- [ ] Valideer bestandstype en grootte (max 10MB)
-- [ ] Parse en extraheer metadata
-- [ ] Sla op in `music_metadata` tabel
+- [x] Maak upload endpoint: `POST /api/music-pieces/title-musicxml/:titleId`
+- [x] Valideer bestandstype en grootte (max 10MB)
+- [x] Parse en extraheer metadata
+- [x] Sla op in `music_metadata` tabel
 - [ ] Link instrumentatie aan bestaande JSKOS vocabularies
-- [ ] Foutafhandeling voor corrupte/ongeldige MusicXML
+- [x] Foutafhandeling voor corrupte/ongeldige MusicXML
 
 ### 2.3 Batch import (3 uur)
 
-- [ ] CLI script voor bulk import: `npm run import:musicxml <directory>`
-- [ ] Progress logging en error rapport
-- [ ] Dry-run optie voor preview
+- [x] CLI script voor bulk import: `npm run import:musicxml <directory>`
+- [x] Progress logging en error rapport
+- [x] Dry-run optie voor preview
 
 ---
 
@@ -116,7 +125,7 @@
 
 ### 3.1 JSKOS client service (6 uur)
 
-- [ ] Maak `JskosService` voor vocabulary lookups:
+- [x] Maak `JskosService` voor vocabulary lookups (`backend/src/services/jskos.ts`):
   ```typescript
   interface JskosService {
     searchConcepts(vocabulary: string, query: string): Promise<Concept[]>;
@@ -124,7 +133,7 @@
     getHierarchy(uri: string): Promise<Concept[]>;
   }
   ```
-- [ ] Implementeer caching in `vocabulary_cache` tabel
+- [x] Implementeer caching in `vocabulary_cache` tabel
 - [ ] Configureer externe JSKOS endpoints (lobid.org, bartoc.org)
 - [ ] Fallback voor offline werking (gebruik cache)
 - [ ] Rate limiting voor externe API calls
@@ -133,15 +142,15 @@
 
 - [ ] Importeer IAML Medium of Performance vocabulary
 - [ ] Maak mapping van instrument namen naar JSKOS URIs
-- [ ] Autocomplete endpoint: `GET /api/vocabularies/instruments?q=`
-- [ ] Meertalige labels (NL/EN/DE)
+- [x] Autocomplete endpoint: `GET /api/vocabularies/instruments?q=`
+- [x] Meertalige labels (NL/EN/DE)
 - [ ] Link bestaande `music_titles.instrumentation` aan JSKOS
 
 ### 3.3 Genre/stijl vocabulary (4 uur)
 
 - [ ] Importeer relevante genre vocabularies
-- [ ] Autocomplete endpoint: `GET /api/vocabularies/genres?q=`
-- [ ] Hiërarchische browse: `GET /api/vocabularies/genres/tree`
+- [x] Autocomplete endpoint: `GET /api/vocabularies/genres?q=`
+- [x] Hiërarchische browse: `GET /api/vocabularies/genres/tree`
 - [ ] Filter muziekstukken op genre
 
 ---
@@ -150,23 +159,23 @@
 
 ### 4.1 REST API voor metadata (6 uur)
 
-- [ ] `GET /api/music-titles/:id/metadata` - Volledige metadata
-- [ ] `PATCH /api/music-titles/:id/metadata` - Update metadata
-- [ ] `GET /api/music-titles/:id/musicxml` - Export als MusicXML
+- [x] `GET /api/music-pieces/title-metadata/:titleId` - Volledige metadata
+- [x] `PATCH /api/music-pieces/title-metadata/:titleId` - Update metadata
+- [x] `GET /api/music-pieces/title-musicxml/:titleId` - Geüpload MusicXML-bestand downloaden
 - [ ] `GET /api/music-titles/search?composer=&genre=&instrument=`
-- [ ] OpenAPI/Swagger documentatie voor nieuwe endpoints
+- [x] OpenAPI/Swagger documentatie voor nieuwe endpoints
 
 ### 4.2 MusicXML export (5 uur)
 
 - [ ] Maak `MusicXMLGenerator` service
 - [ ] Genereer valide MusicXML 4.0 uit database metadata
-- [ ] Behoud originele MusicXML indien beschikbaar (round-trip)
+- [x] Behoud originele MusicXML indien beschikbaar (round-trip)
 - [ ] Bulk export: `GET /api/orchestras/:id/repertoire.xml`
 - [ ] Download als ZIP met meerdere bestanden
 
 ### 4.3 Interoperabiliteit endpoints (4 uur)
 
-- [ ] `GET /api/orchestras/:id/repertoire.json` - JSON-LD met JSKOS
+- [x] `GET /api/interop/orchestras/:orchestraId/repertoire.json` - JSON-LD met JSKOS (ook als `.csv`)
 - [ ] `GET /api/shared/repertoire` - Publiek endpoint voor federatie
 - [ ] CORS configuratie voor cross-origin toegang
 - [ ] API key authenticatie voor externe consumers
@@ -179,22 +188,22 @@
 
 - [ ] Analyseer bestaande `music_titles` data
 - [ ] Script om componist/arrangeur te extraheren uit titels
-- [ ] Match instrumentatie strings naar JSKOS URIs
-- [ ] Validatie rapport: wat kon niet gematcht worden?
+- [x] Match instrumentatie strings naar JSKOS URIs
+- [x] Validatie rapport: wat kon niet gematcht worden?
 - [ ] Dry-run en productie migratie
 
 ### 5.2 Frontend integratie (5 uur)
 
 - [ ] Metadata tab toevoegen aan muziekstuk detail pagina
-- [ ] MusicXML upload component met drag & drop
-- [ ] Instrumentatie picker met autocomplete
+- [x] MusicXML upload component met drag & drop
+- [x] Instrumentatie picker met autocomplete
 - [ ] Genre selector met hiërarchie
-- [ ] Export knop (MusicXML download)
+- [x] Export knop (MusicXML download)
 
 ### 5.3 Documentatie (3 uur)
 
-- [ ] `docs/MUSIC_METADATA.md` - Overzicht van ondersteunde standaarden
-- [ ] API documentatie in Swagger/OpenAPI
+- [x] `docs/MUSIC_METADATA.md` - Overzicht van ondersteunde standaarden
+- [x] API documentatie in Swagger/OpenAPI
 - [ ] Handleiding voor import/export workflows
 - [ ] Voorbeeldcode voor externe integraties
 - [ ] Update ROADMAP.md met voltooide taken
@@ -266,9 +275,9 @@
 
 ## Definition of Done
 
-- [ ] MusicXML import werkt voor standaard bestanden
-- [ ] JSKOS autocomplete werkt voor instrumenten en genres
-- [ ] Metadata is zichtbaar en bewerkbaar in frontend
+- [x] MusicXML import werkt voor standaard bestanden
+- [x] JSKOS autocomplete werkt voor instrumenten en genres
+- [x] Metadata is zichtbaar en bewerkbaar in frontend
 - [ ] Export genereert valide MusicXML
 - [ ] Minimaal 80% test coverage voor nieuwe code
 - [ ] API documentatie is compleet

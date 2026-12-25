@@ -4,7 +4,7 @@ Harmonie ondersteunt diverse sneltoetsen om sneller te navigeren en te werken. D
 
 ## Navigatie
 
-Navigatiesneltoetsen werken met **G** (Go) gevolgd door een tweede toets. Druk eerst op **G**, wacht even, en druk dan de tweede toets.
+Navigatiesneltoetsen werken met **G** (Go) gevolgd door een tweede toets. Druk eerst op **G**, laat los, en druk binnen een seconde de tweede toets.
 
 | Sneltoets | Actie                    |
 | --------- | ------------------------ |
@@ -37,12 +37,15 @@ Dezelfde navigatie is ook beschikbaar met de Alt-toets (of Option op Mac):
 
 ## Acties
 
-| Windows    | Mac       | Actie                    |
-| ---------- | --------- | ------------------------ |
-| **Ctrl+K** | **Cmd+K** | Open snel zoeken         |
-| **Ctrl+N** | **Cmd+N** | Nieuw item aanmaken      |
-| **Ctrl+S** | **Cmd+S** | Huidig formulier opslaan |
-| **Ctrl+/** | **Cmd+/** | Focus op zoekveld        |
+| Windows    | Mac        | Actie                           |
+| ---------- | ---------- | ------------------------------- |
+| **Ctrl+K** | **Cmd+K**  | Open snel zoeken                |
+| **Ctrl+/** | **Cmd+/**  | Focus op zoekveld               |
+| **Ctrl+.** | **Ctrl+.** | Open het menu met snelle acties |
+
+**/** opent ook snel zoeken, zolang je niet in een tekstveld typt.
+
+**Ctrl+N** en **Ctrl+S** staan wel in het overzicht in de app ("nieuw item" en "opslaan"), maar geen enkele pagina doet er nu iets mee.
 
 ---
 
@@ -82,7 +85,7 @@ Op Mac wordt de **Cmd** (Command) toets gebruikt waar Windows **Ctrl** gebruikt.
 
 ## Sneltoetsen per pagina
 
-Sommige pagina's hebben extra sneltoetsen die context-specifiek zijn. Deze worden getoond wanneer je **?** indrukt op die pagina.
+Sommige pagina's hebben extra sneltoetsen. Die staan alleen hier: het overzicht onder **?** toont de algemene sneltoetsen.
 
 ### PDF Viewer
 
@@ -96,14 +99,41 @@ Sommige pagina's hebben extra sneltoetsen die context-specifiek zijn. Deze worde
 | **Home**        | Eerste pagina   |
 | **End**         | Laatste pagina  |
 
-### Lijsten en tabellen
+De pijl omhoog/omlaag, **Page Up**, **Page Down** en de **Spatie** bladeren ook.
 
-| Sneltoets       | Actie                        |
-| --------------- | ---------------------------- |
-| **Pijl omhoog** | Vorig item selecteren        |
-| **Pijl omlaag** | Volgend item selecteren      |
-| **Enter**       | Item openen                  |
-| **Spatie**      | Item selecteren/deselecteren |
+| Sneltoets  | Actie                                                    |
+| ---------- | -------------------------------------------------------- |
+| **D**      | Tekenen op de partij aan/uit (alleen bij een muziekstuk) |
+| **I**      | Donkere weergave aan/uit                                 |
+| **Escape** | Stoppen met tekenen                                      |
+
+Tijdens het tekenen kiezen **1** tot en met **7** het gereedschap; **Ctrl+Z** maakt ongedaan en **Ctrl+Y** of **Ctrl+Shift+Z** voert opnieuw uit.
+
+### Setlist (optreden)
+
+| Sneltoets                                         | Actie                                           |
+| ------------------------------------------------- | ----------------------------------------------- |
+| **Pijl rechts/omlaag**, **Spatie**, **Page Down** | Volgend stuk                                    |
+| **Pijl links/omhoog**, **Page Up**                | Vorig stuk                                      |
+| **Home** / **End**                                | Eerste / laatste stuk                           |
+| **F**                                             | Volledig scherm aan/uit                         |
+| **N**                                             | Notities tonen/verbergen                        |
+| **Escape**                                        | Volledig scherm verlaten, of de setlist sluiten |
+
+### Podiumontwerper
+
+| Sneltoets                   | Actie                            |
+| --------------------------- | -------------------------------- |
+| **Enter** of **Spatie**     | Element selecteren               |
+| **Pijltoetsen**             | Geselecteerd element verplaatsen |
+| **Delete** of **Backspace** | Geselecteerd element verwijderen |
+
+### Zoekresultaten
+
+| Sneltoets                         | Actie                     |
+| --------------------------------- | ------------------------- |
+| **Pijl omhoog** / **Pijl omlaag** | Vorig / volgend resultaat |
+| **Enter**                         | Resultaat openen          |
 
 ---
 
@@ -119,5 +149,3 @@ Sommige pagina's hebben extra sneltoetsen die context-specifiek zijn. Deze worde
    - **G S**ettings
 
 3. **Escape annuleert**: Als je per ongeluk een sneltoets activeert, druk dan **Escape** om te annuleren.
-
-4. **Bekijk context-sneltoetsen**: Druk op **?** op elke pagina om specifieke sneltoetsen te zien.

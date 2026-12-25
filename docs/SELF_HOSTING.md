@@ -66,12 +66,18 @@ cp .env.example .env
 sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48)|" .env
 sed -i "s|^ENCRYPTION_SECRET=.*|ENCRYPTION_SECRET=$(openssl rand -base64 48)|" .env
 
-# 4. Start Tutti
+# 4. Zet aanhalingstekens om SMTP_FROM: op de regel uit .env.example loopt
+#    docker compose vast (unexpected character "<")
+sed -i "s|^SMTP_FROM=.*|SMTP_FROM='\"Tutti App\" <noreply@example.com>'|" .env
+
+# 5. Start Tutti
 docker compose up -d
 
-# 5. Open in browser
+# 6. Open in browser
 open http://localhost:5173
 ```
+
+Uploads boven 1 MB worden in deze opstelling geweigerd (413); [TROUBLESHOOTING.md](TROUBLESHOOTING.md#file-too-large) beschrijft hoe je die grens verhoogt.
 
 `docker compose up` haalt de gepubliceerde images op; je hebt dus geen bouwomgeving nodig. Wil je toch zelf bouwen, bijvoorbeeld na een eigen aanpassing, dan doet `docker compose build` dat en zet dezelfde naam erop.
 
@@ -84,7 +90,7 @@ docker pull ghcr.io/ruudsl/tutti-backend:latest
 docker pull ghcr.io/ruudsl/tutti-frontend:latest
 ```
 
-Naast `latest` krijgt elke build een label met zijn commit (`sha-a1b2c3d`), en een versietag `v1.2.3` levert ook `1.2.3`, `1.2` en `1` op. Voor een productieomgeving is het verstandig om een versie vast te zetten in plaats van `latest` te volgen: dan weet je wat er draait, en een terugdraaiactie is een kwestie van het label wijzigen.
+Naast `latest` krijgt elke build een label met zijn commit (`sha-a1b2c3d`). Een versietag `v1.2.3` in git levert ook `1.2.3`, `1.2` en `1` op, maar zulke tags zijn er nog niet; zet dus een `sha-`label vast. Voor een productieomgeving is het verstandig om een versie vast te zetten in plaats van `latest` te volgen: dan weet je wat er draait, en een terugdraaiactie is een kwestie van het label wijzigen.
 
 Aanmelden hoeft niet voor een openbare repository. Is de repository privé, dan eerst:
 
@@ -92,10 +98,14 @@ Aanmelden hoeft niet voor een openbare repository. Is de repository privé, dan 
 echo <je-token> | docker login ghcr.io -u <je-github-naam> --password-stdin
 ```
 
-Default credentials will be shown in the logs on first startup:
+### First login
+
+On the first start Tutti creates the account `admin@harmonie.nl`, which is also super admin. The password is `ADMIN_INIT_PASSWORD` if you set it. Otherwise a random password is written to a file; it is not in the logs:
 
 ```bash
-docker compose logs backend | grep -i password
+docker compose exec backend cat /app/data/admin-password.txt
+# after logging in and changing the password:
+docker compose exec backend rm /app/data/admin-password.txt
 ```
 
 ---
@@ -127,6 +137,8 @@ cd tutti
 cp .env.example .env
 nano .env
 ```
+
+Zet `SMTP_FROM` tussen enkele aanhalingstekens (`SMTP_FROM='"Tutti App" <noreply@example.com>'`); zoals de regel in `.env.example` staat, weigert `docker compose` het bestand.
 
 Edit `.env` with your settings:
 
@@ -169,14 +181,59 @@ echo $(htpasswd -nb admin yourpassword) | sed -e s/\\$/\\$\\$/g
 Point your domain to your server's IP address:
 
 ```
-tutti.yourorganization.com  →  YOUR_SERVER_IP
+tutti.yourorganization.com          →  YOUR_SERVER_IP
+traefik.tutti.yourorganization.com  →  YOUR_SERVER_IP   (Traefik dashboard)
 ```
 
-### 4. Deploy
+### 4. Vul de compose-bestanden aan
+
+De compose-bestanden geven alleen de variabelen door die onder `environment:`
+staan: `JWT_SECRET`, `ENCRYPTION_SECRET`, `JWT_EXPIRES_IN`,
+`ADMIN_INIT_PASSWORD` en een paar vaste paden. Al het andere uit `.env`, zoals
+`SMTP_*` en `MOLLIE_API_KEY`, komt niet in de container aan. `FRONTEND_URL`
+staat er vast op `http://localhost:5173`, waardoor links in e-mails naar
+localhost wijzen. En mp3- en MusicXML-bestanden komen buiten de volumes terecht:
+die ben je kwijt zodra de container opnieuw wordt aangemaakt.
+
+Maak daarom een `docker-compose.override.yml`:
+
+```yaml
+services:
+  traefik:
+    # v3.0 uit docker-compose.prod.yml werkt niet met Docker Engine 29
+    image: traefik:v3.6
+  backend:
+    environment:
+      - FRONTEND_URL=https://${DOMAIN}
+      - API_URL=https://${DOMAIN}
+      - MP3_UPLOAD_DIR=/app/uploads/mp3
+      - MUSICXML_UPLOAD_DIR=/app/uploads/musicxml
+      # Zonder waarde: overgenomen uit .env. Zet hier elke variabele bij die
+      # je in .env hebt ingevuld.
+      - SMTP_HOST
+      - SMTP_PORT
+      - SMTP_SECURE
+      - SMTP_USER
+      - SMTP_PASS
+      - SMTP_FROM
+  frontend:
+    # Alleen via Traefik bereikbaar, niet ook op poort 5173
+    ports: !reset []
+```
+
+Kent je versie van Compose `!reset` niet, werk haar dan bij. Zet daarna in `.env` welke
+bestanden bij elkaar horen; dan gebruiken alle `docker compose`-commando's en de
+scripts in `scripts/` dezelfde instellingen:
+
+```env
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.override.yml
+```
+
+### 5. Deploy
 
 ```bash
 # Start with production configuration
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker compose up -d
 
 # Check status
 docker compose ps
@@ -185,11 +242,11 @@ docker compose ps
 docker compose logs -f
 ```
 
-### 5. Verify Deployment
+### 6. Verify Deployment
 
 1. Open `https://tutti.yourorganization.com` in your browser
 2. You should see the Tutti login page with a valid SSL certificate
-3. Log in with the admin credentials
+3. Log in with the admin credentials (see [First login](#first-login))
 
 ---
 
@@ -205,11 +262,24 @@ docker compose logs -f
 | `ENCRYPTION_SECRET`      | Yes      | -        | Tweede willekeurig geheim, voor opgeslagen wachtwoorden en tokens; niet gelijk aan `JWT_SECRET` |
 | `JWT_EXPIRES_IN`         | No       | `7d`     | JWT token expiration                                                                            |
 | `ADMIN_INIT_PASSWORD`    | No       | (random) | Initial admin password                                                                          |
-| `LOG_LEVEL`              | No       | `info`   | Log level: debug, info, warn, error                                                             |
 | `TRAEFIK_DASHBOARD_AUTH` | Yes*     | -        | Traefik dashboard auth (production only)                                                        |
 | `TRUST_PROXY`            | No       | `1`      | Aantal proxy's vóór de backend — zie hieronder                                                  |
 
 *Required for production deployment with `docker-compose.prod.yml`
+
+`.env.example` beschrijft alle andere variabelen. In Docker moet je ze ook
+doorgeven aan de container, zie
+[Vul de compose-bestanden aan](#4-vul-de-compose-bestanden-aan). Een paar die je
+snel nodig hebt:
+
+- `SMTP_*`: e-mail voor de hele installatie. Een vereniging kan bij
+  Instellingen ook een eigen SMTP-server opgeven; die gaat voor.
+- `API_URL`: het adres waarop betaaldiensten en Telegram je server terugbellen.
+  Zonder is dat `http://localhost:3000`.
+- `QR_SECRET`: ondertekent de wisselende QR-codes op kaarten; zonder geven die
+  een fout.
+- `STORAGE_QUOTA_BYTES`: opslaggrens per vereniging. Standaard is er geen.
+- `RATE_LIMIT_MAX_REQUESTS`: verzoeken per IP-adres per kwartier, standaard 1000.
 
 ### Achter een extra proxy (`TRUST_PROXY`)
 
@@ -271,11 +341,11 @@ beleid staat in `backend/src/middleware/beveiligingskoppen.ts`
 
 Tutti stores data in Docker volumes:
 
-| Volume              | Purpose                       |
-| ------------------- | ----------------------------- |
-| `tutti-data`        | SQLite database               |
-| `tutti-uploads`     | Uploaded files (PDFs, images) |
-| `tutti-letsencrypt` | SSL certificates (production) |
+| Volume              | Purpose                            |
+| ------------------- | ---------------------------------- |
+| `tutti-data`        | SQLite database, automatic backups |
+| `tutti-uploads`     | Uploaded files                     |
+| `tutti-letsencrypt` | SSL certificates (production)      |
 
 View volume locations:
 
@@ -309,17 +379,17 @@ Set up a daily backup cron job:
 crontab -e
 
 # Add daily backup at 3 AM
-0 3 * * * /path/to/tutti/scripts/backup.sh --docker /path/to/backups >> /var/log/tutti-backup.log 2>&1
+0 3 * * * cd /path/to/tutti && ./scripts/backup.sh /path/to/backups --docker >> /var/log/tutti-backup.log 2>&1
 ```
+
+The backup folder comes first and `--docker` second; the other way around the script fails. It keeps the 7 most recent backups (`KEEP_BACKUPS`). The archive is not encrypted, so store it somewhere safe, together with `ENCRYPTION_SECRET`.
+
+Tutti also makes its own encrypted backups of the database (not of the uploads) in `/app/data/backups`, on the same volume. See [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
 ### Manual Backup
 
 ```bash
-# Create backup
-./scripts/backup.sh --docker
-
-# Or specify backup location
-./scripts/backup.sh --docker /mnt/backups
+./scripts/backup.sh /mnt/backups --docker
 ```
 
 Backups are saved as `tutti-backup-YYYYMMDD-HHMMSS.tar.gz` and include:
@@ -330,16 +400,23 @@ Backups are saved as `tutti-backup-YYYYMMDD-HHMMSS.tar.gz` and include:
 
 ### Restore from Backup
 
+`scripts/restore.sh` werkt niet met `--docker`: de container mag de uitgepakte back-up niet lezen, en de backend blijft daarna gestopt. Zet een back-up zo terug:
+
 ```bash
-# Stop the application
-docker compose down
+mkdir herstel && tar -xzf /mnt/backups/tutti-backup-YYYYMMDD-HHMMSS.tar.gz -C herstel
 
-# Restore backup
-./scripts/restore.sh backups/tutti-backup-20240101-120000.tar.gz --docker
+docker compose stop backend
+docker compose cp herstel/tutti.db backend:/app/data/tutti.db
+docker compose cp herstel/uploads/. backend:/app/uploads/
 
-# Start the application
-docker compose up -d
+# De gekopieerde bestanden zijn van root; de backend draait als gebruiker tutti
+docker compose run --rm --user root backend chown -R tutti:tutti /app/data /app/uploads
+
+docker compose start backend
+rm -r herstel
 ```
+
+Uploads die na de back-up zijn toegevoegd, blijven hierbij staan.
 
 ### Offsite Backups
 
@@ -360,11 +437,12 @@ rsync -avz /path/to/backups/ user@backup-server:/backups/tutti/
 ### Standard Update
 
 ```bash
-# Pull latest changes
+# Pull latest changes and images
 git pull
+docker compose pull
 
-# Rebuild and restart
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Restart
+docker compose up -d
 
 # Check status
 docker compose ps
@@ -375,12 +453,14 @@ docker compose logs -f
 
 ```bash
 # Create backup first
-./scripts/backup.sh --docker
+./scripts/backup.sh /mnt/backups --docker
 
-# Pull and rebuild
 git pull
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+Use `docker compose up -d --build` instead of `pull` if you build the images yourself.
 
 ### Rollback
 
@@ -391,14 +471,13 @@ If something goes wrong:
 docker compose down
 
 # Checkout previous version
-git checkout v1.0.0  # or specific commit
-
-# Restore backup if needed
-./scripts/restore.sh backups/tutti-backup-*.tar.gz --docker
+git checkout <commit>
 
 # Rebuild and start
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose up -d --build
 ```
+
+Instead of rebuilding you can set `image:` in `docker-compose.override.yml` to the `sha-` label of the earlier version. A newer version may have changed the database; in that case also [restore the backup](#restore-from-backup) you made before the update.
 
 ---
 
@@ -447,7 +526,7 @@ docker compose restart traefik
 # Check disk usage
 df -h
 
-# Clean Docker resources
+# Clean unused images (do not add --volumes: that can delete your data)
 docker system prune -a
 
 # Check volume sizes
@@ -487,6 +566,8 @@ DB_PATH=./tutti.db node backend/scripts/reset-admin-password.js
 #   met argumenten:  ... reset-admin-password.js <wachtwoord> <e-mailadres>
 
 docker compose cp ./tutti.db backend:/app/data/tutti.db
+# Het bestand is nu van root; zonder dit start de backend niet (EACCES)
+docker compose run --rm --user root backend chown tutti:tutti /app/data/tutti.db
 docker compose start backend
 rm ./tutti.db
 ```

@@ -16,20 +16,27 @@ This document describes all custom React hooks available in the Harmonie Muziek 
 
 ## Data Fetching Hooks
 
-These hooks wrap React Query for data fetching and mutations.
+These hooks wrap React Query for data fetching and mutations. Unless noted otherwise a fetching hook returns the React Query result (`data`, `isLoading`, `error`, ...) and a mutation is its own hook, called with `mutate` or `mutateAsync`.
 
 ### useUsers
 
 Manage user data with CRUD operations.
 
 ```typescript
-import { useUsers, useCreateUser, useUpdateUser, useDeleteUser } from '../hooks/useUsers';
+import {
+  useUsers,
+  useUsersPaginated,
+  useUsersInfinite,
+  useCreateUser,
+  useUpdateUser,
+  useDeleteUser,
+} from '../hooks/useUsers';
 
-// Fetch all users
+// Fetch users (filters: page, pageSize, search, role, orchestraId)
 const { data: users, isLoading } = useUsers({ role: 'member' });
 
 // Paginated users
-const { data } = useUsersPaginated({ page: 1, limit: 25 });
+const { data } = useUsersPaginated({ page: 1, pageSize: 25 });
 
 // Infinite scroll
 const { data, fetchNextPage, hasNextPage } = useUsersInfinite();
@@ -63,13 +70,27 @@ const addAttendance = useAddConcertAttendanceBulk();
 
 ### useMusicPieces
 
-Music library management.
+Music library management (the individual parts).
 
 ```typescript
-import { useMusicPieces, useMusicTitles } from '../hooks/useMusicPieces';
+import { useMusicPieces, useMusicPiecesPaginated, useUpdateMusicPiece } from '../hooks/useMusicPieces';
 
-const { data: pieces } = useMusicPieces({ search: 'Mozart' });
-const { data: titles } = useMusicTitles({ orchestraId });
+const { data: pieces } = useMusicPieces({ search: 'Mozart' }); // also: instrumentId, listId
+```
+
+Also exported: `useDeleteMusicPiece`, `useDeleteMusicPiecesBulk`, `useBulkUpdatePieces` and `useRefreshInstrumentLinks`.
+
+### useMusicTitles
+
+Music titles (a title groups its parts).
+
+```typescript
+import { useMusicTitles, useTitelkeuze } from '../hooks/useMusicTitles';
+
+const { data: titles } = useMusicTitles({ search, listId, genreId });
+
+// Titles for a selection list
+const { data: options } = useTitelkeuze(search, { enabled: isOpen });
 ```
 
 ### useMusicLists
@@ -83,15 +104,16 @@ const { data: lists } = useMusicLists(orchestraId);
 const { data: list } = useMusicList(listId);
 ```
 
+Also exported: `useMyMusicLists`, `useUpdateMusicList`, `useDeleteMusicList`, `useToggleMusicListActive`, and `useAddPieceToList`, `useRemovePieceFromList`, `useAddTitleToList`, `useRemoveTitleFromList`.
+
 ### useOrchestras
 
 Orchestra management.
 
 ```typescript
-import { useOrchestras, useOrchestra } from '../hooks/useOrchestras';
+import { useOrchestras, useCreateOrchestra, useUpdateOrchestra, useDeleteOrchestra } from '../hooks/useOrchestras';
 
 const { data: orchestras } = useOrchestras();
-const { data: orchestra } = useOrchestra(orchestraId);
 ```
 
 ### useInstruments
@@ -102,6 +124,9 @@ Instrument reference data.
 import { useInstruments } from '../hooks/useInstruments';
 
 const { data: instruments } = useInstruments();
+
+// Including the default instruments the association has hidden (admin screen)
+const { data: all } = useInstruments(true);
 ```
 
 ### useGenres
@@ -112,6 +137,9 @@ Music genre management.
 import { useGenres } from '../hooks/useGenres';
 
 const { data: genres } = useGenres();
+
+// Including the default genres the association has hidden (admin screen)
+const { data: all } = useGenres(true);
 ```
 
 ### useFavorites
@@ -130,22 +158,32 @@ await toggleFavorite(musicTitleId, isFavorite(musicTitleId));
 
 ### useNotifications
 
-User notifications.
+User notifications. The list is refetched every 60 seconds, the unread count every 30 seconds.
 
 ```typescript
-import { useNotifications } from '../hooks/useNotifications';
+import {
+  useNotifications,
+  useUnreadNotificationCount,
+  useMarkNotificationRead,
+  useMarkAllNotificationsRead,
+} from '../hooks/useNotifications';
 
-const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+const { data: notifications } = useNotifications({ unreadOnly: true, limit: 20 }); // also: type
+const { data: unread } = useUnreadNotificationCount();
+const markRead = useMarkNotificationRead();
+const markAllRead = useMarkAllNotificationsRead();
 ```
+
+Preferences and push: `useNotificationPreferences`, `useUpdateNotificationPreferences`, `useVapidPublicKey`, `useRegisterPushSubscription`, `useUnregisterPushSubscription`.
 
 ### useTickets
 
-Ticket sales and management.
+Ticket sales and management. The file has no hook called `useTickets`; it exports one hook per task.
 
 ```typescript
-import { useTickets, useMyTickets, useTicketStats } from '../hooks/useTickets';
+import { useConcertTickets, useMyTickets, useTicketStats } from '../hooks/useTickets';
 
-const { data: tickets } = useTickets(concertId);
+const { data: tickets } = useConcertTickets(concertId);
 const { data: myTickets } = useMyTickets();
 const { data: stats } = useTicketStats(concertId);
 ```
@@ -157,39 +195,41 @@ Equipment inventory management.
 ```typescript
 import { useEquipment, useEquipmentTypes } from '../hooks/useEquipment';
 
-const { data: equipment } = useEquipment({ category: 'percussion' });
+const { data: equipment } = useEquipment({ categoryId, loanable: true }); // also: type, status
 const { data: types } = useEquipmentTypes();
 ```
 
 ### useUniforms
 
-Uniform inventory and assignments.
+Uniform inventory and assignments. The file has no hook called `useUniforms`.
 
 ```typescript
-import { useUniforms, useUniformSets } from '../hooks/useUniforms';
+import { useUniformItems, useUniformSets, useAssignUniformItem } from '../hooks/useUniforms';
 
-const { data: uniforms } = useUniforms();
+const { data: items } = useUniformItems({ search, status, itemType, size });
 const { data: sets } = useUniformSets();
 ```
 
 ### useEvents
 
-Event calendar.
+Event calendar, including schedule, transport, meeting points, packing lists, attendance, weather and locations of an event.
 
 ```typescript
-import { useEvents } from '../hooks/useEvents';
+import { useEvents, useEvent } from '../hooks/useEvents';
 
 const { data: events } = useEvents({ from: startDate, to: endDate });
+const { data: event } = useEvent(eventId);
 ```
 
 ### useRehearsalForm
 
-Rehearsal creation/editing form state.
+Local state of the rehearsal form, the default rehearsal day form and the generate dialog. It does not validate or save.
 
 ```typescript
-import { useRehearsalForm } from '../hooks/useRehearsalForm';
+import { useRehearsalForm, useRehearsalPieces } from '../hooks/useRehearsalForm';
 
-const { form, setField, validate, reset } = useRehearsalForm(initialData);
+const { showForm, editingId, form, openNewForm, openEditForm, closeForm, updateForm } = useRehearsalForm();
+const { pieces, startEditingPieces, stopEditingPieces, addPiece, removePiece, updatePiece } = useRehearsalPieces();
 ```
 
 ### useAudioRecordings
@@ -197,40 +237,46 @@ const { form, setField, validate, reset } = useRehearsalForm(initialData);
 Audio recording management for practice.
 
 ```typescript
-import { useAudioRecordings } from '../hooks/useAudioRecordings';
+import { useAudioRecordings, useCreateRecording, useDeleteRecording } from '../hooks/useAudioRecordings';
 
-const { recordings, upload, deleteRecording } = useAudioRecordings(musicPieceId);
+const { data: recordings } = useAudioRecordings({ rehearsalId }); // also: orchestraId, musicTitleId, onlyPublic
+const createRecording = useCreateRecording();
 ```
 
 ### usePractice
 
-Practice session tracking.
+Practice session tracking. The file has no hook called `usePractice`.
 
 ```typescript
-import { usePractice, usePracticeLogs } from '../hooks/usePractice';
+import { usePracticeLogs, usePracticeStats, useLogPractice } from '../hooks/usePractice';
 
-const { logPractice, stats } = usePractice();
-const { data: logs } = usePracticeLogs(musicTitleId);
+const { logs } = usePracticeLogs(musicTitleId);
+const { stats } = usePracticeStats();
+const logPractice = useLogPractice();
+
+logPractice.mutate({ musicTitleId, durationMinutes: 30, notes });
 ```
 
 ### usePracticeSchedules
 
-Practice schedule management.
+Practice schedule management, with milestones and progress per section.
 
 ```typescript
-import { usePracticeSchedules } from '../hooks/usePracticeSchedules';
+import { usePracticeSchedules, useCreatePracticeSchedule, useAddMilestone } from '../hooks/usePracticeSchedules';
 
-const { schedules, createSchedule, updateSchedule } = usePracticeSchedules();
+const { data: schedules } = usePracticeSchedules({ orchestraId, upcoming: true }); // also: musicTitleId
+const createSchedule = useCreatePracticeSchedule();
 ```
 
 ### useInstrumentAssets
 
-Instrument asset tracking.
+Instrument asset tracking: valuations, repairs, loans, documents and insurance.
 
 ```typescript
-import { useInstrumentAssets } from '../hooks/useInstrumentAssets';
+import { useInstrumentAssets, useInstrumentAsset } from '../hooks/useInstrumentAssets';
 
-const { data: assets } = useInstrumentAssets(instrumentId);
+const { data: assets } = useInstrumentAssets(filters);
+const { data: asset } = useInstrumentAsset(assetId);
 ```
 
 ### useExternalMusicians
@@ -240,7 +286,7 @@ Guest/external musician management.
 ```typescript
 import { useExternalMusicians } from '../hooks/useExternalMusicians';
 
-const { data: externals } = useExternalMusicians();
+const { data: externals } = useExternalMusicians(filters);
 ```
 
 ### useReplacementRequests
@@ -248,19 +294,37 @@ const { data: externals } = useExternalMusicians();
 Replacement/substitute requests.
 
 ```typescript
-import { useReplacementRequests } from '../hooks/useReplacementRequests';
+import {
+  useReplacementRequests,
+  useCreateReplacementRequest,
+  useInviteMusician,
+} from '../hooks/useReplacementRequests';
 
-const { requests, createRequest, respondToRequest } = useReplacementRequests();
+const { data: requests } = useReplacementRequests(filters);
+const createRequest = useCreateReplacementRequest();
+const invite = useInviteMusician(); // invite.mutate({ requestId, data })
 ```
+
+Also exported: `useReplacementSuggestions(eventId, eventType)`, `useUpdateReplacementRequest`, `useCancelReplacementRequest` and `useUpdateAssignment`.
 
 ### useStageLayouts
 
 Stage layout management.
 
 ```typescript
-import { useStageLayouts } from '../hooks/useStageLayouts';
+import {
+  useStageLayouts,
+  useCreateStageLayout,
+  useConcertStage,
+  usePrintableSeatCards,
+} from '../hooks/useStageLayouts';
 
-const { layouts, createLayout, updateLayout } = useStageLayouts();
+const { data: layouts } = useStageLayouts(); // useStageLayouts(true) includes templates
+const createLayout = useCreateStageLayout();
+
+// The layout of one concert, and the seat cards that belong to it
+const { data: stage } = useConcertStage(concertId);
+const { data: cards } = usePrintableSeatCards(concertId);
 ```
 
 ### useSeasons
@@ -268,9 +332,10 @@ const { layouts, createLayout, updateLayout } = useStageLayouts();
 Season planning.
 
 ```typescript
-import { useSeasons } from '../hooks/useSeasons';
+import { useSeasons, useSeason, useSeasonTemplates } from '../hooks/useSeasons';
 
-const { data: seasons, currentSeason } = useSeasons();
+const { data: seasons } = useSeasons(status);
+const { data: season } = useSeason(seasonId);
 ```
 
 ### useHolidays
@@ -278,30 +343,37 @@ const { data: seasons, currentSeason } = useSeasons();
 Holiday calendar.
 
 ```typescript
-import { useHolidays } from '../hooks/useHolidays';
+import { useHolidays, useUpcomingHolidays, useCheckHolidayDate } from '../hooks/useHolidays';
 
-const { holidays } = useHolidays(year);
+const { data: holidays } = useHolidays({ year }); // or: startDate, endDate
 ```
 
 ### useAttendanceAnalytics
 
-Attendance statistics and reporting.
+Attendance statistics and reporting. The file has no hook called `useAttendanceAnalytics`; there is one hook per report.
 
 ```typescript
-import { useAttendanceAnalytics } from '../hooks/useAttendanceAnalytics';
+import { useAttendanceOverview, useAttendanceTrends, useAttendanceByMember } from '../hooks/useAttendanceAnalytics';
 
-const { data: analytics } = useAttendanceAnalytics({ from, to, orchestraId });
+const { data: overview } = useAttendanceOverview(orchestraId);
+const { data: trends } = useAttendanceTrends(12, orchestraId); // months
+const { data: members } = useAttendanceByMember({ limit: 20, sortBy: 'rate_asc', orchestraId });
 ```
+
+Also exported: `useAttendanceBySection`, `useAtRiskMembers`, `useAttendancePredictions`, `useAttendanceByDayOfWeek` and `useAttendanceLeaderboard`.
 
 ### useVocabulary
 
-Custom vocabulary/terminology management.
+The standard vocabularies for instruments and genres, and the metadata of a title that uses them. The file has no hook called `useVocabulary`.
 
 ```typescript
-import { useVocabulary } from '../hooks/useVocabulary';
+import { useInstrumentSearch, useGenreTree, useTitleMetadata, useUpdateTitleMetadata } from '../hooks/useVocabulary';
 
-const { vocabulary, updateTerm } = useVocabulary();
+const { data: matches } = useInstrumentSearch(query);
+const { data: metadata } = useTitleMetadata(titleId);
 ```
+
+This file also exports a `useInstruments` and a `useGenres`. Those return vocabulary concepts, not the association's own lists from `useInstruments.ts` and `useGenres.ts`; mind the import path.
 
 ### useDashboardWidgets
 
@@ -310,37 +382,68 @@ Dashboard widget configuration.
 ```typescript
 import { useDashboardWidgets } from '../hooks/useDashboardWidgets';
 
-const { widgets, reorderWidgets, toggleWidget } = useDashboardWidgets();
+const { widgets, allWidgets, isEditMode, setIsEditMode, toggleWidget, reorderWidgets, setWidgetSize, resetToDefaults } =
+  useDashboardWidgets();
 ```
 
 ### useSectionChat
 
-Section-specific chat functionality.
+Section-specific chat, over the REST API. The file has no hook called `useSectionChat`.
 
 ```typescript
-import { useSectionChat } from '../hooks/useSectionChat';
+import { useChatChannels, useChatMessages, useSendMessage } from '../hooks/useSectionChat';
 
-const { messages, sendMessage, isLoading } = useSectionChat(sectionId);
+const { data: channels } = useChatChannels(orchestraId);
+const { data: messages } = useChatMessages(channelId, { limit: 50 });
+const sendMessage = useSendMessage();
 ```
+
+Also exported: `usePinnedMessages`, `useEditMessage`, `useDeleteMessage`, `usePinMessage` and `useEnsureChatChannels`.
 
 ### useMultiAssociation
 
-Multi-association membership support.
+Multi-association support: switching, invitations, partnerships, members and super admin tasks. The file has no hook called `useMultiAssociation`.
 
 ```typescript
-import { useMultiAssociation } from '../hooks/useMultiAssociation';
+import { useMyAssociations, useSwitchAssociation, useIsSuperAdmin } from '../hooks/useMultiAssociation';
 
-const { associations, currentAssociation, switchAssociation } = useMultiAssociation();
+const { data: associations } = useMyAssociations();
+const switchAssociation = useSwitchAssociation();
+
+switchAssociation.mutate(associationId);
 ```
 
 ### useSpondIntegration
 
-Spond calendar integration.
+Local state of the Spond setup dialog. It does not call the server.
 
 ```typescript
 import { useSpondIntegration } from '../hooks/useSpondIntegration';
 
-const { isConnected, syncEvents, disconnect } = useSpondIntegration();
+const { showSetup, openSetup, closeSetup, credentials, updateCredentials, groups, setGroups, isSyncing } =
+  useSpondIntegration();
+```
+
+### useMusicSharing
+
+Sharing sheet music with other associations: partners and link codes, the shared catalogue, requests for a part and calls for music.
+
+```typescript
+import { usePartners, useCatalogus, useVraagPartijAan, useOproepen } from '../hooks/useMusicSharing';
+
+const { data: partners } = usePartners();
+const { data: results } = useCatalogus(searchTerm);
+```
+
+### useSettings
+
+The association settings (name, logo, theme). Use this hook instead of a separate `useQuery` on the same key; `useVerversSettings()` returns a function that refreshes them after a change.
+
+```typescript
+import { useSettings, useVerversSettings } from '../hooks/useSettings';
+
+const { data: settings } = useSettings();
+const refresh = useVerversSettings();
 ```
 
 ---
@@ -363,12 +466,12 @@ setDarkMode('dark');
 
 ### useTheme
 
-Dynamic theme customization.
+Applies the theme of the association. Fetches `/api/settings/theme`, sets the values as CSS variables on `<html>` and does so again on the window event `theme-updated`. Saving a theme happens on the page `ThemeSettings.tsx`.
 
 ```typescript
 import { useTheme } from '../hooks/useTheme';
 
-const { theme, setTheme, primaryColor, setPrimaryColor } = useTheme();
+const { theme, applyTheme } = useTheme();
 ```
 
 ### useIsMobile
@@ -391,7 +494,7 @@ Set document title with i18n support.
 ```typescript
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
-useDocumentTitle('pages.concerts.title'); // Uses i18n key
+useDocumentTitle('pageTitle.concerts'); // Uses i18n key
 ```
 
 ### useLazyLoad
@@ -401,7 +504,7 @@ Lazy loading for components/images.
 ```typescript
 import { useLazyLoad } from '../hooks/useLazyLoad';
 
-const { ref, isVisible } = useLazyLoad();
+const { ref, isVisible, hasBeenVisible } = useLazyLoad({ rootMargin: '100px' });
 
 <div ref={ref}>
   {isVisible && <HeavyComponent />}
@@ -410,49 +513,85 @@ const { ref, isVisible } = useLazyLoad();
 
 ### useUploadProgress
 
-File upload progress tracking.
+Keeps track of the progress of several uploads. The hook only holds the state; the caller does the uploading and reports the progress.
 
 ```typescript
 import { useUploadProgress } from '../hooks/useUploadProgress';
 
-const { progress, upload, isUploading, error } = useUploadProgress();
+const {
+  uploads,
+  isUploading,
+  totalProgress,
+  startUpload,
+  updateUpload,
+  markComplete,
+  markError,
+  cancelAll,
+  abortSignal,
+} = useUploadProgress();
 
-await upload(file, '/api/upload');
+startUpload(files);
 ```
 
 ### useAsyncAction
 
-Async operation state management.
+Async operation state management. Returns a tuple, and shows a toast on success and failure unless `showToast` is `false`.
 
 ```typescript
-import { useAsyncAction } from '../hooks/useAsyncAction';
+import { useAsyncAction, useSimpleAsyncAction } from '../hooks/useAsyncAction';
 
-const { execute, isLoading, error, data } = useAsyncAction(asyncFn);
+const [execute, { isLoading, error, errorMessage, result, reset }] = useAsyncAction(asyncFn, {
+  successMessage: t('common.saved'),
+});
 
 await execute(params);
+
+// Without the extras
+const [run, isRunning] = useSimpleAsyncAction(asyncFn);
 ```
 
 ### useRecentViews
 
-Track recently viewed items.
+Track recently viewed items on the server. Types: `music_piece`, `music_title`, `music_list`, `rehearsal`, `concert`.
 
 ```typescript
-import { useRecentViews } from '../hooks/useRecentViews';
+import { useRecentViews, useTrackView, useRecordView } from '../hooks/useRecentViews';
 
-const { recentItems, trackView } = useRecentViews('music');
+const { views } = useRecentViews('concert', 10);
 
-trackView(musicPieceId);
+// Record the view when the page opens
+useTrackView('concert', concert?.id, concert?.name);
+
+// Or by hand
+const recordView = useRecordView();
+recordView.mutate({ itemType: 'music_title', itemId, itemTitle });
 ```
 
 ### useRecentItems
 
-Generic recent items tracking.
+The recently viewed items, grouped for display. Builds on the views above.
 
 ```typescript
 import { useRecentItems } from '../hooks/useRecentItems';
 
-const { items, addItem, clearItems } = useRecentItems('searches', 10);
+const { items, groupedItems, isLoading } = useRecentItems('music', 10); // 'all' | 'music' | 'lists' | 'rehearsals'
 ```
+
+### useConfirm
+
+Ask for confirmation with the app's own dialog. Needs `ConfirmProvider`, which `App.tsx` provides.
+
+```typescript
+import { useConfirm } from '../hooks/useConfirm';
+
+const confirm = useConfirm();
+
+if (await confirm({ message: t('users.confirmDelete'), variant: 'danger' })) {
+  deleteUser.mutate(id);
+}
+```
+
+A plain string works too. Other options: `title`, `confirmLabel`, `cancelLabel`.
 
 ---
 
@@ -481,6 +620,21 @@ const handleSubmit = (e) => {
   }
   // Submit...
 };
+```
+
+The hook does not redraw the form: keep the errors you show in your own state. To link an error message to its field, use `veldKenmerken(field, message, errorId, helpId?)`, which returns `name`, `aria-invalid` and `aria-describedby`. It is returned by the hook and also exported separately.
+
+### useUnsavedChanges
+
+Warn before losing form input, both when the browser tab closes and when a dialog closes.
+
+```typescript
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+
+const { confirmClose, dialog } = useUnsavedChanges(isDirty);
+
+<button onClick={() => confirmClose(onClose)}>{t('common.cancel')}</button>;
+{dialog}
 ```
 
 ### useDebounce
@@ -585,14 +739,10 @@ Bluetooth foot pedal support for page turning.
 ```typescript
 import { useBluetoothPedal } from '../hooks/useBluetoothPedal';
 
-const { isConnected, connect, disconnect, onPageTurn } = useBluetoothPedal();
-
-useEffect(() => {
-  return onPageTurn((direction) => {
-    if (direction === 'next') nextPage();
-    else prevPage();
-  });
-}, []);
+const { isSupported, isConnected, deviceName, batteryLevel, connect, disconnect } = useBluetoothPedal({
+  onPageNext: nextPage,
+  onPagePrevious: prevPage,
+});
 ```
 
 ---
@@ -648,7 +798,7 @@ const shortcuts = useKeyboardShortcuts([
   },
 ]);
 
-// Listen for shortcut events
+// Listen for shortcut events: 'openSearch', 'close', 'newItem', 'save'
 useShortcutEvent('save', () => {
   handleSave();
 });
@@ -657,13 +807,15 @@ useShortcutEvent('save', () => {
 // ? - Show help
 // Escape - Close modal
 // Ctrl+K - Open search
-// Ctrl+N - New item
-// Ctrl+S - Save
+// Ctrl+N - Emits 'newItem'
+// Ctrl+S - Emits 'save'
 // G H - Go to home
 // G M - Go to my music
 // G S - Go to settings
 // etc.
 ```
+
+`Layout.tsx` listens to `openSearch` and `close`. Nothing listens to `newItem` and `save` yet; a page that wants them uses `useShortcutEvent`. The full list is in `KEYBOARD_SHORTCUTS.md`.
 
 ### useSearch
 
@@ -688,6 +840,26 @@ const {
 } = useSearch('', { type: 'music' });
 ```
 
+### useZoektermUitUrl
+
+Search term that starts from `?search=` in the URL, so a link from the global search opens the list with the term filled in.
+
+```typescript
+import { useZoektermUitUrl } from '../hooks/useZoektermUitUrl';
+
+const [search, setSearch] = useZoektermUitUrl();
+```
+
+### usePagina
+
+Page number of a list that jumps back to 1 when the filters change.
+
+```typescript
+import { usePagina } from '../hooks/usePagina';
+
+const [page, setPage] = usePagina(`${search}|${role}`);
+```
+
 ### usePrefetch
 
 Prefetch data on hover for faster navigation.
@@ -697,7 +869,7 @@ import { usePrefetch } from '../hooks/usePrefetch';
 
 const { onMouseEnter, onMouseLeave, onClick, onFocus } = usePrefetch(
   '/music-pieces/123',
-  () => queryClient.prefetchQuery(['musicPiece', 123], fetchMusicPiece),
+  () => queryClient.prefetchQuery({ queryKey: ['musicPiece', 123], queryFn: fetchMusicPiece }),
   { delay: 100 }
 );
 
@@ -717,21 +889,22 @@ const { onMouseEnter, onMouseLeave, onClick, onFocus } = usePrefetch(
 
 ### useAttendance
 
-Attendance tracking and reporting.
+Local state for an attendance overview and for the own attendance. Neither hook fetches anything.
 
 ```typescript
 import { useAttendance, useMyAttendance } from '../hooks/useAttendance';
 
-// For admins: view all attendance
-const { members, filters, updateFilters, sortedMembers } = useAttendance();
+// Overview: members come back sorted by filters.sortBy
+const { members, setMembers, filters, updateFilters, resetFilters } = useAttendance();
 
-// For members: my attendance status
-const { status, updateAttendance, canSyncToSpond } = useMyAttendance();
+// Own status: the caller passes the function that saves it
+const { status, updating, updateAttendance, canSyncToSpond } = useMyAttendance();
+await updateAttendance('present', saveStatus);
 ```
 
 ### useWebSocket
 
-Real-time WebSocket connection.
+Real-time WebSocket connection. Every component that calls this hook opens its own connection. No page uses it at the moment; see `WEBSOCKET.md`.
 
 ```typescript
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -797,6 +970,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../lib/queryClient';
 import { fetchData, mutateData } from '../api';
 import { showSuccess, showError } from '../utils/toast';
+import { getErrorMessage } from '../utils/errors';
 
 export function useMyHook(id: string) {
   const queryClient = useQueryClient();
@@ -814,7 +988,7 @@ export function useMyHook(id: string) {
       showSuccess('Success');
     },
     onError: (error) => {
-      showError(error.message);
+      showError(getErrorMessage(error));
     },
   });
 

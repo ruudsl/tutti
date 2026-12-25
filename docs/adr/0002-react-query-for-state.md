@@ -6,6 +6,8 @@ Date: 2024-01-15
 
 Accepted
 
+Still in use; some implementation details have changed: only reference data is persisted, to localStorage instead of IndexedDB, for 24 hours; the cache time is 24 hours; refetch on window focus is off. See `frontend/src/lib/queryClient.ts`.
+
 ## Context
 
 Modern React applications need to manage two types of state:

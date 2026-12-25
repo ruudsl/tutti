@@ -22,7 +22,7 @@ Generates printable seat cards for orchestra members at concerts.
 - Member name, instrument, and seat position
 - Print-optimized CSS
 
-**Usage:**
+**Usage:** Integrated in `/frontend/src/pages/ConcertStageSetup.tsx`; the data comes from `usePrintableSeatCards(concertId)`.
 
 ```tsx
 import SeatCardPrinter from '../components/SeatCardPrinter';
@@ -42,12 +42,15 @@ import SeatCardPrinter from '../components/SeatCardPrinter';
 **Card Data Structure:**
 
 ```typescript
+// frontend/src/types/podium.ts
 interface SeatCard {
-  id: string;
-  memberName: string;
-  instrumentName: string;
-  seatPosition: string;
-  section?: string;
+  positionId: string;
+  label: string;
+  section: string;
+  sectionColor: string;
+  musicianName: string;
+  instrument: string;
+  standNumber: number;
 }
 ```
 
@@ -60,11 +63,13 @@ Creates customizable concert posters for download and print.
 **Features:**
 
 - Multiple templates (Classic, Modern, Minimal)
-- Custom color themes
+- Built-in color themes, extendable with the `customThemes` prop
 - Logo and background image support
 - Program listing
-- Export to PNG or PDF
+- Export to PNG (the PDF button currently downloads a PNG as well)
 - Real-time preview
+
+**Usage:** Integrated in `/frontend/src/pages/Concerts/PosterGeneratorTab.tsx`.
 
 **Templates:**
 
@@ -76,12 +81,12 @@ Creates customizable concert posters for download and print.
 
 **Color Themes:**
 
-- Elegant (Navy/Gold)
-- Festive (Red/Green)
-- Spring (Soft greens)
-- Summer (Warm oranges)
-- Autumn (Earth tones)
-- Winter (Cool blues)
+- Elegant (navy)
+- Midnight (dark)
+- Royal (purple)
+- Forest (green)
+- Sunset (warm brown/orange)
+- Ocean (blue)
 
 **Poster Data Structure:**
 
@@ -110,8 +115,8 @@ Displays and prints ticket QR codes for concert admission.
 **Features:**
 
 - QR code for scanning
-- Ticket details (event, seat, price)
-- Print-optimized layout
+- Ticket details (event, seat, ticket type, buyer; the price only on screen)
+- Prints and downloads through a separate print window with its own layout
 - Mobile-friendly display
 
 ### 4. Loan Receipt Printer (`LoanReceiptPrinter.tsx`)
@@ -159,12 +164,14 @@ Printable invoice view for the accounting module.
 
 **Features:**
 
-- Association name header, invoice/credit note title
+- Association name header with the sender's address, KvK number and VAT number, and the invoice/credit note title. These details come from `GET /api/settings/factuurgegevens` and are entered on the settings page (`/frontend/src/pages/Settings/FactuurgegevensSectie.tsx`); empty fields are left out, and a purchase invoice does not show them
 - Invoice number, invoice date, due date, reference
 - Addressee (relation name and email)
 - Line items table (description, quantity, unit price, VAT rate, line total)
 - Totals block: subtotal, VAT amount, total, and amount paid/due when partially paid
-- Payment instructions (with amount due, due date, invoice number, and payment reference) shown while an amount is outstanding
+- Invoice without VAT: no VAT column, subtotal or VAT row, but a line with the reason (small businesses scheme, exemption, or not a VAT entrepreneur) from `vatScheme`
+- Payment instructions (with amount due, due date, invoice number, and payment reference) shown while an amount is outstanding, except on a credit note
+- Notes
 - Fetches the invoice detail (including lines) on open via `getInvoice(id)`
 - A4 print layout; renders as an overlay, only the invoice is printed
 
@@ -177,7 +184,7 @@ interface InvoicePrinterProps {
 }
 ```
 
-**Usage:** Integrated in the Accounting page invoices tab (`/frontend/src/pages/Accounting.tsx`). Each invoice row has a small print button:
+**Usage:** Integrated in the Accounting page. Each row on the invoices tab (`/frontend/src/pages/Accounting/FacturenTab.tsx`) has a small print button; `/frontend/src/pages/Accounting/index.tsx` shows the overlay:
 
 ```tsx
 import InvoicePrinter from '../components/InvoicePrinter';
@@ -187,24 +194,33 @@ import InvoicePrinter from '../components/InvoicePrinter';
 }
 ```
 
-**Labels:** i18n keys under `printTemplates.invoice.*` (nl/en/de).
+**Labels:** i18n keys under `printTemplates.invoice.*` and `settings.factuurgegevens.*` (nl/en/de).
 
 ### 6. Setlist / Concert Program
 
-Printable concert program generated from music lists.
+Concert program as a PDF, generated from a music list. The backend builds the file (`GET /api/music-lists/:id/program-pdf`); the button "PDF" on the page downloads it.
 
-**Location:** `/frontend/src/pages/MusicListManager.tsx`
+**Location:** `/frontend/src/pages/MusicListManager.tsx`, `/backend/src/routes/music-lists.ts`
 
-**Features:**
+**Contents:**
 
-- Program order with piece durations
-- Composer information
-- Intermission markers
-- Total duration calculation
+- Title page with the association, list name, orchestra, concert date and location
+- Titles in program order, with arranger and duration
+- Total duration
 
 ## Print CSS Guidelines
 
-All print components use dedicated print stylesheets. Key patterns:
+The seat cards, loan receipt and invoice have their own stylesheet next to the component. Stylesheets are bundled for the whole app, so a rule that hides the rest of the page must only apply while the print overlay is open. The invoice and the loan receipt put a class on `<body>` for that:
+
+```css
+@media print {
+  body.invoice-printing > *:not(.invoice-printer) {
+    display: none;
+  }
+}
+```
+
+The invoice is also rendered directly in `document.body` with `createPortal`; otherwise the space of the menu shifts the print. Other key patterns:
 
 ### Hide on Print
 
@@ -215,8 +231,8 @@ All print components use dedicated print stylesheets. Key patterns:
 
 @media print {
   .print-controls,
-  .navbar,
-  .sidebar {
+  .app-header,
+  .app-sidebar {
     display: none !important;
   }
 }

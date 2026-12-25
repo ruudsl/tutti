@@ -6,14 +6,15 @@ PostgreSQL te laten draaien, en wat kost dat?**
 Het is geen vergelijking van SQLite en Postgres — die staat overal en helpt
 niemand. Het gaat over dít schema, déze queries en déze opslaglaag, met
 getallen die uit de codebase zelf komen. Alle tellingen hieronder zijn gemeten
-op de productiecode in `backend/src` (dus zonder tests), op `main` van
-2026-08-24.
+op de productiecode in `backend/src` (dus zonder tests), in december 2026. De
+eerste versie van dit stuk is van augustus 2026; de code is sindsdien flink
+gegroeid, de conclusie is dezelfde gebleven.
 
 De uitkomst vooraf, zodat niemand zestig regels hoeft te lezen voor de
 conclusie: **de koppeling met sql.js is smal maar diep.** Er is precies één
 bestand dat de database opent, en dat is goed nieuws. Maar dat bestand biedt
-een _synchrone_ API aan, en die aanname zit in 1.753 aanroepen verspreid over
-160 bestanden. Postgres kan niet synchroon. Dat maakt de overstap een
+een _synchrone_ API aan, en die aanname zit in 3.426 aanroepen verspreid over
+237 bestanden. Postgres kan niet synchroon. Dat maakt de overstap een
 herontwerp van de opslaglaag, geen configuratiewijziging.
 
 ---
@@ -41,7 +42,7 @@ voor een zelf-hostende vereniging.
 
 ### De opslaglaag
 
-`backend/src/database/connection.ts` (431 regels) is het enige bestand dat
+`backend/src/database/connection.ts` (434 regels) is het enige bestand dat
 sql.js kent. Er is precies één `require('sql.js')`, op regel 13. Het bestand
 bouwt een `DatabaseWrapper` die de API van better-sqlite3 nabootst:
 `db.prepare(sql).get()/.all()/.run()`, `db.exec(sql)` en
@@ -72,13 +73,13 @@ De aannames in die wrapper die bij een serverdatabase niet meer gelden:
 
 ### Het schema
 
-| Wat                                   |      Aantal | Waar                                            |
-| ------------------------------------- | ----------: | ----------------------------------------------- |
-| `CREATE TABLE` in `schema.ts`         |         185 | `backend/src/database/schema.ts` (3.678 regels) |
-| Migratiebestanden                     |          46 | `backend/src/migrations/*.ts`                   |
-| Genummerde migraties (tweede systeem) | 15 tabellen | `backend/src/database/migrations.ts`            |
-| Tabellen in `init.ts`                 |          10 | `backend/src/database/init.ts`                  |
-| Tabel aangemaakt door een scheduler   |           1 | `backend/src/scheduler/gdpr-cleanup.ts:262`     |
+| Wat                                    |      Aantal | Waar                                                  |
+| -------------------------------------- | ----------: | ----------------------------------------------------- |
+| `CREATE TABLE` in `schema.ts`          |         191 | `backend/src/database/schema.ts` (3.825 regels)       |
+| Migratiebestanden                      |          67 | `backend/src/migrations/*.ts`                         |
+| Genummerde migraties (tweede systeem)  | 15 tabellen | `backend/src/database/migrations.ts`                  |
+| Tabellen in `init.ts`                  |          10 | `backend/src/database/init.ts`                        |
+| Tabellen aangemaakt door een scheduler |           2 | `backend/src/scheduler/gdpr-cleanup.ts:180` en `:270` |
 
 Er zijn dus **vier plaatsen** waar tabellen ontstaan, plus twee onafhankelijke
 migratiesystemen: een genummerd systeem met SQL-strings dat vanuit
@@ -91,11 +92,11 @@ grootste struikelblok, want je moet weten wélk schema waar geldt.
 
 | Type / constructie                      | Aantal | In Postgres                                                                                                                               |
 | --------------------------------------- | -----: | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `TEXT PRIMARY KEY` (uuid als tekst)     |    335 | `TEXT`/`UUID`; werkt zoals het is                                                                                                         |
-| `CURRENT_TIMESTAMP`                     |    609 | Bestaat, andere uitvoer (met tijdzone)                                                                                                    |
-| `DATETIME` als kolomtype                |    600 | Bestaat niet; `TIMESTAMPTZ`                                                                                                               |
-| `REAL` als kolomtype                    |    158 | Bestaat; **maar 104 daarvan zijn bedragen** (`amount`, `purchase_price`, `repair_cost`, `vat_amount`, …) en horen `NUMERIC(10,2)` te zijn |
-| `BOOLEAN` met `DEFAULT 1` / `DEFAULT 0` |    135 | `BOOLEAN` bestaat, maar `1` is geen booleaanse waarde — dit is een harde fout                                                             |
+| `TEXT PRIMARY KEY` (uuid als tekst)     |    345 | `TEXT`/`UUID`; werkt zoals het is                                                                                                         |
+| `CURRENT_TIMESTAMP`                     |    634 | Bestaat, andere uitvoer (met tijdzone)                                                                                                    |
+| `DATETIME` als kolomtype                |    603 | Bestaat niet; `TIMESTAMPTZ`                                                                                                               |
+| `REAL` als kolomtype                    |    158 | Bestaat; **maar 110 daarvan zijn bedragen** (`amount`, `purchase_price`, `repair_cost`, `vat_amount`, …) en horen `NUMERIC(10,2)` te zijn |
+| `BOOLEAN` met `DEFAULT 1` / `DEFAULT 0` |    124 | `BOOLEAN` bestaat, maar `1` is geen booleaanse waarde — dit is een harde fout                                                             |
 | `AUTOINCREMENT`                         |      1 | Alleen `gdpr_cleanup_log`; `GENERATED … AS IDENTITY`                                                                                      |
 | `BLOB`                                  |      0 | Niets te doen — bestanden staan op schijf, niet in de database                                                                            |
 
@@ -106,35 +107,37 @@ niemand gebruikt het. Dat scheelt een klassieke migratieval. Ten tweede: geen
 BLOB-kolommen, dus geen binaire gegevens die geconverteerd moeten worden.
 
 Twee dingen zijn ongunstig. `BOOLEAN DEFAULT 1` is in Postgres geen
-subtiliteit maar een weigering, en er staan minstens 51 vergelijkingen als
+subtiliteit maar een weigering, en er staan minstens 90 vergelijkingen als
 `is_active = 1` in de queries die dan ook stuklopen. En bedragen in `REAL`
 (zwevende komma) zijn nu al fout — `0.1 + 0.2` is ook in SQLite niet `0.3` —
 alleen valt dat pas op bij een afrekening die een cent verschilt.
 
 ### De queries
 
-1.198 keer `db.prepare(` en 555 keer `db.exec(`, samen **1.753 aanroepen in
-160 bestanden**, waarvan 83 routebestanden en 25 services. Ter schaal: de
-productiecode is 107.685 regels TypeScript.
+2.795 keer `db.prepare(` en 631 keer `db.exec(`, samen **3.426 aanroepen in
+237 bestanden**, waarvan 104 routebestanden en 42 services. Dat is inclusief
+aanroepen waarbij `db` en `.prepare(` op verschillende regels staan; de telling
+van augustus (1.753) miste die. Ter schaal: de productiecode is 130.896 regels
+TypeScript.
 
 Wat daarvan SQLite-eigen is:
 
 | Constructie                   |                Aantal | Vervanging in Postgres                                                                                                     |
 | ----------------------------- | --------------------: | -------------------------------------------------------------------------------------------------------------------------- |
 | `?`-plaatshouders             | in vrijwel elke query | `$1, $2, …` — mechanisch te vertalen, maar de volgorde moet kloppen                                                        |
-| `is_x = 1` / `= 0`            |                   51+ | `= true` / `= false`                                                                                                       |
-| `INSERT OR IGNORE`            |                    24 | `ON CONFLICT DO NOTHING`                                                                                                   |
-| `INSERT OR REPLACE`           |                     2 | `ON CONFLICT … DO UPDATE` — let op: niet hetzelfde, `OR REPLACE` verwijdert de oude rij en laat `ON DELETE CASCADE` afgaan |
+| `is_x = 1` / `= 0`            |                   90+ | `= true` / `= false`                                                                                                       |
+| `INSERT OR IGNORE`            |                    37 | `ON CONFLICT DO NOTHING`                                                                                                   |
+| `INSERT OR REPLACE`           |                     3 | `ON CONFLICT … DO UPDATE` — let op: niet hetzelfde, `OR REPLACE` verwijdert de oude rij en laat `ON DELETE CASCADE` afgaan |
 | `strftime(…)`                 |                    23 | `to_char(…)` / `EXTRACT`                                                                                                   |
-| `date('now')`                 |                    18 | `CURRENT_DATE`                                                                                                             |
-| `json_extract(…)`             |                    13 | `->>` / `jsonb_path_query`                                                                                                 |
+| `date('now')`                 |                    40 | `CURRENT_DATE`                                                                                                             |
+| `json_extract(…)`             |                    14 | `->>` / `jsonb_path_query`                                                                                                 |
 | `GROUP_CONCAT(x)`             |                    12 | `string_agg(x, ',')` — het scheidingsteken is verplicht                                                                    |
-| `LIMIT ? OFFSET ?`            |                    17 | Werkt zoals het is, alleen de plaatshouders veranderen                                                                     |
-| `COLLATE NOCASE`              |                     4 | `ILIKE` of `CITEXT`                                                                                                        |
-| `julianday(a) - julianday(b)` |                     2 | `a::date - b::date`                                                                                                        |
-| `PRAGMA table_info(…)`        |                    42 | `information_schema.columns`                                                                                               |
-| `sqlite_master`               |                    16 | `information_schema.tables`                                                                                                |
-| `PRAGMA foreign_keys = ON`    |                     5 | Overbodig; in Postgres altijd aan                                                                                          |
+| `LIMIT ? OFFSET ?`            |                    25 | Werkt zoals het is, alleen de plaatshouders veranderen                                                                     |
+| `COLLATE NOCASE`              |                    10 | `ILIKE` of `CITEXT`                                                                                                        |
+| `julianday(a) - julianday(b)` |                     4 | `a::date - b::date`                                                                                                        |
+| `PRAGMA table_info(…)`        |                    61 | `information_schema.columns`                                                                                               |
+| `sqlite_master`               |                    21 | `information_schema.tables`                                                                                                |
+| `PRAGMA foreign_keys = ON`    |                     3 | Overbodig; in Postgres altijd aan                                                                                          |
 | `ORDER BY RANDOM()`           |                     0 | Niets — alle 4 de treffers zijn `Math.random()` in JavaScript                                                              |
 | `RETURNING`                   |                     0 | Nog niet gebruikt; in Postgres juist de nette manier                                                                       |
 
@@ -142,9 +145,9 @@ En drie regels die er nu al niet horen te staan, omdat ze SQL-functies met
 **dubbele** aanhalingstekens aanroepen. SQLite accepteert dat als tekst,
 Postgres leest het als een kolomnaam en weigert:
 
-- `backend/src/routes/tours.ts:114` — `strftime("%Y", t.start_date) = ?`
-- `backend/src/routes/events.ts:353` — `e.start_datetime >= datetime("now")`
-- `backend/src/routes/practice-schedules.ts:110` — `ps.target_date >= date("now")`
+- `backend/src/routes/tours.ts:117` — `strftime("%Y", t.start_date) = ?`
+- `backend/src/routes/events.ts:357` — `e.start_datetime >= datetime("now")`
+- `backend/src/routes/practice-schedules.ts:117` — `ps.target_date >= date("now")`
 
 ### Datum-en-tijd als tekst
 
@@ -155,8 +158,8 @@ op twee manieren opgeslagen: als ISO-tekst uit JavaScript
 staat een `T` (0x54) tegenover een spatie (0x20). Een vergelijking tussen die
 twee vormen is dus **altijd onwaar**, ongeacht de datums.
 
-Dat is deze maand als echte fout gevonden: berichten die vandaag gepubliceerd
-werden, waren onzichtbaar voor gewone leden. Er staan nog **10** vergelijkingen
+Dat is in augustus 2026 als echte fout gevonden: berichten die vandaag gepubliceerd
+werden, waren onzichtbaar voor gewone leden. Er staan nog **12** vergelijkingen
 van een kolom met `datetime('now')` of `CURRENT_TIMESTAMP` in de code; of ze
 misgaan hangt per geval af van hoe die kolom gevuld wordt, en dat is precies
 waarom ze zo lastig te vinden zijn. In Postgres met `TIMESTAMPTZ` verdwijnt de
@@ -169,7 +172,7 @@ hele categorie — dat is een reëel voordeel van de migratie, geen bijvangst.
 Niet alles is tegen. Vier dingen die de overstap goedkoper maken dan hij bij
 een willekeurige codebase zou zijn:
 
-1. **Eén toegangspunt.** Alle 160 bestanden importeren `db` uit
+1. **Eén toegangspunt.** Alle 237 bestanden importeren `db` uit
    `database/connection`. Er wordt nergens rechtstreeks een
    database-bibliotheek aangeroepen. Wat er achter die import zit, kan
    vervangen worden zonder dat de aanroepers weten waardoor.
@@ -202,10 +205,10 @@ const lid = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
 const lid = (await db.query('SELECT * FROM users WHERE id = $1', [id])).rows[0];
 ```
 
-Die verandering raakt 1.753 aanroepen, en niet alleen op de regel zelf: elke
+Die verandering raakt 3.426 aanroepen, en niet alleen op de regel zelf: elke
 functie die zo'n aanroep bevat wordt `async`, elke aanroeper van díé functie
 moet `await`, en zo verder tot aan de routehandler. In een codebase van
-107.685 regels is dat geen zoek-en-vervang.
+130.896 regels is dat geen zoek-en-vervang.
 
 Er is één ontsnapping die het overwegen waard is: **een adapter die dezelfde
 synchrone vorm aanbiedt bovenop `better-sqlite3`** in plaats van sql.js. Dat
@@ -218,7 +221,7 @@ maanden. Zie §6.
 `db.transaction(fn)` werkt nu omdat er één database is. Met een pool moet de
 verbinding waarop `BEGIN` is gedaan meegegeven worden aan élke query
 daarbinnen. Dat betekent een extra parameter in elke functie die binnen een
-transactie iets doet — **89 transactieblokken** in routes en services, met
+transactie iets doet — **112 transactieblokken** in routes en services, met
 alles wat ze aanroepen.
 
 De savepoint-logica die er nu in zit (voor geneste transacties, na een fout
@@ -226,8 +229,8 @@ bij het importeren vanuit Entra ID) werkt in Postgres net zo; die kan mee.
 
 ### C. Het schema opnieuw opbouwen
 
-Vier bronnen, twee migratiesystemen, 185 `CREATE TABLE` in één bestand van
-3.678 regels. Dit moet één keer goed: één schemabron, één migratieloper. Dat
+Vier bronnen, twee migratiesystemen, 191 `CREATE TABLE` in één bestand van
+3.825 regels. Dit moet één keer goed: één schemabron, één migratieloper. Dat
 is werk dat óók waarde heeft als de migratie nooit komt — de bug waarbij
 `equipment_loans` twee keer in `schema.ts` stond met verschillende kolommen,
 en `CREATE TABLE IF NOT EXISTS` stil de eerste liet winnen, is een direct
@@ -236,7 +239,7 @@ gevolg van deze situatie.
 ### D. Typen en dialect
 
 De tabellen in §2 hierboven. Mechanisch werk, goed te vinden, goed te testen.
-Reken op een paar dagen, niet op weken. De 104 bedragen van `REAL` naar
+Reken op een paar dagen, niet op weken. De 110 bedragen van `REAL` naar
 `NUMERIC` is een verbetering die je toch al wilt.
 
 ### E. De testomgeving
@@ -260,7 +263,7 @@ hoeft daar niets mee te gebeuren.
 _Qua kosten hoort dit tussen D en E. Het staat onderaan omdat het pas bij een
 latere ronde boven water kwam._
 
-Op 41 plekken in 21 bestanden staat een `SELECT` binnen een lus. Vandaag is dat
+Op 41 plekken staat een `SELECT` binnen een lus. Vandaag is dat
 nauwelijks een probleem, want sql.js draait in hetzelfde proces: een query is
 een functieaanroep, geen netwerkrondje. Gemeten op de testdatabase, zestig leden:
 
@@ -284,9 +287,9 @@ De plekken die met de vereniging meegroeien, op volgorde:
 
 | Plek                                  | Lus over   | Queries per doorloop                                           |
 | ------------------------------------- | ---------- | -------------------------------------------------------------- |
-| `routes/seating.ts:1225`              | aanwezigen | 2 (rol en instrumenten)                                        |
-| `routes/concerts.ts:530`              | leden      | 1, met een deelquery die voor elk lid hetzelfde antwoord geeft |
-| `services/attendanceAnalytics.ts:733` | repetities | 1, voor een CSV over een heel seizoen                          |
+| `routes/seating.ts:1221`              | aanwezigen | 2 (rol en instrumenten)                                        |
+| `routes/concerts.ts:537`              | leden      | 1, met een deelquery die voor elk lid hetzelfde antwoord geeft |
+| `services/attendanceAnalytics.ts:732` | repetities | 1, voor een CSV over een heel seizoen                          |
 | `routes/accounting/begrotingen.ts`    | budgetten  | 1 aggregatie over `transaction_lines`                          |
 
 Wat hier níét bij hoort: lussen over een vaste, kleine verzameling. Zes
@@ -316,13 +319,13 @@ reeks ondeelbaar - zonder dat iemand dat zo bedoeld heeft.
 
 - De kaartverkoop reserveert met een voorwaardelijke `UPDATE` binnen een
   transactie (`reserveTickets`). Dat blijft ook na de overstap goed.
-- Tochten (`routes/tours.ts:545`), vervoer (`routes/events.ts:1104`) en de
+- Tochten (`routes/tours.ts:552`), vervoer (`routes/events.ts:1124`) en de
   factuur- en boekingsnummers (`routes/accounting/facturen.ts` en `boekingen.ts`) controleren
   en schrijven zonder `await` ertussen.
 - Een scan op _controle, dan `await`, dan schrijven_ vond zes plekken. Vijf
   daarvan controleren iets anders dan wat ze schrijven (is Spond ingesteld, is
   Google gekoppeld). De zesde, een lid aanmaken met een Microsoft 365-account
-  (`routes/onboarding.ts:726`), staat wel open, maar `users.email` is uniek en
+  (`routes/onboarding.ts:489`), staat wel open, maar `users.email` is uniek en
   Microsoft weigert zelf een tweede account met dezelfde naam. Wat overblijft:
   de controle negeert hoofdletters, de unieke index niet - twee gelijktijdige
   aanmeldingen van `Jan@…` en `jan@…` komen er allebei door.
@@ -333,9 +336,9 @@ gemigreerde database, niet uit de bron:
 
 | Regel                                        | Waar                    | Bewaakt door                                             | Na de overstap                                                                  |
 | -------------------------------------------- | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Niet meer deelnemers dan `max_participants`  | `routes/tours.ts:545`   | alleen de code                                           | overboeking                                                                     |
+| Niet meer deelnemers dan `max_participants`  | `routes/tours.ts:552`   | alleen de code                                           | overboeking                                                                     |
 | Eén inschrijving per lid per tocht           | idem                    | uniek `(tour_id, user_id)`                               | goed                                                                            |
-| Niet meer passagiers dan `capacity`          | `routes/events.ts:1104` | alleen de code                                           | overboeking                                                                     |
+| Niet meer passagiers dan `capacity`          | `routes/events.ts:1124` | alleen de code                                           | overboeking                                                                     |
 | Eén inschrijving per lid per rit             | idem                    | alleen de code¹                                          | dubbele inschrijving                                                            |
 | Eén aanwezigheidsregel per lid per repetitie | `routes/spond.ts`       | niets - alleen `id` is uniek                             | dubbele regels                                                                  |
 | Eén keer stemmen per peiling                 | `routes/polls.ts`       | alleen de code; uniek is `(poll_id, option_id, user_id)` | twee stemmen op verschillende opties                                            |
@@ -383,12 +386,12 @@ Elke fase is los bruikbaar en heeft waarde ook als de volgende nooit komt. Dat
 is bewust: de meeste verenigingen zullen fase 3 nooit nodig hebben.
 
 **Fase 0 — opruimen wat nu al fout is** _(dagen)_
-Drie dubbele aanhalingstekens repareren (§2), de 10 datumvergelijkingen
-nalopen, de 104 bedragen van `REAL` naar een exact type. Levert direct werkende
+Drie dubbele aanhalingstekens repareren (§2), de 12 datumvergelijkingen
+nalopen, de 110 bedragen van `REAL` naar een exact type. Levert direct werkende
 functies op; heeft niets met Postgres te maken behalve dat het het pad
 vrijmaakt.
 
-Hier hoort ook de handvol lussen uit §4.G thuis - die vijf plekken die met de
+Hier hoort ook de handvol lussen uit §4.G thuis - die plekken die met de
 vereniging meegroeien. Vandaag scheelt dat anderhalve milliseconde en dus
 niets; na fase 3 scheelt het tientallen. Nu doen is goedkoper dan straks,
 omdat je de lus dan nog los kunt testen zonder dat de halve aanroepketen
@@ -404,10 +407,10 @@ Vier bronnen terugbrengen tot één, twee migratiesystemen tot één.
 controleert. Zonder dit weet je bij fase 3 niet wat je overzet.
 
 **Fase 2 — het dialect isoleren** _(1-2 weken)_
-De 24 `INSERT OR IGNORE`, de 23 `strftime`, de 12 `GROUP_CONCAT`, de 42
-`PRAGMA table_info` en de 16 `sqlite_master`-queries achter hulpfuncties in
+De 37 `INSERT OR IGNORE`, de 23 `strftime`, de 12 `GROUP_CONCAT`, de 61
+`PRAGMA table_info` en de 21 `sqlite_master`-queries achter hulpfuncties in
 `backend/src/utils/database.ts`. Daarna staat het SQLite-eigen deel op één
-plaats in plaats van verspreid over 160 bestanden.
+plaats in plaats van verspreid over 237 bestanden.
 
 **Fase 3 — de opslaglaag vervangen** _(maanden, niet weken)_
 `connection.ts` herschrijven op `pg` met een pool, en dan de asynchrone golf
