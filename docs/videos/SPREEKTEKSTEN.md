@@ -257,5 +257,9 @@ telefoon (video 4, alinea 2 en 3) en de authenticator-app (video 5) gebeuren
 buiten Tutti. Die stappen zijn nagetekend, en kunnen op een echt toestel iets
 anders heten of op een andere plek staan.
 
-Video 5 beschrijft de knop **Herstelcode gebruiken** en de herstelcodes op het
-profiel. Zet die video pas online als die wijziging is uitgerold.
+De video's staan in de app onder **Handleiding → Video's**, en bij het onderdeel
+waar ze over gaan. De bestanden staan in `frontend/public/uitleg/`: per video een
+mp4, de ondertitels (`.vtt`) en een voorbeeldplaatje (`.jpg`) met dezelfde naam.
+Welke video waar hoort, en voor welke rol, staat in
+`frontend/src/utils/uitlegvideos.ts`. Verandert een scherm dat in beeld komt, neem
+dan ook de video opnieuw op.

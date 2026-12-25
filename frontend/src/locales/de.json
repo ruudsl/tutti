@@ -3816,6 +3816,19 @@
     "noResults": "Keine Abschnitte für Ihre Suche gefunden.",
     "needHelp": "Weitere Hilfe benötigt?",
     "contactSupport": "Support kontaktieren",
+    "videos": {
+      "title": "Videos",
+      "login": "Zum ersten Mal anmelden",
+      "attendance": "Für Proben zu- oder absagen",
+      "sheetMusic": "Noten öffnen und mitnehmen",
+      "phone": "Tutti auf dem Handy einrichten",
+      "twoStep": "Das Konto zusätzlich schützen",
+      "adminStart": "Erste Schritte als Administrator",
+      "addMembers": "Mitglieder hinzufügen",
+      "uploadMusic": "Noten hochladen und bereitstellen",
+      "duration": "({{seconds}} Sekunden)",
+      "dutchOnly": "Die Videos sind auf Niederländisch gesprochen, mit niederländischen Untertiteln."
+    },
     "sections": {
       "gettingStarted": {
         "title": "Erste Schritte",
