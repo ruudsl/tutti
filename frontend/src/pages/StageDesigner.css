@@ -97,7 +97,7 @@
 .tool-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 .tool-icon {

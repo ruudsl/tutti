@@ -110,9 +110,8 @@ export function Avatar({
 
   const showImage = src && !imageError;
 
-  // Generate background color for initials
-  const backgroundColor = `hsl(${hue}, 45%, 55%)`;
-  const darkBackgroundColor = `hsl(${hue}, 35%, 40%)`;
+  // Bij 33% blijven witte letters in elke tint leesbaar (contrast 4,5 of meer).
+  const backgroundColor = `hsl(${hue}, 45%, 33%)`;
 
   const handleImageError = () => {
     setImageError(true);
@@ -156,13 +155,6 @@ export function Avatar({
       )}
 
       {status && <span className={`avatar-status avatar-status-${status}`} aria-label={getStatusLabel(status)} />}
-
-      {/* Dark mode background color override via CSS custom property */}
-      <style>{`
-        [data-theme="dark"] .avatar-${size}[style*="background-color: hsl(${hue}"] {
-          background-color: ${darkBackgroundColor} !important;
-        }
-      `}</style>
     </div>
   );
 }
@@ -228,7 +220,7 @@ export function AvatarGroup({ avatars, max = 4, size = 'sm', className = '' }: A
           style={{
             marginLeft: '-8px',
             backgroundColor: 'var(--text-muted)',
-            color: 'white',
+            color: 'var(--surface)',
             zIndex: 0,
             position: 'relative',
             fontSize: size === 'sm' ? '0.625rem' : undefined,

@@ -17,6 +17,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import type { TransferableTicket, TicketTransfer as TicketTransferType } from '../types';
+import { lettersOp } from '../utils/letterkleur';
 
 type TabType = 'transfer' | 'pending' | 'history';
 
@@ -186,7 +187,7 @@ export default function TicketTransferPage() {
         className="badge"
         style={{
           backgroundColor: colors[status] || 'var(--text-light)',
-          color: 'white',
+          color: lettersOp(colors[status] || 'var(--text-light)'),
         }}
       >
         {t(`ticketTransfer.status.${status}`)}
@@ -290,7 +291,10 @@ export default function TicketTransferPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <strong>{ticket.ticketType}</strong>
                       {ticket.hasPendingTransfer && (
-                        <span className="badge" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}
+                        >
                           {t('ticketTransfer.pendingTransfer')}
                         </span>
                       )}
@@ -491,7 +495,7 @@ export default function TicketTransferPage() {
         >
           {t('ticketTransfer.tabs.pending')}
           {pendingTransfers.length > 0 && (
-            <span className="badge ml-1" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+            <span className="badge ml-1" style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}>
               {pendingTransfers.length}
             </span>
           )}
@@ -676,7 +680,7 @@ export default function TicketTransferPage() {
             </button>
             <button
               className="btn"
-              style={{ backgroundColor: 'var(--danger)', color: 'white' }}
+              style={{ backgroundColor: 'var(--danger)', color: 'var(--op-danger)' }}
               onClick={() => cancelMutation.mutate(selectedTransfer.id)}
               disabled={cancelMutation.isPending}
             >

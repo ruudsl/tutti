@@ -57,7 +57,7 @@ export function RehearsalList({
                           <span
                             style={{
                               backgroundColor: 'var(--warning)',
-                              color: 'white',
+                              color: 'var(--op-warning)',
                               padding: '0.1rem 0.3rem',
                               borderRadius: 'var(--radius-sm)',
                               fontSize: '0.65rem',

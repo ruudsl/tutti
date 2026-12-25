@@ -16,6 +16,7 @@ import type {
   SeatHeatmapData,
   ScannedTicketsResponse,
 } from '../types';
+import { lettersOp } from '../utils/letterkleur';
 
 // CSS for counter animation
 const counterAnimationStyles = `
@@ -379,7 +380,7 @@ function StatusBadge({ status, t }: { status: string; t: (key: string) => string
       className="badge"
       style={{
         backgroundColor: colors[status] || 'var(--text-light)',
-        color: 'white',
+        color: lettersOp(colors[status] || 'var(--text-light)'),
         fontSize: '0.7rem',
       }}
     >

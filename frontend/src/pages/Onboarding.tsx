@@ -317,7 +317,7 @@ export default function Onboarding() {
               style={{
                 marginLeft: '0.5rem',
                 background: 'var(--warning)',
-                color: 'white',
+                color: 'var(--op-warning)',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
                 fontSize: '0.75rem',
@@ -337,7 +337,7 @@ export default function Onboarding() {
               style={{
                 marginLeft: '0.5rem',
                 background: 'var(--text-light)',
-                color: 'white',
+                color: 'var(--surface)',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
                 fontSize: '0.75rem',
@@ -537,7 +537,7 @@ export default function Onboarding() {
                             padding: '2px 6px',
                             fontSize: '12px',
                             background: 'var(--danger)',
-                            color: 'white',
+                            color: 'var(--op-danger)',
                           }}
                         >
                           ×

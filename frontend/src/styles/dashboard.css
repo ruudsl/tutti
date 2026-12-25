@@ -160,7 +160,7 @@
 
 .quick-action-btn:hover {
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
   border-color: var(--primary);
 }
 

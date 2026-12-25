@@ -16,6 +16,12 @@
   --warning: #fbbf24;
   --warning-light: rgba(251, 191, 36, 0.15);
   --info: #60a5fa;
+  --op-primary: #0c0e1a;
+  --op-secondary: #0c0e1a;
+  --op-success: #0c0e1a;
+  --op-danger: #0c0e1a;
+  --op-warning: #0c0e1a;
+  --op-info: #0c0e1a;
   --info-light: rgba(96, 165, 250, 0.15);
   --background: #0c0e1a;
   --surface: #161929;
@@ -31,6 +37,8 @@
   --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.35);
   --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.45), 0 24px 48px rgba(0, 0, 0, 0.4);
   --focus-ring: 0 0 0 3px rgba(129, 140, 248, 0.5);
+  /* Ook wat de browser zelf tekent: datumkiezers, keuzelijsten, schuifbalken. */
+  color-scheme: dark;
 }
 
 .dark-mode .alert-success {

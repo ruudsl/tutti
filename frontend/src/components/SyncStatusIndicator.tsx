@@ -87,7 +87,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
               top: '2px',
               right: '2px',
               background: 'var(--danger)',
-              color: 'white',
+              color: 'var(--op-danger)',
               borderRadius: '50%',
               width: '14px',
               height: '14px',

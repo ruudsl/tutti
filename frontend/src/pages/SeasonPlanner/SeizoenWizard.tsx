@@ -309,7 +309,12 @@ export function SeizoenWizard({
                   : index < currentStepIndex
                     ? 'var(--success)'
                     : 'var(--border)',
-              color: index <= currentStepIndex ? 'white' : 'inherit',
+              color:
+                index === currentStepIndex
+                  ? 'var(--op-primary)'
+                  : index < currentStepIndex
+                    ? 'var(--op-success)'
+                    : 'inherit',
               borderRadius: 'var(--radius-sm)',
               textAlign: 'center',
               cursor: index < currentStepIndex ? 'pointer' : 'default',

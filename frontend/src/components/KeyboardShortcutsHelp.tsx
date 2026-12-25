@@ -267,7 +267,7 @@ export function SequenceIndicator() {
           height: 1.75rem;
           padding: 0 0.5rem;
           background: var(--primary);
-          color: white;
+          color: var(--op-primary);
           border-radius: 0.25rem;
           font-family: inherit;
           font-size: 0.875rem;

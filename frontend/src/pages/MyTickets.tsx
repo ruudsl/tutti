@@ -9,6 +9,7 @@ import { Modal } from '../components/Modal';
 import TicketDisplay from '../components/TicketDisplay';
 import { SkeletonTable } from '../components/Skeleton';
 import type { Ticket } from '../types';
+import { lettersOp } from '../utils/letterkleur';
 
 export default function MyTickets() {
   const { t } = useTranslation();
@@ -74,7 +75,7 @@ export default function MyTickets() {
         className="badge"
         style={{
           backgroundColor: colors[status] || 'var(--text-light)',
-          color: 'white',
+          color: lettersOp(colors[status] || 'var(--text-light)'),
         }}
       >
         {t(`tickets.status.${status}`)}

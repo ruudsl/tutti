@@ -357,11 +357,17 @@ export default function GuestList() {
                     </td>
                     <td>
                       {entry.ticketsSent ? (
-                        <span className="badge" style={{ backgroundColor: 'var(--success)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--success)', color: 'var(--op-success)' }}
+                        >
                           {t('guestList.sent')}
                         </span>
                       ) : (
-                        <span className="badge" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}
+                        >
                           {t('guestList.pending')}
                         </span>
                       )}

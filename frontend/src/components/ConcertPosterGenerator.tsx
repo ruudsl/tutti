@@ -1086,7 +1086,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
         .template-btn.active {
           background: var(--primary);
           border-color: var(--primary);
-          color: white;
+          color: var(--op-primary);
         }
 
         .theme-swatches {
@@ -1149,7 +1149,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
 
         .btn-primary {
           background: var(--primary);
-          color: white;
+          color: var(--op-primary);
           border: none;
         }
 

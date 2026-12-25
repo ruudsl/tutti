@@ -40,6 +40,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Das dunkle Design ist überall gut lesbar.** Grauer Text ist heller, Eingabefelder zeigen keine schwarzen Buchstaben mehr auf Dunkelgrau, und Buchstaben auf farbigen Schaltflächen heben sich jetzt deutlich ab. Letzteres gilt auch, wenn Ihr Verein eigene Farben eingestellt hat.
 - **Der Server läuft mit Express 5.** An der Bedienung ändert sich nichts.
 - **Formulare sagen, was nicht stimmt.** Fehlt etwas oder ist ein Wert ungültig, sehen Sie, welche Prüfung fehlschlug, statt eines allgemeinen Serverfehlers.
 - **Fehlermeldungen erscheinen in Ihrer Sprache.** Der Server gab sie auf Niederländisch aus, an über hundert Stellen auf Englisch. Jede Meldung hat jetzt einen festen Code und einen englischen und deutschen Text, auch beim Kartenscanner.
@@ -58,6 +59,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Die nächtliche DSGVO-Bereinigung kann um Mitternacht laufen.** `GDPR_CLEANUP_HOUR=0` wurde als 3 Uhr gelesen.
 - **Der Offline-Speicher zeigt Ihre gespeicherten Noten.** Die Liste blieb leer, und **Alles löschen** ließ die Noten stehen. Der Bereich steht jetzt auch im Profil, sodass auch Mitglieder ihn erreichen.
 - **Fehlende Rahmen und Hintergründe sind wieder da.** An etwa fünfzig Stellen verwies die Gestaltung auf eine Farbe, die es nicht gab. Am deutlichsten sieht man es auf der Seite, auf der Besucher Karten kaufen.
+- **Sichern und Wiederherstellen funktionieren mit Docker.** `backup.sh --docker` brach mit einem Fehler ab. `restore.sh --docker` konnte Uploads löschen und trotzdem Erfolg melden; jetzt bleibt die alte Datenbank daneben stehen, und das Backend startet immer wieder.
 - **Uploads über 1 MB funktionieren in der Docker-Umgebung ohne Traefik**, und `.env.example` funktioniert unverändert mit `docker compose`.
 - **Kleinigkeit:** Push-Benachrichtigungen zeigen das Symbol der App.
 - **Der Download eines Plakats enthält das ganze Plakat.** Auf dem Bild war nur ein Viertel zu sehen. Die PDF-Schaltfläche liefert jetzt auch wirklich ein PDF; bisher kam ein PNG heraus.

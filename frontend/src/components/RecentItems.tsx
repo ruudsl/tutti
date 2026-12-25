@@ -276,7 +276,7 @@ export const RecentItems = memo(function RecentItems({ limit = 10 }: RecentItems
 
         .recent-items-tab.active {
           background-color: var(--primary);
-          color: white;
+          color: var(--op-primary);
         }
 
         .recent-items-tab:focus-visible {

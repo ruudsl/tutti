@@ -7,6 +7,7 @@ import type { SeatingSection } from '../types';
 import type { BezettingsLid } from '../api';
 import { SkeletonTable } from '../components/Skeleton';
 import { Stapeltabel } from '../components/Stapeltabel';
+import { lettersOp } from '../utils/letterkleur';
 
 interface SectionOccupancy {
   section: SeatingSection;
@@ -260,7 +261,7 @@ export default function Occupancy() {
                         className="badge"
                         style={{
                           backgroundColor: getStatusColor(data.assigned, data.potential),
-                          color: 'white',
+                          color: lettersOp(getStatusColor(data.assigned, data.potential)),
                         }}
                       >
                         {getStatusLabel(data.assigned, data.potential)}

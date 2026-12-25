@@ -7,19 +7,22 @@ const STORAGE_KEY = 'harmonie-dark-mode';
 // Inline color overrides for dark mode. These have to be applied as inline
 // styles on <html> to beat the inline styles set by useTheme (which has higher
 // specificity than any class or attribute selector).
-const DARK_VARS: Record<string, string> = {
-  '--background': '#0f172a',
-  '--surface': '#1e293b',
-  '--surface-hover': '#334155',
-  '--text': '#f1f5f9',
-  '--text-light': '#94a3b8',
-  '--text-muted': '#64748b',
-  '--border': '#334155',
-  '--border-strong': '#475569',
-  '--shadow': '0 1px 3px rgba(0, 0, 0, 0.3)',
-  '--shadow-md': '0 4px 6px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.15)',
-  '--shadow-lg': '0 4px 6px rgba(0, 0, 0, 0.4)',
-  '--shadow-xl': '0 10px 25px rgba(0, 0, 0, 0.35)',
+//
+// De waarden komen uit styles/donker.css en een test houdt ze gelijk: een
+// afwijkende lijst hier wint het altijd van het stijlblad.
+export const DARK_VARS: Record<string, string> = {
+  '--background': '#0c0e1a',
+  '--surface': '#161929',
+  '--surface-hover': '#1f2336',
+  '--text': '#eef0f8',
+  '--text-light': '#c3c7d9',
+  '--text-muted': '#9aa0b8',
+  '--border': '#272b40',
+  '--border-strong': '#3a3f5c',
+  '--shadow': '0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3)',
+  '--shadow-md': '0 2px 4px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.3)',
+  '--shadow-lg': '0 4px 8px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.35)',
+  '--shadow-xl': '0 8px 16px rgba(0, 0, 0, 0.45), 0 24px 48px rgba(0, 0, 0, 0.4)',
 };
 
 function applyDarkInlineVars(root: HTMLElement) {

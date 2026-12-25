@@ -325,7 +325,7 @@ export default function EntraSync() {
               style={{
                 marginLeft: '0.5rem',
                 background: 'var(--warning)',
-                color: 'white',
+                color: 'var(--op-warning)',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
                 fontSize: '0.75rem',
@@ -501,7 +501,7 @@ export default function EntraSync() {
                                   <span
                                     style={{
                                       background: 'var(--success)',
-                                      color: 'white',
+                                      color: 'var(--op-success)',
                                       borderRadius: '0.25rem',
                                       padding: '0.1rem 0.4rem',
                                       fontSize: '0.7rem',

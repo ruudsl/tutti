@@ -13,6 +13,7 @@ import { getErrorMessage } from '../utils/errors';
 import type { TicketSaleOrder, PaymentDetails, Concert } from '../types';
 import { useConcerts } from '../hooks/useConcerts';
 import { Stapeltabel } from '../components/Stapeltabel';
+import { lettersOp } from '../utils/letterkleur';
 
 export default function TicketSales() {
   const { t } = useTranslation();
@@ -103,7 +104,7 @@ export default function TicketSales() {
         className="badge"
         style={{
           backgroundColor: colors[status] || 'var(--text-light)',
-          color: 'white',
+          color: lettersOp(colors[status] || 'var(--text-light)'),
         }}
       >
         {t(`tickets.status.${status}`)}

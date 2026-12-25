@@ -700,7 +700,7 @@ export function SetlistBuilder({
           border: none;
           padding: 6px;
           cursor: pointer;
-          color: white;
+          color: var(--op-primary);
           border-radius: 4px;
           transition: all 0.2s;
           flex-shrink: 0;
@@ -728,7 +728,7 @@ export function SetlistBuilder({
 
         .btn-primary {
           background: var(--primary);
-          color: white;
+          color: var(--op-primary);
           border: none;
         }
 

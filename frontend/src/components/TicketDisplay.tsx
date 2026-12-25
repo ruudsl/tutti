@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getTicketByCode } from '../api';
 import type { Ticket } from '../types';
 import { showError } from '../utils/toast';
+import { lettersOp } from '../utils/letterkleur';
 
 /**
  * Ontsnap een waarde voor het afdrukvenster. Dat venster wordt met
@@ -346,7 +347,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
               className="badge"
               style={{
                 backgroundColor: getStatusColor(ticket.status),
-                color: 'white',
+                color: lettersOp(getStatusColor(ticket.status)),
               }}
             >
               {t(`tickets.status.${ticket.status}`)}

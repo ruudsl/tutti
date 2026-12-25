@@ -127,6 +127,17 @@ describe('useTheme - toepassen', () => {
     expect(html().style.getPropertyValue('--border')).toBe('#dddddd');
   });
 
+  it('kiest bij een eigen kleur letters die erop te lezen zijn', () => {
+    const { result } = renderHook(() => useTheme());
+
+    act(() => result.current.applyTheme({ primaryColor: '#1a2b3c', warningColor: '#ffe066' }));
+    expect(html().style.getPropertyValue('--op-primary')).toBe('#ffffff');
+    expect(html().style.getPropertyValue('--op-warning')).toBe('#0c0e1a');
+
+    act(() => result.current.applyTheme(null));
+    expect(html().style.getPropertyValue('--op-primary')).toBe('');
+  });
+
   it('rekent de focusrand uit op basis van de hoofdkleur', () => {
     const { result } = renderHook(() => useTheme());
 

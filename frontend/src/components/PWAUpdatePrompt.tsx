@@ -85,7 +85,7 @@ export function PWAUpdatePrompt() {
             borderRadius: 'var(--radius-sm)',
             border: 'none',
             backgroundColor: 'var(--primary)',
-            color: '#fff',
+            color: 'var(--op-primary)',
             cursor: 'pointer',
             fontSize: '0.875rem',
             fontWeight: 500,

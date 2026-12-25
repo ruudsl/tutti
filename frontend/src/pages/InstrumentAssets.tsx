@@ -973,7 +973,7 @@ export default function InstrumentAssets() {
             gap: '0.5rem',
             padding: '0.5rem 1rem',
             backgroundColor: 'var(--primary)',
-            color: 'white',
+            color: 'var(--op-primary)',
             border: 'none',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
@@ -1002,7 +1002,7 @@ export default function InstrumentAssets() {
             padding: '0.5rem 1rem',
             border: 'none',
             background: activeTab === 'assets' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'assets' ? 'white' : 'var(--text)',
+            color: activeTab === 'assets' ? 'var(--op-primary)' : 'var(--text)',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
           }}
@@ -1016,7 +1016,7 @@ export default function InstrumentAssets() {
             padding: '0.5rem 1rem',
             border: 'none',
             background: activeTab === 'maintenance' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'maintenance' ? 'white' : 'var(--text)',
+            color: activeTab === 'maintenance' ? 'var(--op-primary)' : 'var(--text)',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
           }}
@@ -1029,7 +1029,7 @@ export default function InstrumentAssets() {
                 marginLeft: '0.5rem',
                 padding: '0.125rem 0.375rem',
                 backgroundColor: 'var(--warning)',
-                color: 'white',
+                color: 'var(--op-warning)',
                 borderRadius: '9999px',
                 fontSize: 'var(--font-size-xs)',
               }}

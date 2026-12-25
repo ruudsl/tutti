@@ -424,7 +424,7 @@ export function TitleMetaModal({
                   alignItems: 'center',
                   padding: '0.25rem 0.5rem',
                   background: titleMetaForm.genreIds.includes(genre.id) ? 'var(--primary)' : 'var(--background)',
-                  color: titleMetaForm.genreIds.includes(genre.id) ? 'white' : 'inherit',
+                  color: titleMetaForm.genreIds.includes(genre.id) ? 'var(--op-primary)' : 'inherit',
                   borderRadius: '0.25rem',
                   cursor: 'pointer',
                   fontSize: '0.875rem',

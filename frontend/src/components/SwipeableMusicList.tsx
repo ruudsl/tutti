@@ -426,7 +426,7 @@ const styles: Record<string, CSSProperties> = {
     width: '100%',
     padding: '0.75rem',
     backgroundColor: 'var(--primary, #3b82f6)',
-    color: 'white',
+    color: 'var(--op-primary)',
     border: 'none',
     borderRadius: '0.5rem',
     fontSize: '0.875rem',

@@ -843,6 +843,9 @@
 .bg-blue-600 {
   background-color: var(--primary);
 }
+.bg-blue-600.text-white {
+  color: var(--op-primary);
+}
 .bg-success {
   background-color: var(--success-light);
 }
@@ -986,12 +989,12 @@
 }
 .btn-error {
   background-color: var(--danger);
-  color: white;
+  color: var(--op-danger);
   border-color: var(--danger);
 }
 .btn-warning {
   background-color: var(--warning);
-  color: white;
+  color: var(--op-warning);
   border-color: var(--warning);
 }
 .btn-link {

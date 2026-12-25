@@ -18,6 +18,13 @@
   --warning: #f59e0b;
   --warning-light: rgba(245, 158, 11, 0.1);
   --info: #3b82f6;
+  /* Letters op een vlak in de kleur hierboven. Wit is op groen en geel niet te lezen. */
+  --op-primary: #ffffff;
+  --op-secondary: #ffffff;
+  --op-success: #0c0e1a;
+  --op-danger: #ffffff;
+  --op-warning: #0c0e1a;
+  --op-info: #ffffff;
   --info-light: rgba(59, 130, 246, 0.1);
 
   /* --- Surfaces --- */
@@ -106,6 +113,17 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+/* Velden zonder eigen klasse volgen het thema. Anders tekent de browser zwarte
+ * letters, ook op het donkere vlak dat een veld van ons krijgt. :where weegt
+ * niets, dus elke klasse wint hiervan. */
+:where(input, select, textarea) {
+  color: var(--text);
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) {
+  background-color: var(--surface);
 }
 
 /* Screen reader only - visually hidden but accessible */
@@ -203,7 +221,7 @@ textarea[aria-invalid='true'] {
   z-index: 9999;
   padding: 0.75rem 1.5rem;
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
   text-decoration: none;
   border-radius: 0 0 0.5rem 0.5rem;
   font-weight: 600;

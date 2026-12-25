@@ -206,7 +206,7 @@ export default function Availability() {
                 padding: '0.5rem 1rem',
                 border: 'none',
                 background: viewMode === 'my' ? 'var(--primary)' : 'transparent',
-                color: viewMode === 'my' ? 'white' : 'inherit',
+                color: viewMode === 'my' ? 'var(--op-primary)' : 'inherit',
                 cursor: 'pointer',
               }}
             >
@@ -218,7 +218,7 @@ export default function Availability() {
                 padding: '0.5rem 1rem',
                 border: 'none',
                 background: viewMode === 'team' ? 'var(--primary)' : 'transparent',
-                color: viewMode === 'team' ? 'white' : 'inherit',
+                color: viewMode === 'team' ? 'var(--op-primary)' : 'inherit',
                 cursor: 'pointer',
               }}
             >
@@ -255,21 +255,21 @@ export default function Availability() {
                 <span style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('availability.bulkSet')}:</span>
                 <button
                   className="btn btn-sm"
-                  style={{ backgroundColor: 'var(--success)', color: 'white' }}
+                  style={{ backgroundColor: 'var(--success)', color: 'var(--op-success)' }}
                   onClick={() => handleBulkSet('available')}
                 >
                   {t('availability.statuses.available')}
                 </button>
                 <button
                   className="btn btn-sm"
-                  style={{ backgroundColor: 'var(--warning, orange)', color: 'white' }}
+                  style={{ backgroundColor: 'var(--warning, orange)', color: 'var(--op-warning)' }}
                   onClick={() => handleBulkSet('maybe')}
                 >
                   {t('availability.statuses.maybe')}
                 </button>
                 <button
                   className="btn btn-sm"
-                  style={{ backgroundColor: 'var(--danger)', color: 'white' }}
+                  style={{ backgroundColor: 'var(--danger)', color: 'var(--op-danger)' }}
                   onClick={() => handleBulkSet('unavailable')}
                 >
                   {t('availability.statuses.unavailable')}
@@ -364,7 +364,7 @@ export default function Availability() {
                               cursor: 'pointer',
                               fontSize: '0.75rem',
                               backgroundColor: entry?.status === 'available' ? 'var(--success)' : 'var(--border)',
-                              color: entry?.status === 'available' ? 'white' : 'var(--text-light)',
+                              color: entry?.status === 'available' ? 'var(--op-success)' : 'var(--text-light)',
                             }}
                             title={t('availability.statuses.available')}
                           >
@@ -380,7 +380,7 @@ export default function Availability() {
                               cursor: 'pointer',
                               fontSize: '0.75rem',
                               backgroundColor: entry?.status === 'maybe' ? 'var(--warning, orange)' : 'var(--border)',
-                              color: entry?.status === 'maybe' ? 'white' : 'var(--text-light)',
+                              color: entry?.status === 'maybe' ? 'var(--op-warning)' : 'var(--text-light)',
                             }}
                             title={t('availability.statuses.maybe')}
                           >
@@ -396,7 +396,7 @@ export default function Availability() {
                               cursor: 'pointer',
                               fontSize: '0.75rem',
                               backgroundColor: entry?.status === 'unavailable' ? 'var(--danger)' : 'var(--border)',
-                              color: entry?.status === 'unavailable' ? 'white' : 'var(--text-light)',
+                              color: entry?.status === 'unavailable' ? 'var(--op-danger)' : 'var(--text-light)',
                             }}
                             title={t('availability.statuses.unavailable')}
                           >

@@ -17,9 +17,14 @@ function getHeatmapColor(rate: number): string {
   return 'var(--border)';
 }
 
-function getHeatmapOpacity(rate: number, maxRate: number): number {
-  if (rate === 0 || maxRate === 0) return 0.3;
-  return 0.4 + (rate / maxRate) * 0.6;
+/**
+ * De kleur, sterker naarmate de opkomst hoger is, gemengd met de achtergrond.
+ * Hooguit de helft kleur, zodat de gewone letterkleur er in elk thema op te
+ * lezen is.
+ */
+function getHeatmapBackground(rate: number, maxRate: number): string {
+  const aandeel = rate === 0 || maxRate === 0 ? 30 : Math.round(15 + (rate / maxRate) * 30);
+  return `color-mix(in srgb, ${getHeatmapColor(rate)} ${aandeel}%, var(--surface))`;
 }
 
 export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
@@ -65,8 +70,7 @@ export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
             style={{
               aspectRatio: '1',
               borderRadius: '8px',
-              backgroundColor: getHeatmapColor(day.attendanceRate),
-              opacity: getHeatmapOpacity(day.attendanceRate, maxRate),
+              backgroundColor: getHeatmapBackground(day.attendanceRate, maxRate),
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -80,8 +84,7 @@ export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
               style={{
                 fontWeight: 'bold',
                 fontSize: '0.75rem',
-                color: 'white',
-                textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                color: 'var(--text)',
               }}
             >
               {day.name}
@@ -92,8 +95,7 @@ export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
                   style={{
                     fontSize: '1.1rem',
                     fontWeight: 'bold',
-                    color: 'white',
-                    textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                    color: 'var(--text)',
                     marginTop: '4px',
                   }}
                 >
@@ -102,8 +104,7 @@ export function DayOfWeekHeatmap({ data }: DayOfWeekHeatmapProps) {
                 <div
                   style={{
                     fontSize: '0.65rem',
-                    color: 'rgba(255,255,255,0.8)',
-                    textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                    color: 'var(--text)',
                   }}
                 >
                   {day.rehearsalCount}x

@@ -378,7 +378,7 @@ export default function HealthDashboard() {
 
                 .badge-success {
                     background-color: var(--success);
-                    color: white;
+                    color: var(--op-success);
                 }
 
                 .badge-warning {
@@ -388,7 +388,7 @@ export default function HealthDashboard() {
 
                 .badge-danger {
                     background-color: var(--danger);
-                    color: white;
+                    color: var(--op-danger);
                 }
 
                 .badge {

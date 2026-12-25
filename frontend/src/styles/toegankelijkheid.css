@@ -218,22 +218,22 @@ a:hover {
 
 .badge-success {
   background-color: var(--success);
-  color: white;
+  color: var(--op-success);
 }
 
 .badge-warning {
   background-color: var(--warning);
-  color: #1a1a1a; /* Dark text for better contrast */
+  color: var(--op-warning); /* Dark text for better contrast */
 }
 
 .badge-danger {
   background-color: var(--danger);
-  color: white;
+  color: var(--op-danger);
 }
 
 .badge-info {
   background-color: var(--info);
-  color: white;
+  color: var(--op-info);
 }
 
 /* ====== Bottom Sheet Styles ====== */

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ThemeSettings } from '../types';
+import { lettersOpHex } from '../utils/letterkleur';
 
 const FONT_FAMILIES: Record<string, string> = {
   system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif",
@@ -49,6 +50,11 @@ export function useTheme() {
         '--success',
         '--danger',
         '--warning',
+        '--op-primary',
+        '--op-secondary',
+        '--op-success',
+        '--op-danger',
+        '--op-warning',
         '--background',
         '--surface',
         '--text',
@@ -68,13 +74,19 @@ export function useTheme() {
       return;
     }
 
+    // Een eigen kleur kan licht of donker zijn; de letters erop rekenen we uit.
+    const zetVlakkleur = (naam: string, kleur: string) => {
+      root.style.setProperty(`--${naam}`, kleur);
+      root.style.setProperty(`--op-${naam}`, lettersOpHex(kleur));
+    };
+
     // Colors
-    if (t.primaryColor) root.style.setProperty('--primary', t.primaryColor);
+    if (t.primaryColor) zetVlakkleur('primary', t.primaryColor);
     if (t.primaryDarkColor) root.style.setProperty('--primary-dark', t.primaryDarkColor);
-    if (t.secondaryColor) root.style.setProperty('--secondary', t.secondaryColor);
-    if (t.successColor) root.style.setProperty('--success', t.successColor);
-    if (t.dangerColor) root.style.setProperty('--danger', t.dangerColor);
-    if (t.warningColor) root.style.setProperty('--warning', t.warningColor);
+    if (t.secondaryColor) zetVlakkleur('secondary', t.secondaryColor);
+    if (t.successColor) zetVlakkleur('success', t.successColor);
+    if (t.dangerColor) zetVlakkleur('danger', t.dangerColor);
+    if (t.warningColor) zetVlakkleur('warning', t.warningColor);
     if (t.backgroundColor) root.style.setProperty('--background', t.backgroundColor);
     if (t.surfaceColor) root.style.setProperty('--surface', t.surfaceColor);
     if (t.textColor) root.style.setProperty('--text', t.textColor);

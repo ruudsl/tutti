@@ -1320,7 +1320,7 @@ const styles: Record<string, React.CSSProperties> = {
   addButton: {
     padding: '0.375rem 0.75rem',
     backgroundColor: 'var(--primary, #3b82f6)',
-    color: 'white',
+    color: 'var(--op-primary)',
     border: 'none',
     borderRadius: '0.375rem',
     fontSize: '0.8125rem',

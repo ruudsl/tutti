@@ -40,6 +40,7 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **The dark theme is easy to read everywhere.** Grey text is lighter, input fields no longer show black letters on dark grey, and letters on coloured buttons now stand out clearly. That last part also holds when your association has set its own colours.
 - **The server runs on Express 5.** This does not change how the app works.
 - **Forms say what is wrong.** If something is missing or invalid, you see which check failed instead of a general server error.
 - **Error messages appear in your own language.** The server gave them in Dutch, and in over a hundred places in English. Every message now has a fixed code and an English and a German text, including in the ticket scanner.
@@ -58,6 +59,7 @@ All notable changes to this application are documented here.
 - **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
 - **Offline storage shows the sheet music you saved.** The list stayed empty, and **Clear all** left the sheet music in place. The section is now on your profile too, so members can reach it.
 - **Missing borders and backgrounds are back.** In some fifty places the styling pointed to a colour that did not exist. You notice it most on the page where visitors buy tickets.
+- **Backup and restore work with Docker.** `backup.sh --docker` stopped with an error. `restore.sh --docker` could delete uploads and still report success; now the old database is kept next to the new one and the backend always starts again.
 - **Uploads over 1 MB work in the Docker setup without Traefik**, and `.env.example` works with `docker compose` as it is.
 - **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
 - **Downloading a poster gives you the whole poster.** The image showed only a quarter of it. The PDF button now really gives a PDF; it used to give a PNG.

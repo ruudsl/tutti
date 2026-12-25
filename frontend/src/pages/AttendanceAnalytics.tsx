@@ -399,7 +399,7 @@ export default function AttendanceAnalytics() {
                           height: '24px',
                           borderRadius: '50%',
                           backgroundColor: index < 3 ? 'var(--warning)' : 'var(--border)',
-                          color: index < 3 ? 'white' : 'var(--text-muted)',
+                          color: index < 3 ? 'var(--op-warning)' : 'var(--text-muted)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',

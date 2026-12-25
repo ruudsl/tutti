@@ -48,7 +48,7 @@
 .session-current-badge {
   display: inline-block;
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
@@ -103,7 +103,7 @@
   left: 50%;
   transform: translateX(-50%);
   background: var(--warning);
-  color: white;
+  color: var(--op-warning);
   padding: 0.5rem 1rem;
   border-radius: var(--radius);
   font-size: 0.875rem;
