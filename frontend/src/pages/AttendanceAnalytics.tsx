@@ -143,6 +143,7 @@ export default function AttendanceAnalytics() {
                 <span
                   style={{
                     fontSize: '0.5em',
+                    display: 'inline-block',
                     marginLeft: '0.5rem',
                     color: overview.trend > 0 ? 'var(--success)' : 'var(--danger)',
                   }}
@@ -165,7 +166,7 @@ export default function AttendanceAnalytics() {
         </div>
         <div className="card">
           <div className="card-body stat-inline">
-            <div className="stat-number" style={{ color: 'var(--primary)' }}>
+            <div className="stat-number" style={{ color: 'var(--primary)', fontSize: '1.375rem' }}>
               {bestSection?.instrument || '-'}
             </div>
             <div className="stat-label">

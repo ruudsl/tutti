@@ -1123,7 +1123,8 @@ router.get(
       params.push(orchestraId);
     }
 
-    // Get overall attendance stats for last 6 months
+    // De opkomst van de laatste zes maanden. Tot en met vandaag, zoals overal in
+    // deze cijfers: een aanmelding voor een repetitie die nog komt is geen opkomst.
     const overallStats = db
       .prepare(
         `
@@ -1138,7 +1139,7 @@ router.get(
         ELSE 0 END as avg_attendance_rate
     FROM rehearsal_attendance a
     JOIN rehearsals r ON a.rehearsal_id = r.id
-    WHERE r.association_id = ? AND r.date >= date('now', '-6 months')${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND r.date <= date('now')${orchestraFilter}
   `,
       )
       .get(...params) as any;
@@ -1150,10 +1151,10 @@ router.get(
     SELECT
       CASE WHEN COUNT(CASE WHEN a.status IN ('accepted', 'declined') THEN 1 END) > 0
         THEN COUNT(CASE WHEN a.status = 'accepted' THEN 1 END) * 100.0 / COUNT(CASE WHEN a.status IN ('accepted', 'declined') THEN 1 END)
-        ELSE 0 END as rate
+        END as rate
     FROM rehearsal_attendance a
     JOIN rehearsals r ON a.rehearsal_id = r.id
-    WHERE r.association_id = ? AND r.date >= date('now', 'start of month')${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', 'start of month') AND r.date <= date('now')${orchestraFilter}
   `,
       )
       .get(...params) as any;
@@ -1166,7 +1167,7 @@ router.get(
     SELECT
       CASE WHEN COUNT(CASE WHEN a.status IN ('accepted', 'declined') THEN 1 END) > 0
         THEN COUNT(CASE WHEN a.status = 'accepted' THEN 1 END) * 100.0 / COUNT(CASE WHEN a.status IN ('accepted', 'declined') THEN 1 END)
-        ELSE 0 END as rate
+        END as rate
     FROM rehearsal_attendance a
     JOIN rehearsals r ON a.rehearsal_id = r.id
     WHERE r.association_id = ?
@@ -1184,7 +1185,11 @@ router.get(
       declinedCount: overallStats.declined_count || 0,
       currentMonthRate: Math.round((currentMonthStats?.rate || 0) * 10) / 10,
       previousMonthRate: Math.round((previousMonthStats?.rate || 0) * 10) / 10,
-      trend: Math.round(((currentMonthStats?.rate || 0) - (previousMonthStats?.rate || 0)) * 10) / 10,
+      // Een maand zonder reacties is geen 0%: dan valt er niets te vergelijken.
+      trend:
+        currentMonthStats?.rate == null || previousMonthStats?.rate == null
+          ? 0
+          : Math.round((currentMonthStats.rate - previousMonthStats.rate) * 10) / 10,
     };
 
     res.json(overview);
@@ -1244,7 +1249,7 @@ router.get(
       COUNT(DISTINCT r.id) as total_rehearsals
     FROM rehearsals r
     LEFT JOIN rehearsal_attendance a ON r.id = a.rehearsal_id
-    WHERE r.association_id = ? AND r.date >= date('now', '-' || ? || ' months')${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-' || ? || ' months') AND r.date <= date('now')${orchestraFilter}
     GROUP BY strftime('%Y-%m', r.date)
     ORDER BY month
   `,
@@ -1312,7 +1317,7 @@ router.get(
     JOIN user_instruments ui ON u.id = ui.user_id
     JOIN instruments i ON ui.instrument_id = i.id
     JOIN rehearsals r ON a.rehearsal_id = r.id
-    WHERE r.association_id = ? AND r.date >= date('now', '-6 months')${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND r.date <= date('now')${orchestraFilter}
     GROUP BY i.id
     HAVING total_responses > 0
     ORDER BY attendance_rate ASC
@@ -1403,7 +1408,7 @@ router.get(
     FROM users u
     JOIN rehearsal_attendance a ON u.id = a.user_id
     JOIN rehearsals r ON a.rehearsal_id = r.id
-    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND u.status = 'active'${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND r.date <= date('now') AND u.status = 'active'${orchestraFilter}
     GROUP BY u.id
     HAVING total_count > 0
     ${orderClause}
@@ -1472,7 +1477,7 @@ router.get(
           ELSE NULL END as recent_rate
       FROM rehearsal_attendance a
       JOIN rehearsals r ON a.rehearsal_id = r.id
-      WHERE r.association_id = ? AND r.date >= date('now', '-2 months')${orchestraFilter}
+      WHERE r.association_id = ? AND r.date >= date('now', '-2 months') AND r.date <= date('now')${orchestraFilter}
       GROUP BY a.user_id
     ),
     previous AS (
@@ -1629,9 +1634,9 @@ router.get(
       -- leeg, waarna de rij in COUNT() gewoon meetelt. Afmeldingen van jaren
       -- terug drukten zo het gemiddelde van vandaag. De LEFT JOIN zelf blijft
       -- staan: leden zonder aanwezigheid moeten in member_count meetellen.
-      CASE WHEN COUNT(CASE WHEN a.status IN ('accepted', 'declined') AND r.date >= date('now', '-3 months') THEN 1 END) > 0
-        THEN COUNT(CASE WHEN a.status = 'accepted' AND r.date >= date('now', '-3 months') THEN 1 END) * 100.0
-             / COUNT(CASE WHEN a.status IN ('accepted', 'declined') AND r.date >= date('now', '-3 months') THEN 1 END)
+      CASE WHEN COUNT(CASE WHEN a.status IN ('accepted', 'declined') AND r.date BETWEEN date('now', '-3 months') AND date('now') THEN 1 END) > 0
+        THEN COUNT(CASE WHEN a.status = 'accepted' AND r.date BETWEEN date('now', '-3 months') AND date('now') THEN 1 END) * 100.0
+             / COUNT(CASE WHEN a.status IN ('accepted', 'declined') AND r.date BETWEEN date('now', '-3 months') AND date('now') THEN 1 END)
         ELSE 0 END as avg_rate
     FROM users u
     JOIN user_instruments ui ON u.id = ui.user_id
@@ -1720,7 +1725,7 @@ router.get(
         ELSE 0 END as attendance_rate
     FROM rehearsals r
     LEFT JOIN rehearsal_attendance a ON r.id = a.rehearsal_id
-    WHERE r.association_id = ? AND r.date >= date('now', '-12 months')${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-12 months') AND r.date <= date('now')${orchestraFilter}
     GROUP BY strftime('%w', r.date)
     ORDER BY day_of_week
   `,
@@ -1795,7 +1800,7 @@ router.get(
     FROM users u
     JOIN rehearsal_attendance a ON u.id = a.user_id
     JOIN rehearsals r ON a.rehearsal_id = r.id
-    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND u.status = 'active'${orchestraFilter}
+    WHERE r.association_id = ? AND r.date >= date('now', '-6 months') AND r.date <= date('now') AND u.status = 'active'${orchestraFilter}
     GROUP BY u.id
     HAVING total_count >= 5
     ORDER BY attendance_rate DESC, present_count DESC

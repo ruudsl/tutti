@@ -52,6 +52,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Die Anwesenheitsanalyse zählt nur Proben, die stattgefunden haben.** Zusagen für kommende Proben zählten als Anwesenheit, und ein Monat ohne Rückmeldungen zählte als 0 %.
 - **Abmelden löscht jetzt alles, was der Browser gespeichert hatte.** Auf einem gemeinsam genutzten Tablet konnte die nächste Person bei langsamem Internet noch fremde Daten sehen. Offline gespeicherte Noten speichern Sie nach dem Anmelden erneut.
 - **Was Sie löschen, ist sofort weg.** Ein gelöschtes Genre oder Instrument blieb bis zu fünf Minuten in der Liste.
 - **Musikzeichen sind auf jedem Bildschirm gleich groß.** Ein _ff_ oder Atemzeichen war auf einem scharfen Handy oder Tablet zwei- bis dreimal kleiner als auf einem Computer, Pfeilspitzen ebenso. Bereits gesetzte Zeichen werden auf solchen Bildschirmen also größer.

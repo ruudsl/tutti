@@ -52,6 +52,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **De aanwezigheidsanalyse telt alleen repetities die zijn geweest.** Aanmeldingen voor komende repetities telden mee als opkomst, en een maand zonder reacties telde als 0%.
 - **Uitloggen wist nu alles wat de browser bewaarde.** Op een gedeelde tablet kon de volgende bij traag internet nog gegevens van een ander zien. Bladmuziek die je offline had bewaard, zet je na het inloggen opnieuw klaar.
 - **Wat je verwijdert, is meteen weg.** Een verwijderd genre of instrument bleef tot vijf minuten in de lijst staan.
 - **Muziektekens zijn op elk scherm even groot.** Een _ff_ of ademteken stond op een scherpe telefoon of tablet twee tot drie keer zo klein als op een computer, en pijlpunten ook. Tekens die je al had geplaatst, worden op zulke schermen dus groter.
