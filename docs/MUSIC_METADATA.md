@@ -39,11 +39,13 @@ MusicXML is de standaard voor uitwisseling van muzieknotatie. Tutti ondersteunt 
 
 #### Part List (`<part-list>`)
 
-| Element                           | Beschrijving       | Database veld                  |
-| --------------------------------- | ------------------ | ------------------------------ |
-| `<score-part><part-name>`         | Naam van de partij | `music_metadata.parts` (JSONB) |
-| `<score-part><part-abbreviation>` | Afkorting          | `music_metadata.parts` (JSONB) |
-| `<score-instrument>`              | Instrument details | `music_metadata.parts` (JSONB) |
+| Element                           | Beschrijving       | Database veld                 |
+| --------------------------------- | ------------------ | ----------------------------- |
+| `<score-part><part-name>`         | Naam van de partij | `music_metadata.parts` (JSON) |
+| `<score-part><part-abbreviation>` | Afkorting          | `music_metadata.parts` (JSON) |
+| `<score-instrument>`              | Instrument details | `music_metadata.parts` (JSON) |
+
+Bij een upload worden componist en arrangeur alleen ingevuld als ze bij de titel nog leeg zijn; de titel zelf verandert niet. `<work-title>` wordt alleen als titel gebruikt wanneer de batch-import met `--create` een nieuwe titel aanmaakt. Een gecomprimeerd bestand (`.mxl`) wordt geweigerd: upload een ongecomprimeerd `.xml` of `.musicxml` bestand van hooguit 10 MB.
 
 ### Voorbeeld MusicXML header
 
@@ -97,6 +99,8 @@ Tutti importeert **alleen metadata**, niet de muzieknotatie zelf. De volgende el
 
 JSKOS (JSON for Knowledge Organization Systems) is een JSON-LD formaat voor thesauri en classificatiesystemen. Tutti gebruikt JSKOS voor gestandaardiseerde vocabularies.
 
+De begrippen komen uit een vaste lijst (`backend/src/database/seeds/vocabularySeeds.ts`) die bij het opstarten in `vocabulary_cache` wordt gezet. Tutti bevraagt geen externe JSKOS-diensten.
+
 ### Ondersteunde vocabularies
 
 #### 1. Instrumenten (IAML Medium of Performance)
@@ -105,7 +109,7 @@ Gebaseerd op de UNIMARC codes voor muziekinstrumenten.
 
 ```json
 {
-  "uri": "http://iflastandards.info/ns/unimarc/terms/mop/sca",
+  "uri": "http://iflastandards.info/ns/unimarc/terms/mop/sac",
   "prefLabel": {
     "en": "Flute",
     "nl": "Fluit",
@@ -162,7 +166,7 @@ Voor muziekgenres en vormen.
 
 #### 3. Componisten (GND - Gemeinsame Normdatei)
 
-Duitse nationale autoriteitsbestand, ook voor internationale componisten.
+Duitse nationale autoriteitsbestand, ook voor internationale componisten. Het type `composer` bestaat in `vocabulary_cache`, maar er worden nog geen componisten geladen.
 
 ```json
 {
@@ -223,10 +227,10 @@ CREATE TABLE music_metadata (
 
     -- Encoding info
     encoding_software TEXT,
-    encoding_date DATE,
+    encoding_date TEXT,
 
-    -- Structured data (JSONB)
-    parts JSONB,                -- Instrumentation from part-list
+    -- Structured data (JSON in TEXT)
+    parts TEXT,                 -- Instrumentation from part-list
 
     -- Original MusicXML for round-trip
     musicxml_raw TEXT,
@@ -241,7 +245,7 @@ CREATE TABLE music_metadata (
 
 ### vocabulary_cache tabel
 
-Cache voor externe JSKOS vocabularies.
+De JSKOS-begrippen die Tutti kent.
 
 ```sql
 CREATE TABLE vocabulary_cache (
@@ -249,16 +253,16 @@ CREATE TABLE vocabulary_cache (
     vocabulary_type TEXT NOT NULL,  -- 'instrument', 'genre', 'composer'
 
     -- Labels (multilingual)
-    pref_label JSONB NOT NULL,      -- {"en": "...", "nl": "...", "de": "..."}
-    alt_labels JSONB,               -- ["alias1", "alias2"]
+    pref_label TEXT NOT NULL,       -- JSON: {"en": "...", "nl": "...", "de": "..."}
+    alt_labels TEXT,                -- JSON: ["alias1", "alias2"]
 
     -- Hierarchy
-    broader JSONB,                  -- Parent concepts
-    narrower JSONB,                 -- Child concepts
+    broader TEXT,                   -- JSON: Parent concepts
+    narrower TEXT,                  -- JSON: Child concepts
 
     -- Extra metadata
-    notation TEXT,                  -- Short code (e.g., "sca" for flute)
-    definition JSONB,               -- Scope notes
+    notation TEXT,                  -- Short code (e.g., "sac" for flute)
+    definition TEXT,                -- JSON: Scope notes
 
     -- Cache management
     source_url TEXT,                -- Where we fetched this from
@@ -281,7 +285,23 @@ CREATE TABLE music_title_instruments (
 
     PRIMARY KEY (music_title_id, instrument_uri),
     FOREIGN KEY (music_title_id) REFERENCES music_titles(id) ON DELETE CASCADE,
-    FOREIGN KEY (instrument_uri) REFERENCES vocabulary_cache(uri) ON DELETE CASCADE
+    FOREIGN KEY (instrument_uri) REFERENCES vocabulary_cache(uri) ON DELETE SET NULL
+);
+```
+
+### music_title_vocabulary tabel
+
+Koppeling tussen muziekstukken en overige begrippen, zoals genres.
+
+```sql
+CREATE TABLE music_title_vocabulary (
+    music_title_id TEXT NOT NULL,
+    vocabulary_uri TEXT NOT NULL,
+    vocabulary_type TEXT NOT NULL,  -- 'genre', 'composer'
+
+    PRIMARY KEY (music_title_id, vocabulary_uri),
+    FOREIGN KEY (music_title_id) REFERENCES music_titles(id) ON DELETE CASCADE,
+    FOREIGN KEY (vocabulary_uri) REFERENCES vocabulary_cache(uri) ON DELETE SET NULL
 );
 ```
 
@@ -291,28 +311,35 @@ CREATE TABLE music_title_instruments (
 
 ### Metadata
 
-| Method  | Endpoint                         | Beschrijving                |
-| ------- | -------------------------------- | --------------------------- |
-| `GET`   | `/api/music-titles/:id/metadata` | Volledige metadata ophalen  |
-| `PATCH` | `/api/music-titles/:id/metadata` | Metadata bijwerken          |
-| `POST`  | `/api/music-titles/:id/musicxml` | MusicXML uploaden en parsen |
-| `GET`   | `/api/music-titles/:id/musicxml` | MusicXML exporteren         |
+| Method   | Endpoint                                    | Beschrijving                              |
+| -------- | ------------------------------------------- | ----------------------------------------- |
+| `GET`    | `/api/music-pieces/title-metadata/:titleId` | Volledige metadata ophalen                |
+| `PATCH`  | `/api/music-pieces/title-metadata/:titleId` | Metadata bijwerken                        |
+| `POST`   | `/api/music-pieces/title-musicxml/:titleId` | MusicXML uploaden en parsen               |
+| `GET`    | `/api/music-pieces/title-musicxml/:titleId` | Het geüploade MusicXML-bestand downloaden |
+| `DELETE` | `/api/music-pieces/title-musicxml/:titleId` | MusicXML-metadata verwijderen             |
 
 ### Vocabularies
 
-| Method | Endpoint                             | Beschrijving            |
-| ------ | ------------------------------------ | ----------------------- |
-| `GET`  | `/api/vocabularies/instruments?q=`   | Instrumenten zoeken     |
-| `GET`  | `/api/vocabularies/instruments/tree` | Instrumenten hiërarchie |
-| `GET`  | `/api/vocabularies/genres?q=`        | Genres zoeken           |
-| `GET`  | `/api/vocabularies/genres/tree`      | Genre hiërarchie        |
+| Method | Endpoint                             | Beschrijving             |
+| ------ | ------------------------------------ | ------------------------ |
+| `GET`  | `/api/vocabularies/instruments?q=`   | Instrumenten zoeken      |
+| `GET`  | `/api/vocabularies/instruments/tree` | Instrumenten hiërarchie  |
+| `GET`  | `/api/vocabularies/genres?q=`        | Genres zoeken            |
+| `GET`  | `/api/vocabularies/genres/tree`      | Genre hiërarchie         |
+| `GET`  | `/api/vocabularies/instruments/:uri` | Eén instrument           |
+| `GET`  | `/api/vocabularies/genres/:uri`      | Eén genre                |
+| `GET`  | `/api/vocabularies/search`           | Zoeken in alle typen     |
+| `GET`  | `/api/vocabularies/lookup`           | Begrippen ophalen op URI |
+| `GET`  | `/api/vocabularies/stats`            | Aantallen in de cache    |
 
 ### Interoperabiliteit
 
-| Method | Endpoint                              | Beschrijving                   |
-| ------ | ------------------------------------- | ------------------------------ |
-| `GET`  | `/api/orchestras/:id/repertoire.json` | Repertoire als JSON-LD         |
-| `GET`  | `/api/orchestras/:id/repertoire.xml`  | Repertoire als MusicXML bundle |
+| Method | Endpoint                                               | Beschrijving           |
+| ------ | ------------------------------------------------------ | ---------------------- |
+| `GET`  | `/api/interop/orchestras/:orchestraId/repertoire.json` | Repertoire als JSON-LD |
+| `GET`  | `/api/interop/orchestras/:orchestraId/repertoire.csv`  | Repertoire als CSV     |
+| `GET`  | `/api/interop/titles/:titleId.json`                    | Eén titel als JSON-LD  |
 
 ---
 
@@ -326,28 +353,27 @@ CREATE TABLE music_title_instruments (
 
 ---
 
----
-
 ## CLI Scripts
 
 ### MusicXML Batch Import
 
 ```bash
+# Een relatief pad telt vanaf backend/
 # Preview import (dry run)
-npm run import:musicxml ./musicxml --association abc123 --dry-run
+npm run import:musicxml --workspace=backend -- ./musicxml --association abc123 --dry-run
 
 # Import and create new titles for unmatched files
-npm run import:musicxml ./musicxml --association abc123 --create --verbose
+npm run import:musicxml --workspace=backend -- ./musicxml --association abc123 --create --verbose
 ```
 
 ### JSKOS Migration
 
 ```bash
 # Preview migration (dry run)
-npm run migrate:jskos --dry-run
+npm run migrate:jskos --workspace=backend -- --dry-run
 
 # Run migration for specific association
-npm run migrate:jskos --association abc123 --verbose
+npm run migrate:jskos --workspace=backend -- --association abc123 --verbose
 ```
 
 ---

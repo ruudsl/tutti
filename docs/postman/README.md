@@ -4,7 +4,9 @@ This directory contains a Postman collection for the Tutti (Harmonie) music asso
 
 ## Contents
 
-- `tutti-api.postman_collection.json` - The main Postman collection with all API endpoints
+- `tutti-api.postman_collection.json` - A Postman collection with the most used endpoints: authentication, members, music, rehearsals, concerts, tickets and settings
+
+The API has many more endpoints. The complete list is in the Swagger docs at `/api/docs` (and as JSON at `/api/docs.json`) when the backend runs in development mode. Postman can import that JSON file too.
 
 ## Importing the Collection
 
@@ -41,6 +43,7 @@ The collection includes built-in variables that you can configure:
    - For local development: `http://localhost:3001/api`
    - For staging: `https://staging.your-domain.com/api`
    - For production: `https://your-domain.com/api`
+   - If the backend has its own address, as on Render, use that address
 
 ## Authentication
 
@@ -84,9 +87,11 @@ The collection is organized into the following folders:
 
 ### Auth
 
-- Login / Logout
+- Login and current user
 - Password management (change, forgot, reset)
 - MFA setup and management
+
+There is no request for logout; add `POST {{baseUrl}}/auth/logout` yourself.
 
 ### Users
 
@@ -101,6 +106,15 @@ The collection is organized into the following folders:
 - Upload PDFs (single and bulk via ZIP)
 - Download music piece files
 - Manage title metadata (YouTube links, grades, genres)
+
+Four requests in this folder have an outdated path. Change the URL before you send them:
+
+| Request                  | Path in the collection             | Path in the API                 |
+| ------------------------ | ---------------------------------- | ------------------------------- |
+| Upload Music Piece (PDF) | `POST /music-pieces`               | `POST /music-pieces/upload`     |
+| Upload ZIP (Bulk Import) | `POST /music-pieces/bulk-upload`   | `POST /music-pieces/upload-zip` |
+| Bulk Update Pieces       | `PUT /music-pieces/bulk-update`    | `PUT /music-pieces/bulk`        |
+| Bulk Delete Pieces       | `DELETE /music-pieces/bulk-delete` | `DELETE /music-pieces/bulk`     |
 
 ### Rehearsals
 
@@ -137,10 +151,12 @@ Different endpoints require different roles:
 
 | Role              | Access Level                                        |
 | ----------------- | --------------------------------------------------- |
-| `admin`           | Full access to all endpoints                        |
+| `admin`           | Full access within the association                  |
 | `music_committee` | Can manage music pieces, concerts, rehearsals       |
 | `conductor`       | Can manage rehearsals                               |
 | `member`          | Read access to their own data, limited write access |
+
+There are more roles (`board`, `equipment_committee`, `uniforms_committee`) and super admins; see [ROLE_PERMISSIONS.md](../ROLE_PERMISSIONS.md).
 
 ## Common Response Codes
 
@@ -151,18 +167,19 @@ Different endpoints require different roles:
 | 400  | Bad Request - Invalid input          |
 | 401  | Unauthorized - Not authenticated     |
 | 403  | Forbidden - Insufficient permissions |
-| 404  | Not Found                            |
+| 404  | Not Found, or the module is off      |
 | 409  | Conflict - Resource already exists   |
 | 429  | Too Many Requests - Rate limited     |
 | 500  | Internal Server Error                |
+| 503  | An external service is unavailable   |
 
 ## Rate Limiting
 
 The API implements rate limiting:
 
-- Login: 5 attempts per 15 minutes per IP
+- Login: 5 failed attempts per 15 minutes per IP, plus an increasing wait per e-mail address
 - Password reset: 3 attempts per hour per email
-- General API: Standard rate limits apply
+- General API: 1000 requests per 15 minutes per IP by default; not in development mode
 
 ## Tips
 
@@ -177,7 +194,7 @@ For endpoints that accept file uploads (music pieces, logos, photos):
 
 ### Viewing Response Data
 
-Many endpoints return paginated data. The response includes:
+Many endpoints return paginated data, some only when you send `page`. The response includes:
 
 ```json
 {

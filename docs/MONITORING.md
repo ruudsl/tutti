@@ -22,13 +22,21 @@ Returns basic service status for load balancers and uptime monitors:
 }
 ```
 
-| Field         | Description                           |
-| ------------- | ------------------------------------- |
-| `status`      | `healthy`, `degraded`, or `unhealthy` |
-| `timestamp`   | Current server time (ISO 8601)        |
-| `uptime`      | Server uptime in seconds              |
-| `version`     | Application version from package.json |
-| `environment` | `development`, `production`, etc.     |
+| Field         | Description                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `status`      | Always `healthy`: it only shows that the process answers                                                                        |
+| `timestamp`   | Current server time (ISO 8601)                                                                                                  |
+| `uptime`      | Server uptime in seconds                                                                                                        |
+| `version`     | Version from `backend/package.json` when started with `npm`; the Docker image starts `node` directly and always reports `1.0.0` |
+| `environment` | `development`, `production`, etc.                                                                                               |
+
+### Readiness Check
+
+```
+GET /api/health/ready
+```
+
+Public and lightweight, but it does query the database. Returns `200` with `{"status": "ready"}`, or `503` with `{"status": "unavailable"}`. Use this one if a monitor must notice a database failure.
 
 ### Detailed Health Check
 
@@ -49,11 +57,7 @@ Returns comprehensive system status (admin only):
   "services": {
     "database": {
       "status": "healthy",
-      "latency": 5,
-      "details": {
-        "userCount": 150,
-        "pieceCount": 2500
-      }
+      "latency": 5
     },
     "disk": {
       "status": "healthy",
@@ -80,13 +84,27 @@ Returns comprehensive system status (admin only):
   "system": {
     "platform": "linux",
     "arch": "x64",
-    "nodeVersion": "v20.10.0",
+    "nodeVersion": "v24.0.0",
     "cpuCount": 4,
     "hostname": "app-server-1",
     "loadAverage": [0.5, 0.7, 0.8]
-  }
+  },
+  "externeDiensten": [
+    {
+      "dienst": "mollie",
+      "stand": "gesloten",
+      "storingen": 0,
+      "geslaagdeProeven": 0,
+      "openSinds": null,
+      "overgeslagen": 0
+    }
+  ]
 }
 ```
+
+`externeDiensten` shows the circuit breakers of external services that have been called since the start. An open one does not affect the overall status. See [VEERKRACHT.md](VEERKRACHT.md).
+
+Administrators see the same information on the **Systeemgezondheid** page.
 
 ### Status Thresholds
 
@@ -97,6 +115,8 @@ Returns comprehensive system status (admin only):
 | Database | -         | Connection failed |
 
 ### HTTP Response Codes
+
+These apply to `/api/health/detailed`:
 
 | Status    | Code |
 | --------- | ---- |
@@ -132,7 +152,7 @@ setupGlobalErrorHandlers();
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
   environment: config.nodeEnv,
-  release: process.env.npm_package_version,
+  release: process.env.npm_package_version || '1.0.0',
 
   // Performance monitoring
   tracesSampleRate: config.isProduction ? 0.1 : 1.0,
@@ -197,20 +217,11 @@ setupSentryExpressErrorHandler(app);
 
 ### Data Filtering
 
-Sentry automatically redacts sensitive information:
+`filterSentryGebeurtenis` applies the same rules as the logs (`backend/src/utils/maskeren.ts`) before anything is sent:
 
-**Filtered Headers:**
-
-- `authorization`
-- `cookie`
-- `x-csrf-token`
-
-**Filtered Body Fields:**
-
-- `password`
-- `token`
-- `secret`
-- `apiKey`
+- Values of fields whose name contains `pass`, `secret`, `token`, `key`, `iban`, `authorization` or `cookie`, and MFA and recovery codes, are masked, also in nested objects. This covers headers, cookies, body, extra context and breadcrumbs
+- E-mail addresses are masked
+- A request body that is not JSON is left out
 
 **Excluded Breadcrumbs:**
 
@@ -219,16 +230,7 @@ Sentry automatically redacts sensitive information:
 
 ### Graceful Shutdown
 
-Flush pending events before shutdown:
-
-```typescript
-import { flushSentry } from './monitoring/sentry';
-
-process.on('SIGTERM', async () => {
-  await flushSentry(2000); // 2 second timeout
-  process.exit(0);
-});
-```
+On `SIGTERM` and `SIGINT` the server sends pending events with `flushSentry()` (2 second timeout) before it stops. This closes the Sentry client; it is not meant for use while the server keeps running.
 
 ## Audit Logging
 
@@ -246,6 +248,8 @@ The audit log system tracks user actions on entities for compliance and debuggin
 | `login`  | User logged in  |
 | `logout` | User logged out |
 | `upload` | File uploaded   |
+
+These are the common ones. Other routes write their own actions, such as `login_failed`, `login_blocked`, `mfa_recovery_code_used`, `download` and `restore` (backup), `import`, `email_campaign_sent` and `poll_reminder_sent`. Each entry is stored with the association of the user who did it.
 
 ### Creating Audit Logs
 
@@ -290,12 +294,14 @@ const changes = computeFieldChanges(oldData, newData);
 Sensitive fields are automatically redacted:
 
 - `password`
-- `passwordHash`
 - `token`
 - `secret`
-- `apiKey`
+
+Do not pass other secrets to this function.
 
 ### Querying Audit Logs
+
+For the role `admin`, behind the IP whitelist when that is on. You only see entries of your own association.
 
 ```
 GET /api/audit-logs
@@ -369,13 +375,17 @@ The application uses Winston for structured logging (`backend/src/logging/logger
 
 ### Log Files (Production)
 
-| File                | Level | Max Size | Max Files |
-| ------------------- | ----- | -------- | --------- |
-| `logs/error.log`    | error | 10MB     | 5         |
-| `logs/combined.log` | all   | 10MB     | 5         |
-| `logs/access.log`   | info  | 10MB     | 10        |
+| File                | Level           | Max Size | Max Files |
+| ------------------- | --------------- | -------- | --------- |
+| `logs/error.log`    | error           | 10MB     | 5         |
+| `logs/combined.log` | info and higher | 10MB     | 5         |
+| `logs/access.log`   | info and higher | 10MB     | 10        |
 
-Files are automatically rotated when they reach max size.
+The files are in `backend/logs/`; in Docker `/app/backend/logs`, which is not on a volume, so they disappear when the container is recreated. Files are automatically rotated when they reach max size.
+
+The level follows from `NODE_ENV`; there is no variable to change it. Part of the code uses a second logger, `backend/src/utils/logger.ts`, that writes human-readable lines to the console in production as well. A log collector therefore gets both formats from the console; the files contain only JSON.
+
+Both loggers mask secrets and e-mail addresses (`backend/src/logging/maskeerFormaat.ts`).
 
 ### Structured Logging Helpers
 
@@ -434,6 +444,15 @@ import { requestIdMiddleware, requestLoggerMiddleware } from './logging/requestL
 app.use(requestIdMiddleware); // Adds unique request ID
 app.use(requestLoggerMiddleware); // Logs incoming requests
 ```
+
+What the request logger does:
+
+- Status 5xx is logged as `error`, 4xx as `warn`, the rest as `info`
+- Slower than 2 seconds adds a `slow_request` warning, slower than 5 seconds a `critical_slow_request` error
+- A response over 1 MB adds a `large_response` warning
+- 401 and 403 add the security event `access_denied`, 429 adds `rate_limit_exceeded`
+- `/api/health`, `/api/health/detailed` and static files are skipped
+- Tokens in the path or query string are replaced by `[weggelaten]`, and of the `Referer` only the origin is kept
 
 ## Log Output Formats
 
@@ -495,7 +514,7 @@ logger.error('Payment failed');
 
 ```typescript
 // Good: Redact sensitive data
-logger.info('Password reset requested', { email: user.email });
+logger.info('Password reset requested', { userId: user.id });
 
 // Avoid: Including secrets
 logger.info('Login', { password: user.password }); // Never!
@@ -522,6 +541,9 @@ logger.info(`POST /api/orders completed in 150ms with 201`);
 ```bash
 # Basic health check (load balancer)
 curl http://localhost:3001/api/health
+
+# Including the database
+curl http://localhost:3001/api/health/ready
 
 # Detailed health check (monitoring)
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \

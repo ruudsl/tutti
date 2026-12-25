@@ -63,7 +63,6 @@ Use this checklist to track which screenshots need to be captured or updated.
 ### Authentication
 
 - [ ] `login-desktop.png` - Login page
-- [ ] `register-desktop.png` - Registration page
 - [ ] `forgot-password-desktop.png` - Password reset page
 
 ### Tools

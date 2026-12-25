@@ -1,6 +1,6 @@
 # Rollen en Machtigingen
 
-Harmonie gebruikt een rollenstructuur om te bepalen welke acties gebruikers kunnen uitvoeren. Elke gebruiker heeft precies een rol toegewezen.
+Harmonie gebruikt een rollenstructuur om te bepalen welke acties gebruikers kunnen uitvoeren. Elke gebruiker heeft per vereniging precies een rol.
 
 ## Overzicht rollen
 
@@ -13,6 +13,10 @@ Harmonie gebruikt een rollenstructuur om te bepalen welke acties gebruikers kunn
 | `uniforms_committee`  | Uniformencommissie    | Uniformen en kledij beheren                         |
 | `conductor`           | Dirigent              | Repetities en muzikale zaken beheren                |
 | `member`              | Lid                   | Basistoegang voor orkestleden                       |
+
+Daarnaast is er de **superbeheerder**: geen rol, maar een aparte aanwijzing voor wie de hele installatie beheert (alle verenigingen, back-ups, de standaardlijsten).
+
+Staat een onderdeel uit bij **Modules**, dan bestaat het voor niemand in die vereniging, welke rol iemand ook heeft.
 
 ---
 
@@ -30,16 +34,18 @@ Harmonie gebruikt een rollenstructuur om te bepalen welke acties gebruikers kunn
 
 ### Muziek en bladmuziek
 
-| Functie                  | Admin    | Muziekcommissie | Dirigent | Lid      |
-| ------------------------ | -------- | --------------- | -------- | -------- |
-| Bladmuziek bekijken      | Volledig | Volledig        | Lezen    | Lezen    |
-| Bladmuziek uploaden      | Volledig | Volledig        | -        | -        |
-| Bladmuziek bewerken      | Volledig | Volledig        | -        | -        |
-| Bladmuziek verwijderen   | Volledig | Volledig        | -        | -        |
-| Muzieklijsten beheren    | Volledig | Volledig        | Lezen    | Lezen    |
-| Titels/metadata bewerken | Volledig | Volledig        | -        | -        |
-| Interne notities zien    | Volledig | Volledig        | Volledig | -        |
-| PDF's downloaden         | Volledig | Volledig        | Volledig | Volledig |
+| Functie                  | Admin    | Muziekcommissie | Dirigent | Lid   |
+| ------------------------ | -------- | --------------- | -------- | ----- |
+| Bladmuziek bekijken      | Volledig | Volledig        | Lezen    | Lezen |
+| Bladmuziek uploaden      | Volledig | Volledig        | -        | -     |
+| Bladmuziek bewerken      | Volledig | Volledig        | -        | -     |
+| Bladmuziek verwijderen   | Volledig | Volledig        | -        | -     |
+| Muzieklijsten beheren    | Volledig | Volledig        | Lezen    | Lezen |
+| Titels/metadata bewerken | Volledig | Volledig        | -        | -     |
+| Interne notities zien    | Volledig | Volledig        | -        | -     |
+| PDF's downloaden         | Volledig | Volledig        | Volledig | Eigen |
+
+"Eigen" bij het downloaden: een lid krijgt alleen partijen van de instrumenten die het speelt.
 
 ### Genres en instrumentsoorten
 
@@ -75,7 +81,8 @@ Leveranciers, zalen, sponsors en privépersonen. Leden zien ze niet; rekeninggeg
 | Repetities bewerken    | Volledig | Volledig        | Volledig | -     |
 | Repetities verwijderen | Volledig | Volledig        | Volledig | -     |
 | Spond synchroniseren   | Volledig | Volledig        | Volledig | -     |
-| Eigen beschikbaarheid  | Volledig | Volledig        | Volledig | Eigen |
+| Eigen beschikbaarheid  | Eigen    | Eigen           | Eigen    | Eigen |
+| Beschikbaarheid team   | Lezen    | -               | Lezen    | -     |
 | Aanwezigheid overzicht | Volledig | Volledig        | Volledig | Lezen |
 
 ### Concerten en tickets
@@ -85,37 +92,46 @@ Leveranciers, zalen, sponsors en privépersonen. Leden zien ze niet; rekeninggeg
 | Concerten bekijken     | Volledig | Volledig        | Lezen    | Lezen |
 | Concerten aanmaken     | Volledig | Volledig        | -        | -     |
 | Concerten bewerken     | Volledig | Volledig        | -        | -     |
+| Concerten verwijderen  | Volledig | -               | -        | -     |
 | Tickettypen beheren    | Volledig | Volledig        | -        | -     |
 | Ticket dashboard       | Volledig | Volledig        | -        | -     |
 | Gastenlijst beheren    | Volledig | Volledig        | -        | -     |
+| Kortingscodes beheren  | Volledig | Volledig        | -        | -     |
+| Tickets annuleren      | Volledig | Volledig        | -        | -     |
+| Geld terugbetalen      | Volledig | -               | -        | -     |
 | Tickets valideren      | Volledig | Volledig        | Volledig | -     |
-| Eigen tickets bekijken | Volledig | Volledig        | Volledig | Eigen |
+| Eigen tickets bekijken | Eigen    | Eigen           | Eigen    | Eigen |
 
 ### Leden en gebruikers
 
-| Functie                | Admin    | Bestuur  | Muziekcommissie | Lid      |
-| ---------------------- | -------- | -------- | --------------- | -------- |
-| Gebruikers bekijken    | Volledig | Lezen    | Lezen           | Lezen    |
-| Gebruikers aanmaken    | Volledig | -        | -               | -        |
-| Gebruikers bewerken    | Volledig | -        | -               | Eigen    |
-| Gebruikers verwijderen | Volledig | -        | -               | -        |
-| Rollen toewijzen       | Volledig | -        | -               | -        |
-| Smoelenboek bekijken   | Volledig | Volledig | Volledig        | Volledig |
-| Privacy-instellingen   | Volledig | Eigen    | Eigen           | Eigen    |
+| Functie                | Admin    | Bestuur  | Muziekcommissie | Lid   |
+| ---------------------- | -------- | -------- | --------------- | ----- |
+| Gebruikers bekijken    | Volledig | -        | -               | -     |
+| Gebruikers aanmaken    | Volledig | -        | -               | -     |
+| Gebruikers bewerken    | Volledig | -        | -               | -     |
+| Gebruikers verwijderen | Volledig | -        | -               | -     |
+| Rollen toewijzen       | Volledig | -        | -               | -     |
+| Iemand uitnodigen      | Volledig | Volledig | -               | -     |
+| Smoelenboek bekijken   | Lezen    | Lezen    | Lezen           | Lezen |
+| Privacy-instellingen   | Volledig | Eigen    | Eigen           | Eigen |
+
+Uitnodigen kan alleen met een rol die niet hoger is dan de eigen rol: een bestuurslid kan niemand als beheerder uitnodigen. In het smoelenboek ziet iedereen alleen de velden die een lid voor hem heeft opengezet; een beheerder ziet alles.
 
 ### Communicatie
 
 | Functie               | Admin    | Muziekcommissie | Dirigent | Lid      |
 | --------------------- | -------- | --------------- | -------- | -------- |
-| Berichten lezen       | Volledig | Volledig        | Volledig | Volledig |
+| Berichten lezen       | Volledig | Volledig        | Lezen    | Lezen    |
 | Berichten plaatsen    | Volledig | Volledig        | -        | -        |
 | Berichten bewerken    | Volledig | Volledig        | -        | -        |
 | Berichten verwijderen | Volledig | Volledig        | -        | -        |
-| Peilingen bekijken    | Volledig | Volledig        | Volledig | Volledig |
+| Peilingen bekijken    | Volledig | Volledig        | Lezen    | Lezen    |
 | Peilingen aanmaken    | Volledig | Volledig        | -        | -        |
 | Peilingen beheren     | Volledig | Volledig        | -        | -        |
 | Stemmen in peilingen  | Volledig | Volledig        | Volledig | Volledig |
-| E-mailcampagnes       | Volledig | Volledig        | -        | -        |
+| E-mailcampagnes       | Volledig | Bewerken        | -        | -        |
+
+De muziekcommissie kan e-mailcampagnes opstellen en verwijderen; testen, inplannen en versturen doet een beheerder. Een bericht dat voor bepaalde orkesten of rollen is bedoeld, ziet alleen die groep.
 
 ### Inventaris
 
@@ -129,6 +145,8 @@ Leveranciers, zalen, sponsors en privépersonen. Leden zien ze niet; rekeninggeg
 | Uniformen beheren       | Volledig | -                     | Volledig           | -     |
 | Uniformen toewijzen     | Volledig | -                     | Volledig           | -     |
 
+Een instrument of uniform uit de administratie verwijderen kan alleen een beheerder. Verzekeringspolissen beheert ook alleen de beheerder. Kledingvoorschriften voor concerten beheren beheerder en muziekcommissie.
+
 ### Evenementen en planning
 
 | Functie              | Admin    | Bestuur  | Muziekcommissie | Lid   |
@@ -139,6 +157,19 @@ Leveranciers, zalen, sponsors en privépersonen. Leden zien ze niet; rekeninggeg
 | Locaties beheren     | Volledig | Volledig | -               | -     |
 | Transport plannen    | Volledig | Volledig | -               | -     |
 | Paklijsten beheren   | Volledig | Volledig | -               | -     |
+| Reizen beheren       | Volledig | Volledig | -               | -     |
+
+Het bestuur kan evenementen, locaties en reizen aanmaken en bewerken; verwijderen kan alleen een beheerder.
+
+### Boekhouding
+
+| Functie                           | Admin    | Bestuur  | Overige rollen |
+| --------------------------------- | -------- | -------- | -------------- |
+| Boekingen, facturen en relaties   | Volledig | -        | -              |
+| Begrotingen                       | Volledig | Bewerken | -              |
+| Export van boekingen en rapporten | Volledig | Lezen    | -              |
+
+De boekhouding staat alleen bij de beheerder in het menu.
 
 ### Opstelling en bezetting
 
@@ -146,38 +177,45 @@ Leveranciers, zalen, sponsors en privépersonen. Leden zien ze niet; rekeninggeg
 | ---------------------- | -------- | --------------- | -------- | ----- |
 | Opstelling bekijken    | Volledig | Volledig        | Volledig | Lezen |
 | Opstelling bewerken    | Volledig | Volledig        | Volledig | -     |
-| Podiumindeling beheren | Volledig | Volledig        | -        | -     |
-| Buurvoorkeuren opgeven | Volledig | Volledig        | Volledig | Eigen |
+| Podiumindeling beheren | Volledig | Volledig        | Volledig | -     |
+| Buurvoorkeuren opgeven | Volledig | Volledig        | Volledig | -     |
 
 ### Wiki en documentatie
 
-| Functie                | Admin    | Bestuur  | Muziekcommissie | Lid      |
-| ---------------------- | -------- | -------- | --------------- | -------- |
-| Wiki lezen (publiek)   | Volledig | Volledig | Volledig        | Volledig |
-| Wiki lezen (commissie) | Volledig | Volledig | Volledig        | -        |
-| Wiki aanmaken          | Volledig | Volledig | Volledig        | -        |
-| Wiki bewerken          | Volledig | Volledig | Volledig        | -        |
+| Functie                | Admin    | Bestuur  | Muziekcommissie | Dirigent | Lid   |
+| ---------------------- | -------- | -------- | --------------- | -------- | ----- |
+| Wiki lezen (leden)     | Volledig | Bewerken | Bewerken        | Lezen    | Lezen |
+| Wiki lezen (commissie) | Volledig | Bewerken | Bewerken        | Lezen    | -     |
+| Wiki lezen (beheer)    | Volledig | -        | -               | -        | -     |
+| Wiki aanmaken          | Volledig | Volledig | Volledig        | -        | -     |
+| Wiki bewerken          | Volledig | Volledig | Volledig        | -        | -     |
+| Wiki verwijderen       | Volledig | -        | -               | -        | -     |
 
 ### Systeembeheer
 
-| Functie                 | Admin    | Overige rollen |
-| ----------------------- | -------- | -------------- |
-| Verenigingsinstellingen | Volledig | -              |
-| Thema en branding       | Volledig | -              |
-| SMTP configuratie       | Volledig | -              |
-| Spond configuratie      | Volledig | -              |
-| Microsoft/Entra ID      | Volledig | -              |
-| Betalingsinstellingen   | Volledig | -              |
-| Audit logs bekijken     | Volledig | -              |
-| Systeemgezondheid       | Volledig | -              |
-| Backup/Restore          | Volledig | -              |
-| Vakanties beheren       | Volledig | -              |
+| Functie                   | Admin    | Overige rollen  |
+| ------------------------- | -------- | --------------- |
+| Verenigingsinstellingen   | Volledig | -               |
+| Modules aan- en uitzetten | Volledig | -               |
+| Workflows                 | Volledig | -               |
+| Thema en branding         | Volledig | -               |
+| SMTP configuratie         | Volledig | -               |
+| Spond configuratie        | Volledig | -               |
+| Microsoft/Entra ID        | Volledig | -               |
+| Betalingsinstellingen     | Volledig | -               |
+| Audit logs bekijken       | Volledig | -               |
+| Systeemgezondheid         | Volledig | -               |
+| Export van de vereniging  | Volledig | -               |
+| Backup/Restore            | -        | Superbeheerder  |
+| Vakanties beheren         | Volledig | Muziekcommissie |
+
+De vakantie-instellingen (regio en ophalen) zijn alleen voor de beheerder. Staat `IP_WHITELIST_ENABLED` aan, dan werken audit logs, back-ups, Entra-synchronisatie en de koppelingen onder Instellingen alleen vanaf de toegestane adressen.
 
 ---
 
 ## Rollen-hierarchie
 
-De rollen hebben een hierarchie voor bepaalde machtigingscontroles:
+In de code staat een hierarchie voor controles op "minstens deze rol" (`requireMinRole`):
 
 ```
 1. member (laagst)
@@ -187,15 +225,11 @@ De rollen hebben een hierarchie voor bepaalde machtigingscontroles:
 5. admin (hoogst)
 ```
 
-*`section_leader` is een speciale rol voor sectieleiders die hun eigen sectie kunnen beheren.
+*`section_leader` is in de applicatie niet toe te wijzen; zie [Sectieleiders](#sectieleiders).
 
 ### Hierarchische machtigingen
 
-Bij sommige acties wordt gecontroleerd of je rol "minstens" een bepaald niveau heeft:
-
-- Een `conductor` kan alles wat een `member` kan, plus meer
-- Een `music_committee` lid kan alles wat een `conductor` kan, plus meer
-- Een `admin` heeft alle rechten
+Op dit moment gebruikt geen enkele route deze hierarchie: elke route noemt de rollen die erbij mogen. Daardoor kan een hogere rol soms iets niet wat een lagere wel kan, zoals de beschikbaarheid van het team bekijken. Een `admin` mag alles binnen de eigen vereniging. De rollen `board`, `equipment_committee` en `uniforms_committee` staan niet in de hierarchie.
 
 ---
 
@@ -203,11 +237,7 @@ Bij sommige acties wordt gecontroleerd of je rol "minstens" een bepaald niveau h
 
 ### Sectieleiders
 
-Gebruikers met de rol `section_leader` kunnen:
-
-- Hun eigen sectie (instrumentgroep) beheren
-- Nieuwe stukken voor hun sectie uploaden
-- Sectiespecifieke notities toevoegen
+De rol `section_leader` bestaat in de code, maar is bij het aanmaken, bewerken, importeren of uitnodigen van leden niet te kiezen. De enige route die hem noemt is het teamoverzicht van de beschikbaarheid.
 
 ### Commissieleden met meerdere rechten
 
@@ -221,7 +251,7 @@ De volgende rollen hebben vergelijkbare rechten voor specifieke domeinen:
 
 Bij het beheren van meerdere verenigingen (multi-association):
 
-- Per vereniging kan een aparte rol worden toegekend
+- Per vereniging kan een aparte rol worden toegekend. Bij een uitnodiging is dat `member`, `board` of `admin`
 - Machtigingen zijn strikt gescheiden per vereniging
 
 ---
@@ -246,4 +276,4 @@ Een gebruikersrol kan alleen worden gewijzigd door een beheerder:
 4. Selecteer de nieuwe rol
 5. Klik op **Opslaan**
 
-Wijzigingen gaan direct in; de gebruiker hoeft niet opnieuw in te loggen.
+De wijziging gaat direct in. De lopende sessies van de gebruiker worden beëindigd, dus hij moet opnieuw inloggen.

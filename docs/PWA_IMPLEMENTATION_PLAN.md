@@ -1,6 +1,11 @@
 # PWA Implementatieplan - Harmonie Muziek App
 
-## Huidige Situatie
+> **Status:** fase 1 tot en met 4 en het grootste deel van fase 5 zijn gebouwd; de tabellen onderaan zeggen per onderdeel
+> hoe het ervoor staat. De codevoorbeelden zijn het oorspronkelijke ontwerp. Wat er echt draait staat in
+> `frontend/src/sw-custom.ts` (service worker), `frontend/public/manifest.webmanifest`, `frontend/vite.config.ts` en
+> [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+## Situatie bij aanvang
 
 - **Framework**: React 18 + Vite 5 + TypeScript
 - **PWA Status**: Geen implementatie aanwezig
@@ -485,6 +490,8 @@ export function PWAUpdatePrompt() {
 
 ### 5.1 Backend: Push Subscription Endpoints
 
+> Gebouwd als `POST` en `DELETE /api/notifications/push-subscription` en `GET /api/notifications/vapid-public-key`.
+
 ```typescript
 // backend/src/routes/push.ts
 import express from 'express';
@@ -526,6 +533,8 @@ export default router;
 ```
 
 ### 5.2 Frontend: Push Registration
+
+> Gebouwd in `frontend/src/components/NotificationCenter.tsx`; er is geen losse hook `usePushNotifications`.
 
 ```typescript
 // frontend/src/hooks/usePushNotifications.ts
@@ -589,7 +598,7 @@ export function usePushNotifications() {
 - [x] VAPID keys configuratie (env vars gedocumenteerd)
 - [x] Backend push endpoints (web-push in notifications.ts)
 - [x] Frontend push registration (in NotificationCenter.tsx)
-- [ ] Notification handling in service worker (voor push als app dicht is)
+- [x] Notification handling in service worker (voor push als app dicht is)
 - [x] Use cases: repetitie herinneringen, concert alerts
 
 ---
@@ -620,8 +629,10 @@ frontend/
 │   │   └── usePWAInstall.ts        ✅
 │   └── lib/
 │       ├── offlineDb.ts            ✅ (wachtrij en annotaties)
+│       ├── offlineStorage.ts       ✅ (IndexedDB-opslag)
 │       └── queryClient.ts          ✅ (met persistence)
-└── vite.config.ts                  ✅ (VitePWA + caching)
+│   └── sw-custom.ts                ✅ (service worker: caching en push)
+└── vite.config.ts                  ✅ (VitePWA, injectManifest)
 ```
 
 ---
@@ -653,6 +664,14 @@ frontend/
 ---
 
 ## Fase 5: Toekomstige Uitbreidingen
+
+Stand per onderdeel (nummers uit de tabellen hieronder):
+
+- **Gebouwd:** 1 (push- en `notificationclick`-handler), 5 (snelkoppelingen: Mijn Muziek, Repetities, Mijn Tickets),
+  7 (share target, via `/share-target` naar de uploadpagina) en 10 (`InstallPrompt.tsx`).
+- **Deels:** 2 (de service worker toont actieknoppen als de melding ze meestuurt), 3 (er is een eigen wachtrij in
+  IndexedDB voor annotaties) en 4 (PDF's van een lijst bewaren, `frontend/src/lib/pdfCache.ts`).
+- **Niet gebouwd:** 6 (Web Share API), 8 (Wake Lock) en 9 (Badging).
 
 ### Sprint 5: Notificaties & Offline (Week 7-8)
 
@@ -787,4 +806,4 @@ async function shareContent(title: string, text: string, url: string) {
 _Document versie: 1.3_
 _Aangemaakt: 2026-02-10_
 _Laatst bijgewerkt: 2026-04-26_
-_Status: Fase 1-4 geïmplementeerd - Fase 5 gepland (10 features)_
+_Status: Fase 1-4 geïmplementeerd - Fase 5 grotendeels, zie de stand per onderdeel_

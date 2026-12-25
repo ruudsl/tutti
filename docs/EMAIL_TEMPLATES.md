@@ -30,7 +30,7 @@ Every variant exports a `get{Name}EmailContent(data)` function that returns `{ s
 
 `/backend/src/templates/emails/index.ts` is the central entry point. It exports:
 
-- `resolveEmailLanguage(language?: string | null): EmailLanguage` — normalizes any value to `'nl' | 'en' | 'de'`, defaulting to `'nl'` (users currently have no stored language preference, so most callers omit the argument).
+- `resolveEmailLanguage(language?: string | null): EmailLanguage` — normalizes any value to `'nl' | 'en' | 'de'`, defaulting to `'nl'`.
 - One selector per template that picks the right language variant and renders it, e.g.:
 
 ```typescript
@@ -38,12 +38,18 @@ import { getWelcomeEmail } from '../templates/emails';
 
 const { subject, text, html } = getWelcomeEmail(
   { userName, associationName, loginUrl },
-  'de', // optional; defaults to 'nl'
+  taalVan(userId), // optional; defaults to 'nl'
 );
 await sendEmail({ to, subject, text, html });
 ```
 
-Available selectors: `getPasswordResetEmail`, `getWelcomeEmail`, `getRehearsalReminderEmail`, `getConcertReminderEmail`, `getAvailabilityRequestEmail`, `getPollNotificationEmail`, `getTaskAssignmentEmail`, `getAccountVerificationEmail`.
+Available selectors: `getPasswordResetEmail`, `getWelcomeEmail`, `getRehearsalReminderEmail`, `getConcertReminderEmail`, `getAvailabilityRequestEmail`, `getPollNotificationEmail`, `getTaskAssignmentEmail`, `getAccountVerificationEmail`, `getUitnodigingEmail`.
+
+The language of a member is stored in `users.taal`; the app keeps it up to date when the member switches language (`PUT /auth/taal`). `taalVan(userId)` in `/backend/src/services/taal.ts` returns it. For someone without an account, such as an invited or new member, the language of the sender is used.
+
+### Escaping
+
+Names and titles come from users. The selectors render through `renderVeilig` (`htmlVeilig.ts`), which escapes every value in the HTML version and leaves the subject and the plain text as they are. A template therefore does not escape anything itself. If you write HTML outside a template, use `ontsnapHtml` for text and `veiligeLink` for addresses from the same file.
 
 The ticket confirmation template predates this helper and has its own selector in `/backend/src/services/ticketing.ts` (`getEmailContentGenerator`).
 
@@ -69,9 +75,10 @@ interface TicketEmailData {
   orderTotal: number;
   ticketCode: string;
   qrCodeDataUrl: string;
-  organizationName: string;
 }
 ```
+
+The interface is in `/backend/src/services/ticketing.ts`, not in `types.ts`.
 
 **Subject:** "Uw tickets voor {concertName}" (NL)
 
@@ -82,11 +89,10 @@ interface TicketEmailData {
 - Ticket information (type, quantity, total)
 - Ticket code
 - QR code (in HTML version)
-- Organization footer
 
 ### Password Reset (`password-reset.{lang}.ts`)
 
-Sent when a user requests a password reset. Wired up in `sendPasswordResetEmail` in `/backend/src/utils/email.ts`, called from the `/auth/forgot-password` route.
+Sent when a user requests a password reset. Wired up in `sendPasswordResetEmail` in `/backend/src/utils/email.ts`. The `/auth/forgot-password` route places the task `wachtwoordherstel-mail` in the background queue, which sends it (see [ACHTERGRONDTAKEN.md](ACHTERGRONDTAKEN.md)).
 
 ```typescript
 interface PasswordResetEmailData {
@@ -107,9 +113,22 @@ interface WelcomeEmailData {
 }
 ```
 
+### Invitation (`uitnodiging.{lang}.ts`)
+
+Invites someone to join an association with a link. Wired up in `POST /multi-association/invitations`; failures are logged, and the inviter also gets the link in the response.
+
+```typescript
+interface UitnodigingEmailData {
+  verenigingsnaam: string;
+  uitnodiger: string; // name of the person who invites
+  aannameUrl: string;
+  dagenGeldig: number;
+}
+```
+
 ### Rehearsal Reminder (`rehearsal-reminder.{lang}.ts`)
 
-Reminder for a single upcoming rehearsal. **Not yet wired to a flow.** Intended integration point: a day-before rehearsal reminder, as a periodic task in the background queue (`backend/src/taken/`, see `docs/ACHTERGRONDTAKEN.md`).
+Reminder for a single upcoming rehearsal. **Not wired to a flow.** Rehearsal reminders do exist, but `/backend/src/scheduler/herinneringen.ts` sends them as notifications with texts of its own (see [below](#e-mails-without-a-template)).
 
 ```typescript
 interface RehearsalReminderEmailData {
@@ -153,7 +172,7 @@ interface AvailabilityRequestEmailData {
 
 ### Poll Notification (`poll-notification.{lang}.ts`)
 
-Notifies members of a new poll. **Not yet wired to a flow.** Poll creation (`POST /polls`) currently sends no e-mail; the existing `POST /polls/:id/remind` route sends a differently-worded _reminder_ to non-voters and keeps its own copy. Intended integration point: poll creation in `/backend/src/routes/polls.ts`.
+Notifies members of a new poll. **Not yet wired to a flow.** Poll creation (`POST /polls`) sends no e-mail with this template; the existing `POST /polls/:id/remind` route sends a differently-worded _reminder_ to non-voters and keeps its own copy. Intended integration point: poll creation in `/backend/src/routes/polls.ts`.
 
 ```typescript
 interface PollNotificationEmailData {
@@ -166,7 +185,7 @@ interface PollNotificationEmailData {
 
 ### Task Assignment (`task-assignment.{lang}.ts`)
 
-Notifies a member that a task has been assigned to them. **Not yet wired to a flow.** Intended integration point: the tasks routes once task assignment sends e-mail.
+Notifies a member that a task has been assigned to them. **Not yet wired to a flow.**
 
 ```typescript
 interface TaskAssignmentEmailData {
@@ -188,6 +207,19 @@ interface AccountVerificationEmailData {
   verificationUrl: string;
 }
 ```
+
+## E-mails Without a Template
+
+These flows have their texts in their own file:
+
+| E-mail                                                             | Where                                                                               |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Notifications, including reminders for rehearsals, polls and tasks | `/backend/src/services/notifications.ts`, `/backend/src/scheduler/herinneringen.ts` |
+| Invoice for tickets                                                | `/backend/src/services/kaartfacturen.ts`                                            |
+| Credit note after a refund                                         | `/backend/src/services/creditfacturen.ts`                                           |
+| Poll reminder sent by hand (Dutch only)                            | `/backend/src/routes/polls.ts`                                                      |
+| Mail campaigns                                                     | `/backend/src/routes/email-campaigns.ts`                                            |
+| Workflow action "send e-mail"                                      | `/backend/src/services/workflowEngine.ts`                                           |
 
 ## Creating New Templates
 
@@ -234,7 +266,7 @@ Include all important information here.
 ### 3. Best practices
 
 - **Always include plain text:** Some email clients don't render HTML
-- **Inline CSS:** Email clients strip `<style>` tags; use inline styles
+- **Inline CSS:** Some email clients strip `<style>` tags; make sure the mail stays readable without them
 - **Test across clients:** Gmail, Outlook, Apple Mail all render differently
 - **Keep it simple:** Avoid complex layouts that may break
 - **Include unsubscribe link:** Required for marketing emails (GDPR)
@@ -257,7 +289,7 @@ Templates are used together with `sendEmail` from `/backend/src/utils/email.ts`:
 import { sendEmail } from '../utils/email';
 import { getPollNotificationEmail } from '../templates/emails';
 
-const { subject, text, html } = getPollNotificationEmail(data /*, language */);
+const { subject, text, html } = getPollNotificationEmail(data, taalVan(user.id));
 await sendEmail({
   to: user.email,
   subject,
@@ -267,12 +299,16 @@ await sendEmail({
 });
 ```
 
+`sendEmail` uses the SMTP server of the association if that is on, otherwise the `SMTP_*` variables of the installation. If neither is set nothing is sent: it logs a warning and returns `true`. It returns `false` when sending fails. An address that the receiving server permanently refuses is recorded and shown to the administrator under Settings (`/backend/src/services/onbezorgbaar.ts`).
+
+Send mail that nobody is waiting for through the background queue, not directly from a request.
+
 ## Testing Templates
 
 To preview email templates during development:
 
 1. Use a tool like [Mailtrap](https://mailtrap.io/) or [Mailhog](https://github.com/mailhog/MailHog)
-2. Configure SMTP settings to point to the test service
+2. Set the `SMTP_*` variables to the test service. A local address works only there, not in the SMTP settings of an association
 3. Trigger the email flow in the application
 4. Review the rendered email
 
@@ -280,9 +316,11 @@ To preview email templates during development:
 
 - [x] Password reset — integrated (`sendPasswordResetEmail` in `/backend/src/utils/email.ts`)
 - [x] Welcome email (new user) — integrated (`POST /users` in `/backend/src/routes/users.ts`)
-- [x] Rehearsal reminder — template ready, awaiting a per-rehearsal reminder flow
-- [x] Concert reminder — template ready, awaiting a concert reminder flow
-- [x] Availability request — template ready, awaiting an availability request flow
-- [x] Poll notification — template ready, awaiting e-mail notification on poll creation
-- [x] Task assignment — template ready, awaiting e-mail notification on task assignment
-- [x] Account verification — template ready, awaiting a self-registration/verification flow
+- [x] Invitation — integrated (`POST /multi-association/invitations`)
+- [x] Ticket confirmation — integrated (`/backend/src/services/ticketing.ts`)
+- [ ] Rehearsal reminder — template ready, not used; reminders go through `herinneringen.ts`
+- [ ] Concert reminder — template ready, awaiting a concert reminder flow
+- [ ] Availability request — template ready, awaiting an availability request flow
+- [ ] Poll notification — template ready, awaiting e-mail notification on poll creation
+- [ ] Task assignment — template ready, awaiting e-mail notification on task assignment
+- [ ] Account verification — template ready, awaiting a self-registration/verification flow

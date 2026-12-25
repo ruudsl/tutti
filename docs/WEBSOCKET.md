@@ -12,6 +12,8 @@ The application uses Socket.IO for real-time bidirectional communication, enabli
 - Push notifications
 - User presence tracking
 
+**Current use:** the server and the hook `useWebSocket` are in place, but no page uses them yet. Section chat works through the REST API (`useSectionChat.ts`) and the notification badge through polling. The examples below show how to use the connection.
+
 ## Server Setup
 
 ### Initialization
@@ -20,10 +22,9 @@ The application uses Socket.IO for real-time bidirectional communication, enabli
 // backend/src/websocket/index.ts
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
 
 export function initWebSocket(httpServer: HttpServer): Server {
-  const io = new Server(httpServer, {
+  io = new Server(httpServer, {
     cors: {
       origin: process.env.FRONTEND_URL || 'http://localhost:5173',
       methods: ['GET', 'POST'],
@@ -33,7 +34,9 @@ export function initWebSocket(httpServer: HttpServer): Server {
     pingInterval: 25000,
   });
 
-  // ... authentication and event handlers
+  io.use(authenticeerSocket);
+
+  // ... event handlers
 
   return io;
 }
@@ -41,37 +44,32 @@ export function initWebSocket(httpServer: HttpServer): Server {
 
 ### Authentication Middleware
 
-WebSocket connections require JWT authentication:
+`authenticeerSocket` lets a connection in with the same kind of token and under the same conditions as an ordinary API request:
 
 ```typescript
-interface AuthenticatedSocket extends Socket {
+export interface AuthenticatedSocket extends Socket {
   userId?: string;
   associationId?: string;
   orchestraIds?: string[];
 }
 
-io.use(async (socket: AuthenticatedSocket, next) => {
-  try {
-    const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.replace('Bearer ', '');
-
-    if (!token) {
-      return next(new Error('Authentication required'));
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET) as JwtPayload;
-    socket.userId = decoded.id;
-    socket.associationId = decoded.associationId;
-
-    // Get user's orchestra memberships
-    const orchestras = db.prepare('SELECT orchestra_id FROM user_orchestras WHERE user_id = ?').all(decoded.id);
-    socket.orchestraIds = orchestras.map((o) => o.orchestra_id);
-
-    next();
-  } catch (err) {
-    next(new Error('Invalid token'));
-  }
-});
+io.use(authenticeerSocket);
 ```
+
+In order, it:
+
+1. reads the token from `handshake.auth.token` or the `Authorization` header;
+2. verifies it with `config.jwtSecret` and refuses tokens meant for something else, such as download tokens (`purpose` or `type` is set);
+3. checks the session with `beoordeelSessie` from `middleware/auth.ts`, so a token no longer works after logging out or changing the password;
+4. refuses a member who still has to choose a password or set up two-step verification;
+5. puts `userId`, `associationId` and the user's `orchestraIds` on the socket.
+
+| Error message                    | Meaning                                       |
+| -------------------------------- | --------------------------------------------- |
+| `Authentication required`        | No token                                      |
+| `Invalid token`                  | Invalid, expired, wrong kind or session ended |
+| `Password change required`       | The member still has a temporary password     |
+| `Two-step verification required` | Two-step verification has to be set up first  |
 
 ### Room Management
 
@@ -108,7 +106,9 @@ io.on('connection', (socket: AuthenticatedSocket) => {
 | `notification:new` | `user:{id}`                            | `Notification`    | New notification        |
 | `presence:updated` | `association:{id}`                     | `PresenceUpdate`  | User online/page update |
 | `presence:offline` | `association:{id}`                     | `{ userId }`      | User disconnected       |
-| `error`            | `user:{id}`                            | `{ message }`     | Error message           |
+| `error`            | the sending socket only                | `{ message }`     | Error message           |
+
+`chat:typing` and `presence:updated` go to the others in the room, not to the sender. `chat:message` is stored in the table `chat_messages`; a seating update is only passed on, so store the seating itself through the API.
 
 ### Client-Emitted Events
 
@@ -176,8 +176,7 @@ interface Notification {
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 
-const SOCKET_URL =
-  import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3001';
+const SOCKET_URL = bepaalSocketUrl(import.meta.env.VITE_WS_URL, import.meta.env.VITE_API_URL);
 
 export function useWebSocket() {
   const { user } = useAuth();
@@ -187,9 +186,12 @@ export function useWebSocket() {
     lastMessage: null,
   });
 
+  // The server refuses members who still have one of these steps to take
+  const isAuthenticated = user !== null && !user.mustChangePassword && !user.tweestapInstellenVerplicht;
+
   const connect = useCallback(() => {
     const token = localStorage.getItem('token');
-    if (!token || !user || socketRef.current?.connected) return;
+    if (!token || !isAuthenticated || socketRef.current) return;
 
     const socket = io(SOCKET_URL, {
       auth: { token },
@@ -202,11 +204,15 @@ export function useWebSocket() {
 
     // Event handlers...
     socketRef.current = socket;
-  }, [user]);
+  }, [isAuthenticated]);
 
   // ... rest of hook
 }
 ```
+
+`bepaalSocketUrl` picks the server: `VITE_WS_URL` if it is set, otherwise the host of an absolute `VITE_API_URL`, otherwise the host the page came from. In that last case nginx, Traefik or the Vite proxy forwards `/socket.io`.
+
+`subscribe` only delivers the events the hook passes on: `chat:message`, `chat:typing`, `seating:updated`, `notification:new`, `presence:updated` and `presence:offline`. For another event, add it to the hook first.
 
 ### Usage Examples
 
@@ -298,32 +304,28 @@ function SeatingChart({ concertId }: { concertId: string }) {
 #### Real-time Notifications
 
 ```tsx
+import { showSuccess } from '../utils/toast';
+
 function NotificationListener() {
+  const queryClient = useQueryClient();
   const { onNotification } = useWebSocket();
-  const { addNotification } = useNotifications();
 
   useEffect(() => {
-    const unsubscribe = onNotification((notification) => {
-      // Add to notification store
-      addNotification(notification);
+    return onNotification((notification) => {
+      // Refresh the badge
+      queryClient.invalidateQueries({ queryKey: ['unread-notification-count'] });
 
-      // Show toast
-      toast({
-        title: notification.title,
-        description: notification.body,
-      });
+      showSuccess(notification.title);
 
       // Trigger browser notification if permitted
       if (Notification.permission === 'granted') {
         new Notification(notification.title, {
           body: notification.body,
-          icon: '/icon-192.png',
+          icon: '/icons/icon-192x192.svg',
         });
       }
     });
-
-    return unsubscribe;
-  }, [onNotification, addNotification]);
+  }, [onNotification, queryClient]);
 
   return null; // This is a listener-only component
 }
@@ -364,32 +366,38 @@ export function emitNotification(
 }
 ```
 
+`getIO()` returns the server itself. No route calls these helpers yet.
+
 ### Usage in Route Handlers
 
 ```typescript
 import { emitNotification, emitToAssociation } from '../websocket';
 
-router.post('/concerts/:id/attendance', authenticateToken, async (req, res) => {
-  // ... create attendance record ...
+router.post(
+  '/concerts/:id/attendance',
+  authenticateToken,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    // ... create attendance record ...
 
-  // Notify user
-  emitNotification(userId, {
-    id: crypto.randomUUID(),
-    type: 'attendance_confirmed',
-    title: 'Aanwezigheid bevestigd',
-    body: `Je aanwezigheid voor ${concert.name} is bevestigd.`,
-    data: { concertId: concert.id },
-  });
+    // Notify user
+    emitNotification(userId, {
+      id: crypto.randomUUID(),
+      type: 'attendance_confirmed',
+      title: 'Aanwezigheid bevestigd',
+      body: `Je aanwezigheid voor ${concert.name} is bevestigd.`,
+      data: { concertId: concert.id },
+    });
 
-  // Broadcast to association
-  emitToAssociation(req.user.associationId, 'attendance:updated', {
-    concertId: concert.id,
-    userId,
-    status: 'present',
-  });
+    // Broadcast to association
+    emitToAssociation(req.user!.associationId!, 'attendance:updated', {
+      concertId: concert.id,
+      userId,
+      status: 'present',
+    });
 
-  res.json({ success: true });
-});
+    res.json({ success: true });
+  }),
+);
 ```
 
 ## Reconnection Handling
@@ -435,9 +443,9 @@ function ConnectionStatus({ connected }: { connected: boolean }) {
 
 ## Security Considerations
 
-1. **Authentication Required** - All WebSocket connections require a valid JWT
-2. **Room Isolation** - Users can only join rooms for their association/orchestras
-3. **Tenant Isolation** - Events are scoped to appropriate rooms
+1. **Authentication Required** - All WebSocket connections require a valid login token with a live session
+2. **Room Assignment** - The server puts a socket in its rooms at connection time, based on the user's own association and orchestras; a client cannot join a room itself
+3. **Tenant Isolation** - Events are sent to rooms, never to every connected socket
 4. **Input Validation** - All incoming event data should be validated
 5. **Rate Limiting** - Consider implementing rate limiting for chat messages
 
@@ -446,7 +454,7 @@ function ConnectionStatus({ connected }: { connected: boolean }) {
 1. **Ping/Pong** - Configured with 25s interval, 60s timeout to detect dead connections
 2. **Room Usage** - Efficient broadcast using Socket.IO rooms
 3. **Transports** - Prefers WebSocket, falls back to polling
-4. **Connection Pooling** - Single connection per user, multiplexed for all features
+4. **Number of Connections** - Every component that calls `useWebSocket` opens its own connection; call it once, high in the tree, and pass the result down
 
 ## Testing
 
@@ -457,7 +465,11 @@ function ConnectionStatus({ connected }: { connected: boolean }) {
 3. Disconnect network - verify reconnection works
 4. Test typing indicators - verify they appear/disappear correctly
 
-### Integration Testing
+### Automated Testing
+
+`backend/src/__tests__/websocket-aanmelden.test.ts` tests who may connect, by calling `authenticeerSocket` directly. `frontend/src/hooks/__tests__/useWebSocket.test.ts` tests the hook.
+
+A test against a running server looks like this:
 
 ```typescript
 import { io as ioClient, Socket } from 'socket.io-client';
@@ -465,33 +477,33 @@ import { io as ioClient, Socket } from 'socket.io-client';
 describe('WebSocket', () => {
   let socket: Socket;
 
-  beforeEach((done) => {
+  beforeEach(async () => {
     socket = ioClient('http://localhost:3001', {
       auth: { token: testUserToken },
     });
-    socket.on('connect', done);
+    await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
   });
 
   afterEach(() => {
     socket.disconnect();
   });
 
-  it('should receive chat messages', (done) => {
-    socket.on('chat:message', (message) => {
-      expect(message).toHaveProperty('id');
-      expect(message).toHaveProperty('content', 'Test message');
-      done();
-    });
+  it('should receive chat messages', async () => {
+    const received = new Promise((resolve) => socket.on('chat:message', resolve));
 
     socket.emit('chat:message', { content: 'Test message' });
+
+    const message = await received;
+    expect(message).toHaveProperty('id');
+    expect(message).toHaveProperty('content', 'Test message');
   });
 });
 ```
 
 ## Environment Variables
 
-| Variable       | Description                     | Default                 |
-| -------------- | ------------------------------- | ----------------------- |
-| `FRONTEND_URL` | Allowed CORS origin             | `http://localhost:5173` |
-| `JWT_SECRET`   | Secret for JWT verification     | Required                |
-| `VITE_WS_URL`  | WebSocket server URL (frontend) | Derived from API URL    |
+| Variable       | Description                     | Default                                                           |
+| -------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `FRONTEND_URL` | Allowed CORS origin             | `http://localhost:5173`                                           |
+| `JWT_SECRET`   | Secret for JWT verification     | Required in production                                            |
+| `VITE_WS_URL`  | WebSocket server URL (frontend) | Host of an absolute `VITE_API_URL`, otherwise the page's own host |

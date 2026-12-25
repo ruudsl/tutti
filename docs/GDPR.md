@@ -45,8 +45,9 @@ When using integrations, additional data may be processed:
 | --------------------- | ------------------------------------- | ----------------------------- |
 | Microsoft Entra       | Name, email, job title, profile photo | User provisioning             |
 | Google/Facebook OAuth | Name, email                           | Guest checkout authentication |
+| Google Calendar       | Access and refresh token              | Calendar sync                 |
 | WhatsApp/Telegram     | Phone number/Chat ID                  | Notification delivery         |
-| Spond                 | Name, email, attendance responses     | Calendar sync                 |
+| Spond                 | Name, email, attendance responses     | Attendance sync               |
 
 ---
 
@@ -163,31 +164,32 @@ Users have the right to request deletion of their personal data (GDPR Article 17
 ### How Users Request Deletion
 
 1. Log in to Harmonie
-2. Go to **Profile > Privacy Settings**
-3. Click **"Delete My Account"**
-4. Confirm deletion
+2. Open the user menu and go to **Your data**
+3. Click **"Request Account Deletion"** and confirm with **"Delete My Account"**
+4. An administrator approves or rejects the request under **GDPR**
 
 ### What Gets Deleted
 
-**Immediately deleted:**
+**Deleted as soon as an administrator approves the request:**
 
 - Personal profile data (name, email, phone)
 - Password hash
 - Profile photo
 - Notification channel links (WhatsApp, Telegram)
-- Calendar settings
-- Notification preferences
+- Calendar settings; the Google consent is also revoked at Google
+- Notification preferences, notifications, sessions
+- Practice logs and goals, audio recordings, PDF annotations, availability, search history
+- Custom fields of the member
 
 **Anonymized (retained for statistics):**
 
-- Attendance records (user reference replaced with anonymous ID)
-- Practice logs (anonymized)
+- Attendance records, seating, transport (name replaced by `Deleted User`; the reference disappears with the account)
 
 **Retained (legitimate interest / legal requirement):**
 
-- Audit logs (for 1 year) - required for security
-- Financial transactions (for 7 years) - legal requirement
-- Ticket purchases (anonymized after retention period)
+- Audit logs (name and email address replaced by a pseudonym), until the retention period or until the account row itself is deleted
+- Financial records (at least 7 years) - legal requirement
+- Ticket purchases, until the retention period for financial data
 
 ### Soft Delete vs. Hard Delete
 
@@ -196,27 +198,26 @@ Harmonie uses soft delete by default:
 1. User data is marked as `status = 'deleted'`
 2. Personal data is overwritten with placeholders
 3. User can no longer log in
-4. After configurable retention period, record is hard deleted
+4. The record is hard deleted 30 days later (`SOFT_DELETE_RETENTION_DAYS`)
+
+A member who created an invoice, booking or project, or sent a chat message, cannot be
+hard deleted: the row stays, with the personal data overwritten. See [PIA.md](PIA.md), section 6.
 
 ### Admin-Initiated Deletion
 
-Admins can delete users via Admin > Members > [User] > Delete.
-
-Options:
-
-- **Soft delete**: Mark as deleted, retain for audit
-- **Hard delete**: Immediately remove all data (except legally required records)
+Admins can delete users on the members page. This is a soft delete: the member can no
+longer log in, and an admin can restore the account until it is hard deleted after 30 days.
+Personal data is not overwritten in the meantime; use a deletion request for that.
 
 ### API Endpoint
 
 ```
-DELETE /api/users/:id
+POST /api/gdpr/delete-request                        # Member requests deletion (optional reason)
+GET  /api/gdpr/deletion-requests                     # Admin: open requests
+POST /api/gdpr/deletion-requests/:requestId/process  # Admin: approve or reject
+DELETE /api/users/:id                                # Admin: soft delete
+POST /api/users/:id/restore                          # Admin: undo a soft delete
 ```
-
-Query parameters:
-
-- `hard=true` - Perform hard delete (admin only)
-- `reason=...` - Deletion reason (logged for audit)
 
 ---
 
@@ -260,14 +261,11 @@ This template includes:
 
 ### Cookies Used
 
-Harmonie uses only **strictly necessary cookies**. No tracking or analytics cookies are used.
+Harmonie does not use tracking or analytics cookies. Login does not use a cookie either: the token is in local storage.
 
-| Cookie Name  | Purpose                    | Duration         | Type      |
-| ------------ | -------------------------- | ---------------- | --------- |
-| `session_id` | User authentication        | Session / 7 days | Essential |
-| `csrf_token` | CSRF protection            | Session          | Essential |
-| `lang`       | Language preference        | 1 year           | Essential |
-| `theme`      | Light/dark mode preference | 1 year           | Essential |
+| Cookie Name  | Purpose                                        | Duration | Type      |
+| ------------ | ---------------------------------------------- | -------- | --------- |
+| `csrf_token` | CSRF protection, only with `CSRF_ENABLED=true` | 24 hours | Essential |
 
 ### No Third-Party Tracking
 
@@ -278,20 +276,28 @@ Harmonie does not use:
 - Any advertising cookies
 - Any cross-site tracking
 
+Embedded YouTube videos (from `youtube-nocookie.com`) and hCaptcha, if it is configured, load content from those services.
+
 ### Cookie Consent
 
-Because only essential cookies are used, explicit cookie consent banners are generally not required under GDPR. However, associations may choose to display a cookie notice for transparency.
+Because at most one essential cookie is used, explicit cookie consent banners are generally not required under GDPR. However, associations may choose to display a cookie notice for transparency.
 
 ### Local Storage
 
 The following data is stored in browser local storage:
 
-| Key                | Purpose                  | Contains PII         |
-| ------------------ | ------------------------ | -------------------- |
-| `auth_token`       | JWT authentication token | User ID              |
-| `user_preferences` | UI preferences           | No                   |
-| `recent_searches`  | Recent search queries    | No                   |
-| `offline_cache`    | PWA offline data         | Yes (cached content) |
+| Key                    | Purpose                            | Contains PII   |
+| ---------------------- | ---------------------------------- | -------------- |
+| `token`                | JWT authentication token           | User ID        |
+| `user`                 | The logged-in user                 | Yes (own data) |
+| `enabledModules`       | Modules that are switched on       | No             |
+| `harmonie-query-cache` | Reference data such as instruments | No             |
+| `language`             | Language preference                | No             |
+| `harmonie-dark-mode`   | Light/dark mode preference         | No             |
+| `dashboard-widgets`    | Dashboard layout                   | No             |
+
+Offline data (sheet music, annotations, ticket scans) is stored in IndexedDB and in the
+service worker cache. Logging out clears the offline database.
 
 ---
 
@@ -344,10 +350,10 @@ Includes:
 
 When anonymizing data, Harmonie:
 
-1. Replaces personal identifiers with hashed values
-2. Removes or masks email addresses
+1. Keeps the internal id, so that remaining rows stay consistent
+2. Replaces the email address with a placeholder
 3. Replaces names with "Deleted User"
-4. Clears phone numbers
+4. Clears phone numbers, dietary requirements and custom fields
 5. Removes profile photos
 6. Clears social login identifiers
 
@@ -355,19 +361,24 @@ Example anonymization:
 
 ```sql
 UPDATE users SET
-  email = 'deleted-' || id || '@deleted.invalid',
+  email = 'deleted_' || id || '@deleted.local',
   first_name = 'Deleted',
   last_name = 'User',
-  phone = NULL,
-  profile_photo_path = NULL,
+  password_hash = '',
+  status = 'deleted',
+  mfa_enabled = 0,
+  mfa_secret = NULL,
   microsoft_id = NULL,
-  status = 'deleted'
+  private_email = NULL,
+  email_before_delete = NULL,
+  profile_photo_path = NULL,
+  deleted_at = datetime('now')
 WHERE id = ?;
 ```
 
 ### Audit Trail
 
-All data access and modifications are logged:
+Administrative actions and changes to important records are logged; reading data is not:
 
 ```sql
 -- Audit log structure
@@ -377,12 +388,12 @@ CREATE TABLE audit_logs (
   action TEXT,            -- create, update, delete, export
   entity_type TEXT,       -- users, music_pieces, etc.
   entity_id TEXT,
-  description TEXT,
-  old_values TEXT,        -- JSON of previous values
-  new_values TEXT,        -- JSON of new values
+  entity_name TEXT,
+  changes TEXT,           -- JSON of the changes
   ip_address TEXT,
   user_agent TEXT,
-  created_at DATETIME
+  created_at DATETIME,
+  association_id TEXT     -- Association of the user at that moment
 );
 ```
 
@@ -390,12 +401,14 @@ CREATE TABLE audit_logs (
 
 Sensitive data is encrypted:
 
-| Data              | Encryption Method       |
-| ----------------- | ----------------------- |
-| Passwords         | bcrypt (cost factor 10) |
-| OAuth tokens      | AES-256-GCM             |
-| Spond credentials | AES-256-GCM             |
-| Session tokens    | JWT with HS256          |
+| Data                                      | Encryption Method                            |
+| ----------------------------------------- | -------------------------------------------- |
+| Passwords                                 | bcrypt (cost factor 10)                      |
+| OAuth tokens                              | AES-256-GCM                                  |
+| MFA secrets, integration and payment keys | AES-256-GCM                                  |
+| Database backups                          | AES-256-GCM, once `ENCRYPTION_SECRET` is set |
+| Spond credentials                         | AES-256-GCM                                  |
+| Session tokens                            | JWT with HS256                               |
 
 ---
 

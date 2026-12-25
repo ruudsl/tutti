@@ -25,7 +25,7 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes default
       gcTime: 1000 * 60 * 60 * 24, // 24 hours for offline support
-      retry: 1,
+      retry: moetOpnieuwProberen, // no retry on most 4xx errors, see Error Handling
       refetchOnWindowFocus: false,
     },
     mutations: {
@@ -46,14 +46,20 @@ export const staleTimes = {
   genres: 1000 * 60 * 30,
   orchestras: 1000 * 60 * 30,
   concertTypes: 1000 * 60 * 30,
+  equipmentTypes: 1000 * 60 * 30,
+  uniformTypes: 1000 * 60 * 30,
 
   // User profile - 10 minutes
   user: 1000 * 60 * 10,
+  association: 1000 * 60 * 10,
+
+  // User list data - 15 minutes
   users: 1000 * 60 * 15,
 
   // Content data - 5 minutes
   musicPieces: 1000 * 60 * 5,
   musicLists: 1000 * 60 * 5,
+  musicTitles: 1000 * 60 * 5,
   concerts: 1000 * 60 * 5,
   rehearsals: 1000 * 60 * 5,
 
@@ -69,8 +75,11 @@ export const staleTimes = {
   // User activity - 2 minutes
   favorites: 1000 * 60 * 2,
   recentViews: 1000 * 60 * 2,
+  practiceLogs: 1000 * 60 * 2,
 };
 ```
+
+A hook that sets no `staleTime` uses the default of 5 minutes.
 
 ## Query Keys
 
@@ -103,13 +112,12 @@ export const queryKeys = {
 
 ```typescript
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys, staleTimes } from '../lib/queryClient';
+import { queryKeys } from '../lib/queryClient';
 
 export function useConcerts(filters?: ConcertFilters) {
   return useQuery({
     queryKey: queryKeys.concerts(filters),
     queryFn: () => getConcerts(filters),
-    staleTime: staleTimes.concerts,
   });
 }
 ```
@@ -134,6 +142,7 @@ export function useUsersPaginated(filters?: UsersFilters) {
     queryKey: ['users', 'paginated', filters],
     queryFn: () => getUsersPaginated(filters),
     staleTime: staleTimes.users,
+    gcTime: cacheTimes.users,
   });
 }
 ```
@@ -157,14 +166,17 @@ export function useUsersInfinite(filters?: Omit<UsersFilters, 'page'>) {
 }
 ```
 
-### Query with Select
+### Polling Query
 
 ```typescript
 export function useUnreadNotificationCount() {
   return useQuery({
-    queryKey: queryKeys.notifications,
-    queryFn: getNotifications,
-    select: (data) => data.filter((n) => !n.read).length,
+    queryKey: ['unread-notification-count'],
+    queryFn: async () => {
+      const response = await api.get<{ count: number }>('/notifications/unread-count');
+      return response.data.count;
+    },
+    refetchInterval: 30000, // Refresh every 30 seconds
   });
 }
 ```
@@ -216,91 +228,41 @@ export function useUpdateConcert() {
 
 ### Optimistic Updates
 
-```typescript
-export function useToggleFavorite() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, isFavorite }: { id: string; isFavorite: boolean }) =>
-      isFavorite ? removeFavorite(id) : addFavorite(id),
-
-    // Optimistically update the cache
-    onMutate: async ({ id, isFavorite }) => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: queryKeys.favorites });
-
-      // Snapshot current value
-      const previousFavorites = queryClient.getQueryData(queryKeys.favorites);
-
-      // Optimistically update
-      queryClient.setQueryData(queryKeys.favorites, (old: Favorite[]) => {
-        if (isFavorite) {
-          return old.filter((f) => f.id !== id);
-        } else {
-          return [...old, { id, addedAt: new Date().toISOString() }];
-        }
-      });
-
-      // Return context for rollback
-      return { previousFavorites };
-    },
-
-    // Rollback on error
-    onError: (_err, _variables, context) => {
-      if (context?.previousFavorites) {
-        queryClient.setQueryData(queryKeys.favorites, context.previousFavorites);
-      }
-      showError('Fout bij bijwerken favorieten');
-    },
-
-    // Always refetch after success or error
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
-    },
-  });
-}
-```
-
-### Complex Optimistic Update (Reordering)
+Most hooks only invalidate after the server has answered. Optimistic updates are used where waiting is noticeable, such as attending or declining a rehearsal. This is the pattern in `frontend/src/pages/Rehearsals/index.tsx` (shortened):
 
 ```typescript
-export function useReorderProgram() {
-  const queryClient = useQueryClient();
+const updateMyAttendanceMutation = useMutation({
+  mutationFn: ({ rehearsalId, accepted }: { rehearsalId: string; accepted: boolean }) =>
+    updateMyAttendance(rehearsalId, accepted),
 
-  return useMutation({
-    mutationFn: ({ concertId, items }: ReorderParams) => reorderConcertProgram(concertId, items),
+  onMutate: async ({ rehearsalId, accepted }) => {
+    // Cancel outgoing refetches, otherwise they overwrite the update
+    await queryClient.cancelQueries({ queryKey: ['rehearsals'] });
 
-    onMutate: async ({ concertId, items }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.concert(concertId) });
+    // Snapshot every cached list, whatever its filters
+    const previousRehearsals = queryClient.getQueriesData<Rehearsal[]>({ queryKey: ['rehearsals'] });
 
-      const previousConcert = queryClient.getQueryData(queryKeys.concert(concertId));
+    // Optimistically update
+    queryClient.setQueriesData<Rehearsal[]>({ queryKey: ['rehearsals'] }, (old) => {
+      if (!Array.isArray(old)) return old;
+      return old.map((r) => (r.id === rehearsalId ? withNewCounts(r, accepted) : r));
+    });
 
-      // Update program order optimistically
-      queryClient.setQueryData(queryKeys.concert(concertId), (old: Concert) => ({
-        ...old,
-        program: old.program
-          .map((item) => {
-            const newOrder = items.find((i) => i.id === item.id);
-            return newOrder ? { ...item, sortOrder: newOrder.sortOrder } : item;
-          })
-          .sort((a, b) => a.sortOrder - b.sortOrder),
-      }));
+    // Return context for rollback
+    return { previousRehearsals };
+  },
 
-      return { previousConcert };
-    },
-
-    onError: (_err, { concertId }, context) => {
-      if (context?.previousConcert) {
-        queryClient.setQueryData(queryKeys.concert(concertId), context.previousConcert);
-      }
-    },
-
-    onSettled: (_, __, { concertId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.concert(concertId) });
-    },
-  });
-}
+  // Rollback on error
+  onError: (e, _variables, context) => {
+    context?.previousRehearsals.forEach(([queryKey, data]) => {
+      queryClient.setQueryData(queryKey, data);
+    });
+    showError(getErrorMessage(e, t('common.error')));
+  },
+});
 ```
+
+`frontend/src/components/MijnAanmelding.tsx` does the same with local state instead of the cache, and invalidates in `onSettled`.
 
 ## Caching Strategy
 
@@ -314,11 +276,13 @@ export const cacheTimes = {
   instruments: 1000 * 60 * 60,
   genres: 1000 * 60 * 60,
   orchestras: 1000 * 60 * 60,
+  concertTypes: 1000 * 60 * 60,
   users: 1000 * 60 * 60,
 
   // Content data - 30 minutes
   musicPieces: 1000 * 60 * 30,
   musicLists: 1000 * 60 * 30,
+  musicTitles: 1000 * 60 * 30,
 
   // Frequently changing - 10 minutes
   tickets: 1000 * 60 * 10,
@@ -328,7 +292,7 @@ export const cacheTimes = {
 
 ### Cache Persistence
 
-Query cache is persisted to localStorage for offline support:
+Part of the query cache is persisted to localStorage for offline support. Only reference data is written (`PERSISTED_QUERY_KEY_PREFIXES`: instruments, genres, orchestras, vocabularies, holidays and the like). Personal data is deliberately left out, so that it does not stay behind on a shared device:
 
 ```typescript
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -349,7 +313,13 @@ export const queryPersister = createSyncStoragePersister({
 
 export const persistOptions = {
   maxAge: 1000 * 60 * 60 * 24, // 24 hours
-  buster: 'v4', // Version to invalidate cache on updates
+  buster: 'v5', // Version to invalidate cache on updates
+  dehydrateOptions: {
+    shouldDehydrateQuery: (query) =>
+      query.state.status === 'success' &&
+      typeof query.queryKey[0] === 'string' &&
+      PERSISTED_QUERY_KEY_PREFIXES.includes(query.queryKey[0]),
+  },
 };
 
 // In App.tsx
@@ -357,9 +327,11 @@ export const persistOptions = {
   client={queryClient}
   persistOptions={{ persister: queryPersister, ...persistOptions }}
 >
-  <App />
+  <AppContent />
 </PersistQueryClientProvider>
 ```
+
+Call `clearPersistedCache()` to empty both the stored and the in-memory cache; logging out does this. After switching associations the flag `harmonie-clear-cache` in localStorage makes the next page load start without the stored cache.
 
 ### Cache Invalidation Patterns
 
@@ -372,7 +344,7 @@ queryClient.invalidateQueries({ queryKey: ['concerts'] });
 
 // Invalidate with predicate
 queryClient.invalidateQueries({
-  predicate: (query) => query.queryKey[0] === 'concerts' || query.queryKey[0] === 'concertStatistics',
+  predicate: (query) => query.queryKey[0] === 'concerts' || query.queryKey[0] === 'tickets',
 });
 
 // Force refetch (bypass staleTime)
@@ -384,32 +356,23 @@ queryClient.clear();
 
 ## Error Handling
 
-### Global Error Handler
+### Retries
+
+`moetOpnieuwProberen` in `queryClient.ts` decides whether a failed query is tried again. A 4xx answer does not change by repeating it, except for 408, 425 and 429; everything else gets one retry. Mutations are never retried.
 
 ```typescript
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: (failureCount, error) => {
-        // Don't retry on 4xx errors
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          return false;
-        }
-        return failureCount < 2;
-      },
-    },
-    mutations: {
-      onError: (error) => {
-        // Global mutation error handling
-        if (error instanceof ApiError && error.status === 401) {
-          // Redirect to login
-          window.location.href = '/login';
-        }
-      },
-    },
-  },
-});
+export function moetOpnieuwProberen(failureCount: number, error: unknown): boolean {
+  const status = statusVan(error);
+  if (status !== undefined && status >= 400 && status < 500 && !HERPROBEERBARE_STATUSSEN.has(status)) {
+    return false;
+  }
+  return failureCount < 1;
+}
 ```
+
+### Expired Session
+
+This is not handled in React Query but in the axios interceptor in `frontend/src/api/client.ts`: a 401 (except on `/auth/login`) clears the stored login and goes to `/login`. The same interceptor translates the error messages of the server; see `ERROR_HANDLING.md`.
 
 ### Hook-level Error Handling
 
@@ -432,6 +395,8 @@ export function useCreateUser() {
 ```
 
 ## Prefetching
+
+The app does not prefetch anything yet. The hook `usePrefetch` exists for it (see `HOOKS.md`); these are the patterns to follow.
 
 ### On Hover
 
@@ -481,8 +446,8 @@ useQuery({
 
 ```typescript
 const { refetch } = useQuery({
-  queryKey: queryKeys.tickets(concertId),
-  queryFn: () => getTickets(concertId),
+  queryKey: queryKeys.concertTickets(concertId),
+  queryFn: () => getConcertTickets(concertId),
 });
 
 // Trigger background refetch
@@ -504,9 +469,11 @@ Use React's `useState`/`useReducer` for **local state**:
 
 Use React Context for **global client state**:
 
-- Authentication state
-- Theme preferences
-- Language settings
+- Authentication state (`AuthContext`)
+- Enabled modules (`ModulesContext`)
+- The confirmation dialog (`ConfirmProvider`) and screen reader announcements (`AriaLiveProvider`)
+
+Theme and dark mode are applied to `<html>` by `useTheme` and `useDarkMode`; the language is kept by i18next. Neither uses a context.
 
 ## Best Practices
 

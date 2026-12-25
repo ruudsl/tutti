@@ -14,7 +14,7 @@
 > komen niet overeen met `render.yaml` in de repo, waar de service
 > `harmonie-backend` heet en de database `harmonie.db`. Welke van de twee klopt
 > hangt af van hoe de service ooit is aangemaakt — kijk in het Render-dashboard
-> voordat je een pad overneemt. Een `DB_PATH` die net naast de bestaande wijst
+> voordat je een pad overneemt. Bouw- en startcommando zijn wel gelijk. Een `DB_PATH` die net naast de bestaande wijst
 > geeft geen foutmelding: de applicatie maakt dan gewoon een nieuwe, lege
 > database aan en het lijkt alsof alle gegevens weg zijn.
 
@@ -29,8 +29,12 @@
    - **Region:** Frankfurt (EU Central)
    - **Root Directory:** `backend`
    - **Runtime:** Node
-   - **Build Command:** `npm install --include=dev && npm run build`
+   - **Build Command:** `cp ../CHANGELOG*.md . && npm install --include=dev && npm run build`
    - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+
+   Het `cp` zet de changelog-bestanden naast de backend; zonder is de pagina
+   met wijzigingen leeg.
 
    `--include=dev` is geen overbodigheid. Hieronder staat `NODE_ENV` op
    `production`, en daarmee laat `npm install` de devDependencies weg. De
@@ -40,22 +44,31 @@
 
 5. **Add Environment Variables:**
 
-   | Key                 | Value                                                                  |
-   | ------------------- | ---------------------------------------------------------------------- |
-   | `NODE_ENV`          | `production`                                                           |
-   | `PORT`              | `10000`                                                                |
-   | `JWT_SECRET`        | _(generate with `openssl rand -hex 32`)_                               |
-   | `ENCRYPTION_SECRET` | _(generate with `openssl rand -hex 32`; not the same as `JWT_SECRET`)_ |
-   | `DB_PATH`           | `/opt/render/project/data/tutti.db`                                    |
-   | `UPLOAD_DIR`        | `/opt/render/project/data/uploads`                                     |
-   | `MP3_UPLOAD_DIR`    | `/opt/render/project/data/uploads/mp3`                                 |
-   | `FRONTEND_URL`      | _(fill in later after frontend deployment)_                            |
+   | Key                   | Value                                                                  |
+   | --------------------- | ---------------------------------------------------------------------- |
+   | `ADMIN_INIT_PASSWORD` | _(the password for the first login as `admin@harmonie.nl`)_            |
+   | `NODE_ENV`            | `production`                                                           |
+   | `PORT`                | `10000`                                                                |
+   | `JWT_SECRET`          | _(generate with `openssl rand -hex 32`)_                               |
+   | `ENCRYPTION_SECRET`   | _(generate with `openssl rand -hex 32`; not the same as `JWT_SECRET`)_ |
+   | `DB_PATH`             | `/opt/render/project/data/tutti.db`                                    |
+   | `UPLOAD_DIR`          | `/opt/render/project/data/uploads`                                     |
+   | `MP3_UPLOAD_DIR`      | `/opt/render/project/data/uploads/mp3`                                 |
+   | `MUSICXML_UPLOAD_DIR` | `/opt/render/project/data/uploads/musicxml`                            |
+   | `FRONTEND_URL`        | _(fill in later after frontend deployment)_                            |
 
 6. **Add a Disk** for persistent storage:
    - **Mount Path:** `/opt/render/project/data`
    - **Size:** 1 GB (or more if needed)
 
 7. **Click "Create Web Service"** and note the URL
+
+> **Niet alles komt op de disk.** Opnames, wiki-bijlagen en bijlagen van
+> mailcampagnes gaan altijd naar `uploads/` in de werkmap, en daar is geen
+> variabele voor. Op Render verdwijnen ze dus bij elke uitrol. Hetzelfde geldt
+> voor het bestand met het gegenereerde beheerderswachtwoord
+> (`data/admin-password.txt`); zet daarom `ADMIN_INIT_PASSWORD` vóór de eerste
+> start.
 
 ## Deploy Frontend on Vercel
 
@@ -119,9 +132,6 @@ Twee daarvan zijn geen smaakkwestie. **Auto-Deploy uit**, anders rolt Render zel
 En een **eigen `JWT_SECRET`**, want wordt die gedeeld met productie, dan is een
 token dat iemand op staging krijgt ook geldig op productie.
 
-De build command is niet dezelfde als bij de productie-instructies bovenaan dit
-document: zonder dat `cp` mist de build de changelog-bestanden.
-
 **Met of zonder disk**
 
 Op het gratis plan van Render kun je geen disk aanmaken. Dat is geen blokkade:
@@ -157,15 +167,15 @@ je zelf gaat kijken en het duurt even, is dat dit en geen storing.
 
 Onder Settings → Secrets and variables → Actions; de eerste bij _Secrets_, de tweede bij _Variables_.
 
-Ontbreekt een van beide, dan stopt de workflow met een uitleg in de samenvatting in plaats van met een rode kruis. Een fout die je niet kunt oplossen zonder toegang tot de instellingen leert je niets, en went eraan dat rood normaal is.
+Ontbreekt een van beide, dan stopt de automatische run na een merge met een waarschuwing en een uitleg in de samenvatting in plaats van met een rood kruis. Start je de workflow met de hand, dan mislukt hij wel: dan verwacht je een uitrol. Een fout die je niet kunt oplossen zonder toegang tot de instellingen leert je niets, en went eraan dat rood normaal is.
 
 ### De rookproef losstaand draaien
 
 ```bash
-node scripts/smoke-test.mjs https://tutti-staging.onrender.com
+node scripts/smoke-test.mjs https://harmonie-staging.onrender.com
 ```
 
-Hij logt nergens in — daar zouden inloggegevens voor nodig zijn, en die horen niet in een uitrolstap. Wat hij wel controleert: of de gezondheidsroute antwoordt, of de database bereikbaar is, of een beschermde route netjes 401 geeft (niet 200, want dan ligt de beveiliging eraf, en niet 500, want dan is de middleware stuk), en of een onbekend pad 404 geeft.
+Hij logt nergens in — daar zouden inloggegevens voor nodig zijn, en die horen niet in een uitrolstap. Wat hij wel controleert: of de gezondheidsroute (`/api/health`) antwoordt, of een beschermde route netjes 401 geeft (niet 200, want dan ligt de beveiliging eraf, en niet 500, want dan is de middleware stuk), en of een onbekend pad 404 geeft. De database wordt niet apart bevraagd; dat doet `/api/health/ready`, zie [MONITORING.md](MONITORING.md).
 
 ## Docker (Self-hosting)
 
@@ -183,15 +193,15 @@ cp .env.example .env
 nano .env
 
 # 4. Start with Docker Compose
-docker-compose up -d
+docker compose up -d
 ```
 
-The application will be available at `http://localhost:3000` (or your configured domain).
+The application will be available at `http://localhost:5173`. Read [SELF_HOSTING.md](SELF_HOSTING.md) first: the `SMTP_FROM` line in `.env` needs quotes, and only part of `.env` reaches the container.
 
 **Features:**
 
-- **Multi-architecture** — Images available for AMD64 and ARM64 (Apple Silicon, Raspberry Pi)
-- **Nginx reverse proxy** — With automatic SSL via Let's Encrypt
+- **Published images** — Built on every merge to `main`, on GitHub Container Registry
+- **Reverse proxy** — Nginx serves the frontend and passes `/api` on to the backend; in production Traefik sits in front, with automatic SSL via Let's Encrypt
 - **Persistent volumes** — Database and uploads are stored in Docker volumes
 - **Health checks** — Automatic container health monitoring
 
@@ -200,11 +210,13 @@ For production deployment with SSL:
 ```bash
 # Set your domain in .env
 DOMAIN=tutti.example.com
-LETSENCRYPT_EMAIL=admin@example.com
+ACME_EMAIL=admin@example.com
 
-# Start with production profile
-docker-compose --profile production up -d
+# Start with the production file on top
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
+
+See [SELF_HOSTING.md](SELF_HOSTING.md#production-deployment) for the settings that still need an override file.
 
 ## Configuration Reference
 
@@ -217,22 +229,29 @@ docker-compose --profile production up -d
 | `JWT_SECRET`                   | _(dev-only default)_                | **Required in production!** Generate with `openssl rand -hex 32`                                                                                                                                                                         |
 | `ENCRYPTION_SECRET`            | _(`JWT_SECRET` outside production)_ | **Required in production!** Key for stored secrets (SMTP password, integration tokens, MFA). Generate with `openssl rand -hex 32`; must differ from `JWT_SECRET`. Keep it with your backups: changing it makes stored secrets unreadable |
 | `JWT_EXPIRES_IN`               | `7d`                                | JWT token validity period (e.g., `1d`, `12h`)                                                                                                                                                                                            |
-| `DB_PATH`                      | `./data/tutti.db`                   | Path to SQLite database file                                                                                                                                                                                                             |
-| `UPLOAD_DIR`                   | `./uploads`                         | Directory for uploaded PDF files                                                                                                                                                                                                         |
+| `DB_PATH`                      | `./data/harmonie.db`                | Path to SQLite database file                                                                                                                                                                                                             |
+| `UPLOAD_DIR`                   | `./uploads`                         | Directory for uploaded PDF files, logos and photos                                                                                                                                                                                       |
 | `MP3_UPLOAD_DIR`               | `./uploads/mp3`                     | Directory for uploaded MP3 files                                                                                                                                                                                                         |
-| `MAX_FILE_SIZE`                | `52428800`                          | Max file size in bytes (default 50MB)                                                                                                                                                                                                    |
-| `FRONTEND_URL`                 | `http://localhost:5173`             | Frontend URL for CORS configuration                                                                                                                                                                                                      |
-| `ADMIN_INIT_PASSWORD`          | _(empty)_                           | Optional: admin password on first start                                                                                                                                                                                                  |
+| `MUSICXML_UPLOAD_DIR`          | `./uploads/musicxml`                | Directory for uploaded MusicXML files                                                                                                                                                                                                    |
+| `MAX_FILE_SIZE`                | `52428800`                          | Max size in bytes of a file imported from OneDrive or Google Drive (default 50MB). Direct uploads have fixed limits                                                                                                                      |
+| `STORAGE_QUOTA_BYTES`          | _(no limit)_                        | Storage limit per association in bytes                                                                                                                                                                                                   |
+| `FRONTEND_URL`                 | `http://localhost:5173`             | **Required in production!** Frontend URL for CORS and for links in e-mails                                                                                                                                                               |
+| `API_URL`                      | `http://localhost:3000`             | Public address of the backend, used for webhooks of payment providers and Telegram                                                                                                                                                       |
+| `ADMIN_INIT_PASSWORD`          | _(empty)_                           | Admin password on first start. Empty: a random one is written to `data/admin-password.txt`                                                                                                                                               |
 | `MAKE_SUPER_ADMIN`             | _(empty)_                           | Email of user to promote to super admin                                                                                                                                                                                                  |
 | `RATE_LIMIT_WINDOW_MS`         | `900000`                            | Rate limit window in ms (default 15 min)                                                                                                                                                                                                 |
-| `RATE_LIMIT_MAX_REQUESTS`      | `100`                               | Max requests per window                                                                                                                                                                                                                  |
-| `AUTH_RATE_LIMIT_MAX_REQUESTS` | `5`                                 | Max login attempts per window                                                                                                                                                                                                            |
+| `RATE_LIMIT_MAX_REQUESTS`      | `1000`                              | Max requests per IP address per window; values below 300 count as 300                                                                                                                                                                    |
+| `AUTH_RATE_LIMIT_MAX_REQUESTS` | `10`                                | Max failed login attempts per IP address per 15 minutes. The login route itself has a fixed limit of 5, so a higher value has no effect                                                                                                  |
+
+See `.env.example` for all other variables (SMTP, payments, integrations, backups, retention, Sentry).
 
 ### Frontend (`frontend/.env.local`)
 
-| Variable       | Default           | Description                                                                                                            |
-| -------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL` | _(empty = proxy)_ | Backend API URL. Leave empty for development (Vite proxy). In production: full URL e.g., `https://api.example.com/api` |
+| Variable                 | Default                 | Description                                                                                                            |
+| ------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`           | _(empty = proxy)_       | Backend API URL. Leave empty for development (Vite proxy). In production: full URL e.g., `https://api.example.com/api` |
+| `VITE_WS_URL`            | _(from `VITE_API_URL`)_ | Address of the websocket, only if it differs from the API                                                              |
+| `VITE_HCAPTCHA_SITE_KEY` | _(empty)_               | Site key for hCaptcha on the public ticket pages                                                                       |
 
 ### Cloud Import Settings
 

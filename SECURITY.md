@@ -55,7 +55,7 @@ Wij vragen je om:
 ### Authenticatie & Autorisatie
 
 - **JWT-tokens** met configureerbare geldigheidsduur
-- **TOTP MFA** — Optionele tweefactorauthenticatie via authenticator-app
+- **TOTP MFA** — Tweefactorauthenticatie via authenticator-app, met herstelcodes; een vereniging kan het verplicht stellen voor beheer en bestuur of voor iedereen
 - **Microsoft SSO** — Azure Entra ID integratie voor enterprise-omgevingen
 - **Rolgebaseerde toegang** — Fijnmazige permissies per gebruikersrol
 - **Sessie-beheer** — Actieve sessies kunnen worden bekeken en ingetrokken; uitloggen trekt de sessie ook aan de serverkant in
@@ -65,20 +65,21 @@ Wij vragen je om:
 
 - **Zod-validatie** — Alle API-invoer wordt server-side gevalideerd
 - **SQL-injectie preventie** — Uitsluitend geparametriseerde queries
-- **XSS-bescherming** — React's ingebouwde escaping en Content Security Policy
-- **CSRF-bescherming** — SameSite cookies
+- **XSS-bescherming** — React's ingebouwde escaping, DOMPurify voor opgemaakte tekst en Content Security Policy
+- **CSRF-bescherming** — Het sessietoken gaat in een kopregel mee en niet in een cookie, dus een andere site kan het niet laten meesturen; voor verzoeken zonder kopregel is er een extra controle (`CSRF_ENABLED`)
+- **Uitgaande verzoeken** — Adressen die een gebruiker opgeeft (webhooks, eigen mailserver) mogen niet naar het interne netwerk wijzen
 - **Helmet.js** — Veilige HTTP-headers
 
 ### Rate Limiting
 
-- **Per-IP en per-gebruiker limieten** — Bescherming tegen brute-force aanvallen
+- **Limieten per IP-adres** — Bescherming tegen brute-force aanvallen
 - **Authenticatie-specifieke limieten** — Stricter voor login-endpoints
 - **Oplopende wachttijd bij inloggen** — Mislukte pogingen (wachtwoord en MFA-code) leiden tot een wachttijd per e-mailadres en IP-adres, met een bovengrens; geen accountslot dat een derde kan veroorzaken, en hetzelfde antwoord voor bekende en onbekende adressen
 - **Configureerbaar** — Aanpasbaar via omgevingsvariabelen
 
 ### Bestandsuploads
 
-- **Bestandstype validatie** — Alleen toegestane bestandstypen (PDF, audio)
+- **Bestandstype validatie** — Per upload alleen de toegestane bestandstypen (zoals PDF, audio, MusicXML en afbeeldingen)
 - **Grootte limieten** — Maximum bestandsgrootte per upload
 - **Veilige opslag** — Geuploade bestanden worden buiten de webroot opgeslagen
 - **Virus scanning** — Aanbevolen voor productie-omgevingen
@@ -87,7 +88,13 @@ Wij vragen je om:
 
 - **Tenant-isolatie** — Alle data wordt gefilterd op `association_id`
 - **JWT claims** — Associatie-ID wordt opgenomen in de token
-- **Query-filters** — Automatische filtering in alle database queries
+- **Query-filters** — Elke query op verenigingsgegevens filtert zelf op vereniging; er is geen laag die dat automatisch doet
+
+### Opgeslagen geheimen
+
+- **Wachtwoorden** — Alleen als bcrypt-hash
+- **Sleutels van koppelingen en MFA-geheimen** — Versleuteld met AES-256-GCM, met een sleutel uit `ENCRYPTION_SECRET`
+- **Sessies en herstellinks** — Alleen een hash van het token staat in de database
 
 ### Logging & Monitoring
 
@@ -100,7 +107,8 @@ Wij vragen je om:
 - **HTTPS verplicht** — TLS 1.2+ voor alle verkeer
 - **Let's Encrypt** — Automatische SSL-certificaten in productie
 - **Firewall aanbevelingen** — UFW-configuratie gedocumenteerd
-- **Docker security** — Geen root-processen in containers
+- **Docker security** — De backend draait als gewone gebruiker, niet als root
+- **Controle van de code** — CodeQL en `npm audit` in GitHub Actions, en updates via Dependabot
 
 ## Best Practices voor Beheerders
 
@@ -109,20 +117,21 @@ Wij vragen je om:
 ```bash
 # Genereer een sterk JWT-geheim, en een ander geheim voor opgeslagen
 # wachtwoorden en tokens van koppelingen
-JWT_SECRET=$(openssl rand -base64 64)
-ENCRYPTION_SECRET=$(openssl rand -base64 64)
+JWT_SECRET=$(openssl rand -hex 32)
+ENCRYPTION_SECRET=$(openssl rand -hex 32)
 
-# Stel rate limiting in
-RATE_LIMIT_MAX_REQUESTS=100
+# Stel rate limiting in (per IP-adres, per kwartier). Lager dan 300 heeft
+# voor de eerste geen effect. Inloggen stopt altijd al na 5 mislukte pogingen.
+RATE_LIMIT_MAX_REQUESTS=1000
 AUTH_RATE_LIMIT_MAX_REQUESTS=5
 ```
 
 ### Regelmatig Onderhoud
 
 1. **Update regelmatig** — Houd Docker, Node.js en dependencies up-to-date
-2. **Maak backups** — Dagelijkse geautomatiseerde backups
+2. **Maak backups** — Dagelijkse geautomatiseerde backups, ook buiten de server; zie [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md)
 3. **Controleer logs** — Monitor op verdachte activiteit
-4. **Roteer secrets** — Wijzig JWT-geheimen periodiek
+4. **Roteer secrets** — Wijzig `JWT_SECRET` periodiek; iedereen moet daarna opnieuw inloggen. Wijzig `ENCRYPTION_SECRET` alleen als het moet: opgeslagen sleutels van koppelingen en MFA-geheimen zijn daarna niet meer te lezen
 
 ### Firewall Configuratie
 

@@ -6,11 +6,19 @@ This guide explains how to backup and restore your Harmonie data, including the 
 
 Harmonie uses SQLite as its database, which stores all application data in a single file. Backups include:
 
-- **Database** (`harmonie.db`) - Contains all members, music pieces, events, annotations, and other data
+- **Database** (`harmonie.db`; in Docker `tutti.db`) - Contains all members, music pieces, events, annotations, and other data
 - **PDF files** - Sheet music uploads
-- **MP3 files** - Audio recordings
+- **MP3 files** - MP3 files that belong to music pieces
 
 Backups are created as ZIP archives with maximum compression.
+
+> **De ZIP bevat niet alle bestanden.** MusicXML, opnames, logo's,
+> profielfoto's en bijlagen van wiki en mailcampagnes zitten er niet in. Wil je
+> alles kunnen terugzetten, bewaar dan ook een kopie van de uploadmappen zelf;
+> zie [Via Command Line](#via-command-line).
+
+De back-up van de hele installatie gaat over alle verenigingen tegelijk. Alleen
+een **superbeheerder** kan hem downloaden of terugzetten.
 
 ## Gegevens van één vereniging
 
@@ -81,10 +89,15 @@ in `pre-restore/`.
 
 | Instelling                          | Standaard                    | Wat                                                 |
 | ----------------------------------- | ---------------------------- | --------------------------------------------------- |
+| `BACKUP_ENABLED`                    | `true`                       | `false` zet de automatische back-up uit             |
+| `BACKUP_INTERVAL_HOURS`             | 24                           | Uren tussen twee automatische back-ups              |
 | `BACKUP_DIR`                        | `backups/` naast de database | Waar de kopieën staan                               |
 | `BACKUP_RETENTION_DAYS`             | 14                           | Hoe lang `tutti-backup-*.sqlite[.enc]` blijft staan |
 | `BACKUP_PRE_RESTORE_RETENTION_DAYS` | 30                           | Hoe lang `pre-restore/pre-restore-*` blijft staan   |
-| `ENCRYPTION_SECRET`                 | niet ingesteld               | Als ingesteld: alle kopieën worden versleuteld      |
+| `ENCRYPTION_SECRET`                 | verplicht in productie       | Als ingesteld: alle kopieën worden versleuteld      |
+
+Deze kopieën bevatten alleen de database, niet de uploads, en staan op dezelfde
+schijf. Zorg dus ook voor een kopie ergens anders.
 
 **Versleuteling.** Staat `ENCRYPTION_SECRET` ingesteld, dan worden de
 automatische back-up en de pre-restore-kopie versleuteld (AES-256-GCM, dezelfde
@@ -114,8 +127,8 @@ zelf te kunnen lezen.
 ```bash
 # Met dezelfde ENCRYPTION_SECRET en ENCRYPTION_SALT als de server die hem maakte
 npm run backup:ontsleutel --workspace=backend -- backups/tutti-backup-2026-09-25-0300.sqlite.enc
-# of in een productie-image zonder tsx:
-node dist/scripts/ontsleutel-backup.js backups/tutti-backup-2026-09-25-0300.sqlite.enc
+# of in de Docker-image, die geen tsx heeft (werkmap /app):
+docker compose exec backend node backend/dist/scripts/ontsleutel-backup.js /app/data/backups/tutti-backup-2026-09-25-0300.sqlite.enc
 
 # Daarna zoals altijd: applicatie stoppen, bestand op DB_PATH zetten, starten
 systemctl stop harmonie
@@ -123,6 +136,10 @@ cp backups/tutti-backup-2026-09-25-0300.sqlite "$DB_PATH"
 chmod 600 "$DB_PATH"
 systemctl start harmonie
 ```
+
+Het script overschrijft niets: het doelbestand mag nog niet bestaan. Hoe je een
+databasebestand in Docker terugzet, staat in
+[SELF_HOSTING.md](SELF_HOSTING.md#restore-from-backup).
 
 **Rechten.** De database en alle kopieën worden geschreven met modus `0600`:
 alleen de gebruiker waaronder de server draait kan ze lezen. Een bestaand
@@ -132,14 +149,16 @@ databasebestand krijgt die modus bij de eerstvolgende keer opslaan.
 
 ### Via the Web Interface
 
-1. Log in as an administrator
-2. Navigate to **Settings** > **Backup**
-3. Click **Download Backup**
-4. Save the ZIP file to a secure location
+1. Log in as a super admin
+2. Open the **Dashboard** and scroll to **Reservekopie** (Backup)
+3. Click **Reservekopie downloaden**
+4. Save the `.zip.enc` file to a secure location, and keep `ENCRYPTION_SECRET` somewhere else
 
 ### Via Command Line
 
-You can create a backup directly by copying the necessary files:
+You can create a backup directly by copying the necessary files. The server keeps the database in memory and writes the whole file at once, at most half a second after a change. A copy made while it runs is therefore complete, but can miss the very last change; stop the server first if that matters.
+
+In Docker, use `scripts/backup.sh`; see [SELF_HOSTING.md](SELF_HOSTING.md#automated-backups). Do you have `MP3_UPLOAD_DIR` or `MUSICXML_UPLOAD_DIR` outside `UPLOAD_DIR`? Copy those folders too. Recordings and attachments of the wiki and mail campaigns are always in `uploads/` below the working directory of the server.
 
 ```bash
 # Set paths (adjust to your installation)
@@ -167,9 +186,11 @@ zip -r "harmonie-backup-$TIMESTAMP.zip" "$TIMESTAMP"
 ```bash
 curl -X GET \
   -H "Authorization: Bearer YOUR_TOKEN" \
-  -o "harmonie-backup.zip" \
+  -o "harmonie-backup.zip.enc" \
   https://your-domain/api/backup
 ```
+
+The token must belong to a super admin, and with `IP_WHITELIST_ENABLED=true` your address must be on the list. `GET /api/backup/info` returns the number and size of the files.
 
 ## Automated Backup Setup
 
@@ -197,8 +218,8 @@ mkdir -p "$BACKUP_DIR"
 TMP_DIR=$(mktemp -d)
 mkdir -p "$TMP_DIR/database" "$TMP_DIR/uploads"
 
-# Copy database (use WAL checkpoint for consistency)
-sqlite3 "$DB_PATH" ".backup '$TMP_DIR/database/harmonie.db'"
+# Copy database
+cp "$DB_PATH" "$TMP_DIR/database/harmonie.db"
 
 # Copy uploads
 cp -r "$UPLOAD_DIR"/* "$TMP_DIR/uploads/" 2>/dev/null || true
@@ -278,10 +299,10 @@ b2 sync /var/backups/harmonie b2://your-bucket/harmonie-backups/
 
 ### Via the Web Interface
 
-1. Log in as an administrator
-2. Navigate to **Settings** > **Backup**
-3. Click **Restore**
-4. Select the backup ZIP file
+1. Log in as a super admin
+2. Open the **Dashboard** and scroll to **Reservekopie** (Backup)
+3. Select the backup file under **Reservekopie terugzetten** (`.zip.enc` or `.zip`, at most 500 MB)
+4. Click **Reservekopie terugzetten**
 5. Confirm the restore operation
 6. Wait for the process to complete
 7. The page will automatically reload
@@ -289,6 +310,8 @@ b2 sync /var/backups/harmonie b2://your-bucket/harmonie-backups/
 **Warning**: Restoring a backup will overwrite all current data!
 
 ### Via Command Line
+
+The names in the ZIP are readable names, not the names on disk; `manifest.json` holds the link between the two. So use the web interface for a backup that came from it. The commands below are for an archive you made with the script above. Always stop the server first: it writes its own copy from memory over the file.
 
 ```bash
 # Extract backup
@@ -319,13 +342,15 @@ rm -rf /tmp/restore
 ```bash
 curl -X POST \
   -H "Authorization: Bearer YOUR_TOKEN" \
-  -F "backup=@harmonie-backup.zip" \
+  -F "backup=@harmonie-backup.zip.enc" \
   https://your-domain/api/backup/restore
 ```
 
 ## Backup Verification
 
 ### Check Backup Integrity
+
+An encrypted `.zip.enc` must be [decrypted](#automatische-back-ups-op-de-server) first.
 
 ```bash
 # Verify ZIP integrity
@@ -419,12 +444,12 @@ In case of data issues, consider:
 **Backup download fails**
 
 - Check available disk space
-- Verify admin permissions
+- Verify that you are a super admin, and that your IP address is allowed if `IP_WHITELIST_ENABLED=true`
 - Check network timeout settings
 
 **Restore fails with "Invalid backup file"**
 
-- Ensure file is a valid ZIP archive
+- Ensure file is a valid ZIP archive, or a `.zip.enc` made with the same `ENCRYPTION_SECRET` and `ENCRYPTION_SALT`
 - Check file was not corrupted during transfer
 - Verify backup was created by Harmonie
 
@@ -432,10 +457,8 @@ In case of data issues, consider:
 
 - Check manifest.json for file mappings
 - Verify uploads directory permissions
-- Check backup included all expected files
+- MusicXML, recordings, logos, photos and attachments are not in the ZIP; restore them from your copy of the upload folders
 
-**Database locked during backup**
+**Restored database is gone again after a restart**
 
-- Ensure no other processes are writing
-- Use SQLite's backup API for consistency
-- Consider enabling WAL mode
+- The server was still running when you replaced the file, and wrote its copy from memory over it. Stop the server first

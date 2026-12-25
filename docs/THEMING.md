@@ -16,7 +16,7 @@ This guide explains how to customize the appearance of Harmonie, including color
 
 ## CSS Custom Properties
 
-Harmonie uses CSS custom properties (CSS variables) for all design tokens. This makes it easy to customize the appearance by overriding these variables.
+Harmonie uses CSS custom properties (CSS variables) for all design tokens. This makes it easy to customize the appearance by overriding these variables. The tokens are defined in `frontend/src/styles/tokens.css`.
 
 ### Design Token Categories
 
@@ -76,7 +76,7 @@ The design system is organized into these categories:
 
   /* === Typography === */
   --font-family:
-    'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   --font-size-base: 16px;
   --font-size-xs: 0.75rem; /* 12px */
@@ -141,7 +141,7 @@ The design system is organized into these categories:
 
 ### Changing the Primary Color
 
-To change the brand color throughout the application, override the primary color variables:
+To change the brand color throughout the application, change the primary color variables in `frontend/src/styles/tokens.css`. For one association, use the theme page instead (see below).
 
 ```css
 /* Custom theme - Green brand color */
@@ -179,175 +179,115 @@ For a cohesive theme, update all related colors:
 
 ### Association-Specific Theming
 
-Associations can set their brand colors in the admin panel. These are applied via inline styles:
+An administrator sets the colors, font, base font size and corner radius of the association on the page `/theme` (`frontend/src/pages/ThemeSettings.tsx`). They are stored as JSON in `associations.theme_json` through `PUT /api/settings/theme`.
 
-```html
-<style>
-  :root {
-    --primary: var(--association-primary, #4f46e5);
-    --primary-dark: var(--association-primary-dark, #4338ca);
-  }
-</style>
-```
+The hook `useTheme` fetches the theme and puts it on `<html>` as inline custom properties, so it wins from the stylesheets:
+
+| Setting                                               | Variables                                                                                                                                                                           |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colors                                                | `--primary`, `--primary-dark`, `--secondary`, `--success`, `--danger`, `--warning`, `--background`, `--surface`, `--text`, `--text-light`, `--border` and a matching `--focus-ring` |
+| Font (`system`, `inter`, `roboto`, `georgia`, `mono`) | `--font-family`                                                                                                                                                                     |
+| Base font size (12-24)                                | `--font-size-base`                                                                                                                                                                  |
+| Corner radius (0-2 rem)                               | `--radius`, `--radius-sm`, `--radius-lg`                                                                                                                                            |
+
+The other variables, such as `--accent`, `--primary-light` and `--gradient-brand`, keep the value from the stylesheet.
+
+`GET /api/settings/theme` is public, because the login page needs it. The app asks without a `?slug=`; the server then only returns a theme when the installation has exactly one association.
 
 ---
 
 ## Dark Mode Support
 
-### Automatic Dark Mode
+### How It Works
 
-Harmonie supports automatic dark mode based on system preferences:
+`useDarkMode` (`frontend/src/hooks/useDarkMode.ts`) keeps one of three preferences: `light`, `dark` or `system`. `system` is the default and follows the operating system through `matchMedia('(prefers-color-scheme: dark)')`. There is no `prefers-color-scheme` block in the stylesheets.
 
-```css
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f172a;
-    --surface: #1e293b;
-    --surface-hover: #334155;
-    --text: #f1f5f9;
-    --text-light: #cbd5e1;
-    --text-muted: #94a3b8;
-    --border: #334155;
-    --border-strong: #475569;
-    /* ... other dark mode overrides */
-  }
-}
-```
+When dark mode is on, the hook sets `data-theme="dark"` and the class `dark-mode` on `<html>`. The values are in two places:
 
-### Manual Dark Mode Toggle
+1. `frontend/src/styles/donker.css` overrides the tokens:
 
-Users can toggle dark mode manually. The `data-theme` attribute is added to the root element:
+   ```css
+   :root[data-theme='dark'],
+   .dark-mode {
+     --primary: #818cf8;
+     --primary-dark: #6366f1;
+     --accent: #a78bfa;
+     --success: #34d399;
+     --danger: #f87171;
+     --warning: #fbbf24;
+     --info: #60a5fa;
+     /* ... surfaces, text, borders and shadows */
+   }
+   ```
 
-```css
-/* Dark mode via attribute */
-[data-theme='dark'] {
-  --background: #0f172a;
-  --surface: #1e293b;
-  --surface-hover: #334155;
-  --surface-glass: rgba(30, 41, 59, 0.72);
+2. `DARK_VARS` in `useDarkMode.ts` sets the background, surfaces, text, borders and shadows as inline properties, so that a light association theme does not show through. Inline wins, so these are the values you see:
 
-  --text: #f1f5f9;
-  --text-light: #cbd5e1;
-  --text-muted: #94a3b8;
+   | Variable          | Value     |
+   | ----------------- | --------- |
+   | `--background`    | `#0f172a` |
+   | `--surface`       | `#1e293b` |
+   | `--surface-hover` | `#334155` |
+   | `--text`          | `#f1f5f9` |
+   | `--text-light`    | `#94a3b8` |
+   | `--text-muted`    | `#64748b` |
+   | `--border`        | `#334155` |
+   | `--border-strong` | `#475569` |
 
-  --border: #334155;
-  --border-strong: #475569;
-
-  /* Shadows are more subtle in dark mode */
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3);
-  --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.35);
-}
-```
+Change a dark surface or text color in `DARK_VARS`, and the other colors in `donker.css`.
 
 ### Dark Mode for Specific Components
 
 Some components have specific dark mode styles:
 
 ```css
-/* Sidebar in dark mode */
-[data-theme='dark'] .app-sidebar {
-  background: var(--surface);
-}
-
-[data-theme='dark'] .sidebar-direct-link:hover,
-[data-theme='dark'] .sidebar-sub-link:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-/* Login card in dark mode */
-[data-theme='dark'] .login-card {
-  background: rgba(30, 41, 59, 0.72);
-  border-color: rgba(255, 255, 255, 0.08);
+/* Active menu item in dark mode (theme-2026.css) */
+[data-theme='dark'] .sidebar-direct-link.active {
+  box-shadow: 0 2px 10px rgba(129, 140, 248, 0.3);
+  background: var(--gradient-brand);
+  color: #0c0e1a;
 }
 ```
 
+Use `[data-theme='dark']` or `.dark-mode` in a selector; a class `.dark` is never set.
+
 ### Preserving User Preference
 
-Dark mode preference is stored in local storage and a cookie for server-side rendering:
+The preference is stored in localStorage under `harmonie-dark-mode`. Change it through the hook, not by writing the key yourself:
 
-```javascript
-// Get current theme
-const theme = localStorage.getItem('theme') || 'system';
+```tsx
+const { mode, isDark, toggleDarkMode, setDarkMode } = useDarkMode();
 
-// Set theme
-localStorage.setItem('theme', 'dark');
-document.documentElement.setAttribute('data-theme', 'dark');
+setDarkMode('dark'); // 'light' | 'dark' | 'system'
 ```
 
 ---
 
 ## Logo and Branding
 
-### Application Logo
+### Association Logo
 
-The logo is displayed in the sidebar and login page. To customize:
+An administrator uploads the logo on the settings page. It is shown in the header and on the login page (`/login/:slug`). Without a logo the name is shown.
 
-1. **Replace logo files:**
-
-   ```
-   frontend/public/logo.svg        # Main logo (sidebar)
-   frontend/public/logo-light.svg  # Logo for dark backgrounds
-   frontend/public/logo-icon.svg   # Icon-only version (mobile)
-   ```
-
-2. **Or configure via environment/database:**
-   ```env
-   # Frontend environment
-   VITE_LOGO_URL=/custom-logo.svg
-   VITE_APP_NAME="My Orchestra"
-   ```
+- Endpoint: `POST /api/settings/logo`, field `logo`; `DELETE /api/settings/logo` removes it
+- Formats: PNG, JPEG, GIF, WebP and SVG, recognised by content and not by extension; at most 2 MB
+- Stored in `uploads/logos/` as `logo-<timestamp>-<random>.<extension>`, served from `/api/settings/logo/:filename`
 
 ### PWA Icons
 
-For Progressive Web App support, update the manifest icons:
+The icons are in `frontend/public/icons/`:
 
 ```
-frontend/public/icon-192.png
-frontend/public/icon-512.png
-frontend/public/apple-touch-icon.png
+icon.svg                # favicon and general icon
+icon-192x192.svg
+icon-512x512.svg
+apple-touch-icon.png    # 180x180
 ```
 
-Update `manifest.json`:
-
-```json
-{
-  "name": "My Orchestra",
-  "short_name": "Orchestra",
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
-  "theme_color": "#4f46e5",
-  "background_color": "#f7f7fb"
-}
-```
+They are listed in `frontend/public/manifest.webmanifest`, together with the name, `theme_color` and `background_color`. That file is maintained by hand; the build does not generate it. The browser's `theme-color` is a separate `<meta>` tag in `frontend/index.html`, one for light and one for dark.
 
 ### Favicon
 
-Replace the favicon in `frontend/public/`:
-
-```
-frontend/public/favicon.ico
-frontend/public/favicon.svg
-```
-
-### Per-Association Branding
-
-Associations can upload their logo in Admin > Settings > Branding. The logo is stored in:
-
-```
-uploads/association-logos/{association-id}/logo.png
-```
+`frontend/index.html` points to `/icons/icon.svg`. There is no `favicon.ico`.
 
 ---
 
@@ -359,27 +299,14 @@ Harmonie uses Inter as the primary font with system font fallbacks:
 
 ```css
 --font-family:
-  'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
 ```
 
 ### Using a Custom Font
 
-1. **Import the font** (in `index.html` or CSS):
+Fonts come from the project itself. A stylesheet from another host, such as Google Fonts, delays the first paint and sends visitor data to a third party, and the content security policy (`font-src 'self' data:`) blocks it.
 
-   ```html
-   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-   ```
-
-2. **Override the font variable:**
-   ```css
-   :root {
-     --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
-   }
-   ```
-
-### Self-Hosting Fonts
-
-For privacy/GDPR compliance, self-host fonts:
+Inter comes from the package `@fontsource-variable/inter`, imported at the top of `frontend/src/index.css`. For another font, either import a Fontsource package in the same place, or self-host the files:
 
 1. Download font files (WOFF2 format recommended)
 2. Place in `frontend/public/fonts/`
@@ -390,20 +317,6 @@ For privacy/GDPR compliance, self-host fonts:
   font-family: 'CustomFont';
   src: url('/fonts/CustomFont-Regular.woff2') format('woff2');
   font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/CustomFont-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/CustomFont-SemiBold.woff2') format('woff2');
-  font-weight: 600;
   font-display: swap;
 }
 
@@ -547,34 +460,13 @@ Create a separate CSS file for your theme:
 }
 ```
 
-Import in your main CSS:
+Save it in `frontend/src/styles/` and import it in `frontend/src/index.css`:
 
 ```css
-@import './custom-theme.css';
+@import './styles/custom-theme.css';
 ```
 
-### CSS-in-JS Theming
-
-If using styled-components or similar:
-
-```typescript
-// theme.ts
-export const theme = {
-  colors: {
-    primary: '#4f46e5',
-    primaryDark: '#4338ca',
-    primaryLight: 'rgba(79, 70, 229, 0.1)',
-    // ...
-  },
-  spacing: {
-    xs: '0.25rem',
-    sm: '0.5rem',
-    md: '1rem',
-    // ...
-  },
-  // ...
-};
-```
+The order of the imports matters: with equal specificity the last rule wins. `theme-2026.css` is imported in `main.tsx`, after `index.css`, and therefore overrides a theme file imported in `index.css`.
 
 ### Responsive Adjustments
 
@@ -596,14 +488,14 @@ The design adapts to different screen sizes:
 /* Large screens */
 @media (min-width: 1440px) {
   .main-content {
-    max-width: 1400px;
+    max-width: 1400px; /* 1320px by default */
   }
 }
 ```
 
 ### Print Styles
 
-For print-friendly output:
+There is no general print stylesheet; the printable components bring their own (see `PRINT_TEMPLATES.md`). For print-friendly output of other pages:
 
 ```css
 @media print {
@@ -629,7 +521,7 @@ For print-friendly output:
 
 ### Reduced Motion
 
-For users who prefer reduced motion:
+This is already in `frontend/src/styles/toegankelijkheid.css`, for users who prefer reduced motion:
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -716,7 +608,10 @@ Ensure all interactive elements meet the 44x44px minimum tap target:
 
 ## Reference Files
 
-- Main stylesheet: `frontend/src/index.css`
+- Main stylesheet (imports only, in a fixed order): `frontend/src/index.css`
+- Design tokens: `frontend/src/styles/tokens.css`
+- Dark mode: `frontend/src/styles/donker.css`, `frontend/src/hooks/useDarkMode.ts`
+- Association theme: `frontend/src/hooks/useTheme.ts`, `frontend/src/pages/ThemeSettings.tsx`
 - Theme additions: `frontend/src/styles/theme-2026.css`
 - Component styles: `frontend/src/components/*.css`
 - Page-specific styles: `frontend/src/pages/*.css`

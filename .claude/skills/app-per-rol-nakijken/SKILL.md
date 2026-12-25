@@ -30,6 +30,7 @@ node .claude/skills/app-per-rol-nakijken/nakijken.mjs --pad / --rollen beheerder
 | `--modules ticketing=uit,inventory=aan` | De stand van modules (sleutels uit `backend/src/modules/registry.ts`). Niet genoemd = de standaard.                                                        |
 | `--tekst "…"`                           | Tekst die op **elke** opgegeven pagina moet staan. Herhaalbaar.                                                                                            |
 | `--niet-tekst "…"`                      | Tekst die er niet mag staan, bijvoorbeeld gegevens van een ander lid.                                                                                      |
+| `--wacht <ms>`                          | Hoe lang een pagina krijgt om te laden (standaard 2500).                                                                                                   |
 | `--repo <map>`                          | Een andere checkout of worktree dan de huidige map.                                                                                                        |
 
 Het script:

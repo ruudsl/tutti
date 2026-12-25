@@ -56,12 +56,18 @@ npm run test:watch --workspace=backend
 npm run test:coverage --workspace=backend
 
 # Run integration tests only
-npm run test:integration --workspace=backend
+# (the script test:integration uses an option that Vitest no longer knows)
+cd backend && npx vitest run src/__tests__/integration
 ```
 
 ### E2E Tests
 
+Playwright starts the application itself, but needs its own database. Seed it with the servers off, and use the same `DB_PATH` for the tests; never your development database:
+
 ```bash
+export DB_PATH=/tmp/harmonie-e2e/harmonie-e2e.db
+npm run seed:e2e --workspace=backend
+
 # Run E2E tests headless
 npm run test:e2e
 
@@ -72,18 +78,27 @@ npm run test:e2e:ui
 npm run test:e2e:headed
 ```
 
+Locally the tests run in Chromium, Firefox, WebKit and two mobile viewports; add `--project=chromium` for one browser. CI runs only Chromium.
+
 ## Configuration Files
 
 ### Frontend (`frontend/vitest.config.ts`)
 
 ```typescript
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tekstenKern()],
+  resolve: {
+    alias: {
+      // vite-plugin-pwa does not run in tests
+      'virtual:pwa-register/react': path.resolve(__dirname, 'src/test/pwa-register-stub.ts'),
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: false,
+    // plus coverage, see below
   },
 });
 ```
@@ -99,8 +114,9 @@ export default defineConfig({
     setupFiles: ['src/__tests__/setup.ts'],
     testTimeout: 10000,
     hookTimeout: 10000,
-    fileParallelism: false, // Sequential to avoid DB conflicts
+    fileParallelism: true, // Every file has its own in-memory database
     isolate: true,
+    // plus coverage, see below
   },
 });
 ```
@@ -111,35 +127,28 @@ export default defineConfig({
 
 ```typescript
 // src/components/__tests__/Pagination.test.tsx
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { Pagination } from '../Pagination';
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 describe('Pagination', () => {
-  it('renders page numbers correctly', () => {
-    render(
-      <Pagination
-        currentPage={1}
-        totalPages={5}
-        onPageChange={vi.fn()}
-      />
-    );
+  it('toont de paginanummers', () => {
+    render(<Pagination page={1} totalPages={3} onPageChange={vi.fn()} />);
 
     expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
   });
 
-  it('calls onPageChange when clicking a page', () => {
+  it('meldt de gekozen pagina', async () => {
     const onPageChange = vi.fn();
-    render(
-      <Pagination
-        currentPage={1}
-        totalPages={5}
-        onPageChange={onPageChange}
-      />
-    );
+    render(<Pagination page={1} totalPages={3} onPageChange={onPageChange} />);
 
-    fireEvent.click(screen.getByText('3'));
+    await userEvent.click(screen.getByText('3'));
     expect(onPageChange).toHaveBeenCalledWith(3);
   });
 });
@@ -150,7 +159,7 @@ describe('Pagination', () => {
 ```typescript
 // src/hooks/__tests__/useDebounce.test.ts
 import { renderHook, act } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useDebounce } from '../useDebounce';
 
 describe('useDebounce', () => {
@@ -186,33 +195,36 @@ describe('useDebounce', () => {
 
 ### Backend Route Test
 
+`createTestEnvironment()` from `backend/src/__tests__/testUtils.ts` creates an association with an admin, a member and a music committee member, each with a token. `testApp.ts` is an Express app with the most used routers; for a router that is not in it, build a small app in the test itself.
+
 ```typescript
 // src/__tests__/routes/auth.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import app from '../../app';
-import { testDb } from '../setup';
+import app from '../testApp';
+import { createTestEnvironment } from '../testUtils';
 
-describe('Auth Routes', () => {
-  beforeEach(async () => {
-    await testDb.reset();
+describe('Inloggen', () => {
+  let env: ReturnType<typeof createTestEnvironment>;
+
+  beforeEach(() => {
+    env = createTestEnvironment();
   });
 
-  it('should login with valid credentials', async () => {
+  it('geeft een token bij de juiste gegevens', async () => {
     const response = await request(app).post('/api/auth/login').send({
-      email: 'test@example.com',
-      password: 'password123',
+      email: env.memberUser.email,
+      password: env.memberUser.password,
     });
 
     expect(response.status).toBe(200);
     expect(response.body).toHaveProperty('token');
-    expect(response.body.user).toHaveProperty('email', 'test@example.com');
   });
 
-  it('should reject invalid credentials', async () => {
+  it('weigert een onjuist wachtwoord', async () => {
     const response = await request(app).post('/api/auth/login').send({
-      email: 'test@example.com',
-      password: 'wrongpassword',
+      email: env.memberUser.email,
+      password: 'onjuist-wachtwoord',
     });
 
     expect(response.status).toBe(401);
@@ -228,25 +240,24 @@ Integration tests verify that multiple components work together correctly.
 // src/__tests__/integration/tenant-isolation.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import app from '../../app';
-import { testDb } from '../setup';
+import app from '../testApp';
+import { createTestAssociation, createTestEnvironment, createTestOrchestra } from '../testUtils';
 
 describe('Tenant Isolation', () => {
-  let association1Token: string;
-  let association2Token: string;
+  let env: ReturnType<typeof createTestEnvironment>;
+  let otherAssociationId: string;
 
-  beforeEach(async () => {
-    await testDb.reset();
-    // Create two separate associations with users
-    // ...setup code...
+  beforeEach(() => {
+    env = createTestEnvironment();
+    otherAssociationId = createTestAssociation().id;
+    createTestOrchestra(otherAssociationId);
   });
 
   it('should not allow access to other association data', async () => {
-    // User from association 1 tries to access association 2 data
-    const response = await request(app).get('/api/orchestras').set('Authorization', `Bearer ${association1Token}`);
+    const response = await request(app).get('/api/orchestras').set('Authorization', `Bearer ${env.adminToken}`);
 
-    // Should only see their own orchestras
-    expect(response.body).not.toContainEqual(expect.objectContaining({ associationId: 'association-2-id' }));
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(response.body)).not.toContain(otherAssociationId);
   });
 });
 ```
@@ -256,7 +267,7 @@ describe('Tenant Isolation', () => {
 ### Frontend Setup (`frontend/src/test/setup.ts`)
 
 ```typescript
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 ```
 
 ### Backend Setup (`backend/src/__tests__/setup.ts`)
@@ -267,11 +278,13 @@ Key features:
 - Mocks email utilities to prevent actual email sending
 - Mocks logging to reduce test noise
 - Mocks audit logging
-- Resets database state before each test
+- Resets database state, circuit breakers and login delays before each test
+- Blocks real network traffic for addresses entered by users
 
 ```typescript
 // Mock email utility
 vi.mock('../utils/email', () => ({
+  sendEmail: vi.fn().mockResolvedValue(true),
   sendPasswordResetEmail: vi.fn().mockResolvedValue(true),
 }));
 
@@ -293,22 +306,29 @@ beforeEach(async () => {
 ## Code Coverage
 
 ```bash
-# Generate coverage report
+# Backend
 npm run test:coverage
 
-# Coverage is collected for backend tests
-# Reports are generated in coverage/ directory
+# Frontend
+cd frontend && npx vitest run --coverage
 ```
+
+The reports are generated in `coverage/` in the workspace. All source files count, including files that no test touches. A run fails below these thresholds:
+
+|          | Statements | Branches | Functions | Lines |
+| -------- | ---------- | -------- | --------- | ----- |
+| Backend  | 82%        | 74%      | 83%       | 82%   |
+| Frontend | 80%        | 71%      | 74%       | 80%   |
 
 ## CI/CD Testing
 
-Tests are run automatically in the CI/CD pipeline:
+Tests run automatically on every pull request and on every push to `main` (`.github/workflows/ci.yml`):
 
-1. **Lint Check** - ESLint validates code style
-2. **Type Check** - TypeScript compiler checks types
-3. **Unit Tests** - Frontend and backend unit tests
-4. **Integration Tests** - Backend integration tests
-5. **E2E Tests** - Playwright end-to-end tests (on merge to main)
+1. **Lint** - ESLint and the Prettier format check
+2. **Backend** - Type check and all backend tests, including the integration tests, with coverage
+3. **Frontend** - Type check, tests with coverage, and a production build
+4. **E2E Tests** - Playwright on Chromium, against a freshly seeded database
+5. **Security, Docker and Lighthouse** - `npm audit`, building the images, and the Lighthouse check
 
 ### Running CI Checks Locally
 
@@ -316,11 +336,11 @@ Tests are run automatically in the CI/CD pipeline:
 # Lint
 npm run lint
 
+# Format check (npm run format rewrites the files instead)
+npx prettier --check .
+
 # All tests
 npm run test:all
-
-# Format check
-npm run format
 ```
 
 ## Best Practices
@@ -328,9 +348,11 @@ npm run format
 ### General
 
 1. Keep tests focused on a single behavior
-2. Use descriptive test names that explain the expected behavior
+2. Use descriptive test names that explain the expected behavior; new test names are in Dutch
 3. Arrange-Act-Assert pattern for test structure
 4. Avoid testing implementation details
+5. A bug fix gets a test that fails without the fix
+6. Tests do not depend on each other's order or on the network
 
 ### Frontend
 
@@ -342,7 +364,7 @@ npm run format
 ### Backend
 
 1. Use the test database setup for route tests
-2. Reset database state in `beforeEach`
+2. Create your data in `beforeEach`; the setup file has already emptied the database
 3. Test both success and error cases
 4. Verify authorization and tenant isolation
 
@@ -365,44 +387,38 @@ vi.spyOn(console, 'error').mockImplementation(() => {});
 
 ```
 frontend/src/
-  components/
-    __tests__/
-      Pagination.test.tsx
-  hooks/
-    __tests__/
-      useDebounce.test.ts
-      useFavorites.test.ts
-  lib/
-    __tests__/
-      nepIdb.ts              # nabootsing van IndexedDB voor de offline opslag
-      offlineDb.test.ts
-      offlineStorage.test.ts
-      oudeOfflineDb.test.ts
-      pdfCache.test.ts
-  utils/
-    __tests__/
-      format.test.ts
-      errors.test.ts
+  __tests__/                 # routes, app shell and the API layer
+  components/__tests__/
+  context/__tests__/
+  hooks/__tests__/
+  lib/__tests__/
+    nepIdb.ts                # nabootsing van IndexedDB voor de offline opslag
+  pages/__tests__/
+  utils/__tests__/
+  test/
+    setup.ts
+    accessibility.test.tsx
 
 backend/src/
   __tests__/
-    setup.ts
-    testDb.ts
-    testUtils.ts
-    routes/
-      auth.test.ts
-      users.test.ts
-      orchestras.test.ts
+    setup.ts                 # runs before every test file
+    testDb.ts                # in-memory database with the real schema
+    testApp.ts               # Express app for route tests
+    testUtils.ts             # createTestEnvironment() and other helpers
     integration/
-      tenant-isolation.test.ts
+    middleware/
+    migrations/
+    routes/
+    scheduler/
     services/
-      musicxml.test.ts
-  middleware/
-    __tests__/
-      auth.test.ts
-      errorHandler.test.ts
-  routes/
-    __tests__/
-      notifications.test.ts
-      spond.test.ts
+    taken/
+    ...
+  middleware/__tests__/
+  routes/__tests__/
+
+e2e/
+  *.spec.ts
+  hulpfuncties.ts
 ```
+
+A test file is named after the behavior it covers, not after the source file: `accounting-verenigingsgrens.test.ts`, not `accounting2.test.ts`.

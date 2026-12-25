@@ -25,18 +25,23 @@ interface Migration {
   name: string; // Descriptive name
   up: () => void; // Apply migration
   down: () => void; // Rollback migration
+  zonderForeignKeys?: boolean; // Foreign keys off during this migration
 }
 ```
+
+A migration file exports `up` and `down`; version and name come from the file name.
+`export const zonderForeignKeys = true` is only for a migration that recreates a table
+that other tables refer to: with foreign keys on, `DROP TABLE` would also delete the rows
+that refer to it with `ON DELETE CASCADE`. The runner checks the references before
+committing and rolls back if new broken ones appeared.
 
 ## Creating a New Migration
 
 ### Option 1: Use the Generator
 
-```typescript
-import { createMigrationFile } from './migrations/runner';
-
-// Creates: backend/src/migrations/20260625120000_add_user_preferences.ts
-createMigrationFile('add_user_preferences');
+```bash
+npm run migrate:create --workspace=backend -- add_user_preferences
+# Creates: backend/src/migrations/20260625120000_add_user_preferences.ts
 ```
 
 ### Option 2: Manual Creation
@@ -85,6 +90,12 @@ export function down(): void {
 }
 ```
 
+### Also Update the Schema
+
+`backend/src/database/schema.ts` describes a new installation; existing installations only
+get your migration. Change both. `backend/src/database/rijen.ts` holds the row types that
+are generated from the schema; a test fails when it is out of date.
+
 ## Naming Conventions
 
 ### Timestamps
@@ -111,52 +122,35 @@ Use lowercase with underscores:
 
 ### Automatic (on Server Start)
 
-Migrations run automatically when the backend starts. The `runMigrations()` function is called during initialization.
+`npm run dev`, `npm start` and the Docker image run `migrations/cli.ts up` before they start the server. If a migration fails, the server does not start. `src/index.ts` itself does not run them.
 
 ### Manual
 
-```typescript
-import { runMigrations } from './migrations/runner';
-
-const result = await runMigrations();
-console.log('Applied:', result.applied);
-console.log('Errors:', result.errors);
+```bash
+npm run migrate:up --workspace=backend
 ```
 
 ### Check Status
 
-```typescript
-import { getMigrationStatus } from './migrations/runner';
-
-const status = await getMigrationStatus();
-status.forEach((m) => {
-  console.log(`${m.version}_${m.name}: ${m.applied ? 'Applied' : 'Pending'}`);
-});
+```bash
+npm run migrate:status --workspace=backend
 ```
 
 ## Rolling Back Migrations
 
 ### SQLite Limitations
 
-SQLite has limited `ALTER TABLE` support. You cannot:
+The bundled SQLite (sql.js) can drop and rename columns with `ALTER TABLE`. You cannot:
 
-- Drop columns directly (before SQLite 3.35.0)
-- Rename columns in older versions
+- Drop a column that is part of an index, a foreign key or a `UNIQUE` constraint (drop the index first, or recreate the table)
 - Modify column constraints
 
 ### Rollback Process
 
-Use the `rollbackLastMigration()` function:
+Roll back the last applied migration:
 
-```typescript
-import { rollbackLastMigration } from './migrations/runner';
-
-const result = await rollbackLastMigration();
-if (result.error) {
-  console.error('Rollback failed:', result.error);
-} else {
-  console.log('Rolled back:', result.rolledBack);
-}
+```bash
+npm run migrate:down --workspace=backend
 ```
 
 ### Manual Rollback for Complex Cases
@@ -164,7 +158,7 @@ if (result.error) {
 For migrations that cannot be automatically rolled back:
 
 1. **Create a compensating migration**: Add a new migration that reverses the changes
-2. **Recreate the table**: For column removals, recreate the table without the column:
+2. **Recreate the table**: When `ALTER TABLE` is not enough, recreate the table. If other tables refer to it, add `export const zonderForeignKeys = true` to the migration:
 
 ```typescript
 export function down(): void {
@@ -187,30 +181,11 @@ export function down(): void {
 
 ### 1. Always Provide Both `up()` and `down()`
 
-Even if rollback is complex, document what manual steps would be needed:
-
-```typescript
-export function down(): void {
-  // Note: This requires manual data migration
-  // See MIGRATIONS.md for recovery procedure
-  throw new Error('Manual rollback required - see documentation');
-}
-```
+`down()` must really work: an empty `down()` or one that throws makes the migration irreversible. If data cannot be restored, undo the structure and say in a comment what is lost.
 
 ### 2. Use Transactions
 
-The migration runner wraps each migration in a transaction, but for complex multi-step migrations, be explicit:
-
-```typescript
-export function up(): void {
-  const migrate = db.transaction(() => {
-    db.exec('CREATE TABLE ...');
-    db.exec('INSERT INTO ...');
-    db.exec('CREATE INDEX ...');
-  });
-  migrate();
-}
-```
+The migration runner wraps each migration in a transaction, together with recording it as applied. You do not need `db.transaction()` in the migration itself; do not use `BEGIN` or `COMMIT`.
 
 ### 3. Check Before Modifying
 
@@ -291,7 +266,7 @@ If a migration fails, the transaction is rolled back. Check the error message an
 If you see "duplicate column" errors:
 
 - The column already exists (possibly from an earlier partial run)
-- Use `columnExists()` check or `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (SQLite 3.35+)
+- Use a `columnExists()` check; SQLite has no `ADD COLUMN IF NOT EXISTS`
 
 ### Missing Migration File
 
@@ -309,10 +284,10 @@ Migrations run in timestamp order. If you need to insert a migration before exis
 
 ## Legacy Migration System
 
-The codebase also includes a legacy migration system in `backend/src/database/migrations.ts`. This uses a simpler version-number approach and is being phased out in favor of the timestamp-based system in `backend/src/migrations/`.
+The codebase also includes a legacy migration system in `backend/src/database/migrations.ts`. This uses a simpler version-number approach. It still runs for an existing database when the connection opens, before the schema is applied. Do not add to it; new changes go in `backend/src/migrations/`.
 
 Legacy migrations:
 
-- Use integer version numbers (1, 2, 3, ...)
+- Use integer version numbers (1 to 14)
 - Stored in `schema_migrations` table
 - Only support `up` operations (no rollback)

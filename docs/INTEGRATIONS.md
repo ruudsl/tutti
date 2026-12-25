@@ -4,30 +4,37 @@ This document describes all third-party integrations available in Harmonie, incl
 
 ## Overview
 
-| Category      | Service            | Status   | Purpose                                         |
-| ------------- | ------------------ | -------- | ----------------------------------------------- |
-| Payment       | Mollie             | Optional | Payment processing (iDEAL, credit card, PayPal) |
-| Payment       | Stripe             | Optional | Payment processing (international)              |
-| Cloud Storage | OneDrive           | Optional | Import sheet music from Microsoft cloud         |
-| Cloud Storage | Google Drive       | Optional | Import sheet music from Google cloud            |
-| Calendar      | Spond              | Optional | Attendance sync for rehearsals                  |
-| Calendar      | iCal               | Built-in | Export events to any calendar app               |
-| Calendar      | Google Calendar    | Optional | Two-way calendar sync                           |
-| SSO           | Microsoft Entra ID | Optional | Single sign-on and user sync                    |
-| SSO           | Google             | Optional | Social login for guest checkout                 |
-| SSO           | Facebook           | Optional | Social login for guest checkout                 |
-| Messaging     | WhatsApp           | Optional | Member notifications                            |
-| Messaging     | Telegram           | Optional | Member notifications                            |
-| Messaging     | Twilio SMS         | Optional | SMS notifications via WhatsApp                  |
-| Music         | Spotify            | Optional | Search and link streaming tracks                |
-| Music         | Apple Music        | Optional | Search and link streaming tracks                |
-| Music         | MusicaInfo         | Built-in | Sheet music metadata lookup                     |
-| Monitoring    | Sentry             | Optional | Error tracking and performance                  |
+| Category      | Service            | Status   | Purpose                                                 |
+| ------------- | ------------------ | -------- | ------------------------------------------------------- |
+| Payment       | Mollie             | Optional | Payment processing (iDEAL, credit card, PayPal)         |
+| Payment       | Stripe             | Optional | Payment processing (international)                      |
+| Cloud Storage | OneDrive           | Optional | Import sheet music from Microsoft cloud                 |
+| Cloud Storage | Google Drive       | Optional | Import sheet music from Google cloud                    |
+| Calendar      | Spond              | Optional | Attendance sync for rehearsals                          |
+| Calendar      | iCal               | Built-in | Export events to any calendar app                       |
+| Calendar      | Google Calendar    | Optional | Copy events to a member's own calendar                  |
+| SSO           | Microsoft Entra ID | Optional | Single sign-on and user sync                            |
+| SSO           | Google             | Optional | Social login for guest checkout                         |
+| SSO           | Facebook           | Optional | Social login for guest checkout                         |
+| Messaging     | WhatsApp           | Optional | Member notifications                                    |
+| Messaging     | Telegram           | Optional | Member notifications                                    |
+| Messaging     | Twilio             | Optional | Alternative provider for WhatsApp                       |
+| Music         | Spotify            | Optional | Search and link streaming tracks                        |
+| Music         | Apple Music        | Optional | Search and link streaming tracks                        |
+| Music         | MusicaInfo         | Built-in | Sheet music metadata lookup                             |
+| Music         | IMSLP              | Built-in | Search and import public domain sheet music             |
+| Security      | hCaptcha           | Optional | Robot check on public ticket sales                      |
+| Automation    | Webhooks           | Built-in | Call your own address from a workflow or seating change |
+| Monitoring    | Sentry             | Optional | Error tracking and performance                          |
 
 Every outbound call to these services runs behind a timeout, a retry policy and
 a circuit breaker. What happens when a service is slow, hiccups or goes down -
 and which calls may be retried and which may not - is described in
 [VEERKRACHT.md](VEERKRACHT.md).
+
+The environment variables below go in the environment of the backend. With the
+Docker Compose files a variable in `.env` does not reach the container by
+itself; see [SELF_HOSTING.md](SELF_HOSTING.md#4-vul-de-compose-bestanden-aan).
 
 ---
 
@@ -41,7 +48,7 @@ Mollie is a European payment service provider, ideal for Dutch and Belgian organ
 
 - Process ticket payments for concerts
 - Support multiple payment methods popular in Europe
-- Handle refunds programmatically
+- Handle refunds programmatically (with a credit note, if the association sends invoices for tickets)
 - Webhook notifications for payment status updates
 
 **Configuration:**
@@ -60,7 +67,7 @@ own account:
 
 ```env
 # Fallback Mollie API key (live or test)
-MOLLIE_API_KEY=live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+MOLLIE_API_KEY=your-mollie-key
 ```
 
 **Notes:**
@@ -110,10 +117,10 @@ for associations that connected neither Mollie nor Stripe.
 
 ```env
 # Stripe secret key
-STRIPE_SECRET_KEY=sk_live_YOUR_KEY_HERE
+STRIPE_SECRET_KEY=your-stripe-secret-key
 
 # Stripe webhook signing secret
-STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SIGNING_SECRET
+STRIPE_WEBHOOK_SECRET=your-webhook-signing-secret
 ```
 
 **Notes:**
@@ -143,14 +150,15 @@ Import sheet music directly from Microsoft OneDrive or SharePoint.
 
 **Configuration:**
 
+OneDrive uses the same app registration as Microsoft sign-in:
+
 1. Register an app in [Azure Portal](https://portal.azure.com/)
 2. Configure redirect URI and API permissions
-3. Add credentials to association settings in admin panel
+3. Fill in the details in Tutti under **Instellingen** (Settings) > **Microsoft 365 / Entra ID**
 
-**Database Configuration (per association):**
+**Stored per association:**
 
 ```sql
--- Set in admin panel > Settings > Integrations
 microsoft_client_id = 'your-client-id'
 microsoft_tenant_id = 'your-tenant-id'
 microsoft_enabled = 1
@@ -158,9 +166,8 @@ microsoft_enabled = 1
 
 **Required Azure AD Permissions:**
 
-- `Files.Read` - Read user files
-- `Files.Read.All` - Read all files (for SharePoint)
-- `User.Read` - Basic profile
+- `Files.Read.All` (Delegated) - Read files the user has access to
+- `User.Read` (Delegated) - Basic profile
 
 ---
 
@@ -177,14 +184,15 @@ Import sheet music from Google Drive.
 **Configuration:**
 
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/)
-2. Enable the Google Drive API
-3. Create OAuth credentials and an API key
-4. Add credentials to association settings
+2. Enable the Google Drive API and the Google Picker API
+3. Create OAuth credentials (type "Web application") and an API key
+4. Fill in both in Tutti under **Instellingen** (Settings) > **Google Drive integratie**
 
-**Database Configuration (per association):**
+Tutti asks the user for the scope `drive.readonly`.
+
+**Stored per association:**
 
 ```sql
--- Set in admin panel > Settings > Integrations
 google_drive_client_id = 'your-client-id.apps.googleusercontent.com'
 google_drive_api_key = 'your-api-key'
 google_drive_enabled = 1
@@ -200,26 +208,27 @@ Sync rehearsal attendance with [Spond](https://spond.com/), a popular team manag
 
 **What it does:**
 
-- Import rehearsal events from Spond
-- Sync attendance responses (accepted/declined)
-- Two-way attendance updates
-- Match Spond members with Harmonie users by email
+- Match Spond events with rehearsals that already exist in Tutti; it does not create rehearsals
+- Import attendance responses (accepted/declined)
+- Send a member's own answer in Tutti on to Spond
+- Link Spond members to Harmonie users
+- Use a separate Spond group per orchestra
 
 **Configuration:**
 
-Per-association configuration via admin panel. Credentials are stored encrypted in the database.
+Per association, by an administrator. The module `spond` must be on. Credentials are stored encrypted in the database.
 
 **Setup:**
 
-1. Go to Admin > Settings > Integrations > Spond
+1. Go to the **Repetities** (Rehearsals) page and open the Spond card
 2. Enter your Spond account email and password
 3. Select the Spond group to sync
-4. Configure sync direction (import/export/both)
+4. Click **Nu synchroniseren** (Sync now). An administrator, the music committee or a conductor can do this; there is no automatic sync
 
 **Security:**
 
 - Passwords are encrypted using AES-256-GCM before storage
-- Encryption key is derived from the JWT secret
+- The encryption key comes from `ENCRYPTION_SECRET`. After changing that, enter the password again
 
 ---
 
@@ -236,7 +245,7 @@ Built-in iCal feed generation for subscribing to Harmonie events in any calendar
 
 **Usage:**
 
-1. Go to Profile > Calendar Settings
+1. Go to **Profiel** (Profile) > **Agenda synchronisatie**
 2. Copy the personal feed URL
 3. Subscribe in your calendar app (Google Calendar, Apple Calendar, Outlook)
 
@@ -250,13 +259,13 @@ https://your-domain.com/api/calendar/feed/{userId}?token={feedToken}
 
 ### Google Calendar Sync
 
-Two-way sync with Google Calendar.
+Copies events from Harmonie to a member's own Google Calendar. Nothing comes back from Google.
 
 **What it does:**
 
-- Push Harmonie events to Google Calendar
-- Create calendar events for rehearsals and concerts
-- Support multiple Google calendars
+- Each member links their own calendar on the profile page
+- When the member starts a sync, Tutti adds the rehearsals of the coming six months and the concerts of the coming year
+- Events that change or are cancelled later are not updated in Google Calendar. Use the iCal feed if that matters
 
 **Configuration:**
 
@@ -286,11 +295,11 @@ Een vereniging die al een eigen client had in
 
 ### Microsoft Entra ID (Azure AD)
 
-Full single sign-on and user provisioning from Microsoft 365.
+Single sign-on and user provisioning from Microsoft 365.
 
 **What it does:**
 
-- Single sign-on for members
+- Single sign-on for members who already have an account; signing in does not create one
 - Import users from Entra ID
 - Sync profile photos from Microsoft 365
 - Map job titles to instruments
@@ -298,14 +307,14 @@ Full single sign-on and user provisioning from Microsoft 365.
 
 **Configuration:**
 
-1. Register an application in Azure Portal
+1. Register an application in Azure Portal, with redirect URI `<FRONTEND_URL>/auth/microsoft/callback`
 2. Configure API permissions
-3. Set up client credentials for app-only access
+3. Create a client secret
+4. Fill in the details in Tutti under **Instellingen** (Settings) > **Microsoft 365 / Entra ID**. Use the tenant ID of your own organisation; `common` and `organizations` are refused
 
-**Environment Variables / Database:**
+There are no environment variables for this. Stored per association, the secret encrypted:
 
 ```sql
--- Set in admin panel > Settings > Microsoft SSO
 microsoft_client_id = 'your-client-id'
 microsoft_client_secret = 'your-client-secret'
 microsoft_tenant_id = 'your-tenant-id'
@@ -316,6 +325,8 @@ microsoft_enabled = 1
 
 - `User.Read.All` (Application) - Read all user profiles
 - `User.Read` (Delegated) - Sign-in and read profile
+
+Onboarding a new member can also create the Microsoft account, assign a license, add the member to groups and forward mail. That needs extra application permissions for those actions.
 
 **Features:**
 
@@ -328,6 +339,10 @@ microsoft_enabled = 1
 ### Google OAuth
 
 Social login for guest ticket checkout.
+
+> **Not usable yet.** The server handles the login, but the frontend has no page
+> on the callback address, so a login via Google or Facebook is not completed.
+> Leave the variables empty; the buttons then stay hidden.
 
 **What it does:**
 
@@ -349,14 +364,13 @@ SOCIAL_AUTH_CALLBACK_URL=https://your-domain.com
 **Setup:**
 
 1. Create OAuth credentials in [Google Cloud Console](https://console.cloud.google.com/)
-2. Configure authorized redirect URIs
-3. Enable the Google+ API (for profile data)
+2. Add `<SOCIAL_AUTH_CALLBACK_URL>/auth/google/callback` as authorized redirect URI
 
 ---
 
 ### Facebook OAuth
 
-Social login for guest ticket checkout.
+Social login for guest ticket checkout. The remark under Google OAuth applies here too.
 
 **What it does:**
 
@@ -379,7 +393,7 @@ SOCIAL_AUTH_CALLBACK_URL=https://your-domain.com
 
 1. Create an app in [Facebook Developers](https://developers.facebook.com/)
 2. Add Facebook Login product
-3. Configure valid OAuth redirect URIs
+3. Add `<SOCIAL_AUTH_CALLBACK_URL>/auth/facebook/callback` as valid OAuth redirect URI
 4. Request `email` and `public_profile` permissions
 
 ---
@@ -395,7 +409,9 @@ Send notifications to members via WhatsApp using the official Meta Business API.
 - Send rehearsal reminders
 - Send concert notifications
 - Verify phone numbers via WhatsApp
-- Delivery status tracking
+- Log delivery status
+
+An association can enter its own account under **Instellingen** (Settings) > **WhatsApp**, and choose Meta or Twilio there. The variables below apply to associations without their own account.
 
 **Environment Variables:**
 
@@ -412,7 +428,7 @@ WHATSAPP_WEBHOOK_VERIFY_TOKEN=random-string-for-verification
 1. Create a Meta Business account
 2. Set up WhatsApp Business API
 3. Create message templates (required for notifications outside 24h window)
-4. Configure webhook for delivery receipts
+4. Configure webhook for delivery receipts: `https://your-api-domain/api/notification-channels/whatsapp/webhook`, with `WHATSAPP_WEBHOOK_VERIFY_TOKEN` as verify token
 
 **Required Templates:**
 
@@ -462,7 +478,7 @@ Send notifications via Telegram bot.
 
 ```env
 # Telegram Bot for the whole installation (optional)
-TELEGRAM_BOT_TOKEN=123456789:ABCdefGhIjKlmnOPQrstUVwxYZ
+TELEGRAM_BOT_TOKEN=your-bot-token
 TELEGRAM_WEBHOOK_SECRET=
 ```
 
@@ -570,15 +586,44 @@ Built-in, no configuration required. Uses web scraping with browser-like headers
 
 **Usage:**
 
-1. Open a music piece
+1. Open a title under **Muziektitels** (Music titles)
 2. Click "Search MusicaInfo"
 3. Select a result to import metadata
 
 **Notes:**
 
 - Requires internet connection
-- Respects robots.txt and rate limiting
 - Parse duration into seconds for programmatic use
+
+---
+
+### IMSLP
+
+Search [IMSLP](https://imslp.org/) for public domain sheet music and import it. Built-in, no configuration required.
+
+---
+
+## Security
+
+### hCaptcha
+
+Robot check on the public ticket sale. It is active as soon as the keys are set, but buyers only see it for large orders and after many attempts from the same address.
+
+```env
+# Backend
+HCAPTCHA_SITE_KEY=your-site-key
+HCAPTCHA_SECRET_KEY=your-secret-key
+# CAPTCHA_ENABLED=false turns the check off
+
+# Frontend
+VITE_HCAPTCHA_SITE_KEY=your-site-key
+```
+
+---
+
+## Webhooks
+
+A workflow (action webhook) and the seating notifications can call an address of your own. Tutti refuses addresses inside its own network, does not follow redirects and tries once.
 
 ---
 
@@ -592,7 +637,7 @@ Error tracking and performance monitoring.
 
 - Capture and report errors automatically
 - Track performance with traces
-- Filter sensitive data (passwords, tokens)
+- Filter sensitive data (passwords, tokens, e-mail addresses); see [MONITORING.md](MONITORING.md#data-filtering)
 - Set user context for error attribution
 - Handle unhandled rejections and exceptions
 
@@ -625,18 +670,21 @@ Some integrations can be configured globally (environment variables) or per-asso
 
 | Integration     | Global (ENV) | Per-Association (DB) |
 | --------------- | ------------ | -------------------- |
-| Mollie          | Yes          | No                   |
-| Stripe          | Yes          | No                   |
+| Mollie          | Fallback     | Yes                  |
+| Stripe          | Fallback     | Yes                  |
+| E-mail (SMTP)   | Fallback     | Yes                  |
 | OneDrive        | No           | Yes                  |
 | Google Drive    | No           | Yes                  |
 | Spond           | No           | Yes                  |
+| Google Calendar | Yes          | No (see above)       |
 | Microsoft Entra | No           | Yes                  |
 | Google OAuth    | Yes          | No                   |
 | Facebook OAuth  | Yes          | No                   |
-| WhatsApp        | Both         | Yes                  |
-| Telegram        | Both         | Yes                  |
+| WhatsApp        | Fallback     | Yes                  |
+| Telegram        | Fallback     | Yes                  |
 | Spotify         | Yes          | No                   |
 | Apple Music     | Yes          | No                   |
+| hCaptcha        | Yes          | No                   |
 | Sentry          | Yes          | No                   |
 
 Per-association configuration allows multi-tenant setups where each association has their own integration credentials.
@@ -649,13 +697,13 @@ Per-association configuration allows multi-tenant setups where each association 
 
 2. **OAuth Secrets**: Store client secrets securely. Use encrypted database fields for per-association secrets.
 
-3. **Webhook Verification**: Always verify webhook signatures (Stripe, WhatsApp) to prevent spoofing.
+3. **Webhook Verification**: Stripe webhooks are checked by signature and Telegram webhooks by a shared secret. A Mollie webhook only carries an ID; Tutti fetches the payment itself.
 
 4. **Token Storage**: OAuth refresh tokens are stored encrypted in the database.
 
 5. **Credential Encryption**: Sensitive credentials (like Spond passwords) are encrypted using AES-256-GCM.
 
-6. **Rate Limiting**: External API calls are rate-limited to prevent abuse and respect provider limits.
+6. **Outgoing addresses**: An address that a user enters (webhook, SMTP server) may not point to the server itself or to an internal network.
 
 ---
 
@@ -693,7 +741,7 @@ Integration-related logs are tagged with the service name:
 
 - `Mollie payment creation failed`
 - `Spotify authentication failed`
-- `Spond login failed`
+- `Spond API error`
 - `Telegram message sent successfully`
 
 Check logs with:
@@ -702,6 +750,6 @@ Check logs with:
 # Development
 npm run dev 2>&1 | grep -i "mollie\|stripe\|spond\|telegram"
 
-# Production (PM2)
-pm2 logs harmonie --lines 1000 | grep -i "integration_name"
+# Production (Docker)
+docker compose logs backend --tail=1000 | grep -i "integration_name"
 ```

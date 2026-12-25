@@ -88,7 +88,7 @@ valt om terwijl de applicatie niets mankeert. `jsdom` staat daarom op een vaste
 `30.0.1` in `frontend/package.json` en op de negeerlijst in `dependabot.yml`.
 
 **vitest en @vitest/coverage-v8 horen in één keer omhoog.** De coverage-plugin
-pint vitest op een _exacte_ versie (`"vitest": "5.0.1"`, geen bereik), dus een
+pint vitest op een _exacte_ versie (`"vitest": "5.1.2"`, geen bereik), dus een
 losse PR voor een van de twee kan per definitie niet installeren. Dependabot
 biedt ze wel los aan.
 
@@ -105,10 +105,12 @@ Controleer na zo'n sprong dat de runner niet stilletjes minder bestanden pakt:
 cd backend && npx vitest list --filesOnly | wc -l
 ```
 
-**TypeScript 7 kan nog niet.** Het is de native herschrijving, en
-`typescript-eslint` accepteert tot en met 8.70.1 alleen `>=4.8.4 <6.1.0`. De
-linter kan de bron dan niet meer ontleden. Controleer dat met
-`npm view typescript-eslint peerDependencies` voordat je het opnieuw probeert.
+**Het pakket `typescript` kan nog niet naar 7.** De typecontrole en de build
+draaien al op versie 7, via het losse pakket `@typescript/native` (zie
+Gereedschap hieronder). De linter niet: `typescript-eslint` accepteert tot en met
+8.77.0 alleen `>=4.8.4 <6.1.0`. Controleer dat met
+`npm view typescript-eslint peerDependencies` voordat je `typescript` zelf
+verhoogt.
 
 **Zoek bij een rode Dependabot-PR eerst uit of `main` zelf rood is.** Dat
 scheelt een middag zoeken in een diff die er niets mee te maken heeft; zie de

@@ -8,6 +8,9 @@
 > ontwerp (schema's, endpoints, acceptance criteria); het is geen openstaande backlog meer.
 > Per feature staat hieronder welke bestanden de implementatie bevatten.
 >
+> De databaseschema's en componentnamen hieronder zijn het oorspronkelijke ontwerp; de echte tabellen staan in [DATABASE.md](./DATABASE.md)
+> en de eindpunten in [API.md](./API.md).
+>
 > Wat wél nog openstaat, staat in de werkpakketten-roadmap: [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Effort-schatting (T-shirt sizing)
@@ -53,7 +56,7 @@
 - ✅ [2.8 Equipment / instrument inventory](#28-equipment--instrument-inventory)
 - ✅ [2.9 Outfits-module](#29-outfits-module)
 - ✅ [2.10 Wiki module](#210-wiki-module)
-- ✅ [2.11 OpenAPI/Swagger + client libraries](#211-openapi--client-libraries)
+- ✅ [2.11 OpenAPI/Swagger + client libraries](#211-openapiswagger--client-libraries)
 
 ## Bijlagen
 
@@ -142,20 +145,20 @@ CREATE TABLE poll_comments (
 GET    /api/polls
 POST   /api/polls
 GET    /api/polls/:id
-PATCH  /api/polls/:id
+PUT    /api/polls/:id
 DELETE /api/polls/:id
 
 POST   /api/polls/:id/options
-PATCH  /api/polls/:id/options/:optid
+PUT    /api/polls/:id/options/reorder
+PUT    /api/polls/:id/options/:optid
 DELETE /api/polls/:id/options/:optid
 
 POST   /api/polls/:id/vote
 DELETE /api/polls/:id/vote
 
-POST   /api/polls/:id/close
+POST   /api/polls/:id/status            # openen, sluiten, archiveren
 POST   /api/polls/:id/remind
 
-GET    /api/polls/:id/results
 GET    /api/polls/:id/comments
 POST   /api/polls/:id/comments
 ```
@@ -263,12 +266,11 @@ GET    /api/custom-fields/definitions?entity_type=user
 POST   /api/custom-fields/definitions
 PATCH  /api/custom-fields/definitions/:id
 DELETE /api/custom-fields/definitions/:id
+POST   /api/custom-fields/definitions/reorder
 
 GET    /api/custom-fields/values/:entity_type/:entity_id
-PUT    /api/custom-fields/values/:entity_type/:entity_id
+POST   /api/custom-fields/values
 DELETE /api/custom-fields/values/:entity_type/:entity_id/:field_key
-
-POST   /api/custom-fields/values/bulk
 ```
 
 ## Frontend
@@ -299,7 +301,7 @@ POST   /api/custom-fields/values/bulk
 
 > **Effort: XL (8+ weken)**
 >
-> **Status: ✅ Geïmplementeerd** — `backend/src/routes/accounting/` · `backend/src/services/invoices.ts` · `frontend/src/pages/Accounting.tsx`
+> **Status: ✅ Geïmplementeerd** — `backend/src/routes/accounting/` · `backend/src/services/invoices.ts` · `frontend/src/pages/Accounting/`
 
 ## Wat & waarom
 
@@ -441,14 +443,15 @@ CREATE TABLE privacy_consents (
 ## Backend API
 
 ```
-GET    /api/privacy/my-settings
-PUT    /api/privacy/my-settings
-GET    /api/privacy/association-defaults
-PUT    /api/privacy/association-defaults
-POST   /api/privacy/consent
-GET    /api/privacy/consent-status
-GET    /api/privacy/data-sheet
-GET    /api/privacy/visible-fields/:user_id
+GET    /api/privacy-settings/my-settings
+PUT    /api/privacy-settings/my-settings
+GET    /api/privacy-settings/defaults
+PUT    /api/privacy-settings/defaults
+DELETE /api/privacy-settings/defaults/:fieldName
+GET    /api/privacy-settings/consent
+POST   /api/privacy-settings/consent
+GET    /api/privacy-settings/consent/check/:version
+GET    /api/privacy-settings/user/:userId
 ```
 
 ## Acceptance criteria
@@ -465,7 +468,7 @@ GET    /api/privacy/visible-fields/:user_id
 
 > **Effort: M (2 weken)**
 >
-> **Status: ✅ Geïmplementeerd** — `backend/src/routes/contacts.ts` · `frontend/src/pages/Contacts.tsx`
+> **Status: ✅ Geïmplementeerd** — `backend/src/routes/contacts.ts` · `frontend/src/pages/Contacts/`
 
 ## Wat & waarom
 
@@ -533,7 +536,13 @@ POST   /api/contacts/:id/promote
 GET    /api/contacts/categories
 POST   /api/contacts/categories
 
-GET    /api/contacts/:id/relations
+PUT    /api/contacts/categories/:id
+DELETE /api/contacts/categories/:id
+
+GET    /api/contacts/:id/persons
+POST   /api/contacts/:id/persons
+PUT    /api/contacts/:id/persons/:personId
+DELETE /api/contacts/:id/persons/:personId
 ```
 
 ## Acceptance criteria
@@ -717,7 +726,7 @@ Automatische workflows met triggers, condities en acties:
 
 > **Effort: M (2 weken)**
 >
-> **Status: ✅ Geïmplementeerd** — `backend/src/routes/equipment.ts` · `frontend/src/pages/Equipment.tsx`
+> **Status: ✅ Geïmplementeerd** — `backend/src/routes/equipment.ts` · `frontend/src/pages/Equipment/`
 
 Inventaris van instrumenten en equipment: pauken, marimba, lessenaars, microfoons. Met aankoopwaarde, afschrijving, uitleenregistratie.
 
@@ -799,7 +808,7 @@ Deze refactors helpen meerdere features:
 
 | Refactor                 | Effort | Beschrijving                                | Status                                                                                        |
 | ------------------------ | ------ | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Migration framework**  | XS     | Incrementele schema-changes met up/down SQL | ✅ `backend/src/migrations/runner.ts` (29 migraties)                                          |
+| **Migration framework**  | XS     | Incrementele schema-changes met up/down SQL | ✅ `backend/src/migrations/runner.ts` (67 migraties)                                          |
 | **Generic file-upload**  | S      | Storage abstraction, mime-type validatie    | 🔄 magic-byte validatie in `backend/src/utils/fileValidation.ts`; nog geen storage-abstractie |
 | **Notification service** | S      | Email + push + in-app met preferences       | ✅ `backend/src/services/notifications.ts` + `routes/notificationChannels.ts`                 |
 | **Audit log uitbreiden** | XS     | Voor-en-na waardes, entity filters          | ✅ `backend/src/routes/audit-logs.ts`                                                         |

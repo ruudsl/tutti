@@ -36,7 +36,15 @@ bewaakt dat elke module een pad heeft.
 
 ## 2. De routes afsluiten (backend)
 
-In elk bestand onder `backend/src/routes/` dat bij de module hoort:
+Hoort een heel routebestand bij de module, dan staat de controle op één plek: bij
+het aanhaken in `backend/src/index.ts`.
+
+```ts
+app.use('/api/pad', optionalAuth, requireModule('sleutel'), padRoutes);
+```
+
+Zitten er in een bestand ook routes die zonder de module moeten werken (zoals bij
+`spond` en `ticketing`), dan per route:
 
 ```ts
 import { requireModule } from '../middleware/requireModule';
@@ -46,7 +54,7 @@ router.get('/', authenticateToken, requireModule('sleutel'), asyncHandler(...));
 
 - Het antwoord is **404, geen 403**. Een uitgezette module hoort niet te bestaan
   voor die vereniging.
-- `requireModule` staat ná `authenticateToken`: zonder gebruiker is de
+- `requireModule` staat ná `authenticateToken` of `optionalAuth`: zonder gebruiker is de
   vereniging niet bekend.
 - Laat een route alleen open als hij ook zonder de module betekenis heeft, en
   schrijf in een commentaar waarom. Geeft zo'n route een veld terug dat de
@@ -57,7 +65,9 @@ router.get('/', authenticateToken, requireModule('sleutel'), asyncHandler(...));
 
 `frontend/src/utils/modules.ts`, in `MODULE_BY_PATH`: elk pad → de sleutel.
 Ook de onderliggende paden hoeven niet apart; `isLocationHidden` kijkt naar het
-voorvoegsel, dus `/accounting` dekt ook `/accounting/facturen/123`.
+voorvoegsel, dus `/accounting` dekt ook `/accounting/facturen/123`. Een pad met
+een id ervoor (`/concerts/:id/…`) valt daar niet onder; dat gaat via
+`MODULE_BY_PATROON` in hetzelfde bestand.
 
 ## 4. Bestaande gebruikers niet verrassen
 
@@ -100,8 +110,8 @@ alle drie de bestanden.
 ## Checklist
 
 - [ ] `registry.ts`: sleutel, categorie, titel, beschrijving, standaard, paden
-- [ ] `requireModule` op alle bijbehorende routes
-- [ ] `MODULE_BY_PATH` in de frontend
+- [ ] `requireModule` op alle bijbehorende routes (in `index.ts` of per route)
+- [ ] `MODULE_BY_PATH` (en zo nodig `MODULE_BY_PATROON`) in de frontend
 - [ ] Migratie voor bestaande gebruikers (als de standaard uit is)
 - [ ] `MODULES_ZONDER_PAGINA` bijgewerkt (alleen bij `navPaths: []`)
 - [ ] Vertalingen in nl, en, de

@@ -6,6 +6,8 @@ Date: 2024-01-15
 
 Accepted
 
+JWT authentication is still in use, but the token handling below was implemented differently: there is one token (valid for 7 days by default, `JWT_EXPIRES_IN`), kept in localStorage, without a refresh token or cookie. Each login is recorded in `user_sessions`, so a session can be revoked before the token expires. See `backend/src/middleware/auth.ts`.
+
 ## Context
 
 The Tutti application needs to authenticate users and authorize their actions based on roles (admin, music_committee, member, etc.). We needed to choose an authentication strategy:

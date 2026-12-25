@@ -49,14 +49,19 @@ Regels:
   `CREATE INDEX IF NOT EXISTS`, `INSERT OR IGNORE`.
 - **Log wat je hebt gedaan**, met aantallen: `${gezet} van ${totaal} rijen`.
   Bij een migratie die gegevens aanraakt is dat het enige bewijs achteraf.
-- **Meerdere samenhangende stappen in `withTransaction`**
-  (`backend/src/utils/database.ts`), zodat een halve migratie niet blijft staan.
+- **De loper zet elke migratie al in een transactie.** Gooit `up` een fout, dan
+  blijft er niets half staan; een eigen `withTransaction` is niet nodig.
 
 ## 3. SQLite-eigenaardigheden
 
-- **`ALTER TABLE ... DROP COLUMN` en het wijzigen van een kolomtype kunnen niet.**
-  Dat gaat via het patroon: nieuwe tabel maken, `INSERT INTO ... SELECT`, oude
-  tabel droppen, hernoemen. Zet dat in een transactie.
+- **Een kolomtype of `CHECK` wijzigen kan niet met `ALTER TABLE`.** Dat gaat via
+  het patroon: nieuwe tabel maken, `INSERT INTO ... SELECT`, oude tabel droppen,
+  hernoemen. Verwijzen er andere tabellen naar, zet dan
+  `export const zonderForeignKeys = true;` in de migratie: anders ruimt het
+  droppen van de oude tabel via `ON DELETE CASCADE` de kinderen op.
+- **`ALTER TABLE ... DROP COLUMN` werkt wel**, behalve voor een kolom die in een
+  index, een `UNIQUE` of een foreign key zit. Verwijder eerst de index, of bouw de
+  tabel opnieuw op.
 - **`PRAGMA foreign_keys` staat aan.** Een `DELETE` die een verwijzing
   achterlaat faalt. Ruim in de goede volgorde op.
 - **Standaard is `NO ACTION`**, niet `CASCADE`. Wil je dat kinderen meegaan, dan

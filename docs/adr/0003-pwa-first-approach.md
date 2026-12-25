@@ -6,6 +6,8 @@ Date: 2024-01-15
 
 Accepted
 
+Still in use; some implementation details have changed: API responses are network-first, the React Query cache is persisted to localStorage (see [ADR 2](./0002-react-query-for-state.md)), and IndexedDB holds the offline queue and annotations. See `frontend/src/sw-custom.ts` and `frontend/src/lib/offlineStorage.ts`.
+
 ## Context
 
 Musicians in concert bands and brass bands need to access their sheet music and rehearsal schedules on various devices. Common scenarios include:

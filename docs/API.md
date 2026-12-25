@@ -28,11 +28,22 @@ Response:
   "user": {
     "id": "uuid",
     "email": "user@example.com",
+    "firstName": "Jan",
+    "lastName": "de Vries",
     "role": "admin",
-    "associationId": "uuid"
+    "associationId": "uuid",
+    "associationName": "Harmonie Voorbeeld",
+    "mfaEnabled": false,
+    "mustChangePassword": false,
+    "tweestapInstellenVerplicht": false,
+    "taal": null
   }
 }
 ```
+
+With MFA enabled and no `mfaCode` in the request, the response is
+`{ "requiresMfa": true, "message": "..." }`. Send the login again with `mfaCode`
+(a TOTP code or a recovery code).
 
 Het token hoort in de `Authorization`-kopregel. Een sessietoken in de URL
 (`?token=`) wordt nergens aangenomen.
@@ -90,29 +101,43 @@ de eigen vereniging geeft 404.
 | Users             | `/api/users/*`             | CRUD members, assign instruments/orchestras            |
 | Instruments       | `/api/instruments/*`       | Standard and own instruments, aliases, hiding          |
 | Orchestras        | `/api/orchestras/*`        | CRUD orchestras, member management                     |
-| Music Pieces      | `/api/music-pieces/*`      | Upload, download, metadata, MP3, sharing, ZIP upload   |
-| Music Titles      | `/api/music-titles/*`      | Metadata library (via music-pieces routes)             |
+| Music Pieces      | `/api/music-pieces/*`      | Upload, download, title metadata, MP3, MusicXML, ZIP   |
+| Music Sharing     | `/api/music-sharing/*`     | Lending sheet music between associations               |
 | Music Lists       | `/api/music-lists/*`       | Setlists and concert programs                          |
 | Genres            | `/api/genres/*`            | Standard and own genres, hiding                        |
 | Rehearsals        | `/api/rehearsals/*`        | Scheduling, default days, attendance, recurring series |
 | Availability      | `/api/availability/*`      | Personal and team availability management              |
 | Concerts          | `/api/concerts/*`          | Concert management, attendance prediction              |
 | Tickets           | `/api/tickets/*`           | Ticket sales and management                            |
+| Payment Settings  | `/api/payment-settings/*`  | Mollie, Stripe, fees                                   |
+| Discount Codes    | `/api/discount-codes/*`    | Discount codes for ticket sales                        |
+| Accounting        | `/api/accounting/*`        | Ledger, invoices, bank import, SEPA, reports           |
+| Events            | `/api/events/*`            | Events with locations, transport and packing lists     |
+| Polls             | `/api/polls/*`             | Polls, including picking a rehearsal date              |
+| Tasks             | `/api/tasks/*`             | Tasks, lists and templates                             |
+| Workflows         | `/api/workflows/*`         | Automation rules                                       |
+| Modules           | `/api/modules/*`           | Switching modules on and off per association           |
 | Spond             | `/api/spond/*`             | Spond configuration and synchronization                |
 | Loans             | `/api/loans/*`             | Loan management, loan history, own loans               |
 | Search            | `/api/search/*`            | Search across the application, recent searches         |
 | Issues            | `/api/issues/*`            | Sheet music error reports                              |
 | Activity          | `/api/activity/*`          | Logging and statistics                                 |
 | MusicaInfo        | `/api/musicainfo/*`        | Metadata lookup via MusicaInfo.net                     |
-| PDF Tools         | `/api/pdf-tools/*`         | PDF merge, extract, transpose                          |
+| PDF Tools         | `/api/pdf-tools/*`         | PDF merge, split (also A3 to A4), rotate               |
 | Cloud Import      | `/api/cloud-import/*`      | OneDrive and Google Drive file import                  |
 | Settings          | `/api/settings/*`          | Organization settings, theme, SMTP                     |
 | Backup            | `/api/backup/*`            | Database backup and restore                            |
 | Achtergrondtaken  | `/api/achtergrondtaken/*`  | Wachtrij voor achtergrondtaken bekijken (super admin)  |
 | Health            | `/api/health/*`            | System health monitoring (basic and detailed)          |
-| Analytics         | `/api/analytics/*`         | Usage analytics and statistics                         |
-| Microsoft         | `/api/microsoft-auth/*`    | Azure Entra SSO                                        |
-| Multi-Association | `/api/multi-association/*` | Multi-tenant management (super admin)                  |
+| Analytics         | `/api/analytics/*`         | Attendance, repertoire and activity statistics         |
+| Microsoft         | `/api/auth/microsoft/*`    | Microsoft Entra SSO                                    |
+| Social login      | `/api/auth/social/*`       | Google and Facebook login                              |
+| GDPR              | `/api/gdpr/*`              | Data export, deletion requests, retention periods      |
+| Multi-Association | `/api/multi-association/*` | Multi-tenant management, partnerships, invitations     |
+
+This is a selection; the generated description lists all groups, see
+[Swagger Documentation](#swagger-documentation). Routes that belong to a
+[module](./MODULES.md) return `404` when that module is switched off.
 
 ## Common Response Formats
 
@@ -175,28 +200,36 @@ de markering ook.
 
 ### Paginated List
 
+Most paginated routes take `page` and `limit` (at most 100) and return:
+
 ```json
 {
-  "items": [...],
-  "total": 100,
-  "page": 1,
-  "pageSize": 20
+  "data": [...],
+  "pagination": { "page": 1, "limit": 25, "total": 100, "totalPages": 4, "hasNext": true, "hasPrev": false }
 }
 ```
+
+Some older routes differ: `GET /api/music-pieces` and `GET /api/audit-logs` take
+`page` and `pageSize` and put `total`, `page` and `pageSize` next to the data. Many
+lists are not paginated and return a plain array.
 
 ## Music Pieces
 
 ### Upload Music Piece
 
 ```http
-POST /api/music-pieces
+POST /api/music-pieces/upload
+Authorization: Bearer <token>
+Roles: admin, music_committee
 Content-Type: multipart/form-data
 
-file: <PDF file>
-title: "Piece Title"
-instrument_id: "uuid"
-orchestra_id: "uuid" (optional)
+files: <one or more PDF files, at most 100>
+listId: "uuid" (optional)
+youtubeUrls: "{...}" (optional, JSON as text)
 ```
+
+Title, instrument and arranger are read from the file name.
+`POST /api/music-pieces/upload-zip` does the same for a ZIP file with PDFs.
 
 ### Download Music Piece
 
@@ -208,8 +241,12 @@ Authorization: Bearer <token>
 ### List Music Pieces
 
 ```http
-GET /api/music-pieces?instrument_id=uuid&orchestra_id=uuid&search=keyword
+GET /api/music-pieces?instrumentId=uuid&listId=uuid&search=keyword&page=1&pageSize=50
+Authorization: Bearer <token>
 ```
+
+Without `page` the response is a plain array of at most 1000 pieces. A member only
+sees parts for their own instruments.
 
 ## Music Lists (Setlists)
 
@@ -217,28 +254,34 @@ GET /api/music-pieces?instrument_id=uuid&orchestra_id=uuid&search=keyword
 
 ```http
 POST /api/music-lists
+Authorization: Bearer <token>
+Roles: admin, music_committee
 Content-Type: application/json
 
 {
   "name": "Concert 2024",
-  "orchestra_id": "uuid",
-  "date": "2024-12-15",
-  "location": "Concert Hall",
-  "notes": "Winter concert"
+  "orchestraId": "uuid",
+  "listType": "concert", // regular, concert
+  "concertDate": "2024-12-15",
+  "concertLocation": "Concert Hall"
 }
 ```
 
 ### Add Piece to List
 
 ```http
-POST /api/music-lists/:id/items
+POST /api/music-lists/:id/pieces
+Authorization: Bearer <token>
+Roles: admin, music_committee
 Content-Type: application/json
 
 {
-  "music_title_id": "uuid",
-  "order": 1
+  "pieceId": "uuid"
 }
 ```
+
+`POST /api/music-lists/:id/titles` with `{ "title": "..." }` adds all parts of a
+title at once.
 
 ## Loans
 
@@ -313,8 +356,14 @@ en legt haar vast bij het versturen of betalen.
 
 The API has rate limiting enabled:
 
-- General endpoints: 100 requests per 15 minutes
-- Auth endpoints: 5 requests per 15 minutes
+- All `/api` endpoints together: 1000 requests per 15 minutes per IP address
+  (`RATE_LIMIT_MAX_REQUESTS` and `RATE_LIMIT_WINDOW_MS`, never less than 300; not
+  active during development)
+- `POST /api/auth/login`: 5 failed attempts per 15 minutes per IP address
+- `POST /api/auth/forgot-password`: 3 requests per hour per email address
+- `POST /api/concerts/:id/tickets/order`: 5 per minute per IP address
+- `POST /api/tickets/orders/:id/pay`: 10 per 15 minutes per IP address
+- `POST /api/discount-codes/validate`: 20 per minute per IP address
 
 When rate limited, you'll receive:
 
@@ -361,6 +410,7 @@ Response:
     showServiceFeeSeparate: boolean;
   }>;
   paymentMethods: string[];
+  paymentMethodFees: Record<string, number>; // surcharge in euros per method, empty if none
   captcha: {
     enabled: boolean;
     siteKey: string | null;
@@ -386,7 +436,8 @@ Content-Type: application/json
   "buyerPhone": "+31612345678",
   "notes": "Graag naast elkaar",
   "captchaToken": "recaptcha-token",
-  "language": "nl" // nl, en, de
+  "language": "nl", // nl, en, de
+  "discountCode": "VROEGBOEK" // optional
 }
 ```
 
@@ -395,7 +446,9 @@ Response:
 ```typescript
 {
   orderId: string;
+  status: 'pending' | 'paid'; // 'paid' when there is nothing to pay
   subtotal: number;
+  discount: number;
   serviceFee: number;
   total: number;
   showServiceFeeSeparate: boolean;
@@ -431,6 +484,8 @@ Response:
 {
   paymentId: string;
   checkoutUrl: string;
+  paymentFee: number;
+  total: number;
 }
 ```
 
@@ -512,20 +567,24 @@ Response:
 ```typescript
 {
   valid: boolean;
-  status: 'valid' | 'used' | 'cancelled' | 'expired';
-  ticket: {
+  status: 'used' | 'cancelled' | 'refunded' | 'not_found' | 'wrong_concert' | 'expired';
+  ticket?: {
     id: string;
+    code: string;
     buyerName: string;
     ticketType: string;
-    concert: {
-      id: string;
-      name: string;
-      date: string;
-    }
-  }
+    concertName: string;
+    concertDate: string;
+    usedAt?: string;
+    seatInfo?: string;
+  };
   message: string;
+  melding?: object; // code of the message, only when valid is false
 }
 ```
+
+A successful scan returns `valid: true` with status `used`: the ticket is marked
+in the same request.
 
 ### Transfer Ticket
 
@@ -839,7 +898,7 @@ Content-Type: application/json
 ### Save Concert Stage Assignment
 
 ```http
-PUT /api/stage-layouts/concerts/:id/stage
+PUT /api/concerts/:id/stage
 Authorization: Bearer <token>
 Roles: admin, music_committee, conductor
 Content-Type: application/json
@@ -859,7 +918,7 @@ Content-Type: application/json
 ### Get Printable Seat Cards
 
 ```http
-GET /api/stage-layouts/concerts/:id/stage/print
+GET /api/concerts/:id/stage/print
 Authorization: Bearer <token>
 ```
 
@@ -1059,6 +1118,8 @@ Content-Type: application/json
 }
 ```
 
+This records the invitation; no email is sent.
+
 ### Update Assignment Status
 
 ```http
@@ -1096,11 +1157,14 @@ Roles: admin, music_committee
 Content-Type: application/json
 
 {
-  "userId": "uuid",
-  "status": "present", // present, absent, excused
+  "userId": "uuid", // optional, empty for someone who is not a member
+  "memberName": "Jan de Vries",
+  "instrumentPlayed": "Trompet",
   "notes": "Kwam 10 min later"
 }
 ```
+
+A concert record says who played; it has no status.
 
 ### Bulk Add Concert Attendance
 
@@ -1216,7 +1280,7 @@ Response:
   };
   meta: {
     availableYears: number[];
-    regions: Array<{ id: string; name: string }>;
+    regions: Array<{ value: string; label: string; labelDutch: string }>;
   };
 }
 ```
@@ -1527,18 +1591,19 @@ Response (JSON):
     type: 'concert' | 'rehearsal';
     title: string;
     date: string;
-    startTime: string;
-    endTime: string;
+    startTime?: string;
+    endTime?: string;
+    endDate: string | null;
     venue: string | null;
     location: string | null;
-    address: string | null;
-    city: string | null;
-    ticketPrice: number | null;
     description: string | null;
   }>;
   generatedAt: string;
 }
 ```
+
+A concert has no `startTime` or `endTime`. Rehearsals are only included when the
+association made them public.
 
 ### Info Screen Data
 
@@ -1666,7 +1731,7 @@ Tijdens het ontwikkelen staat de volledige beschrijving op
 `http://localhost:3001/api/docs`, en als OpenAPI-bestand op
 `http://localhost:3001/api/docs.json`.
 
-Daarin staat elke route. De server bouwt de beschrijving op uit de routes zelf
+Daarin staat elke route, op de vier podiumroutes onder `/concerts/:id/stage` na. De server bouwt de beschrijving op uit de routes zelf
 (`backend/src/documentatie/openapi.ts`): het pad, de rol, de module en de velden
 van het verzoek komen uit de middleware. Een `@swagger`-blok bij een route voegt
 uitleg en voorbeelden toe. Noemt zo'n blok een pad dat niet bestaat, dan faalt
