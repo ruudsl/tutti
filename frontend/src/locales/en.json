@@ -1362,6 +1362,21 @@
     },
     "uitleg": "Standard genres apply to all associations. If one doesn't fit, hide it and create your own genre."
   },
+  "pdfViewer": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "previous": "Previous",
+    "next": "Next",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset zoom",
+    "darkMode": "Dark sheet music",
+    "lightMode": "Light sheet music",
+    "draw": "Draw on sheet music",
+    "stopDrawing": "Stop drawing",
+    "loadError": "The sheet music could not be loaded",
+    "loading": "Loading sheet music..."
+  },
   "pdfTools": {
     "title": "PDF Tools",
     "upload": "Upload PDF",

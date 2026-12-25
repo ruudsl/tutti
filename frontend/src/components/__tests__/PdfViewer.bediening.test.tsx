@@ -171,7 +171,7 @@ function paginateller(): string {
 /** Toon de lezer en wacht tot het laadscherm weg is. */
 async function toonLezer(props: Partial<React.ComponentProps<typeof PdfViewer>> = {}) {
   const resultaat = render(<PdfViewer url="blob:partituur.pdf" {...props} />);
-  await waitFor(() => expect(screen.queryByText('Loading PDF...')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('pdfViewer.loading')).not.toBeInTheDocument());
   return resultaat;
 }
 
@@ -179,7 +179,7 @@ describe('pdf-lezer - laden', () => {
   it('toont eerst een laadscherm en daarna de eerste pagina van het document', async () => {
     render(<PdfViewer url="blob:partituur.pdf" />);
 
-    expect(screen.getByText('Loading PDF...')).toBeInTheDocument();
+    expect(screen.getByText('pdfViewer.loading')).toBeInTheDocument();
 
     await waitFor(() => expect(paginateller()).toBe('1 / 3'));
     expect(getDocumentMock).toHaveBeenCalledWith({ url: 'blob:partituur.pdf' });
@@ -205,15 +205,15 @@ describe('pdf-lezer - laden', () => {
 
     render(<PdfViewer url="blob:stuk.pdf" />);
 
-    expect(await screen.findByText('Could not load PDF')).toBeInTheDocument();
+    expect(await screen.findByText('pdfViewer.loadError')).toBeInTheDocument();
     // De bediening hoort er dan niet te staan: er valt niets te bladeren.
-    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.nextPage' })).not.toBeInTheDocument();
   });
 
   it('meldt het ook als er helemaal geen bron is meegegeven', async () => {
     render(<PdfViewer />);
 
-    expect(await screen.findByText('Could not load PDF')).toBeInTheDocument();
+    expect(await screen.findByText('pdfViewer.loadError')).toBeInTheDocument();
     expect(getDocumentMock).not.toHaveBeenCalled();
   });
 
@@ -234,7 +234,7 @@ describe('pdf-lezer - laden', () => {
 
     render(<PdfViewer url="blob:leeg.pdf" />);
 
-    expect(await screen.findByText('Could not load PDF')).toBeInTheDocument();
+    expect(await screen.findByText('pdfViewer.loadError')).toBeInTheDocument();
     expect(screen.queryByText('0 / 0')).not.toBeInTheDocument();
     // En er wordt geen pagina 0 opgevraagd bij pdf.js.
     expect(document_.getPage).not.toHaveBeenCalled();
@@ -265,11 +265,11 @@ describe('pdf-lezer - bladeren', () => {
     const gebruiker = userEvent.setup();
     await toonLezer();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
     expect(paginateller()).toBe('2 / 3');
     await waitFor(() => expect(document_.getPage).toHaveBeenCalledWith(2));
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Previous page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.previousPage' }));
     expect(paginateller()).toBe('1 / 3');
   });
 
@@ -277,15 +277,15 @@ describe('pdf-lezer - bladeren', () => {
     const gebruiker = userEvent.setup();
     await toonLezer();
 
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'pdfViewer.previousPage' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'pdfViewer.nextPage' })).toBeEnabled();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
 
     expect(paginateller()).toBe('3 / 3');
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'pdfViewer.nextPage' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'pdfViewer.previousPage' })).toBeEnabled();
   });
 
   it('meldt elke paginawissel aan wie de lezer toont', async () => {
@@ -295,7 +295,7 @@ describe('pdf-lezer - bladeren', () => {
 
     expect(gemeld).toHaveBeenCalledWith(1, 3);
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
     expect(gemeld).toHaveBeenLastCalledWith(2, 3);
   });
 
@@ -347,11 +347,11 @@ describe('pdf-lezer - bladeren', () => {
     await toonLezer();
     await waitFor(() => expect(document_.getPage).toHaveBeenCalledWith(1));
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
     await waitFor(() => expect(document_.getPage).toHaveBeenCalledWith(2));
 
     document_.getPage.mockClear();
-    await gebruiker.click(screen.getByRole('button', { name: 'Previous page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.previousPage' }));
 
     // Pagina 1 staat nog in de buffer op dezelfde zoomstand.
     expect(paginateller()).toBe('1 / 3');
@@ -420,7 +420,7 @@ describe('pdf-lezer - bladeren', () => {
 
     expect(screen.queryByText(/^\d+ \/ \d+$/, { selector: 'span' })).not.toBeInTheDocument();
     // De bladerknoppen blijven wel staan.
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.nextPage' })).toBeInTheDocument();
   });
 });
 
@@ -431,13 +431,13 @@ describe('pdf-lezer - zoomen', () => {
 
     expect(screen.getByText('100%')).toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
     expect(screen.getByText('125%')).toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
     expect(screen.getByText('156%')).toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom out' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomOut' }));
     expect(screen.getByText('125%')).toBeInTheDocument();
   });
 
@@ -445,14 +445,14 @@ describe('pdf-lezer - zoomen', () => {
     const gebruiker = userEvent.setup();
     await toonLezer({ maxZoom: 1.5 });
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
     expect(screen.getByText('150%')).toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom out' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom out' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom out' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomOut' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomOut' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomOut' }));
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
@@ -460,13 +460,13 @@ describe('pdf-lezer - zoomen', () => {
     const gebruiker = userEvent.setup();
     await toonLezer();
 
-    expect(screen.queryByRole('button', { name: 'Reset zoom' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.zoomReset' })).not.toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Reset zoom' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomReset' }));
 
     expect(screen.getByText('100%')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Reset zoom' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.zoomReset' })).not.toBeInTheDocument();
   });
 
   it('zoomt ook met de toetsen plus, min en nul', async () => {
@@ -492,7 +492,7 @@ describe('pdf-lezer - zoomen', () => {
     await waitFor(() => expect(document_.getPage).toHaveBeenCalledWith(1));
 
     document_.getPage.mockClear();
-    await gebruiker.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.zoomIn' }));
 
     // Dezelfde pagina, maar de buffer geldt alleen voor de vorige zoomstand.
     await waitFor(() => expect(document_.getPage).toHaveBeenCalledWith(1));
@@ -501,10 +501,10 @@ describe('pdf-lezer - zoomen', () => {
   it('laat de zoomknoppen weg als zoomen uitstaat', async () => {
     await toonLezer({ enableZoom: false });
 
-    expect(screen.queryByRole('button', { name: 'Zoom in' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Zoom out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.zoomIn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.zoomOut' })).not.toBeInTheDocument();
     // De donkeremodusknop hoort er wel te blijven.
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.darkMode' })).toBeInTheDocument();
   });
 });
 
@@ -513,11 +513,11 @@ describe('pdf-lezer - donkere modus', () => {
     const gebruiker = userEvent.setup();
     await toonLezer();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Dark mode' }));
-    expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.darkMode' }));
+    expect(screen.getByRole('button', { name: 'pdfViewer.lightMode' })).toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Light mode' }));
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.lightMode' }));
+    expect(screen.getByRole('button', { name: 'pdfViewer.darkMode' })).toBeInTheDocument();
   });
 
   it('wisselt ook met de toets i', async () => {
@@ -525,16 +525,16 @@ describe('pdf-lezer - donkere modus', () => {
     await toonLezer();
 
     await gebruiker.keyboard('i');
-    expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.lightMode' })).toBeInTheDocument();
 
     await gebruiker.keyboard('I');
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.darkMode' })).toBeInTheDocument();
   });
 
   it('begint donker als de aanroeper daarom vraagt', async () => {
     await toonLezer({ darkMode: true });
 
-    expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.lightMode' })).toBeInTheDocument();
   });
 
   it('volgt de voorkeur van het systeem als dat gevraagd is', async () => {
@@ -548,11 +548,11 @@ describe('pdf-lezer - donkere modus', () => {
 
     try {
       await toonLezer({ autoDarkMode: true });
-      expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'pdfViewer.lightMode' })).toBeInTheDocument();
 
       // Het systeem gaat over op licht; de lezer hoort mee te gaan.
       act(() => luisteraars.forEach((fn) => fn({ matches: false } as MediaQueryListEvent)));
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'pdfViewer.darkMode' })).toBeInTheDocument();
     } finally {
       window.matchMedia = matchMediaOrigineel;
     }
@@ -569,7 +569,7 @@ describe('pdf-lezer - annotaties', () => {
     await toonLezer();
 
     expect(screen.queryByRole('button', { name: 'annotations.showAnnotations' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Teken op bladmuziek' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pdfViewer.draw' })).not.toBeInTheDocument();
   });
 
   it('haalt de annotaties op en toont er alleen die van de open pagina', async () => {
@@ -586,7 +586,7 @@ describe('pdf-lezer - annotaties', () => {
     expect(screen.getByText('annotations.pageLabel(1)')).toBeInTheDocument();
 
     // Doorbladeren wisselt de lijst mee.
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
     expect(screen.getByText('Hier zachter')).toBeInTheDocument();
     expect(screen.queryByText('Let op de herhaling')).not.toBeInTheDocument();
     expect(screen.getByText('annotations.pageLabel(2)')).toBeInTheDocument();
@@ -607,7 +607,7 @@ describe('pdf-lezer - annotaties', () => {
     createAnnotationMock.mockResolvedValue({ id: 'nieuw-1', message: 'ok' });
 
     await toonLezer({ musicPieceId: 'stuk-1' });
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
     await gebruiker.click(await screen.findByRole('button', { name: 'annotations.showAnnotations' }));
 
     const knop = screen.getByRole('button', { name: 'annotations.add' });
@@ -712,7 +712,7 @@ describe('pdf-lezer - annotaties', () => {
     expect(paginateller()).toBe('1 / 3');
     expect(screen.getByText('100%')).toBeInTheDocument();
     expect(screen.queryByTestId('tekenlaag')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.darkMode' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('annotations.placeholder')).toHaveValue('d 0 i');
   });
 });
@@ -726,6 +726,32 @@ describe('pdf-lezer - tekenmodus', () => {
 
     expect(await screen.findByTestId('kijklaag')).toHaveAttribute('data-breedte', '288');
     expect((document.querySelector('.pdf-viewer canvas') as HTMLCanvasElement).width).toBe(288);
+    vi.restoreAllMocks();
+  });
+
+  it('tekent de pagina op de dichtheid van het scherm, zonder hem groter in beeld te zetten', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(HTMLDivElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    await toonLezer({ musicPieceId: 'stuk-1' });
+
+    expect(await screen.findByTestId('kijklaag')).toHaveAttribute('data-breedte', '288');
+    const doek = document.querySelector('.pdf-viewer canvas') as HTMLCanvasElement;
+    expect(doek.width).toBe(288 * 3);
+    expect(doek.style.width).toBe('288px');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('blijft bij een grote pagina onder de grens die een iPhone aan een doek stelt', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.spyOn(HTMLDivElement.prototype, 'clientWidth', 'get').mockReturnValue(2400);
+    vi.spyOn(HTMLDivElement.prototype, 'clientHeight', 'get').mockReturnValue(2400);
+    await toonLezer({ musicPieceId: 'stuk-1' });
+
+    const doek = document.querySelector('.pdf-viewer canvas') as HTMLCanvasElement;
+    await waitFor(() => expect(doek.width).toBeGreaterThan(1776));
+    expect(doek.width * doek.height).toBeLessThanOrEqual(8_000_000);
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -756,11 +782,11 @@ describe('pdf-lezer - tekenmodus', () => {
 
     expect(screen.queryByTestId('tekenlaag')).not.toBeInTheDocument();
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Teken op bladmuziek' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.draw' }));
     const laag = await screen.findByTestId('tekenlaag');
     expect(laag).toHaveAttribute('data-pagina', '1');
     expect(laag).toHaveTextContent('schaal 1');
-    expect(screen.getByRole('button', { name: 'Stop tekenen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pdfViewer.stopDrawing' })).toBeInTheDocument();
 
     await gebruiker.keyboard('{Escape}');
     expect(screen.queryByTestId('tekenlaag')).not.toBeInTheDocument();
@@ -786,8 +812,8 @@ describe('pdf-lezer - tekenmodus', () => {
     const gebruiker = userEvent.setup();
     await toonLezer({ musicPieceId: 'stuk-1' });
 
-    await gebruiker.click(screen.getByRole('button', { name: 'Teken op bladmuziek' }));
-    await gebruiker.click(screen.getByRole('button', { name: 'Next page' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.draw' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.nextPage' }));
 
     await waitFor(() => expect(screen.getByTestId('tekenlaag')).toHaveAttribute('data-pagina', '2'));
   });
@@ -868,7 +894,7 @@ describe('pdf-lezer - het vak verandert van maat', () => {
   it('houdt aantekeningen op hun plek: de tekenlaag schaalt mee in dezelfde maat', async () => {
     const gebruiker = userEvent.setup();
     await toonLezer({ musicPieceId: 'stuk-1' });
-    await gebruiker.click(screen.getByRole('button', { name: 'Teken op bladmuziek' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'pdfViewer.draw' }));
     const laag = await screen.findByTestId('tekenlaag');
     expect(laag).toHaveAttribute('data-breedte', '450');
     expect(laag).toHaveTextContent('schaal 1');

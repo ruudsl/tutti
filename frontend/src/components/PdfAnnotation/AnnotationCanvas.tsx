@@ -11,7 +11,7 @@ import type {
   ShapeType,
 } from './types';
 import { raaktGum } from './gum';
-import { PIJLPUNT } from './paginamaat';
+import { PIJLPUNT, STEMPELPAGINA } from './paginamaat';
 
 const CURSOR_STYLES: Record<string, string> = {
   select: 'default',
@@ -90,7 +90,7 @@ export const AnnotationCanvas: React.FC<
       ctx.save();
       ctx.translate(stampData.position.x * s, stampData.position.y * s);
       ctx.rotate((stampData.rotation * Math.PI) / 180);
-      const stampScale = (stampData.scale * s) / dpr;
+      const stampScale = stampData.scale * s;
 
       ctx.fillStyle = stampColor;
       ctx.strokeStyle = stampColor;
@@ -202,7 +202,7 @@ export const AnnotationCanvas: React.FC<
 
       ctx.restore();
     },
-    [stamps, dpr],
+    [stamps],
   );
 
   const drawAnnotation = useCallback(
@@ -304,7 +304,7 @@ export const AnnotationCanvas: React.FC<
               ctx.moveTo(x1, y1);
               ctx.lineTo(x2, y2);
               const angle = Math.atan2(y2 - y1, x2 - x1);
-              const headLength = ((shape.pijlpunt ?? PIJLPUNT) * s) / dpr;
+              const headLength = (shape.pijlpunt ?? PIJLPUNT) * s;
               ctx.lineTo(
                 x2 - headLength * Math.cos(angle - Math.PI / 6),
                 y2 - headLength * Math.sin(angle - Math.PI / 6),
@@ -404,7 +404,7 @@ export const AnnotationCanvas: React.FC<
             ctx.lineTo(x2, y2);
             if (selectedShapeType === 'arrow') {
               const angle = Math.atan2(y2 - y1, x2 - x1);
-              const headLength = (PIJLPUNT * s) / dpr;
+              const headLength = PIJLPUNT * s;
               ctx.lineTo(
                 x2 - headLength * Math.cos(angle - Math.PI / 6),
                 y2 - headLength * Math.sin(angle - Math.PI / 6),
@@ -488,7 +488,7 @@ export const AnnotationCanvas: React.FC<
         data: {
           position: point,
           stampId: selectedStamp.id,
-          scale: 1,
+          scale: width / STEMPELPAGINA,
           color,
           rotation: 0,
         } as StampAnnotation,
@@ -530,7 +530,7 @@ export const AnnotationCanvas: React.FC<
     if (activeTool === 'eraser') {
       const eraserRadius = strokeWidth * 3;
       annotations
-        .filter((annotation) => raaktGum(annotation, currentStroke, eraserRadius, 1 / dpr))
+        .filter((annotation) => raaktGum(annotation, currentStroke, eraserRadius))
         .forEach(({ id }) => onAnnotationDelete(id));
     } else if (activeTool === 'freehand' && currentStroke.length > 1) {
       const freehandAnnotation: Omit<Annotation, 'id' | 'createdAt' | 'updatedAt'> = {

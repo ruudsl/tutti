@@ -580,6 +580,32 @@ describe('AnnotationCanvas - stempels', () => {
     expect(toegevoegd).toHaveLength(0);
   });
 
+  it.each([1, 2, 3])('tekent een stempel op dichtheid %i even groot ten opzichte van de bladzijde', (dichtheid) => {
+    const oud = window.devicePixelRatio;
+    Object.defineProperty(window, 'devicePixelRatio', { value: dichtheid, configurable: true });
+    try {
+      const { doek } = toonBladzijde({ gereedschap: 'stamp', stempel: STEMPEL_TEKST, breedte: 400 });
+      getekend = [];
+      fireEvent.pointerDown(doek, { clientX: 40, clientY: 90 });
+
+      const letter = argsVan('=font')
+        .map(([f]) => String(f))
+        .filter((f) => f.includes('italic'))
+        .pop();
+      const maat = Number(/([\d.]+)px/.exec(letter ?? '')?.[1]);
+      const opgegeven = Number(/font-size="(\d+)"/.exec(STEMPEL_TEKST.svgData)?.[1] ?? 20);
+      expect(maat / doek.width).toBeCloseTo(opgegeven / 400, 5);
+    } finally {
+      Object.defineProperty(window, 'devicePixelRatio', { value: oud, configurable: true });
+    }
+  });
+
+  it('zet een stempel op een smallere bladzijde naar verhouding kleiner neer', () => {
+    const { doek } = toonBladzijde({ gereedschap: 'stamp', stempel: STEMPEL_TEKST, breedte: 288 });
+    fireEvent.pointerDown(doek, { clientX: 40, clientY: 90 });
+    expect(toegevoegd[0].data).toMatchObject({ scale: 288 / 400 });
+  });
+
   it('tekent een tekststempel met de tekst uit het svg', () => {
     const { doek } = toonBladzijde({ gereedschap: 'stamp', stempel: STEMPEL_TEKST });
 

@@ -1334,6 +1334,21 @@
     },
     "uitleg": "Standaardgenres gelden voor alle verenigingen. Past er een niet, verberg het dan en maak een eigen genre."
   },
+  "pdfViewer": {
+    "previousPage": "Vorige pagina",
+    "nextPage": "Volgende pagina",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "zoomReset": "Zoom herstellen",
+    "darkMode": "Donkere bladmuziek",
+    "lightMode": "Lichte bladmuziek",
+    "draw": "Teken op bladmuziek",
+    "stopDrawing": "Stop tekenen",
+    "loadError": "De bladmuziek kon niet worden geladen",
+    "loading": "Bladmuziek laden..."
+  },
   "pdfTools": {
     "title": "PDF-tools",
     "upload": "PDF uploaden",

@@ -1380,6 +1380,21 @@
     },
     "uitleg": "Standardgenres gelten für alle Vereine. Passt eines nicht, blenden Sie es aus und legen Sie ein eigenes Genre an."
   },
+  "pdfViewer": {
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomReset": "Zoom zurücksetzen",
+    "darkMode": "Dunkle Noten",
+    "lightMode": "Helle Noten",
+    "draw": "Auf den Noten zeichnen",
+    "stopDrawing": "Zeichnen beenden",
+    "loadError": "Die Noten konnten nicht geladen werden",
+    "loading": "Noten werden geladen..."
+  },
   "pdfTools": {
     "title": "PDF-Tools",
     "upload": "PDF hochladen",
