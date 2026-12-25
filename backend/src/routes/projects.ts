@@ -547,7 +547,7 @@ router.delete(
  * project_rehearsals heeft een foreign key naar `rehearsal_instances`, maar de
  * keuzelijst in het scherm komt uit GET /rehearsals, en dat is de tabel
  * `rehearsals`: de geplande repetitie zelf. In rehearsal_instances schrijft
- * alleen routes/polls.ts ooit een rij. Het id dat de gebruiker aanklikt staat
+ * verder niemand een rij. Het id dat de gebruiker aanklikt staat
  * daar dus niet, en omdat connection.ts PRAGMA foreign_keys = ON zet loopt een
  * rechtstreekse INSERT stuk op die foreign key - een 500 op elke klik in
  * plaats van een gekoppelde repetitie.
@@ -565,14 +565,6 @@ function zorgVoorRepetitieInstantie(rehearsalId: string, associationId: string |
   // Is deze repetitie eerder al gespiegeld, dan hergebruiken we die spiegel.
   // Dat maakt herhaald koppelen onschadelijk: er komt geen tweede instantie
   // bij, en het id blijft hetzelfde als waar het scherm mee ontkoppelt.
-  //
-  // Let op wat dit NIET vindt: een instantie die routes/polls.ts heeft
-  // aangemaakt. Die krijgt daar een eigen uuid en zet `rehearsal_id` helemaal
-  // niet - er staat geen kolom voor in die INSERT - dus er is geen weg terug
-  // van zo'n instantie naar een rij in `rehearsals`. Dat is hier geen gemis:
-  // de keuzelijst in het scherm komt uit GET /rehearsals, dus een
-  // peiling-instantie belandt nooit in deze functie. Zou dat ooit veranderen,
-  // dan moet polls.ts eerst `rehearsal_id` gaan vullen.
   //
   // association_id is in deze tabel nullable; een rij zonder vereniging matcht
   // hier niet en valt door naar de controle hieronder - liever onvindbaar dan

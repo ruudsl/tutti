@@ -56,6 +56,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Scherpe bladmuziek op telefoon en tablet.** De pagina werd op de helft of een derde van de scherpte getekend en daarna opgerekt.
 - **De knoppen onder de bladmuziek passen op een telefoon.** De knoppen om te bladeren waren daar platgedrukt. De teksten zijn vertaald; een deel stond altijd in het Engels en een deel altijd in het Nederlands.
 - **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
+- **Een repetitie uit een datumpeiling staat nu in de agenda.** De app meldde dat de repetitie was aangemaakt, maar leden zagen haar nergens. Maakte je eerder een repetitie uit een peiling, controleer dan of die in de agenda staat.
+- **Een invaller vragen voor een repetitie werkt.** Dat gaf altijd een foutmelding. Je kiest de repetitie nu uit een lijst in plaats van een id in te vullen.
 - **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
 - **Offline opslag laat je bewaarde bladmuziek zien.** De lijst bleef leeg, en **Alles wissen** liet de bladmuziek staan. Het onderdeel staat nu ook op je profiel, zodat ook leden erbij kunnen.
 - **Randen en achtergronden die ontbraken, zijn er weer.** Op zo'n vijftig plekken verwees de opmaak naar een kleur die niet bestond. Het duidelijkst zie je het op de pagina waar bezoekers kaarten kopen.

@@ -5929,7 +5929,6 @@
     "noRequests": "Keine Vertretungsanfragen gefunden. Erstelle eine Anfrage, wenn du Ersatzmusiker benötigst.",
     "eventType": "Veranstaltungstyp",
     "selectEvent": "Veranstaltung auswählen",
-    "rehearsalId": "Proben-ID",
     "selectInstrument": "Instrument auswählen",
     "deadline": "Frist",
     "filled": "besetzt",

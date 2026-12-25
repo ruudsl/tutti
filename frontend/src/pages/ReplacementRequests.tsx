@@ -1,5 +1,8 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { getRehearsals } from '../api';
+import { formatDate, toDateInputValue } from '../utils/dateFormat';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from '../components/Icon';
 import { Modal, FormModal } from '../components/Modal';
@@ -133,6 +136,12 @@ export default function ReplacementRequests() {
   const { data: instruments = [] } = useInstruments();
   const { data: concertsData } = useConcerts();
   const concerts = concertsData?.data || [];
+  const vandaag = toDateInputValue(new Date());
+  const { data: repetities = [] } = useQuery({
+    queryKey: ['rehearsals', vandaag, 'invalverzoek'],
+    queryFn: () => getRehearsals(vandaag),
+    enabled: createForm.eventType === 'rehearsal',
+  });
   const { data: suggestedMusicians = [] } = useExternalMusicianSearch(inviteInstrumentId, { activeOnly: true });
 
   // Mutations
@@ -201,13 +210,13 @@ export default function ReplacementRequests() {
     });
   };
 
-  // Update event date when concert is selected
+  // De datum volgt uit het gekozen concert of de gekozen repetitie.
   const handleEventChange = (eventId: string) => {
-    const concert = concerts.find((c) => c.id === eventId);
+    const gekozen = [...concerts, ...repetities].find((c) => c.id === eventId);
     setCreateForm({
       ...createForm,
       eventId,
-      eventDate: concert?.date || '',
+      eventDate: gekozen?.date || '',
     });
   };
 
@@ -310,7 +319,7 @@ export default function ReplacementRequests() {
                         onClick={() => setViewingRequest(request)}
                         style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
                       >
-                        {request.eventName || request.eventType}
+                        {request.eventName || t(`replacementRequests.${request.eventType}`)}
                       </button>
                       {request.eventLocation && <div className="text-muted text-sm">{request.eventLocation}</div>}
                     </td>
@@ -384,7 +393,7 @@ export default function ReplacementRequests() {
           met een knop ernaast, geen veld. */}
       {viewingRequest && requestDetail && (
         <Modal
-          title={`${requestDetail.eventName || requestDetail.eventType} - ${requestDetail.instrumentName}`}
+          title={`${requestDetail.eventName || t(`replacementRequests.${requestDetail.eventType}`)} - ${requestDetail.instrumentName}`}
           onClose={() => setViewingRequest(null)}
           size="large"
         >
@@ -554,14 +563,23 @@ export default function ReplacementRequests() {
                   ))}
                 </select>
               ) : (
-                <input
-                  type="text"
+                <select
                   className="form-control"
                   value={createForm.eventId}
-                  onChange={(e) => setCreateForm({ ...createForm, eventId: e.target.value })}
-                  placeholder={t('replacementRequests.rehearsalId')}
+                  onChange={(e) => handleEventChange(e.target.value)}
                   required
-                />
+                >
+                  <option value="">{t('replacementRequests.selectEvent')}</option>
+                  {repetities
+                    .filter((r) => r.type !== 'cancelled')
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {[`${formatDate(r.date)} ${r.start_time}`, r.orchestra_name, r.location]
+                          .filter(Boolean)
+                          .join(' - ')}
+                      </option>
+                    ))}
+                </select>
               )}
             </FormField>
           </div>

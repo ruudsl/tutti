@@ -58,11 +58,10 @@ router.get(
         (SELECT COUNT(*) FROM replacement_assignments WHERE request_id = rr.id AND status = 'confirmed') as confirmed_count,
         CASE
           WHEN rr.event_type = 'concert' THEN (SELECT name FROM concerts WHERE id = rr.event_id)
-          WHEN rr.event_type = 'rehearsal' THEN (SELECT location FROM rehearsal_instances WHERE id = rr.event_id)
         END as event_name,
         CASE
           WHEN rr.event_type = 'concert' THEN (SELECT location FROM concerts WHERE id = rr.event_id)
-          ELSE NULL
+          ELSE (SELECT location FROM rehearsals WHERE id = rr.event_id)
         END as event_location
       FROM replacement_requests rr
       JOIN instruments i ON rr.instrument_id = i.id
@@ -210,11 +209,10 @@ router.get(
         u.first_name || ' ' || u.last_name as created_by_name,
         CASE
           WHEN rr.event_type = 'concert' THEN (SELECT name FROM concerts WHERE id = rr.event_id)
-          WHEN rr.event_type = 'rehearsal' THEN (SELECT location FROM rehearsal_instances WHERE id = rr.event_id)
         END as event_name,
         CASE
           WHEN rr.event_type = 'concert' THEN (SELECT location FROM concerts WHERE id = rr.event_id)
-          ELSE NULL
+          ELSE (SELECT location FROM rehearsals WHERE id = rr.event_id)
         END as event_location
       FROM replacement_requests rr
       JOIN instruments i ON rr.instrument_id = i.id
@@ -304,13 +302,7 @@ router.post(
       }
     } else {
       const rehearsal = db
-        .prepare(
-          `
-        SELECT ri.id FROM rehearsal_instances ri
-        JOIN rehearsals r ON ri.rehearsal_id = r.id
-        WHERE ri.id = ? AND r.association_id = ?
-      `,
-        )
+        .prepare('SELECT id FROM rehearsals WHERE id = ? AND association_id = ?')
         .get(data.eventId, associationId);
       if (!rehearsal) {
         throw new ApiError(404, 'Repetitie niet gevonden');

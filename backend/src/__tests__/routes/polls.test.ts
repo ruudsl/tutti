@@ -2,7 +2,7 @@
  * Integration tests for the polls routes.
  *
  * De nadruk ligt op datumpeilingen en de repetitie die daaruit ontstaat: dat
- * pad schreef via twee verschillende INSERTs naar rehearsal_instances, met
+ * pad schreef via twee verschillende INSERTs naar rehearsals, met
  * verschillende kolomsets en verschillende datumformaten, en steunde op
  * kolommen die nooit zijn aangemaakt.
  */
@@ -15,7 +15,7 @@ import testDb from '../testDb';
 import app from '../testApp';
 import { createTestEnvironment, createTestOrchestra, TestAssociation, TestOrchestra, TestUser } from '../testUtils';
 
-interface RehearsalInstanceRow {
+interface RepetitieRij {
   id: string;
   association_id: string | null;
   orchestra_id: string | null;
@@ -23,7 +23,7 @@ interface RehearsalInstanceRow {
   start_time: string | null;
   end_time: string | null;
   location: string | null;
-  status: string;
+  type: string;
   notes: string | null;
   created_by: string | null;
 }
@@ -90,8 +90,8 @@ describe('Polls Routes', () => {
     expect(vote.status).toBeLessThan(400);
   }
 
-  function rehearsalInstances(): RehearsalInstanceRow[] {
-    return testDb.prepare('SELECT * FROM rehearsal_instances ORDER BY created_at').all() as RehearsalInstanceRow[];
+  function repetities(): RepetitieRij[] {
+    return testDb.prepare('SELECT * FROM rehearsals ORDER BY created_at').all() as RepetitieRij[];
   }
 
   describe('POST /api/polls', () => {
@@ -165,7 +165,7 @@ describe('Polls Routes', () => {
 
       expect(response.status).toBe(200);
 
-      const rows = rehearsalInstances();
+      const rows = repetities();
       expect(rows).toHaveLength(1);
       expect(rows[0].date).toBe(WINNING_DATE);
       expect(rows[0].orchestra_id).toBe(orchestra.id);
@@ -180,7 +180,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      expect(rehearsalInstances()[0].association_id).toBe(association.id);
+      expect(repetities()[0].association_id).toBe(association.id);
     });
 
     it('stores the date as YYYY-MM-DD, not as a full timestamp', async () => {
@@ -192,7 +192,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      expect(rehearsalInstances()[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(repetities()[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
     it('falls back to the default start and end time', async () => {
@@ -204,10 +204,10 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      const row = rehearsalInstances()[0];
+      const row = repetities()[0];
       expect(row.start_time).toBe('19:30');
       expect(row.end_time).toBe('22:00');
-      expect(row.status).toBe('scheduled');
+      expect(row.type).toBe('extra');
     });
 
     it('uses the orchestra default rehearsal times when they are configured', async () => {
@@ -226,7 +226,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      const row = rehearsalInstances()[0];
+      const row = repetities()[0];
       expect(row.start_time).toBe('20:00');
       expect(row.end_time).toBe('22:15');
       expect(row.location).toBe('Dorpshuis');
@@ -254,7 +254,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      expect(rehearsalInstances()[0].start_time).toBe('20:00');
+      expect(repetities()[0].start_time).toBe('20:00');
     });
 
     it('does not create a second rehearsal when the poll is closed again', async () => {
@@ -268,7 +268,7 @@ describe('Polls Routes', () => {
           .send({ status });
       }
 
-      expect(rehearsalInstances()).toHaveLength(1);
+      expect(repetities()).toHaveLength(1);
     });
 
     it('creates nothing when auto-create is off', async () => {
@@ -280,7 +280,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      expect(rehearsalInstances()).toHaveLength(0);
+      expect(repetities()).toHaveLength(0);
     });
 
     it('creates nothing for a poll that is not a date poll', async () => {
@@ -292,7 +292,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ status: 'closed' });
 
-      expect(rehearsalInstances()).toHaveLength(0);
+      expect(repetities()).toHaveLength(0);
     });
 
     it('rejects an unknown status', async () => {
@@ -329,7 +329,7 @@ describe('Polls Routes', () => {
 
       expect(response.status).toBe(200);
       expect(response.body.rehearsalId).toBeTruthy();
-      expect(rehearsalInstances()).toHaveLength(1);
+      expect(repetities()).toHaveLength(1);
     });
 
     it('writes the same row shape as the automatic path', async () => {
@@ -340,13 +340,13 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ orchestraId: orchestra.id });
 
-      const row = rehearsalInstances()[0];
+      const row = repetities()[0];
       expect(row.association_id).toBe(association.id);
       expect(row.orchestra_id).toBe(orchestra.id);
       expect(row.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(row.start_time).toBe('19:30');
       expect(row.end_time).toBe('22:00');
-      expect(row.status).toBe('scheduled');
+      expect(row.type).toBe('extra');
       expect(row.created_by).toBe(adminUser.id);
     });
 
@@ -358,7 +358,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ orchestraId: orchestra.id });
 
-      expect(response.body.date).toBe(rehearsalInstances()[0].date);
+      expect(response.body.date).toBe(repetities()[0].date);
     });
 
     it('produces a row the duplicate check of the automatic path recognises', async () => {
@@ -369,12 +369,29 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ orchestraId: orchestra.id });
 
-      const row = rehearsalInstances()[0];
+      const row = repetities()[0];
       const found = testDb
-        .prepare('SELECT id FROM rehearsal_instances WHERE association_id = ? AND orchestra_id = ? AND date = ?')
+        .prepare('SELECT id FROM rehearsals WHERE association_id = ? AND orchestra_id = ? AND date = ?')
         .get(association.id, orchestra.id, row.date);
 
       expect(found).toBeDefined();
+    });
+
+    it('zet de repetitie in de agenda', async () => {
+      testDb
+        .prepare('INSERT INTO user_orchestras (user_id, orchestra_id) VALUES (?, ?)')
+        .run(memberUser.id, orchestra.id);
+      const pollId = await closedPollWithoutAutoCreate();
+      const { body } = await request(app)
+        .post(`/api/polls/${pollId}/create-rehearsal`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ orchestraId: orchestra.id });
+
+      const agenda = await request(app)
+        .get(`/api/rehearsals?startDate=${WINNING_DATE}&endDate=${WINNING_DATE}`)
+        .set('Authorization', `Bearer ${memberToken}`);
+
+      expect(agenda.body.map((r: { id: string }) => r.id)).toEqual([body.rehearsalId]);
     });
 
     it('accepts an explicit location and notes', async () => {
@@ -385,7 +402,7 @@ describe('Polls Routes', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ orchestraId: orchestra.id, location: 'Kerk', notes: 'Extra repetitie' });
 
-      const row = rehearsalInstances()[0];
+      const row = repetities()[0];
       expect(row.location).toBe('Kerk');
       expect(row.notes).toBe('Extra repetitie');
     });

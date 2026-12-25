@@ -63,6 +63,14 @@ describe('invalverzoeken', () => {
     return id;
   }
 
+  function maakRepetitie(associationId = vereniging.id): string {
+    const id = uuidv4();
+    db.prepare(
+      "INSERT INTO rehearsals (id, association_id, date, start_time, end_time, location) VALUES (?, ?, '2026-11-10', '19:30', '22:00', 'Zaal')",
+    ).run(id, associationId);
+    return id;
+  }
+
   function maakMuzikant(overrides: Record<string, unknown> = {}): string {
     const id = uuidv4();
     const w = {
@@ -184,6 +192,26 @@ describe('invalverzoeken', () => {
         eventType: 'concert',
         eventId: maakConcert(andere.id),
         eventDate: '2026-11-14',
+        instrumentId: trompet.id,
+      });
+      expect(antwoord.status).toBe(404);
+    });
+
+    // De controle keek in rehearsal_instances, waar een gewone repetitie nooit
+    // in staat. Een invaller vragen voor een repetitie gaf dus altijd 404.
+    it('maakt een verzoek voor een repetitie uit de agenda', async () => {
+      const { id } = await maakVerzoek({ eventType: 'rehearsal', eventId: maakRepetitie(), eventDate: '2026-11-10' });
+
+      const antwoord = await alsLid('get', `/${id}`);
+      expect(antwoord.body).toMatchObject({ eventType: 'rehearsal', eventLocation: 'Zaal' });
+    });
+
+    it('weigert een repetitie van een andere vereniging', async () => {
+      const andere = createTestAssociation({ name: `Andere-${uuidv4()}` });
+      const antwoord = await alsBeheerder('post', '/').send({
+        eventType: 'rehearsal',
+        eventId: maakRepetitie(andere.id),
+        eventDate: '2026-11-10',
         instrumentId: trompet.id,
       });
       expect(antwoord.status).toBe(404);

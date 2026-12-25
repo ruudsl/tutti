@@ -1191,7 +1191,7 @@ describe('Peilingen - toegang, stemmen en reacties', () => {
       const antwoord = await als(beheerderToken, 'post', `/${pollId}/create-rehearsal`).send({});
 
       expect(antwoord.status).toBe(400);
-      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsal_instances').get()).toEqual({ n: 0 });
+      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsals').get()).toEqual({ n: 0 });
     });
 
     it('weigert een peiling zonder opties', async () => {
@@ -1208,7 +1208,7 @@ describe('Peilingen - toegang, stemmen en reacties', () => {
       });
 
       expect(antwoord.status).toBe(404);
-      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsal_instances').get()).toEqual({ n: 0 });
+      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsals').get()).toEqual({ n: 0 });
     });
 
     it('kiest de optie met de meeste stemmen', async () => {
@@ -1232,7 +1232,7 @@ describe('Peilingen - toegang, stemmen en reacties', () => {
   describe('het doelorkest van een peiling', () => {
     /**
      * Het orkest-id uit het verzoek belandt als orchestra_id in
-     * rehearsal_instances terwijl association_id die van de aanvrager wordt.
+     * rehearsals terwijl association_id die van de aanvrager wordt.
      * POST /:id/create-rehearsal controleert daar al op, met in de code de
      * toelichting dat er anders "een repetitie [ontstaat] die bij twee
      * verenigingen tegelijk hoort en in geen enkel orkestfilter thuis is".
@@ -1291,7 +1291,7 @@ describe('Peilingen - toegang, stemmen en reacties', () => {
 
       expect(antwoord.status).toBe(200);
       expect(antwoord.body.createdRehearsalId).toBeNull();
-      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsal_instances').get()).toEqual({ n: 0 });
+      expect(testDb.prepare('SELECT COUNT(*) as n FROM rehearsals').get()).toEqual({ n: 0 });
     });
 
     it('laat het eigen orkest ongemoeid', async () => {
