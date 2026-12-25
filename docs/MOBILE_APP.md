@@ -138,7 +138,7 @@ ingesteld.
 
 ### Hoeveel opslagruimte gebruikt de app?
 
-De app zelf is klein (enkele MB). Bladmuziek die je opent of bewaart komt daarbij; hoeveel dat is, hangt af van je partijen. Onder **Profiel → Offline opslag** zie je wat er op je eigen apparaat staat en kun je het verwijderen.
+De app zelf is klein (enkele MB). Bladmuziek die je opent of bewaart komt daarbij; hoeveel dat is, hangt af van je partijen. Onder **Profiel → Offline opslag** zie je wat er op je eigen apparaat staat en kun je het verwijderen. Bij het uitloggen verdwijnt het vanzelf, zodat de volgende gebruiker van een gedeelde tablet er niet bij kan.
 
 ### Kan ik de cache wissen?
 

@@ -3,6 +3,7 @@ import type { User, LoginResponse } from '../types';
 import { login as apiLogin, logout as apiLogout, getProfile } from '../api/auth';
 import { clearPersistedCache } from '../lib/queryClient';
 import { clearDownloadTokenCache } from '../utils/downloadUrl';
+import { wisBewaardeAntwoorden } from '../lib/browseropslag';
 import { pasTaalvoorkeurToe } from '../utils/taalvoorkeur';
 
 interface AuthContextType {
@@ -14,6 +15,60 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/**
+ * Wis wat er op dit apparaat van de gebruiker is bewaard: bij het uitloggen, en
+ * als er na een verlopen sessie iemand anders inlogt.
+ */
+function wisOpslagVanGebruiker() {
+  // En de offline opslag, want die overleefde het uitloggen.
+  //
+  // De database heeft een vaste naam en de bewaarde gegevens dragen geen
+  // gebruiker- of verenigingsid. Wie na het uitloggen als lid van een andere
+  // vereniging inlogt, hield daardoor het repertoire, de repetities, de
+  // favorieten, het profiel en de annotaties van zijn voorganger. Op een
+  // gedeelde tablet in de repetitieruimte is dat geen randgeval maar de
+  // normale gang van zaken.
+  //
+  // De synchronisatiewachtrij overleefde het ook. Dat is het ergste deel: de
+  // nieuwe gebruiker verstuurt de openstaande wijzigingen van de vorige met
+  // zijn eigen token, en aan de serverkant is dat niet van echt te
+  // onderscheiden.
+  //
+  // `clearAllData` wist ook de database van voor december 2026, als die op
+  // dit apparaat nog niet was overgezet.
+  //
+  // Bewust zonder await: uitloggen mag niet blijven hangen op een database
+  // die niet meewerkt. Een fout bij het opruimen wordt gelogd, niet
+  // doorgegeven - de gebruiker is dan hoe dan ook uitgelogd.
+  //
+  // De opslagmodule wordt hier pas opgehaald en niet bovenaan geïmporteerd.
+  // AuthContext zit in het schild dat iedereen binnenhaalt, ook wie alleen
+  // het inlogscherm ziet. Uitloggen is het enige moment waarop hij hier nodig
+  // is, en dan is een extra verzoek niet erg.
+  import('../lib/offlineStorage')
+    .then((m) => m.clearAllData())
+    .catch((fout: unknown) => {
+      console.error('Offline gegevens konden niet worden gewist bij uitloggen:', fout);
+    });
+
+  // En de kopieën van antwoorden en bladmuziek die de service worker bewaart.
+  wisBewaardeAntwoorden().catch((fout: unknown) => {
+    console.error('Bewaarde antwoorden konden niet worden gewist bij uitloggen:', fout);
+  });
+}
+
+const LAATSTE_GEBRUIKER = 'laatste_gebruiker';
+
+/** Een verlopen sessie logt niet uit, dus dan staat alles van de vorige gebruiker er nog. */
+function wisBijAndereGebruiker(id: string) {
+  const vorige = localStorage.getItem(LAATSTE_GEBRUIKER);
+  if (vorige && vorige !== id) {
+    clearPersistedCache();
+    wisOpslagVanGebruiker();
+  }
+  localStorage.setItem(LAATSTE_GEBRUIKER, id);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Initialize user from localStorage for instant loading (no spinner on cold starts)
@@ -90,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Successful login
     if (response.token && response.user) {
+      wisBijAndereGebruiker(response.user.id);
       localStorage.setItem('token', response.token);
       localStorage.setItem('user', JSON.stringify(response.user));
       setUser(response.user);
@@ -100,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithToken = (token: string, userData: User) => {
+    wisBijAndereGebruiker(userData.id);
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
@@ -135,36 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // zijn voorganger.
     clearDownloadTokenCache();
 
-    // En de offline opslag, want die overleefde het uitloggen.
-    //
-    // De database heeft een vaste naam en de bewaarde gegevens dragen geen
-    // gebruiker- of verenigingsid. Wie na het uitloggen als lid van een andere
-    // vereniging inlogt, hield daardoor het repertoire, de repetities, de
-    // favorieten, het profiel en de annotaties van zijn voorganger. Op een
-    // gedeelde tablet in de repetitieruimte is dat geen randgeval maar de
-    // normale gang van zaken.
-    //
-    // De synchronisatiewachtrij overleefde het ook. Dat is het ergste deel: de
-    // nieuwe gebruiker verstuurt de openstaande wijzigingen van de vorige met
-    // zijn eigen token, en aan de serverkant is dat niet van echt te
-    // onderscheiden.
-    //
-    // `clearAllData` wist ook de database van voor december 2026, als die op
-    // dit apparaat nog niet was overgezet.
-    //
-    // Bewust zonder await: uitloggen mag niet blijven hangen op een database
-    // die niet meewerkt. Een fout bij het opruimen wordt gelogd, niet
-    // doorgegeven - de gebruiker is dan hoe dan ook uitgelogd.
-    //
-    // De opslagmodule wordt hier pas opgehaald en niet bovenaan geïmporteerd.
-    // AuthContext zit in het schild dat iedereen binnenhaalt, ook wie alleen
-    // het inlogscherm ziet. Uitloggen is het enige moment waarop hij hier nodig
-    // is, en dan is een extra verzoek niet erg.
-    import('../lib/offlineStorage')
-      .then((m) => m.clearAllData())
-      .catch((fout: unknown) => {
-        console.error('Offline gegevens konden niet worden gewist bij uitloggen:', fout);
-      });
+    wisOpslagVanGebruiker();
 
     setUser(null);
   };

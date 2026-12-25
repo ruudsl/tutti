@@ -52,6 +52,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Abmelden löscht jetzt alles, was der Browser gespeichert hatte.** Auf einem gemeinsam genutzten Tablet konnte die nächste Person bei langsamem Internet noch fremde Daten sehen. Offline gespeicherte Noten speichern Sie nach dem Anmelden erneut.
+- **Was Sie löschen, ist sofort weg.** Ein gelöschtes Genre oder Instrument blieb bis zu fünf Minuten in der Liste.
 - **Musikzeichen sind auf jedem Bildschirm gleich groß.** Ein _ff_ oder Atemzeichen war auf einem scharfen Handy oder Tablet zwei- bis dreimal kleiner als auf einem Computer, Pfeilspitzen ebenso. Bereits gesetzte Zeichen werden auf solchen Bildschirmen also größer.
 - **Scharfe Noten auf Handy und Tablet.** Die Seite wurde mit der Hälfte oder einem Drittel der Schärfe gezeichnet und dann gestreckt.
 - **Die Schaltflächen unter den Noten passen auf ein Handy.** Die Schaltflächen zum Blättern waren dort zusammengedrückt. Die Texte sind übersetzt; manche waren immer Englisch, manche immer Niederländisch.

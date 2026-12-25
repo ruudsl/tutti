@@ -290,30 +290,17 @@ registerRoute(/\.mp3$/, new CacheFirst({ cacheName: 'music-cache', ... }));
 | pdf-cache          | 200         | 14 days  |
 | music-cache        | 50          | 30 days  |
 
-### Background Sync
+### Changes made offline
 
-Offline mutations are queued and synced when online. Login requests are excluded. When the queue has been sent, the page receives the message `BACKGROUND_SYNC_COMPLETE`:
+The service worker does not store changes (POST, PUT, PATCH, DELETE): without a connection they fail and the app says so. Drawings on sheet music are the exception. They have their own queue in IndexedDB, see `docs/ARCHITECTURE.md`.
 
-```typescript
-registerRoute(
-  ({ request, url }) => {
-    return (
-      ['POST', 'PUT', 'DELETE', 'PATCH'].includes(request.method) &&
-      url.pathname.startsWith('/api/') &&
-      !url.pathname.startsWith('/api/auth')
-    );
-  },
-  new NetworkFirst({
-    cacheName: 'api-mutations-cache',
-    plugins: [
-      new BackgroundSyncPlugin('api-mutations-queue', {
-        maxRetentionTime: 24 * 60, // 24 hours
-      }),
-    ],
-    networkTimeoutSeconds: 10,
-  }),
-);
-```
+### Logging out
+
+Logging out deletes every cache except the app itself and the fonts (`frontend/src/lib/browseropslag.ts`). The copies do not carry a user name, so on a shared tablet the next person could otherwise see them.
+
+### Browser cache
+
+Cached API responses are sent with `Cache-Control: private, no-cache` and an `ETag`. The browser keeps a copy but asks first whether it is still valid. When nothing changed, the answer is an empty 304.
 
 ## Image Optimization
 

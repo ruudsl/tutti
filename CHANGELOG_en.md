@@ -52,6 +52,8 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **Logging out now clears everything the browser had stored.** On a shared tablet with a slow connection, the next person could still see someone else's data. Save sheet music for offline use again after you log in.
+- **What you delete is gone right away.** A deleted genre or instrument stayed in the list for up to five minutes.
 - **Musical symbols are the same size on every screen.** An _ff_ or breath mark was two to three times smaller on a sharp phone or tablet than on a computer, and so were arrowheads. Symbols you had already placed therefore become larger on such screens.
 - **Sharp sheet music on phones and tablets.** The page was drawn at half or a third of the screen's sharpness and then stretched.
 - **The buttons below the sheet music fit on a phone.** The buttons for turning pages were squashed there. The texts are translated; some were always in English and some always in Dutch.

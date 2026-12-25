@@ -100,6 +100,36 @@ describe('uitloggen', () => {
     expect(wisCache).toHaveBeenCalledTimes(1);
   });
 
+  it('wist de bewaarde antwoorden en bladmuziek, maar niet de app zelf', async () => {
+    const opslag = new Set(['workbox-precache-v2-app', 'google-fonts-webfonts', 'api-cache', 'pdf-offline-cache']);
+    vi.stubGlobal('caches', { keys: async () => [...opslag], delete: async (naam: string) => opslag.delete(naam) });
+    const { result } = renderHook(() => useAuth(), { wrapper: omhulsel });
+
+    act(() => {
+      result.current.logout();
+    });
+
+    await waitFor(() => expect([...opslag]).toEqual(['workbox-precache-v2-app', 'google-fonts-webfonts']));
+    vi.unstubAllGlobals();
+  });
+
+  it('wist de opslag ook als na een verlopen sessie iemand anders inlogt, en niet bij dezelfde persoon', async () => {
+    const opslag = new Set(['api-cache']);
+    const wis = vi.fn(async (naam: string) => opslag.delete(naam));
+    vi.stubGlobal('caches', { keys: async () => [...opslag], delete: wis });
+    const { result } = renderHook(() => useAuth(), { wrapper: omhulsel });
+    const logIn = (id: string) => act(() => result.current.loginWithToken('bewijs', { id } as never));
+
+    logIn('lid-a');
+    logIn('lid-a');
+    await new Promise((klaar) => setTimeout(klaar, 20));
+    expect(wis).not.toHaveBeenCalled();
+
+    logIn('lid-b');
+    await waitFor(() => expect(wis).toHaveBeenCalledWith('api-cache'));
+    vi.unstubAllGlobals();
+  });
+
   it('logt gewoon uit als het opruimen mislukt', async () => {
     // Uitloggen mag nooit blijven hangen op een database die niet meewerkt:
     // de gebruiker verwacht dat hij eruit is, en dat is hij ook.
