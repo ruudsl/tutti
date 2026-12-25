@@ -76,9 +76,10 @@ hoeft en kan niets te deblokkeren.
 1. **Controleer de tijd** — zet op je telefoon de tijd op automatisch; de codes
    hangen van de klok af.
 2. **Gebruik de nieuwste code** — een code geldt 30 seconden.
-3. **Telefoon kwijt?** Zet de back-up van je authenticator-app terug op je nieuwe
-   toestel. Kan dat niet, neem dan contact op met je beheerder. Het inlogscherm
-   neemt nu alleen de zescijferige code aan, geen _recovery code_.
+3. **Telefoon kwijt?** Kies op het inlogscherm **Herstelcode gebruiken** en vul een
+   van je herstelcodes in. Elke code werkt één keer. Heb je die niet, zet dan de
+   back-up van je authenticator-app terug op je nieuwe toestel, of neem contact op
+   met je beheerder.
 
 ### Waarom moet ik tweestapsverificatie instellen?
 

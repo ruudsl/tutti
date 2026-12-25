@@ -47,6 +47,9 @@ om een code:
 2. Vul de zescijferige code in.
 3. Klik op **Verifiëren**.
 
+Ben je je telefoon kwijt? Kies dan **Herstelcode gebruiken** en vul een van je
+herstelcodes in. Elke code werkt één keer.
+
 Je vereniging kan tweestapsverificatie verplicht stellen. Je komt dan na het
 inloggen eerst op je profiel om het in te stellen; daarna werkt de rest weer.
 
@@ -226,12 +229,13 @@ Onder **Profiel** vind je:
 1. Ga naar **Dashboard → Accountbeveiliging** of naar je **Profiel**.
 2. Scan de QR-code met je authenticator-app.
 3. Vul de zescijferige code in.
-4. Bewaar daarna de toegang tot je authenticator-app goed, bijvoorbeeld met de
-   back-up van die app zelf.
+4. Bewaar de **herstelcodes** die je daarna ziet, op een andere plek dan je
+   telefoon. Je ziet ze maar één keer.
 
-Via het dashboard krijg je ook **recovery codes** te zien. Het inlogscherm neemt
-op dit moment alleen de zescijferige code aan. Ben je je telefoon kwijt, neem dan
-contact op met je beheerder.
+Met een herstelcode log je in als je je telefoon niet bij de hand hebt. Zette je
+tweestapsverificatie eerder aan via je profiel, dan heb je toen geen herstelcodes
+gezien. Zet het in dat geval uit en opnieuw aan; dan krijg je ze alsnog. Heeft je
+vereniging het verplicht gesteld, dan kun je het niet zelf uitzetten.
 
 ### Privacy
 

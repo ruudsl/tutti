@@ -200,10 +200,11 @@ Alle variabelen staan met uitleg in
 die oploopt tot hooguit een kwartier en vanzelf verloopt. Je hoeft niets te
 deblokkeren.
 
-**Een lid is de telefoon met de authenticator-app kwijt.** Er is in Tutti geen
-knop waarmee een beheerder tweestapsverificatie van een ander uitzet, en het
-inlogscherm neemt nu alleen de zescijferige code aan, geen _recovery code_. Wie de
-server beheert, kan het in de database uitzetten (`mfa_enabled` en `mfa_secret`
+**Een lid is de telefoon met de authenticator-app kwijt.** Het lid kiest op het
+inlogscherm **Herstelcode gebruiken** en vult een herstelcode in. Heeft het lid
+geen herstelcodes meer, dan is er in Tutti geen knop waarmee een beheerder
+tweestapsverificatie van een ander uitzet. Wie de server beheert, kan het in de
+database uitzetten (`mfa_enabled` en `mfa_secret`
 in de tabel `users`). Stop de backend daarvoor eerst: een draaiende backend
 schrijft zijn eigen kopie weer over het bestand heen.
 
