@@ -411,7 +411,7 @@ if (config.isDevelopment) {
     swaggerUi.serve,
     swaggerUi.setup(beschrijving, {
       customCss: '.swagger-ui .topbar { display: none }',
-      customSiteTitle: 'Harmonie API Docs',
+      customSiteTitle: 'Tutti API Docs',
     }),
   );
   app.get('/api/docs.json', (req, res) => {
@@ -518,7 +518,7 @@ async function startServer() {
     initWebSocket(httpServer);
 
     httpServer.listen(config.port, () => {
-      logger.info(`🎵 Harmonie Muziek Server draait op http://localhost:${config.port}`);
+      logger.info(`🎵 Tutti draait op http://localhost:${config.port}`);
       logger.info(`   API beschikbaar op http://localhost:${config.port}/api`);
       logger.info(`   WebSocket beschikbaar op ws://localhost:${config.port}`);
       if (config.isDevelopment) {

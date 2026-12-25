@@ -1,6 +1,6 @@
 # Custom React Hooks
 
-This document describes all custom React hooks available in the Harmonie Muziek application. Hooks are located in `frontend/src/hooks/`.
+This document describes all custom React hooks available in the Tutti application. Hooks are located in `frontend/src/hooks/`.
 
 ## Table of Contents
 

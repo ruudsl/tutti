@@ -58,6 +58,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
 - **Een repetitie uit een datumpeiling staat nu in de agenda.** De app meldde dat de repetitie was aangemaakt, maar leden zagen haar nergens. Maakte je eerder een repetitie uit een peiling, controleer dan of die in de agenda staat.
 - **Een invaller vragen voor een repetitie werkt.** Dat gaf altijd een foutmelding. Je kiest de repetitie nu uit een lijst in plaats van een id in te vullen.
+- **Voorbeelden van bladmuziek zijn scherp op telefoon en tablet**, en kleurknoppen hebben voor schermlezers een naam in plaats van een code.
+- **Overal heet de app Tutti.** Bij het installeren, bij nieuwe leden en in de authenticator-app stond nog de oude naam.
 - **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
 - **Offline opslag laat je bewaarde bladmuziek zien.** De lijst bleef leeg, en **Alles wissen** liet de bladmuziek staan. Het onderdeel staat nu ook op je profiel, zodat ook leden erbij kunnen.
 - **Randen en achtergronden die ontbraken, zijn er weer.** Op zo'n vijftig plekken verwees de opmaak naar een kleur die niet bestond. Het duidelijkst zie je het op de pagina waar bezoekers kaarten kopen.

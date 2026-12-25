@@ -58,6 +58,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Die Gästeliste gehört zum Kartenverkauf.** Ist der Kartenverkauf ausgeschaltet, ist die Gästeliste auch über die API nicht mehr erreichbar.
 - **Eine Probe aus einer Terminumfrage steht jetzt im Kalender.** Die App meldete, die Probe sei angelegt, aber Mitglieder sahen sie nirgends. Haben Sie früher eine Probe aus einer Umfrage erstellt, prüfen Sie, ob sie im Kalender steht.
 - **Eine Aushilfe für eine Probe anfragen funktioniert.** Das ergab immer eine Fehlermeldung. Sie wählen die Probe jetzt aus einer Liste, statt eine ID einzugeben.
+- **Vorschauen von Noten sind auf Handy und Tablet scharf**, und Farbknöpfe haben für Screenreader einen Namen statt eines Codes.
+- **Die App heißt überall Tutti.** Beim Installieren, bei neuen Mitgliedern und in der Authenticator-App stand noch der alte Name.
 - **Die nächtliche DSGVO-Bereinigung kann um Mitternacht laufen.** `GDPR_CLEANUP_HOUR=0` wurde als 3 Uhr gelesen.
 - **Der Offline-Speicher zeigt Ihre gespeicherten Noten.** Die Liste blieb leer, und **Alles löschen** ließ die Noten stehen. Der Bereich steht jetzt auch im Profil, sodass auch Mitglieder ihn erreichen.
 - **Fehlende Rahmen und Hintergründe sind wieder da.** An etwa fünfzig Stellen verwies die Gestaltung auf eine Farbe, die es nicht gab. Am deutlichsten sieht man es auf der Seite, auf der Besucher Karten kaufen.

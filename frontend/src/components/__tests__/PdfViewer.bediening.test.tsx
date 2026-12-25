@@ -614,7 +614,7 @@ describe('pdf-lezer - annotaties', () => {
     expect(knop).toBeDisabled();
 
     await gebruiker.type(screen.getByPlaceholderText('annotations.placeholder'), 'Tempo aanhouden');
-    await gebruiker.click(screen.getByRole('button', { name: '#34d399' }));
+    await gebruiker.click(screen.getByRole('button', { name: 'kleuren.green' }));
     expect(knop).toBeEnabled();
     await gebruiker.click(knop);
 

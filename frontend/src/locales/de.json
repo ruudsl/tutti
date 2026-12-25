@@ -2879,7 +2879,7 @@
     "update_description": "Eine neue Version der App ist verfügbar. Aktualisieren Sie, um die neuesten Verbesserungen zu erhalten.",
     "update_now": "Jetzt aktualisieren",
     "later": "Später",
-    "install_title": "Harmonie installieren",
+    "install_title": "Tutti installieren",
     "install_description": "Fügen Sie diese App zu Ihrem Startbildschirm hinzu für schnellen Zugriff und ein besseres Erlebnis.",
     "install": "Installieren",
     "not_now": "Nicht jetzt",
@@ -3459,7 +3459,7 @@
       "questions": "Fragen? Kontaktieren Sie uns vor Ort.",
       "greeting": "Sehr geehrte/r",
       "regards": "Mit freundlichen Grussen",
-      "team": "Das Harmonie Team",
+      "team": "Das Tutti-Team",
       "date": "Datum",
       "location": "Ort",
       "ticketType": "Ticketart",
@@ -3945,7 +3945,7 @@
     "tabPendingLinks": "Ausstehende Verknüpfungen",
     "tabInactive": "Inaktive Mitglieder",
     "newMemberTitle": "Neues Mitglied aufnehmen",
-    "newMemberDescription": "Fügen Sie dem Verein ein neues Mitglied hinzu. Das Mitglied wird automatisch in Harmonie und optional in Microsoft 365 angelegt.",
+    "newMemberDescription": "Fügen Sie dem Verein ein neues Mitglied hinzu. Das Mitglied wird automatisch in Tutti und optional in Microsoft 365 angelegt.",
     "firstName": "Vorname",
     "lastName": "Nachname",
     "email": "E-Mail-Adresse",
@@ -3976,7 +3976,7 @@
     "copied": "Copied!",
     "passwordCopied": "Passwort in die Zwischenablage kopiert",
     "statusTitle": "Status",
-    "harmonieCreated": "Harmonie-Konto erstellt",
+    "harmonieCreated": "Tutti-Konto erstellt",
     "m365Created": "Microsoft 365-Konto erstellt",
     "m365Error": "Microsoft 365-Fehler",
     "spondPending": "Warten auf Spond-Verknüpfung (wird bei der nächsten Synchronisierung automatisch verknüpft)",
@@ -6584,5 +6584,16 @@
       "tekst": "Tutti versendet derzeit nichts: keine Willkommens-E-Mail, keinen Link bei \"Passwort vergessen\", keine Erinnerungen.",
       "instellen": "E-Mail einrichten"
     }
+  },
+  "kleuren": {
+    "red": "Rot",
+    "orange": "Orange",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "teal": "Blaugrün",
+    "blue": "Blau",
+    "purple": "Lila",
+    "pink": "Rosa",
+    "gray": "Grau"
   }
 }

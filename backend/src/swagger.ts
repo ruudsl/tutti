@@ -5,10 +5,10 @@ const options: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Harmonie Muziek API',
+      title: 'Tutti API',
       version: '1.0.0',
       description: `
-# Harmonie Muziek API
+# Tutti API
 
 REST API voor het beheren van muziekstukken, leden, orkesten en meer voor harmonie verenigingen.
 
@@ -34,7 +34,7 @@ Authorization: Bearer <your-token>
 - Login limiet: ${config.authRateLimitMaxRequests} pogingen per 15 minuten
             `,
       contact: {
-        name: 'Harmonie API Support',
+        name: 'Tutti API Support',
       },
       license: {
         name: 'MIT',

@@ -663,7 +663,7 @@ router.post(
     const toNumber = whatsapp_to.startsWith('whatsapp:') ? whatsapp_to : `whatsapp:${whatsapp_to}`;
 
     await client.messages.create({
-      body: 'Testbericht van Harmonie - WhatsApp koppeling werkt!',
+      body: 'Testbericht van Tutti - de WhatsApp-koppeling werkt!',
       from: fromNumber,
       to: toNumber,
     });

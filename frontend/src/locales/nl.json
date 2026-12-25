@@ -2803,7 +2803,7 @@
       "questions": "Vragen? Neem contact op bij de locatie.",
       "greeting": "Beste",
       "regards": "Met vriendelijke groet",
-      "team": "Het Harmonie Team",
+      "team": "Het Tutti-team",
       "date": "Datum",
       "location": "Locatie",
       "ticketType": "Tickettype",
@@ -3209,7 +3209,7 @@
     "update_description": "Er is een nieuwe versie van de app beschikbaar. Ververs om de laatste verbeteringen te krijgen.",
     "update_now": "Nu bijwerken",
     "later": "Later",
-    "install_title": "Installeer Harmonie",
+    "install_title": "Installeer Tutti",
     "install_description": "Voeg deze app toe aan je startscherm voor snelle toegang en een betere ervaring.",
     "install": "Installeren",
     "not_now": "Niet nu",
@@ -3684,7 +3684,7 @@
     "tabPendingLinks": "Wachtende koppelingen",
     "tabInactive": "Inactieve leden",
     "newMemberTitle": "Nieuw lid onboarden",
-    "newMemberDescription": "Voeg een nieuw lid toe aan de vereniging. Het lid wordt automatisch aangemaakt in Harmonie en optioneel in Microsoft 365.",
+    "newMemberDescription": "Voeg een nieuw lid toe aan de vereniging. Het lid wordt automatisch aangemaakt in Tutti en optioneel in Microsoft 365.",
     "firstName": "Voornaam",
     "lastName": "Achternaam",
     "email": "E-mailadres",
@@ -3715,7 +3715,7 @@
     "copied": "Gekopieerd!",
     "passwordCopied": "Wachtwoord gekopieerd naar klembord",
     "statusTitle": "Status",
-    "harmonieCreated": "Harmonie account aangemaakt",
+    "harmonieCreated": "Tutti-account aangemaakt",
     "m365Created": "Microsoft 365 account aangemaakt",
     "m365Error": "Microsoft 365 fout",
     "spondPending": "Wacht op Spond koppeling (wordt automatisch gekoppeld bij volgende sync)",
@@ -6584,5 +6584,16 @@
       "tekst": "Tutti verstuurt nu niets: geen welkomstmail, geen link bij \"Wachtwoord vergeten\", geen herinneringen.",
       "instellen": "E-mail instellen"
     }
+  },
+  "kleuren": {
+    "red": "Rood",
+    "orange": "Oranje",
+    "yellow": "Geel",
+    "green": "Groen",
+    "teal": "Blauwgroen",
+    "blue": "Blauw",
+    "purple": "Paars",
+    "pink": "Roze",
+    "gray": "Grijs"
   }
 }

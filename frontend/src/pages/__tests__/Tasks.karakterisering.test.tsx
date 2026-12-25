@@ -568,7 +568,7 @@ describe('takenpagina - lijsten beheren', () => {
     const venster = await openLijstbeheer();
 
     await userEvent.type(within(venster).getByPlaceholderText('tasks.newListName'), 'Sponsoring');
-    await userEvent.click(within(venster).getByRole('button', { name: '#22c55e' }));
+    await userEvent.click(within(venster).getByRole('button', { name: 'kleuren.green' }));
     const plusKnop = within(venster).getByTestId('icon-plus').closest('button') as HTMLButtonElement;
     await userEvent.click(plusKnop);
 

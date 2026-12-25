@@ -1,3 +1,4 @@
+import { tekendichtheid } from '../utils/tekendichtheid';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { loadPdfjs } from '../lib/pdfjs';
@@ -50,7 +51,7 @@ export default function PdfPagePreview({
   const renderPage = useCallback(async (pdf: PDFDocumentProxy, pageNum: number, width: number): Promise<string> => {
     const page = await pdf.getPage(pageNum);
     const viewport = page.getViewport({ scale: 1 });
-    const scale = width / viewport.width;
+    const scale = (width * tekendichtheid()) / viewport.width;
     const scaledViewport = page.getViewport({ scale });
 
     const canvas = document.createElement('canvas');

@@ -1,6 +1,6 @@
 # Authentication
 
-This document describes the authentication flows and security features implemented in the Harmonie Muziek application.
+This document describes the authentication flows and security features implemented in the Tutti application.
 
 ## Overview
 

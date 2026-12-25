@@ -2963,7 +2963,7 @@
       "questions": "Questions? Contact us at the venue.",
       "greeting": "Dear",
       "regards": "Best regards",
-      "team": "The Harmonie Team",
+      "team": "The Tutti team",
       "date": "Date",
       "location": "Location",
       "ticketType": "Ticket Type",
@@ -3487,7 +3487,7 @@
     "update_description": "A new version of the app is available. Refresh to get the latest improvements.",
     "update_now": "Update now",
     "later": "Later",
-    "install_title": "Install Harmonie",
+    "install_title": "Install Tutti",
     "install_description": "Add this app to your home screen for quick access and a better experience.",
     "install": "Install",
     "not_now": "Not now",
@@ -3746,7 +3746,7 @@
     "tabPendingLinks": "Pending links",
     "tabInactive": "Inactive members",
     "newMemberTitle": "Onboard new member",
-    "newMemberDescription": "Add a new member to the association. The member will be automatically created in Harmonie and optionally in Microsoft 365.",
+    "newMemberDescription": "Add a new member to the association. The member will be automatically created in Tutti and optionally in Microsoft 365.",
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email address",
@@ -3777,7 +3777,7 @@
     "copied": "Copied!",
     "passwordCopied": "Password copied to clipboard",
     "statusTitle": "Status",
-    "harmonieCreated": "Harmonie account created",
+    "harmonieCreated": "Tutti account created",
     "m365Created": "Microsoft 365 account created",
     "m365Error": "Microsoft 365 error",
     "spondPending": "Waiting for Spond link (will be automatically linked on next sync)",
@@ -6584,5 +6584,16 @@
       "tekst": "Tutti sends nothing right now: no welcome e-mail, no \"Forgot password\" link, no reminders.",
       "instellen": "Set up e-mail"
     }
+  },
+  "kleuren": {
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink",
+    "gray": "Gray"
   }
 }

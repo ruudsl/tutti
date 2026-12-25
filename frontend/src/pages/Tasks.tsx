@@ -1,3 +1,4 @@
+import { kleurnaam } from '../utils/kleurnaam';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1000,7 +1001,8 @@ function ManageListsModal({
                               backgroundColor: color,
                               borderColor: editColor === color ? 'var(--text)' : 'transparent',
                             }}
-                            aria-label={color}
+                            aria-label={kleurnaam(t, color)}
+                            aria-pressed={editColor === color}
                           />
                         ))}
                       </div>
@@ -1096,7 +1098,8 @@ function ManageListsModal({
                     backgroundColor: color,
                     borderColor: newListColor === color ? 'var(--text)' : 'transparent',
                   }}
-                  aria-label={color}
+                  aria-label={kleurnaam(t, color)}
+                  aria-pressed={newListColor === color}
                 />
               ))}
             </div>

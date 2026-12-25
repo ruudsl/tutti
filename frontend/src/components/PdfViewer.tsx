@@ -1,3 +1,4 @@
+import { kleurnaam } from '../utils/kleurnaam';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
 import { loadPdfjs } from '../lib/pdfjs';
@@ -1042,7 +1043,8 @@ export function PdfViewer({
                       outline: newAnnotationColor === color ? `2px solid ${color}` : 'none',
                       outlineOffset: '2px',
                     }}
-                    aria-label={color}
+                    aria-label={kleurnaam(t, color)}
+                    aria-pressed={newAnnotationColor === color}
                   />
                 ))}
               </div>

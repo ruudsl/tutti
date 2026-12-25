@@ -10,10 +10,19 @@ const bron = resolve(__dirname, '..');
 const mails = readdirSync(join(bron, 'templates/emails')).map((bestand) => `templates/emails/${bestand}`);
 
 describe('de naam van de app', () => {
-  it.each([...mails, 'services/telegram.ts', 'services/notifications.ts', 'utils/email.ts', 'routes/settings.ts'])(
-    '%s gebruikt de oude naam niet',
-    (bestand) => {
-      expect(readFileSync(join(bron, bestand), 'utf8')).not.toMatch(/harmonie[ -](app|team|account)/i);
-    },
-  );
+  it.each([
+    ...mails,
+    'services/telegram.ts',
+    'services/notifications.ts',
+    'utils/email.ts',
+    'routes/settings.ts',
+    'routes/auth.ts',
+    'routes/seating-notifications.ts',
+    'swagger.ts',
+    'index.ts',
+  ])('%s gebruikt de oude naam niet', (bestand) => {
+    expect(readFileSync(join(bron, bestand), 'utf8')).not.toMatch(
+      /harmonie[ -](app|team|account|muziek|api)|van harmonie/i,
+    );
+  });
 });

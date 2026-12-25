@@ -1,6 +1,6 @@
 # WebSocket Real-Time Features
 
-This document describes the WebSocket implementation for real-time features in the Harmonie Muziek application.
+This document describes the WebSocket implementation for real-time features in the Tutti application.
 
 ## Overview
 

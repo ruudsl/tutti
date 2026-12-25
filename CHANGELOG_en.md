@@ -58,6 +58,8 @@ All notable changes to this application are documented here.
 - **The guest list belongs to ticketing.** With ticketing turned off, the guest list can no longer be reached through the API either.
 - **A rehearsal from a date poll now appears in the calendar.** The app said the rehearsal had been created, but members could not see it anywhere. If you created a rehearsal from a poll before, check that it is in the calendar.
 - **You can ask a substitute for a rehearsal.** That always gave an error. You now pick the rehearsal from a list instead of typing an id.
+- **Previews of sheet music are sharp on phones and tablets**, and colour buttons have a name for screen readers instead of a code.
+- **The app is called Tutti everywhere.** The install prompt, new member set-up and the authenticator app still showed the old name.
 - **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
 - **Offline storage shows the sheet music you saved.** The list stayed empty, and **Clear all** left the sheet music in place. The section is now on your profile too, so members can reach it.
 - **Missing borders and backgrounds are back.** In some fifty places the styling pointed to a colour that did not exist. You notice it most on the page where visitors buy tickets.

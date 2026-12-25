@@ -1,6 +1,6 @@
 # Testing Guide
 
-This document describes the testing strategy, tools, and practices used in the Harmonie Muziek application.
+This document describes the testing strategy, tools, and practices used in the Tutti application.
 
 ## Test Stack
 

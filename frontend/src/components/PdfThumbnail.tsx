@@ -5,6 +5,7 @@
  * Features lazy loading for performance and caching.
  */
 
+import { tekendichtheid } from '../utils/tekendichtheid';
 import { useState, useEffect, useRef, useCallback, memo, CSSProperties } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { loadPdfjs } from '../lib/pdfjs';
@@ -116,7 +117,7 @@ export const PdfThumbnail = memo(function PdfThumbnail({
 
       const page = await pdf.getPage(1);
       const viewport = page.getViewport({ scale: 1 });
-      const scale = width / viewport.width;
+      const scale = (width * tekendichtheid()) / viewport.width;
       const scaledViewport = page.getViewport({ scale });
 
       const canvas = document.createElement('canvas');
