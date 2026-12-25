@@ -86,7 +86,7 @@ fi
 
 # Create temporary directory for extraction
 TEMP_DIR=$(mktemp -d)
-trap "rm -rf $TEMP_DIR" EXIT
+trap 'rm -rf "$TEMP_DIR"' EXIT
 
 log_info "Extracting backup: $BACKUP_FILE"
 tar -xzf "$BACKUP_FILE" -C "$TEMP_DIR"
@@ -131,34 +131,43 @@ fi
 if [ "$DOCKER_MODE" = true ]; then
     log_info "Restoring to Docker volumes..."
 
-    # Check if containers are running
-    if docker compose ps --services --filter "status=running" | grep -q backend; then
+    # Wat er ook misgaat: een backend die draaide, draait daarna weer.
+    if docker compose ps --services --filter "status=running" | grep -qx backend; then
         log_info "Stopping backend container..."
+        trap 'rm -rf "$TEMP_DIR"; docker compose start backend' EXIT
         docker compose stop backend
-        RESTART_BACKEND=true
-    else
-        RESTART_BACKEND=false
     fi
 
-    # Restore database
-    log_info "Restoring database..."
-    docker compose run --rm -v "$TEMP_DIR:/backup:ro" backend sh -c "cp /backup/tutti.db /app/data/tutti.db"
-
-    # Restore uploads
-    log_info "Restoring uploads..."
-    docker compose run --rm -v "$TEMP_DIR:/backup:ro" backend sh -c "rm -rf /app/uploads/* && cp -r /backup/uploads/* /app/uploads/ 2>/dev/null || true"
-
-    # Restart backend if it was running
-    if [ "$RESTART_BACKEND" = true ]; then
-        log_info "Starting backend container..."
-        docker compose start backend
-    fi
+    # De bestanden gaan via stdin naar binnen, want de container mag de
+    # tijdelijke map op de host niet lezen. Alles wordt eerst uitgepakt en dan
+    # pas op zijn plaats gezet; de oude database blijft ernaast staan. Uploads
+    # die niet in de back-up zitten, blijven bewaard.
+    log_info "Restoring database and uploads..."
+    tar -cf - -C "$TEMP_DIR" . | docker compose run --rm -T --no-deps --user root backend sh -c '
+        set -e
+        werk="$(dirname "$DB_PATH")/.herstel"
+        rm -rf "$werk"
+        mkdir -p "$werk"
+        tar -xf - -C "$werk"
+        if [ -f "$DB_PATH" ]; then
+            cp "$DB_PATH" "$DB_PATH.pre-restore.$(date +%Y%m%d-%H%M%S)"
+        fi
+        mkdir -p "$UPLOAD_DIR"
+        if [ -d "$werk/uploads" ]; then
+            cp -r "$werk/uploads/." "$UPLOAD_DIR/"
+        fi
+        mv "$werk/tutti.db" "$DB_PATH"
+        rm -rf "$werk"
+        chown -R tutti:tutti "$(dirname "$DB_PATH")" "$UPLOAD_DIR"
+        # Zoals de backend hem zelf wegschrijft: alleen leesbaar voor de eigenaar.
+        chmod 600 "$DB_PATH"*
+    '
 else
     log_info "Restoring to local paths..."
 
     # Default local paths
-    DB_PATH="${DB_PATH:-${PROJECT_DIR}/backend/data/tutti.db}"
-    UPLOADS_PATH="${UPLOADS_PATH:-${PROJECT_DIR}/backend/uploads}"
+    DB_PATH="${DB_PATH:-${PROJECT_DIR}/backend/data/harmonie.db}"
+    UPLOADS_PATH="${UPLOADS_PATH:-${UPLOAD_DIR:-${PROJECT_DIR}/backend/uploads}}"
 
     # Create directories if they don't exist
     mkdir -p "$(dirname "$DB_PATH")"
@@ -178,7 +187,7 @@ else
     # Restore uploads
     log_info "Restoring uploads..."
     if [ -d "$TEMP_DIR/uploads" ]; then
-        cp -r "$TEMP_DIR/uploads"/* "$UPLOADS_PATH/" 2>/dev/null || true
+        cp -r "$TEMP_DIR/uploads"/. "$UPLOADS_PATH/"
     fi
 fi
 

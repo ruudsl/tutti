@@ -376,7 +376,7 @@ crontab -e
 0 3 * * * cd /path/to/tutti && ./scripts/backup.sh /path/to/backups --docker >> /var/log/tutti-backup.log 2>&1
 ```
 
-The backup folder comes first and `--docker` second; the other way around the script fails. It keeps the 7 most recent backups (`KEEP_BACKUPS`). The archive is not encrypted, so store it somewhere safe, together with `ENCRYPTION_SECRET`.
+It keeps the 7 most recent backups (`KEEP_BACKUPS`). The archive is not encrypted, so store it somewhere safe, together with `ENCRYPTION_SECRET`.
 
 Tutti also makes its own encrypted backups of the database (not of the uploads) in `/app/data/backups`, on the same volume. See [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
@@ -394,23 +394,13 @@ Backups are saved as `tutti-backup-YYYYMMDD-HHMMSS.tar.gz` and include:
 
 ### Restore from Backup
 
-`scripts/restore.sh` werkt niet met `--docker`: de container mag de uitgepakte back-up niet lezen, en de backend blijft daarna gestopt. Zet een back-up zo terug:
-
 ```bash
-mkdir herstel && tar -xzf /mnt/backups/tutti-backup-YYYYMMDD-HHMMSS.tar.gz -C herstel
-
-docker compose stop backend
-docker compose cp herstel/tutti.db backend:/app/data/tutti.db
-docker compose cp herstel/uploads/. backend:/app/uploads/
-
-# De gekopieerde bestanden zijn van root; de backend draait als gebruiker tutti
-docker compose run --rm --user root backend chown -R tutti:tutti /app/data /app/uploads
-
-docker compose start backend
-rm -r herstel
+./scripts/restore.sh /mnt/backups/tutti-backup-YYYYMMDD-HHMMSS.tar.gz --docker
 ```
 
-Uploads die na de back-up zijn toegevoegd, blijven hierbij staan.
+The script asks for confirmation, stops the backend, puts the files back and starts the backend again. The current database stays next to the new one as `tutti.db.pre-restore.<time>`. Uploads added after the backup are kept.
+
+Use `--dry-run` to see what is in a backup without changing anything.
 
 ### Offsite Backups
 
