@@ -67,6 +67,18 @@ interface Vak {
   hoogte: number;
 }
 
+/** Ruimte rond de pagina, in pixels. Staat hier omdat de maat van de pagina er ook van afhangt. */
+const RAND = 16;
+
+/**
+ * De ruimte voor de pagina zelf. `clientWidth` telt de rand mee: werd die niet
+ * afgetrokken, dan kromp de browser de pagina op een telefoon alsnog, maar de
+ * tekenlaag eroverheen niet, en stonden aantekeningen naast hun noot.
+ */
+function ruimteIn(vak: HTMLElement): Vak {
+  return { breedte: vak.clientWidth - 2 * RAND, hoogte: vak.clientHeight - 2 * RAND };
+}
+
 type Passend = 'width' | 'height' | 'contain';
 
 /** De schaal waarop een pagina precies in het vak past. */
@@ -324,7 +336,9 @@ export function PdfViewer({
       const effectiveZoom = targetZoom ?? zoom;
       const cacheKey = pageNum;
       const cached = pageCacheRef.current.get(cacheKey);
-      const vak: Vak = { breedte: containerRef.current.clientWidth, hoogte: containerRef.current.clientHeight };
+      const vak = ruimteIn(containerRef.current);
+      // Nog geen ruimte (een vak dat nog openklapt): zodra die er is volgt een nieuwe opdracht.
+      if (vak.breedte <= 0 || vak.hoogte <= 0) return;
 
       const meldMaten = (pagina: { width: number; height: number }) => {
         const schaal = pasSchaal(pagina, vak, fitMode) * effectiveZoom;
@@ -426,7 +440,7 @@ export function PdfViewer({
   useEffect(() => {
     const vak = containerRef.current;
     if (drawingMode && vak && !tekenvakRef.current) {
-      tekenvakRef.current = { breedte: vak.clientWidth, hoogte: vak.clientHeight };
+      tekenvakRef.current = ruimteIn(vak);
     }
   }, [drawingMode]);
 
@@ -739,6 +753,8 @@ export function PdfViewer({
   }
 
   const hasAnnotationsSupport = !!musicPieceId;
+  // Ook over de aantekeningen: met zwart getekend werk was op donker papier onzichtbaar.
+  const donkerFilter = isDarkModeActive ? 'invert(0.9) hue-rotate(180deg) contrast(0.9)' : 'none';
 
   return (
     <div ref={swipeRef} className={`pdf-viewer ${className}`} style={{ ...styles.container, flexDirection: 'row' }}>
@@ -776,17 +792,23 @@ export function PdfViewer({
                 ...(isZoomed ? { maxWidth: 'none', maxHeight: 'none', flexShrink: 0 } : {}),
                 ...getTransformStyle,
                 opacity: isSwipeActive ? 1 - Math.abs(swipeOffset) / 300 : 1,
-                filter: isDarkModeActive ? 'invert(0.9) hue-rotate(180deg) contrast(0.9)' : 'none',
+                filter: donkerFilter,
               }}
             />
             {/* Drawing annotation overlay */}
-            {drawingMode && musicPieceId && canvasDimensions.width > 0 && (
+            {musicPieceId && canvasDimensions.width > 0 && (
               <PdfAnnotator
                 musicPieceId={musicPieceId}
                 pageNumber={currentPage}
                 pageWidth={canvasDimensions.width / canvasDimensions.tekenschaal}
                 pageHeight={canvasDimensions.height / canvasDimensions.tekenschaal}
                 scale={canvasDimensions.tekenschaal}
+                alleenKijken={!drawingMode}
+                laagStijl={{
+                  ...getTransformStyle,
+                  opacity: isSwipeActive ? 1 - Math.abs(swipeOffset) / 300 : 1,
+                  filter: donkerFilter,
+                }}
               />
             )}
           </div>
@@ -1071,7 +1093,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'auto',
-    padding: '1rem',
+    padding: RAND,
   },
   canvas: {
     maxWidth: '100%',

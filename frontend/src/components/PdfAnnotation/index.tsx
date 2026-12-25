@@ -1,11 +1,13 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import AnnotationCanvas from './AnnotationCanvas';
-import AnnotationToolbar from './AnnotationToolbar';
+import AnnotationToolbar, { TOOLS } from './AnnotationToolbar';
 import type { Annotation, ToolType, Stamp, ShapeType } from './types';
 import { metPaginamaat, naarPagina } from './paginamaat';
 import { bewaarVerschil, leesLokaleStand, legLokaalOver } from '../../lib/offlineDb';
 import api from '../../api/client';
 import { Icon } from '../Icon';
+import { useTranslation } from 'react-i18next';
+import { useMediaQuery } from '../../hooks/useIsMobile';
 
 const DEFAULT_STAMPS: Stamp[] = [
   // Dynamics
@@ -371,6 +373,10 @@ interface PdfAnnotatorProps {
   pageWidth: number;
   pageHeight: number;
   scale: number;
+  /** Alleen de aantekeningen tonen: geen gereedschap, en aanraken gaat naar de pagina eronder. */
+  alleenKijken?: boolean;
+  /** Beweging van de pagina bij het bladeren, zodat de aantekeningen meegaan. */
+  laagStijl?: React.CSSProperties;
   onClose?: () => void;
 }
 
@@ -380,7 +386,10 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   pageWidth,
   pageHeight,
   scale,
+  alleenKijken = false,
+  laagStijl,
 }) => {
+  const { t } = useTranslation();
   const [activeTool, setActiveTool] = useState<ToolType>('freehand');
   const [selectedShapeType, setSelectedShapeType] = useState<ShapeType>('rectangle');
   const [color, setColor] = useState('#DC2626');
@@ -392,7 +401,13 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
   const [stamps, setStamps] = useState<Stamp[]>(DEFAULT_STAMPS);
   const [selectedStampId, setSelectedStampId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [toolbarExpanded, setToolbarExpanded] = useState(true);
+  // Op een klein scherm ligt het paneel over de muziek: daar begint het dicht,
+  // en gaat het weer dicht zodra je gekozen hebt of begint te tekenen.
+  const kleinScherm = useMediaQuery('(max-width: 767px), (max-height: 500px)');
+  const [toolbarExpanded, setToolbarExpanded] = useState(!kleinScherm);
+  const klapIn = () => {
+    if (kleinScherm) setToolbarExpanded(false);
+  };
 
   // Wat er nu op de bladzijde staat. Naast de state, want één veeg met de gum
   // haalt meerdere annotaties na elkaar weg voordat React opnieuw tekent.
@@ -410,16 +425,19 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
       // vorige bladzijde op deze.
       setUndoStack([]);
       setRedoStack([]);
+      // Ook de aantekeningen zelf: die van de vorige bladzijde horen hier niet.
+      huidige.current = [];
+      setAnnotations([]);
       try {
         // Eerst lokaal, dan pas de server; zie leesLokaleStand.
         const lokaal = await leesLokaleStand(musicPieceId, pageNumber).catch((error: unknown) => {
           console.error('Failed to read local annotations:', error);
           return null;
         });
-        const [annotationsRes, stampsRes] = await Promise.all([
-          api.get(`/annotations/${musicPieceId}/${pageNumber}`).catch(() => null),
-          api.get('/annotations/stamps').catch(() => null),
-        ]);
+        if (!actief) return;
+        // Wat op dit toestel staat is er meteen, ook als de verbinding traag is.
+        if (lokaal) setAnnotations(legLokaalOver(null, lokaal));
+        const annotationsRes = await api.get(`/annotations/${musicPieceId}/${pageNumber}`).catch(() => null);
         if (!actief) return;
 
         const vanServer: Annotation[] | null =
@@ -429,10 +447,6 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
           })) ?? null;
         huidige.current = lokaal ? legLokaalOver(vanServer, lokaal) : (vanServer ?? []);
         setAnnotations(huidige.current);
-
-        if (stampsRes?.data && stampsRes.data.length > 0) {
-          setStamps(stampsRes.data);
-        }
       } catch (error) {
         console.error('Failed to load annotations:', error);
       } finally {
@@ -445,6 +459,20 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
       actief = false;
     };
   }, [musicPieceId, pageNumber]);
+
+  // De stempels zijn op elke bladzijde dezelfde; eenmaal ophalen is genoeg.
+  useEffect(() => {
+    let actief = true;
+    api
+      .get('/annotations/stamps')
+      .then((res) => {
+        if (actief && res?.data?.length > 0) setStamps(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      actief = false;
+    };
+  }, []);
 
   /**
    * De enige plek waar de annotaties veranderen: zet de nieuwe lijst op het
@@ -511,6 +539,15 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
     pasToe(redoStack[redoStack.length - 1]);
   }, [redoStack, annotations, pasToe]);
 
+  const kiesGereedschap = useCallback(
+    (tool: ToolType) => {
+      setActiveTool(tool);
+      // Bij een stempel of vorm volgt nog een keuze in hetzelfde paneel.
+      if (kleinScherm && tool !== 'stamp' && tool !== 'shape') setToolbarExpanded(false);
+    },
+    [kleinScherm],
+  );
+
   const handleClear = useCallback(() => voerUit([]), [voerUit]);
 
   // Bewaard blijft wat er getekend is; alleen het doek krijgt de omgerekende maat.
@@ -518,7 +555,7 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
 
   const selectedStamp = stamps.find((s) => s.id === selectedStampId) || null;
 
-  if (isLoading) {
+  if (isLoading && !alleenKijken) {
     return (
       <div
         style={{
@@ -565,9 +602,13 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
           width: pageWidth * scale,
           height: pageHeight * scale,
           zIndex: 10,
+          pointerEvents: alleenKijken ? 'none' : 'auto',
+          ...laagStijl,
         }}
+        onPointerDownCapture={klapIn}
       >
         <AnnotationCanvas
+          key={alleenKijken ? 'kijken' : 'tekenen'}
           pageNumber={pageNumber}
           musicPieceId={musicPieceId}
           width={pageWidth}
@@ -588,68 +629,100 @@ export const PdfAnnotator: React.FC<PdfAnnotatorProps> = ({
       </div>
 
       {/* Floating toolbar - positioned outside the canvas */}
-      <div
-        style={{
-          position: 'fixed',
-          top: '80px',
-          left: '20px',
-          zIndex: 1000,
-          transition: 'all 0.2s ease',
-        }}
-      >
-        {/* Toggle button */}
-        <button
-          onClick={() => setToolbarExpanded((prev) => !prev)}
+      {!alleenKijken && (
+        <div
           style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '10px',
-            border: 'none',
-            backgroundColor: '#3b82f6',
-            color: 'white',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 15px rgba(59, 130, 246, 0.4)',
-            marginBottom: toolbarExpanded ? '8px' : '0',
+            position: 'fixed',
+            top: '80px',
+            left: '20px',
+            zIndex: 1000,
+            transition: 'all 0.2s ease',
           }}
-          title={toolbarExpanded ? 'Verberg gereedschap' : 'Toon gereedschap'}
         >
-          <Icon name={toolbarExpanded ? 'chevronLeft' : 'penTool'} size={22} />
-        </button>
-
-        {/* Toolbar panel */}
-        {toolbarExpanded && (
-          <div
+          {/* Toggle button */}
+          <button
+            onClick={() => setToolbarExpanded((prev) => !prev)}
             style={{
-              maxHeight: 'calc(100vh - 180px)',
-              overflowY: 'auto',
+              width: '44px',
+              height: '44px',
+              borderRadius: '10px',
+              border: 'none',
+              backgroundColor: '#3b82f6',
+              color: 'white',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 15px rgba(59, 130, 246, 0.4)',
+              marginBottom: toolbarExpanded ? '8px' : '0',
             }}
+            title={toolbarExpanded ? 'Verberg gereedschap' : 'Toon gereedschap'}
           >
-            <AnnotationToolbar
-              activeTool={activeTool}
-              onToolChange={setActiveTool}
-              color={color}
-              onColorChange={setColor}
-              strokeWidth={strokeWidth}
-              onStrokeWidthChange={setStrokeWidth}
-              opacity={opacity}
-              onOpacityChange={setOpacity}
-              onUndo={handleUndo}
-              onRedo={handleRedo}
-              onClear={handleClear}
-              canUndo={undoStack.length > 0}
-              canRedo={redoStack.length > 0}
-              stamps={stamps}
-              selectedStamp={selectedStampId}
-              onStampSelect={setSelectedStampId}
-              selectedShapeType={selectedShapeType}
-              onShapeTypeChange={setSelectedShapeType}
-            />
-          </div>
-        )}
-      </div>
+            <Icon name={toolbarExpanded ? 'chevronLeft' : TOOLS[activeTool].icon} size={22} />
+          </button>
+
+          {/* Ingeklapt op een klein scherm blijft de laatste haal terug te draaien. */}
+          {kleinScherm && !toolbarExpanded && undoStack.length > 0 && (
+            <button
+              onClick={handleUndo}
+              aria-label={t('annotationToolbar.undo')}
+              style={{
+                width: '44px',
+                height: '44px',
+                marginTop: '8px',
+                borderRadius: '10px',
+                border: '1px solid #e5e7eb',
+                backgroundColor: '#ffffff',
+                color: '#374151',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
+              }}
+            >
+              <Icon name="undo" size={20} />
+            </button>
+          )}
+
+          {/* Toolbar panel */}
+          {toolbarExpanded && (
+            <div
+              style={{
+                maxHeight: 'calc(100vh - 180px)',
+                overflowY: 'auto',
+              }}
+            >
+              <AnnotationToolbar
+                activeTool={activeTool}
+                onToolChange={kiesGereedschap}
+                color={color}
+                onColorChange={setColor}
+                strokeWidth={strokeWidth}
+                onStrokeWidthChange={setStrokeWidth}
+                opacity={opacity}
+                onOpacityChange={setOpacity}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                onClear={handleClear}
+                canUndo={undoStack.length > 0}
+                canRedo={redoStack.length > 0}
+                stamps={stamps}
+                selectedStamp={selectedStampId}
+                onStampSelect={(id) => {
+                  setSelectedStampId(id);
+                  klapIn();
+                }}
+                selectedShapeType={selectedShapeType}
+                onShapeTypeChange={(vorm) => {
+                  setSelectedShapeType(vorm);
+                  klapIn();
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 };

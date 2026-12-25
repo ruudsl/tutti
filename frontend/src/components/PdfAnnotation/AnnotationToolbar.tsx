@@ -13,7 +13,7 @@ interface ToolConfig {
   descriptionKey: string;
 }
 
-const TOOLS: Record<ToolType, ToolConfig> = {
+export const TOOLS: Record<ToolType, ToolConfig> = {
   select: {
     icon: 'mousePointer',
     labelKey: 'annotationToolbar.tools.select',

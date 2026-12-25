@@ -680,40 +680,59 @@ describe('AnnotationCanvas - gum', () => {
     expect(verwijderd).toEqual(['haal-1', 'haal-2']);
   });
 
-  it('laat vormen, tekst en stempels ongemoeid - de gum kent alleen vrije hand', () => {
-    // Karakterisering, geen goedkeuring: de gum kijkt in handlePointerUp
-    // uitsluitend naar aantekeningen van het type 'freehand'. Wie met de gum
-    // over een pijl of een woord gaat, ziet er niets van verdwijnen. Dat is
-    // hier vastgelegd zodat een latere uitbreiding zichtbaar wordt in plaats
-    // van stilletjes te gebeuren.
-    const vorm: Annotation = {
-      id: 'vorm-1',
-      musicPieceId: 'stuk-1',
-      pageNumber: 3,
-      annotationType: 'shape',
-      data: {
-        shapeType: 'line',
-        start: { x: 10, y: 10 },
-        end: { x: 20, y: 10 },
-        color: '#000',
-        strokeWidth: 2,
-        filled: false,
-      },
-      color: '#000',
-      strokeWidth: 2,
-      opacity: 1,
-      isShared: false,
-      createdAt: 'toen',
-      updatedAt: 'toen',
-    };
-    const { doek } = toonBladzijde({ gereedschap: 'eraser', dikte: 4, begin: [vorm] });
+  /** Een aantekening van een willekeurige soort. */
+  const van = (annotationType: Annotation['annotationType'], data: object): Annotation =>
+    ({ ...vrijeHand('doel', []), annotationType, data }) as Annotation;
+  const vorm = (shapeType: ShapeType, filled = false) =>
+    van('shape', { shapeType, start: { x: 100, y: 100 }, end: { x: 200, y: 160 }, filled });
 
-    haal(doek, [
-      [10, 10],
-      [20, 10],
-    ]);
+  it.each<[string, Annotation, [number, number]]>([
+    ['een lijn', vorm('line'), [150, 130]],
+    ['een pijl', vorm('arrow'), [150, 130]],
+    ['een rechthoek, op de rand', vorm('rectangle'), [150, 100]],
+    ['een cirkel, op de rand', vorm('circle'), [200, 130]],
+    ['een gevulde rechthoek, in het midden', vorm('rectangle', true), [150, 130]],
+    ['tekst', van('text', { position: { x: 100, y: 100 }, content: 'adem', fontSize: 16 }), [120, 108]],
+    ['een muziekteken', van('stamp', { position: { x: 100, y: 100 }, stampId: 'stamp-ff', scale: 1 }), [104, 96]],
+    [
+      'een markering, in het vlak',
+      van('highlight', {
+        points: [
+          { x: 90, y: 90 },
+          { x: 160, y: 90 },
+          { x: 160, y: 130 },
+          { x: 90, y: 130 },
+        ],
+      }),
+      [125, 110],
+    ],
+  ])('verwijdert %s met één tik', (_naam, doel, plek) => {
+    const { doek } = toonBladzijde({ gereedschap: 'eraser', dikte: 1, begin: [doel] });
 
+    haal(doek, [[10, 10]]);
     expect(verwijderd).toEqual([]);
+
+    haal(doek, [plek]);
+    expect(verwijderd).toEqual(['doel']);
+  });
+
+  it('laat een cirkel staan als je er een noot binnenin wegveegt', () => {
+    const { doek } = toonBladzijde({ gereedschap: 'eraser', dikte: 1, begin: [vorm('circle'), vorm('rectangle')] });
+    haal(doek, [[150, 130]]);
+    expect(verwijderd).toEqual([]);
+  });
+
+  it('glijdt bij een snelle veeg niet tussen de punten van een haal door', () => {
+    const lang = vrijeHand('haal-1', [
+      { x: 50, y: 100 },
+      { x: 250, y: 100 },
+    ]);
+    const { doek } = toonBladzijde({ gereedschap: 'eraser', dikte: 1, begin: [lang] });
+    haal(doek, [
+      [150, 20],
+      [150, 180],
+    ]);
+    expect(verwijderd).toEqual(['haal-1']);
   });
 });
 

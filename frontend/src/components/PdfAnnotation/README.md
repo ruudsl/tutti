@@ -29,6 +29,8 @@ interface PdfAnnotatorProps {
   pageWidth: number; // Width of the PDF page
   pageHeight: number; // Height of the PDF page
   scale: number; // Current zoom scale
+  alleenKijken?: boolean; // Alleen tonen: geen gereedschap, aanraken gaat naar de pagina
+  laagStijl?: React.CSSProperties; // Laat de laag meebewegen met de pagina
   onClose?: () => void; // Accepted, but not used yet
 }
 ```
@@ -59,7 +61,7 @@ The drawing canvas that renders annotations and handles user input.
 - Shape drawing (preview while drawing)
 - Stamp placement on click
 - Text input at click position
-- Eraser that detects collisions with strokes
+- Eraser for every annotation type (`gum.ts`)
 
 ### AnnotationToolbar (`AnnotationToolbar.tsx`)
 
