@@ -315,7 +315,11 @@
       "code": "Verification code",
       "verify": "Verify",
       "backToLogin": "Back to login",
-      "invalidCode": "Invalid MFA code."
+      "invalidCode": "Invalid MFA code.",
+      "recoveryDescription": "Enter one of the recovery codes you received when you turned on two-factor authentication. Each code works once.",
+      "recoveryCode": "Recovery code",
+      "useRecoveryCode": "Use a recovery code",
+      "useAppCode": "Use a code from the app"
     },
     "microsoft": {
       "loginButton": "Sign in with Microsoft",

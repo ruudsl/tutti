@@ -12,11 +12,15 @@ import { terugNaInloggen } from '../utils/terugNaInloggen';
 import { getMicrosoftEnabled, getMicrosoftLoginUrl } from '../api/integrations';
 import { foutmelding } from '../utils/foutmelding';
 
+/** Een herstelcode heeft twaalf tekens, getoond als XXXX-XXXX-XXXX. */
+const HERSTELCODE_LENGTE = 12;
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [showMfa, setShowMfa] = useState(false);
+  const [metHerstelcode, setMetHerstelcode] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [microsoftEnabled, setMicrosoftEnabled] = useState(false);
@@ -98,8 +102,20 @@ export default function Login() {
     }
   };
 
+  const wisselCodesoort = () => {
+    setMetHerstelcode(!metHerstelcode);
+    setMfaCode('');
+    setError('');
+  };
+
+  // Streepjes en spaties tellen niet mee; de server haalt ze er ook uit.
+  const codeIsCompleet = metHerstelcode
+    ? mfaCode.replace(/[^a-z0-9]/gi, '').length === HERSTELCODE_LENGTE
+    : mfaCode.length === 6;
+
   const handleBackToLogin = () => {
     setShowMfa(false);
+    setMetHerstelcode(false);
     setMfaCode('');
     setPassword('');
     setError('');
@@ -172,28 +188,59 @@ export default function Login() {
             <>
               <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
                 <strong>{t('auth.mfa.title')}</strong>
-                <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.875rem' }}>{t('auth.mfa.description')}</p>
+                <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.875rem' }}>
+                  {t(metHerstelcode ? 'auth.mfa.recoveryDescription' : 'auth.mfa.description')}
+                </p>
               </div>
 
               <div className="form-group">
                 <label htmlFor="mfaCode" className="form-label">
-                  {t('auth.mfa.code')}
+                  {t(metHerstelcode ? 'auth.mfa.recoveryCode' : 'auth.mfa.code')}
                 </label>
-                <input
-                  type="text"
-                  id="mfaCode"
-                  className="form-control"
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="000000"
-                  required
-                  autoFocus
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  style={{ fontSize: '1.5rem', textAlign: 'center', letterSpacing: '0.5rem' }}
-                />
+                {metHerstelcode ? (
+                  <input
+                    key="herstelcode"
+                    type="text"
+                    id="mfaCode"
+                    className="form-control"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.toUpperCase())}
+                    placeholder="XXXX-XXXX-XXXX"
+                    required
+                    autoFocus
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={30}
+                    style={{ fontSize: '1.125rem', textAlign: 'center' }}
+                  />
+                ) : (
+                  <input
+                    key="code"
+                    type="text"
+                    id="mfaCode"
+                    className="form-control"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    required
+                    autoFocus
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    style={{ fontSize: '1.5rem', textAlign: 'center', letterSpacing: '0.5rem' }}
+                  />
+                )}
               </div>
+
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={wisselCodesoort}
+                style={{ width: '100%', marginBottom: '0.5rem' }}
+              >
+                {t(metHerstelcode ? 'auth.mfa.useAppCode' : 'auth.mfa.useRecoveryCode')}
+              </button>
 
               <button
                 type="button"
@@ -210,7 +257,7 @@ export default function Login() {
             type="submit"
             className="btn btn-primary btn-lg"
             style={{ width: '100%' }}
-            disabled={isLoading || (showMfa && mfaCode.length !== 6)}
+            disabled={isLoading || (showMfa && !codeIsCompleet)}
           >
             {isLoading ? t('auth.loggingIn') : showMfa ? t('auth.mfa.verify') : t('auth.loginButton')}
           </button>
