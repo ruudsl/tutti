@@ -51,6 +51,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 ### Behoben
 
 - **Die Anmeldung mit einem Wiederherstellungscode funktioniert.** Wer sein Handy verloren hat, wählt auf der Anmeldeseite **Wiederherstellungscode verwenden**; bisher nahm das Feld nur sechs Ziffern an. Wer die Zwei-Faktor-Authentifizierung im Profil aktiviert, sieht dort jetzt auch die Wiederherstellungscodes. Bisher zeigte nur das Dashboard sie an.
+- **Noten öffnen sich immer in voller Größe.** War auf dem Gerät _Bewegung reduzieren_ eingeschaltet, öffnete sich eine Stimme oft winzig klein. Die Seite passt sich jetzt auch an, wenn Sie Tablet oder Handy drehen, und Ihre Anmerkungen wandern mit.
 - **Auch die übrigen Seiten passen auf ein Smartphone**, darunter Konzerte, Titel, Listen, Sitzordnung, Uniformen, Instrumente, Rabattcodes, Ticketverkauf, Design und das Audit-Protokoll. Tabellen erscheinen als Blöcke, Schaltflächen und Filter laufen in der nächsten Zeile weiter, und ein langer Titel passt auf den Bildschirm.
 - **Mitglieder, Ausleihen, Musikstücke, Profil und Verfügbarkeit passen auf ein Smartphone.** Jede Tabellenzeile ist dort ein Block mit dem Spaltennamen über dem Wert. Sie müssen nicht mehr seitlich scrollen und die Schaltflächen bleiben sichtbar.
 - **Die Kopfleiste passt auf ein schmales Smartphone.** Ein langer Vereinsname wird gekürzt, statt die Schaltflächen aus dem Bild zu schieben, und das Benachrichtigungsfenster ragt nicht mehr aus dem Bildschirm. Auch die Schaltflächen und Reiter bei den Proben passen jetzt.

@@ -51,6 +51,7 @@ All notable changes to this application are documented here.
 ### Fixed
 
 - **Signing in with a recovery code works.** If you have lost your phone, choose **Use a recovery code** on the login screen; the field used to accept six digits only. If you turn on two-factor authentication in your profile, you now see your recovery codes there too. Previously only the dashboard showed them.
+- **Sheet music always opens at full size.** With _reduce motion_ turned on on your device, a part often opened at the size of a stamp. The page now also adapts when you rotate your tablet or phone, and your annotations move with it.
 - **The other pages fit on a phone too**, including Concerts, Titles, Lists, Seating, Uniforms, Instruments, Discount codes, Ticket sales, Theme and the audit log. Tables are shown as blocks, buttons and filters continue on the next line, and a long title fits the screen.
 - **Members, Loans, Music pieces, Profile and Availability fit on a phone.** There each table row is a block with the column name above the value, so you no longer have to scroll sideways and the buttons stay in view.
 - **The top bar fits on a narrow phone.** A long association name is shortened instead of pushing the buttons off screen, and the notification panel no longer falls partly outside the screen. The buttons and tabs under Rehearsals fit now too.

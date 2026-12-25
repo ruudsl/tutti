@@ -750,3 +750,91 @@ describe('pdf-lezer - tekenmodus', () => {
     await waitFor(() => expect(screen.getByTestId('tekenlaag')).toHaveAttribute('data-pagina', '2'));
   });
 });
+
+/**
+ * De maat van het vak kan na het openen nog veranderen. Met "minder beweging"
+ * aan was het vak op het moment van tekenen 32 pixels breed; de pagina bleef dan
+ * zo klein staan. Ook na het draaien van een tablet bleef de oude maat staan.
+ *
+ * Op de oude code zijn deze tests rood.
+ */
+describe('pdf-lezer - het vak verandert van maat', () => {
+  let maat = { breedte: 800, hoogte: 600 };
+  let melders: (() => void)[] = [];
+
+  const zetMaat = async (breedte: number, hoogte: number) => {
+    maat = { breedte, hoogte };
+    await act(async () => melders.forEach((meld) => meld()));
+  };
+  const canvas = () => document.querySelector('.pdf-viewer canvas') as HTMLCanvasElement;
+
+  beforeEach(() => {
+    maat = { breedte: 800, hoogte: 600 };
+    melders = [];
+    const maten = { clientWidth: 'breedte', offsetWidth: 'breedte', clientHeight: 'hoogte', offsetHeight: 'hoogte' };
+    for (const [eigenschap, welke] of Object.entries(maten)) {
+      vi.spyOn(HTMLDivElement.prototype, eigenschap as 'clientWidth', 'get').mockImplementation(
+        () => maat[welke as 'breedte' | 'hoogte'],
+      );
+    }
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private meld: () => void) {}
+        observe() {
+          melders.push(this.meld);
+        }
+        disconnect() {
+          melders = melders.filter((m) => m !== this.meld);
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('tekent de pagina opnieuw als het vak bij het openen nog te smal was', async () => {
+    maat = { breedte: 32, hoogte: 600 };
+    await toonLezer();
+    await waitFor(() => expect(canvas().width).toBe(32));
+
+    await zetMaat(800, 600);
+
+    await waitFor(() => expect([canvas().width, canvas().height]).toEqual([450, 600]));
+  });
+
+  it('gaat niet verloren als het vak verandert terwijl de pagina nog getekend wordt', async () => {
+    let klaar = () => {};
+    const pagina = await document_.getPage(1);
+    document_.getPage.mockImplementation(async () => ({
+      ...pagina,
+      render: () => ({ promise: new Promise<undefined>((los) => (klaar = () => los(undefined))) }),
+    }));
+    maat = { breedte: 32, hoogte: 600 };
+    await toonLezer();
+    await waitFor(() => expect(canvas().width).toBe(32));
+
+    await zetMaat(800, 600);
+    await act(async () => klaar());
+
+    await waitFor(() => expect(canvas().width).toBe(450));
+  });
+
+  it('houdt aantekeningen op hun plek: de tekenlaag schaalt mee in dezelfde maat', async () => {
+    const gebruiker = userEvent.setup();
+    await toonLezer({ musicPieceId: 'stuk-1' });
+    await gebruiker.click(screen.getByRole('button', { name: 'Teken op bladmuziek' }));
+    const laag = await screen.findByTestId('tekenlaag');
+    expect(laag).toHaveAttribute('data-breedte', '450');
+    expect(laag).toHaveTextContent('schaal 1');
+
+    await zetMaat(1200, 1200);
+
+    await waitFor(() => expect(canvas().width).toBe(900));
+    expect(screen.getByTestId('tekenlaag')).toHaveAttribute('data-breedte', '450');
+    expect(screen.getByTestId('tekenlaag')).toHaveTextContent('schaal 2');
+  });
+});
