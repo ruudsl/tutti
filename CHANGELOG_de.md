@@ -58,7 +58,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Scharfe Noten auf Handy und Tablet.** Die Seite wurde mit der Hälfte oder einem Drittel der Schärfe gezeichnet und dann gestreckt.
 - **Die Schaltflächen unter den Noten passen auf ein Handy.** Die Schaltflächen zum Blättern waren dort zusammengedrückt. Die Texte sind übersetzt; manche waren immer Englisch, manche immer Niederländisch.
 - **Die Gästeliste gehört zum Kartenverkauf.** Ist der Kartenverkauf ausgeschaltet, ist die Gästeliste auch über die API nicht mehr erreichbar.
-- **Eine Probe aus einer Terminumfrage steht jetzt im Kalender.** Die App meldete, die Probe sei angelegt, aber Mitglieder sahen sie nirgends. Haben Sie früher eine Probe aus einer Umfrage erstellt, prüfen Sie, ob sie im Kalender steht.
+- **Eine Probe aus einer Terminumfrage steht jetzt im Kalender.** Die App meldete, die Probe sei angelegt, aber Mitglieder sahen sie nirgends. Früher erstellte Proben kommen beim Aktualisieren automatisch hinzu.
 - **Eine Aushilfe für eine Probe anfragen funktioniert.** Das ergab immer eine Fehlermeldung. Sie wählen die Probe jetzt aus einer Liste, statt eine ID einzugeben.
 - **Vorschauen von Noten sind auf Handy und Tablet scharf**, und Farbknöpfe haben für Screenreader einen Namen statt eines Codes.
 - **Die App heißt überall Tutti.** Beim Installieren, bei neuen Mitgliedern und in der Authenticator-App stand noch der alte Name.

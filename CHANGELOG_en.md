@@ -58,7 +58,7 @@ All notable changes to this application are documented here.
 - **Sharp sheet music on phones and tablets.** The page was drawn at half or a third of the screen's sharpness and then stretched.
 - **The buttons below the sheet music fit on a phone.** The buttons for turning pages were squashed there. The texts are translated; some were always in English and some always in Dutch.
 - **The guest list belongs to ticketing.** With ticketing turned off, the guest list can no longer be reached through the API either.
-- **A rehearsal from a date poll now appears in the calendar.** The app said the rehearsal had been created, but members could not see it anywhere. If you created a rehearsal from a poll before, check that it is in the calendar.
+- **A rehearsal from a date poll now appears in the calendar.** The app said the rehearsal had been created, but members could not see it anywhere. Rehearsals created earlier are added during the update.
 - **You can ask a substitute for a rehearsal.** That always gave an error. You now pick the rehearsal from a list instead of typing an id.
 - **Previews of sheet music are sharp on phones and tablets**, and colour buttons have a name for screen readers instead of a code.
 - **The app is called Tutti everywhere.** The install prompt, new member set-up and the authenticator app still showed the old name.

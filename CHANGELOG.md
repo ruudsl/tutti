@@ -58,7 +58,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Scherpe bladmuziek op telefoon en tablet.** De pagina werd op de helft of een derde van de scherpte getekend en daarna opgerekt.
 - **De knoppen onder de bladmuziek passen op een telefoon.** De knoppen om te bladeren waren daar platgedrukt. De teksten zijn vertaald; een deel stond altijd in het Engels en een deel altijd in het Nederlands.
 - **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
-- **Een repetitie uit een datumpeiling staat nu in de agenda.** De app meldde dat de repetitie was aangemaakt, maar leden zagen haar nergens. Maakte je eerder een repetitie uit een peiling, controleer dan of die in de agenda staat.
+- **Een repetitie uit een datumpeiling staat nu in de agenda.** De app meldde dat de repetitie was aangemaakt, maar leden zagen haar nergens. Eerder gemaakte repetities komen er bij het bijwerken vanzelf bij.
 - **Een invaller vragen voor een repetitie werkt.** Dat gaf altijd een foutmelding. Je kiest de repetitie nu uit een lijst in plaats van een id in te vullen.
 - **Voorbeelden van bladmuziek zijn scherp op telefoon en tablet**, en kleurknoppen hebben voor schermlezers een naam in plaats van een code.
 - **Overal heet de app Tutti.** Bij het installeren, bij nieuwe leden en in de authenticator-app stond nog de oude naam.
