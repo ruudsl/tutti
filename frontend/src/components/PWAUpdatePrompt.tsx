@@ -34,9 +34,9 @@ export function PWAUpdatePrompt() {
         position: 'fixed',
         bottom: '1rem',
         right: '1rem',
-        backgroundColor: 'var(--color-surface, #fff)',
-        border: '1px solid var(--color-border, #e5e7eb)',
-        borderRadius: 'var(--border-radius, 0.5rem)',
+        backgroundColor: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-sm)',
         padding: '1rem',
         boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
         zIndex: 9999,
@@ -52,7 +52,7 @@ export function PWAUpdatePrompt() {
           height="20"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="var(--color-primary, #1976d2)"
+          stroke="var(--primary)"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -63,16 +63,14 @@ export function PWAUpdatePrompt() {
         </svg>
         <span style={{ fontWeight: 500 }}>{t('pwa.update_available')}</span>
       </div>
-      <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-text-light, #6b7280)' }}>
-        {t('pwa.update_description')}
-      </p>
+      <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('pwa.update_description')}</p>
       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
         <button
           onClick={() => setNeedRefresh(false)}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: 'var(--border-radius, 0.375rem)',
-            border: '1px solid var(--color-border, #e5e7eb)',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border)',
             backgroundColor: 'transparent',
             cursor: 'pointer',
             fontSize: '0.875rem',
@@ -84,10 +82,10 @@ export function PWAUpdatePrompt() {
           onClick={() => updateServiceWorker(true)}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: 'var(--border-radius, 0.375rem)',
+            borderRadius: 'var(--radius-sm)',
             border: 'none',
-            backgroundColor: 'var(--color-primary, #1976d2)',
-            color: '#fff',
+            backgroundColor: 'var(--primary)',
+            color: 'var(--op-primary)',
             cursor: 'pointer',
             fontSize: '0.875rem',
             fontWeight: 500,

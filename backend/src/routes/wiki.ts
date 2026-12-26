@@ -11,8 +11,11 @@ import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../middleware/opslagqu
 import { canViewPage } from '../services/wikiZichtbaarheid';
 import type { Rij } from '../database/rijen';
 import { validate } from '../middleware/validate';
+import { wikiMap } from '../utils/opslagmappen';
+import { bestandInMap } from '../utils/bestandInMap';
+import { bijlageKopregel } from '../utils/contentDisposition';
 
-const uploadsDir = path.join(process.cwd(), 'uploads', 'wiki');
+const uploadsDir = path.resolve(wikiMap());
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -577,6 +580,39 @@ router.post(
   }),
 );
 
+function bijlageAdres(slug: unknown, id: unknown): string {
+  return `/api/wiki/${slug}/attachments/${id}/download`;
+}
+
+// GET /api/wiki/:slug/attachments/:attachmentId/download - Download an attachment
+//
+// Het adres dat de lijst gaf (/uploads/wiki/...) werd nergens geserveerd, dus
+// geen enkele bijlage was te openen. Een map vrijgeven zou de zichtbaarheid van
+// de pagina omzeilen; vandaar een route met dezelfde controle als de pagina zelf.
+router.get(
+  '/:slug/attachments/:attachmentId/download',
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const page = haalZichtbarePagina(req);
+    const bijlage = db
+      .prepare('SELECT file_name, file_path FROM wiki_attachments WHERE id = ? AND page_id = ?')
+      .get(req.params.attachmentId, page.id) as Pick<Rij<'wiki_attachments'>, 'file_name' | 'file_path'> | undefined;
+    if (!bijlage) throw new ApiError(404, 'Bijlage niet gevonden.');
+
+    const pad = bestandInMap(uploadsDir, bijlage.file_path);
+    if (!fs.existsSync(pad)) throw new ApiError(404, 'Bestand niet gevonden.');
+
+    // Altijd als download en zonder type te raden: een html- of svg-bestand mag
+    // niet als pagina van Tutti zelf openen.
+    res.set({
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': bijlageKopregel(bijlage.file_name),
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-cache',
+    });
+    res.sendFile(path.basename(pad), { root: path.dirname(pad) });
+  }),
+);
+
 // GET /api/wiki/:slug/attachments - List attachments for a page
 router.get(
   '/:slug/attachments',
@@ -602,7 +638,7 @@ router.get(
         originalFilename: a.file_name,
         mimeType: a.mime_type,
         fileSize: a.file_size,
-        url: `/uploads/wiki/${a.file_path}`,
+        url: bijlageAdres(req.params.slug, a.id),
         uploadedBy: a.uploaded_by,
         uploadedByName: a.uploaded_by_name,
         uploadedAt: a.created_at,
@@ -643,7 +679,7 @@ router.post(
 
     res.status(201).json({
       id,
-      url: `/uploads/wiki/${req.file.filename}`,
+      url: bijlageAdres(req.params.slug, id),
       message: 'Attachment uploaded',
     });
   }),

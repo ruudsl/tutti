@@ -446,7 +446,8 @@
     "backToOverview": "Terug naar overzicht",
     "viewMusic": "Bekijk muziek",
     "piecesForYou": "stukken voor jou",
-    "titlesForYou": "titels voor jou",
+    "titlesForYou_one": "{{count}} titel voor jou",
+    "titlesForYou_other": "{{count}} titels voor jou",
     "noLists": "Geen muzieklijsten beschikbaar",
     "noListsDescription": "Je bent nog niet toegevoegd aan een orkest met muzieklijsten, of er zijn nog geen muziekstukken voor jouw instrumenten toegevoegd.",
     "noPieces": "Geen muziekstukken beschikbaar voor jouw instrumenten op deze lijst.",
@@ -1333,6 +1334,21 @@
       "parts": "Partijen"
     },
     "uitleg": "Standaardgenres gelden voor alle verenigingen. Past er een niet, verberg het dan en maak een eigen genre."
+  },
+  "pdfViewer": {
+    "previousPage": "Vorige pagina",
+    "nextPage": "Volgende pagina",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "zoomReset": "Zoom herstellen",
+    "darkMode": "Donkere bladmuziek",
+    "lightMode": "Lichte bladmuziek",
+    "draw": "Teken op bladmuziek",
+    "stopDrawing": "Stop tekenen",
+    "loadError": "De bladmuziek kon niet worden geladen",
+    "loading": "Bladmuziek laden..."
   },
   "pdfTools": {
     "title": "PDF-tools",
@@ -2787,7 +2803,7 @@
       "questions": "Vragen? Neem contact op bij de locatie.",
       "greeting": "Beste",
       "regards": "Met vriendelijke groet",
-      "team": "Het Harmonie Team",
+      "team": "Het Tutti-team",
       "date": "Datum",
       "location": "Locatie",
       "ticketType": "Tickettype",
@@ -3193,7 +3209,7 @@
     "update_description": "Er is een nieuwe versie van de app beschikbaar. Ververs om de laatste verbeteringen te krijgen.",
     "update_now": "Nu bijwerken",
     "later": "Later",
-    "install_title": "Installeer Harmonie",
+    "install_title": "Installeer Tutti",
     "install_description": "Voeg deze app toe aan je startscherm voor snelle toegang en een betere ervaring.",
     "install": "Installeren",
     "not_now": "Niet nu",
@@ -3668,7 +3684,7 @@
     "tabPendingLinks": "Wachtende koppelingen",
     "tabInactive": "Inactieve leden",
     "newMemberTitle": "Nieuw lid onboarden",
-    "newMemberDescription": "Voeg een nieuw lid toe aan de vereniging. Het lid wordt automatisch aangemaakt in Harmonie en optioneel in Microsoft 365.",
+    "newMemberDescription": "Voeg een nieuw lid toe aan de vereniging. Het lid wordt automatisch aangemaakt in Tutti en optioneel in Microsoft 365.",
     "firstName": "Voornaam",
     "lastName": "Achternaam",
     "email": "E-mailadres",
@@ -3699,7 +3715,7 @@
     "copied": "Gekopieerd!",
     "passwordCopied": "Wachtwoord gekopieerd naar klembord",
     "statusTitle": "Status",
-    "harmonieCreated": "Harmonie account aangemaakt",
+    "harmonieCreated": "Tutti-account aangemaakt",
     "m365Created": "Microsoft 365 account aangemaakt",
     "m365Error": "Microsoft 365 fout",
     "spondPending": "Wacht op Spond koppeling (wordt automatisch gekoppeld bij volgende sync)",
@@ -5420,6 +5436,7 @@
     "attachmentUploaded": "Bijlage geüpload",
     "attachmentDeleted": "Bijlage verwijderd",
     "errorUploadAttachment": "Fout bij uploaden bijlage",
+    "errorDownloadAttachment": "De bijlage kon niet worden gedownload",
     "errorDeleteAttachment": "Fout bij verwijderen bijlage",
     "confirmDeleteAttachment": "Weet je zeker dat je deze bijlage wilt verwijderen?",
     "attachmentHint": "Tip: Gebruik ![naam](url) om afbeeldingen in je tekst op te nemen",
@@ -5948,7 +5965,6 @@
     "noRequests": "Geen invalverzoeken gevonden. Maak een verzoek aan wanneer je vervangende muzikanten nodig hebt.",
     "eventType": "Evenementtype",
     "selectEvent": "Selecteer evenement",
-    "rehearsalId": "Repetitie ID",
     "selectInstrument": "Selecteer instrument",
     "deadline": "Deadline",
     "filled": "ingevuld",
@@ -6249,7 +6265,8 @@
     "manage": "Offline opslag beheren",
     "totalSize": "Totale grootte",
     "noItems": "Geen items in de offline opslag",
-    "noItemsHint": "Bekijk een partituur en hij wordt vanzelf offline bewaard.",
+    "noItemsHint": "Kies bij Mijn muziek een lijst en bewaar hem voor offline gebruik.",
+    "unnamed": "Bladmuziek zonder titel",
     "clearAll": "Alles wissen",
     "deleted": "Items uit de offline opslag verwijderd",
     "cleared": "Offline opslag gewist"
@@ -6568,5 +6585,16 @@
       "tekst": "Tutti verstuurt nu niets: geen welkomstmail, geen link bij \"Wachtwoord vergeten\", geen herinneringen.",
       "instellen": "E-mail instellen"
     }
+  },
+  "kleuren": {
+    "red": "Rood",
+    "orange": "Oranje",
+    "yellow": "Geel",
+    "green": "Groen",
+    "teal": "Blauwgroen",
+    "blue": "Blauw",
+    "purple": "Paars",
+    "pink": "Roze",
+    "gray": "Grijs"
   }
 }

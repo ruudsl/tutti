@@ -21,6 +21,13 @@ import type {
 /** Lengte van een pijlpunt op de pagina waarop de pijl getekend is. */
 export const PIJLPUNT = 15;
 
+/**
+ * Op een pagina van deze breedte staat een stempel op ware grootte (30 bij 30).
+ * Op een bredere of smallere pagina wordt hij naar verhouding neergezet, zodat
+ * hij overal even groot is ten opzichte van de noten.
+ */
+export const STEMPELPAGINA = 400;
+
 export function metPaginamaat<T extends Pick<Annotation, 'data'>>(annotatie: T, pagina: Paginamaat): T {
   return { ...annotatie, data: { ...annotatie.data, pagina } };
 }

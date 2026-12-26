@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useDarkMode } from '../useDarkMode';
+import { DARK_VARS, useDarkMode } from '../useDarkMode';
 
 const SLEUTEL = 'harmonie-dark-mode';
 
@@ -166,14 +166,14 @@ describe('useDarkMode - het html-element aankleden', () => {
 
     expect(html().classList.contains('dark-mode')).toBe(true);
     expect(html().getAttribute('data-theme')).toBe('dark');
-    expect(html().style.getPropertyValue('--background')).toBe('#0f172a');
-    expect(html().style.getPropertyValue('--text')).toBe('#f1f5f9');
+    expect(html().style.getPropertyValue('--background')).toBe(DARK_VARS['--background']);
+    expect(html().style.getPropertyValue('--text')).toBe(DARK_VARS['--text']);
   });
 
   it('haalt dat er weer af bij een lichte stand', () => {
     localStorage.setItem(SLEUTEL, 'dark');
     const { result } = renderHook(() => useDarkMode());
-    expect(html().style.getPropertyValue('--background')).toBe('#0f172a');
+    expect(html().style.getPropertyValue('--background')).toBe(DARK_VARS['--background']);
 
     act(() => result.current.setDarkMode('light'));
 
@@ -193,7 +193,7 @@ describe('useDarkMode - het html-element aankleden', () => {
       await Promise.resolve();
     });
 
-    expect(html().style.getPropertyValue('--background')).toBe('#0f172a');
+    expect(html().style.getPropertyValue('--background')).toBe(DARK_VARS['--background']);
   });
 
   it('kijkt niet meer mee nadat de hook is opgeruimd', async () => {

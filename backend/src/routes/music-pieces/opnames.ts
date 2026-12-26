@@ -12,11 +12,12 @@ import { bewaakOpslagVooraf, bewaakOpslagNaUpload } from '../../middleware/opsla
 import logger from '../../utils/logger';
 import { logAuditEvent } from '../audit-logs';
 import { deleteFile } from './hulp';
+import { mp3Map } from '../../utils/opslagmappen';
 
 const router = Router();
 
 // Setup MP3 upload directory
-const MP3_UPLOAD_DIR = process.env.MP3_UPLOAD_DIR || path.join(__dirname, '../../../uploads/mp3');
+const MP3_UPLOAD_DIR = mp3Map();
 
 if (!fs.existsSync(MP3_UPLOAD_DIR)) {
   fs.mkdirSync(MP3_UPLOAD_DIR, { recursive: true });

@@ -341,7 +341,7 @@ export default function MyMusic() {
       id: list.id,
       title: list.name,
       subtitle: list.orchestraName,
-      metadata: `${list.titleCount || 0} ${t('myMusic.titlesForYou')}`,
+      metadata: t('myMusic.titlesForYou', { count: list.titleCount || 0 }),
     }));
   }, [lists, t]);
 
@@ -462,7 +462,7 @@ export default function MyMusic() {
                           gap: '0.5rem',
                           marginBottom: '1rem',
                           padding: '0.5rem',
-                          backgroundColor: 'var(--background-secondary)',
+                          backgroundColor: 'var(--surface-hover)',
                           borderRadius: '0.5rem',
                         }}
                       >
@@ -733,12 +733,12 @@ export default function MyMusic() {
                       <div
                         key={list.id}
                         className="card"
-                        style={{ border: '1px solid var(--border-color)', boxShadow: 'none' }}
+                        style={{ border: '1px solid var(--border)', boxShadow: 'none' }}
                       >
                         <div className="card-body">
                           <h3 className="piece-title">{list.name}</h3>
                           <p className="piece-meta mb-2">
-                            {list.titleCount || 0} {t('myMusic.titlesForYou')}
+                            {t('myMusic.titlesForYou', { count: list.titleCount || 0 })}
                           </p>
                           <button className="btn btn-primary" onClick={() => handleSelectList(list.id)}>
                             {t('myMusic.viewMusic')}

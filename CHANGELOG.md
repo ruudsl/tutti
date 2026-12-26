@@ -40,6 +40,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Groene, oranje en rode letters zijn in het lichte thema goed te lezen.** Ze zijn donkerder, net als rode knoppen en blauwe meldingen. Kiest een vereniging eigen kleuren, dan past Tutti de letters daarop aan.
+- **Het donkere thema is overal goed te lezen.** Grijze tekst is lichter, invoervelden hebben geen zwarte letters meer op donkergrijs, en letters op gekleurde knoppen steken nu duidelijk af. Dat laatste geldt ook als je vereniging eigen kleuren heeft ingesteld.
 - **De server draait op Express 5.** Je merkt daar in het gebruik niets van.
 - **Een formulier zegt wat er niet klopt.** Ontbreekt er iets of staat er een verkeerde waarde, dan zie je welke controle misging in plaats van een algemene serverfout.
 - **Foutmeldingen staan in je eigen taal.** De server gaf ze in het Nederlands, en op ruim honderd plekken in het Engels. Elke melding heeft nu een vaste code en een Engelse en Duitse tekst, ook bij de kaartscanner.
@@ -51,6 +53,30 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
+- **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
+- **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.
+- **Chatberichten en zitplaatsen over de live verbinding** gaan alleen naar het eigen orkest of de eigen vereniging, met dezelfde rechten als in de rest van de app.
+- **De aanwezigheidsanalyse telt alleen repetities die zijn geweest.** Aanmeldingen voor komende repetities telden mee als opkomst, en een maand zonder reacties telde als 0%.
+- **Uitloggen wist nu alles wat de browser bewaarde.** Op een gedeelde tablet kon de volgende bij traag internet nog gegevens van een ander zien. Bladmuziek die je offline had bewaard, zet je na het inloggen opnieuw klaar.
+- **Wat je verwijdert, is meteen weg.** Een verwijderd genre of instrument bleef tot vijf minuten in de lijst staan.
+- **Muziektekens zijn op elk scherm even groot.** Een _ff_ of ademteken stond op een scherpe telefoon of tablet twee tot drie keer zo klein als op een computer, en pijlpunten ook. Tekens die je al had geplaatst, worden op zulke schermen dus groter.
+- **Scherpe bladmuziek op telefoon en tablet.** De pagina werd op de helft of een derde van de scherpte getekend en daarna opgerekt.
+- **De knoppen onder de bladmuziek passen op een telefoon.** De knoppen om te bladeren waren daar platgedrukt. De teksten zijn vertaald; een deel stond altijd in het Engels en een deel altijd in het Nederlands.
+- **De gastenlijst hoort bij de kaartverkoop.** Staat kaartverkoop uit, dan is de gastenlijst ook via de API niet meer te bereiken.
+- **Een repetitie uit een datumpeiling staat nu in de agenda.** De app meldde dat de repetitie was aangemaakt, maar leden zagen haar nergens. Eerder gemaakte repetities komen er bij het bijwerken vanzelf bij.
+- **Een invaller vragen voor een repetitie werkt.** Dat gaf altijd een foutmelding. Je kiest de repetitie nu uit een lijst in plaats van een id in te vullen.
+- **Voorbeelden van bladmuziek zijn scherp op telefoon en tablet**, en kleurknoppen hebben voor schermlezers een naam in plaats van een code.
+- **Overal heet de app Tutti.** Bij het installeren, bij nieuwe leden en in de authenticator-app stond nog de oude naam.
+- **De nachtelijke AVG-opschoning kan om middernacht draaien.** `GDPR_CLEANUP_HOUR=0` werd als 3 uur gelezen.
+- **Offline opslag laat je bewaarde bladmuziek zien.** De lijst bleef leeg, en **Alles wissen** liet de bladmuziek staan. Het onderdeel staat nu ook op je profiel, zodat ook leden erbij kunnen.
+- **Randen en achtergronden die ontbraken, zijn er weer.** Op zo'n vijftig plekken verwees de opmaak naar een kleur die niet bestond. Het duidelijkst zie je het op de pagina waar bezoekers kaarten kopen.
+- **Back-up en terugzetten met Docker werken.** `backup.sh --docker` stopte met een foutmelding. `restore.sh --docker` kon uploads wissen en toch zeggen dat het gelukt was; nu blijft de oude database ernaast staan en start de backend altijd weer.
+- **Uploads boven 1 MB werken in de Docker-opstelling zonder Traefik**, en `.env.example` werkt zonder aanpassing met `docker compose`.
+- **Kleinere punten:** pushmeldingen tonen het icoon van de app, en bij Mijn muziek staat "1 titel" in plaats van "1 titels".
+- **Een poster downloaden geeft de hele poster.** Op de afbeelding stond maar een kwart. De PDF-knop geeft nu ook echt een PDF; daar kwam een PNG uit.
+- **De MusicXML van een titel is weer te downloaden.** De knop stuurde je inlog niet mee en gaf een foutmelding.
+- **Mails en Telegram-berichten noemen de app Tutti.** Er stond nog "Harmonie App" in, onder andere bij het welkom en bij een nieuw wachtwoord.
 - **Inloggen met een herstelcode werkt.** Wie zijn telefoon kwijt is, kiest op het inlogscherm **Herstelcode gebruiken**; eerder nam het veld alleen zes cijfers aan. Zet je tweestapsverificatie aan op je profiel, dan zie je daar nu ook je herstelcodes. Eerder toonde alleen het dashboard ze.
 - **Bladmuziek opent altijd op volle grootte.** Stond op je toestel _minder beweging_ aan, dan opende een partij vaak piepklein. De pagina past zich nu ook aan als je je tablet of telefoon draait, en je aantekeningen schuiven dan mee.
 - **Aantekeningen staan op elk scherm bij dezelfde noot.** Tekende je op je tablet, dan stond het op je telefoon op een andere plek. Dit geldt voor nieuwe aantekeningen. Van eerdere is niet bewaard op welk schermformaat ze gemaakt zijn; die blijven staan zoals ze stonden.

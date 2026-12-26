@@ -46,12 +46,18 @@ The design system is organized into these categories:
   --secondary: #64748b; /* Secondary/muted color */
   --success: #10b981; /* Success states */
   --success-light: rgba(16, 185, 129, 0.1);
-  --danger: #ef4444; /* Error/destructive actions */
-  --danger-light: rgba(239, 68, 68, 0.1);
+  --danger: #dc2626; /* Error/destructive actions */
+  --danger-light: rgba(220, 38, 38, 0.1);
   --warning: #f59e0b; /* Warning states */
   --warning-light: rgba(245, 158, 11, 0.1);
-  --info: #3b82f6; /* Informational */
-  --info-light: rgba(59, 130, 246, 0.1);
+  --info: #2563eb; /* Informational */
+  --info-light: rgba(37, 99, 235, 0.1);
+
+  /* Letters in a status colour. The colours above are for surfaces and borders. */
+  --success-letters: #047857;
+  --danger-letters: #b91c1c;
+  --warning-letters: #a34a07;
+  --info-letters: #1d4ed8;
 
   /* === Surfaces === */
   --background: #f7f7fb; /* Page background */
@@ -63,7 +69,7 @@ The design system is organized into these categories:
   /* === Text (WCAG 2.1 AA compliant) === */
   --text: #1a1d2e; /* Primary text (AAA on white) */
   --text-light: #45495e; /* Secondary text (AA on white) */
-  --text-muted: #696e85; /* Muted/placeholder text (AA on white) */
+  --text-muted: #656a81; /* Muted/placeholder text (AA on white) */
 
   /* === Borders & Shadows === */
   --border: #e6e6ef; /* Default border */
@@ -201,6 +207,8 @@ The other variables, such as `--accent`, `--primary-light` and `--gradient-brand
 ### How It Works
 
 `useDarkMode` (`frontend/src/hooks/useDarkMode.ts`) keeps one of three preferences: `light`, `dark` or `system`. `system` is the default and follows the operating system through `matchMedia('(prefers-color-scheme: dark)')`. There is no `prefers-color-scheme` block in the stylesheets.
+
+If an association sets its own success, danger or warning colour, `useTheme` works out a readable letter colour from it for both themes.
 
 When dark mode is on, the hook sets `data-theme="dark"` and the class `dark-mode` on `<html>`. The values are in two places:
 
@@ -569,7 +577,7 @@ Instead of hardcoding colors:
 /* Good */
 .alert {
   background: var(--danger-light);
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 ```
 

@@ -60,7 +60,7 @@ export function KaartenSectie({
         </div>
       </div>
       {ticketData?.ticketTypes && ticketData.ticketTypes.length > 0 && (
-        <div className="card mb-3" style={{ backgroundColor: 'var(--bg-secondary)', padding: '0.75rem' }}>
+        <div className="card mb-3" style={{ backgroundColor: 'var(--surface-hover)', padding: '0.75rem' }}>
           <small style={{ color: 'var(--text-muted)' }}>{t('tickets.publicUrl')}:</small>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <code style={{ fontSize: '0.8rem', wordBreak: 'break-all' }}>{getTicketSaleUrl(concertId)}</code>

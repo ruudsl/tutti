@@ -28,16 +28,21 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
 BACKUP_NAME="tutti-backup-${TIMESTAMP}"
 
-# Default paths (can be overridden)
-BACKUP_DIR="${1:-${PROJECT_DIR}/backups}"
+# De map en --docker mogen in elke volgorde staan.
+BACKUP_DIR="${PROJECT_DIR}/backups"
 DOCKER_MODE=false
 
-# Parse arguments
 for arg in "$@"; do
     case $arg in
         --docker)
             DOCKER_MODE=true
-            shift
+            ;;
+        -*)
+            echo "Unknown option: $arg" >&2
+            exit 1
+            ;;
+        *)
+            BACKUP_DIR="$arg"
             ;;
     esac
 done
@@ -74,35 +79,20 @@ if [ "$DOCKER_MODE" = true ]; then
         exit 1
     fi
 
-    # Get volume paths
-    DATA_VOLUME=$(docker volume inspect tutti-data --format '{{.Mountpoint}}' 2>/dev/null || echo "")
-    UPLOADS_VOLUME=$(docker volume inspect tutti-uploads --format '{{.Mountpoint}}' 2>/dev/null || echo "")
-
-    if [ -z "$DATA_VOLUME" ] || [ -z "$UPLOADS_VOLUME" ]; then
-        log_error "Could not find Docker volumes. Are they named tutti-data and tutti-uploads?"
-        exit 1
-    fi
-
-    # Copy database (using docker cp for safety)
+    # Geen stille omweg bij een fout: set -e breekt af, en een back-up die er
+    # niet is valt meer op dan een halve die geslaagd heet.
     log_info "Backing up database..."
-    docker compose exec -T backend sh -c "cat /app/data/tutti.db" > "$TEMP_DIR/tutti.db" 2>/dev/null || {
-        # Fallback: copy directly from volume (requires root)
-        sudo cp "$DATA_VOLUME/tutti.db" "$TEMP_DIR/tutti.db"
-    }
+    docker compose exec -T backend sh -c 'cat "$DB_PATH"' > "$TEMP_DIR/tutti.db"
 
-    # Copy uploads
     log_info "Backing up uploads..."
     mkdir -p "$TEMP_DIR/uploads"
-    docker compose exec -T backend sh -c "tar -cf - -C /app/uploads ." | tar -xf - -C "$TEMP_DIR/uploads" 2>/dev/null || {
-        # Fallback: copy directly from volume (requires root)
-        sudo cp -r "$UPLOADS_VOLUME"/* "$TEMP_DIR/uploads/" 2>/dev/null || true
-    }
+    docker compose exec -T backend sh -c 'tar -cf - -C "$UPLOAD_DIR" .' | tar -xf - -C "$TEMP_DIR/uploads"
 else
     log_info "Running in local mode..."
 
     # Default local paths
-    DB_PATH="${DB_PATH:-${PROJECT_DIR}/backend/data/tutti.db}"
-    UPLOADS_PATH="${UPLOADS_PATH:-${PROJECT_DIR}/backend/uploads}"
+    DB_PATH="${DB_PATH:-${PROJECT_DIR}/backend/data/harmonie.db}"
+    UPLOADS_PATH="${UPLOADS_PATH:-${UPLOAD_DIR:-${PROJECT_DIR}/backend/uploads}}"
 
     # Check if database exists
     if [ ! -f "$DB_PATH" ]; then
@@ -119,8 +109,14 @@ else
     log_info "Backing up uploads..."
     mkdir -p "$TEMP_DIR/uploads"
     if [ -d "$UPLOADS_PATH" ]; then
-        cp -r "$UPLOADS_PATH"/* "$TEMP_DIR/uploads/" 2>/dev/null || true
+        cp -r "$UPLOADS_PATH"/. "$TEMP_DIR/uploads/"
     fi
+fi
+
+# Een leeg of afgekapt bestand is geen database.
+if [ "$(head -c 15 "$TEMP_DIR/tutti.db")" != "SQLite format 3" ]; then
+    log_error "The copied file is not an SQLite database; no backup was made."
+    exit 1
 fi
 
 # Create backup metadata
@@ -159,4 +155,8 @@ fi
 
 echo ""
 echo "To restore this backup, run:"
-echo "  ./scripts/restore.sh ${BACKUP_DIR}/${BACKUP_NAME}.tar.gz"
+if [ "$DOCKER_MODE" = true ]; then
+    echo "  ./scripts/restore.sh ${BACKUP_DIR}/${BACKUP_NAME}.tar.gz --docker"
+else
+    echo "  ./scripts/restore.sh ${BACKUP_DIR}/${BACKUP_NAME}.tar.gz"
+fi

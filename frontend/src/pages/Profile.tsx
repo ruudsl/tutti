@@ -12,6 +12,7 @@ import NotificationPreferences from '../components/NotificationPreferences';
 import { CalendarSync } from '../components/CalendarSync';
 import { CustomFieldsSection } from '../components/CustomFields';
 import { MijnUitleningen } from '../components/MijnUitleningen';
+import { OfflineSectie } from './Settings/OfflineSectie';
 import { foutmelding } from '../utils/foutmelding';
 
 export default function Profile() {
@@ -285,7 +286,7 @@ export default function Profile() {
               ) : (
                 // MFA enabled
                 <div>
-                  <p className="mb-2" style={{ color: 'var(--success)' }}>
+                  <p className="mb-2" style={{ color: 'var(--success-letters)' }}>
                     {t('profile.mfa.disableTitle')}
                   </p>
                   <form onSubmit={handleDisableMfa}>
@@ -308,6 +309,11 @@ export default function Profile() {
           </div>
 
           {/* Notification Preferences */}
+          {/* Ook hier, en niet alleen bij Instellingen: daar komt alleen een beheerder. */}
+          <div className="mt-3">
+            <OfflineSectie />
+          </div>
+
           <div className="card mt-3">
             <div className="card-body">
               <NotificationPreferences />

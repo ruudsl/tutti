@@ -73,7 +73,7 @@ export function StripeKoppeling({ stripe }: { stripe: NonNullable<PaymentSetting
 
         {stripe.connected && (
           <>
-            <p style={{ color: 'var(--success)' }}>
+            <p style={{ color: 'var(--success-letters)' }}>
               {t('paymentSettings.stripe.actief', { account: stripe.accountId ?? '' })}
             </p>
             <div className="flex gap-2 mb-3">
@@ -83,7 +83,7 @@ export function StripeKoppeling({ stripe }: { stripe: NonNullable<PaymentSetting
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                 onClick={() => setBevestig(true)}
                 disabled={ontkoppel.isPending}
               >

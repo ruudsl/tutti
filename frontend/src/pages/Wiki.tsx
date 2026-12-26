@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -17,6 +17,8 @@ import {
   uploadWikiAttachment,
   getWikiAttachments,
   deleteWikiAttachment,
+  downloadWikiAttachment,
+  getWikiAttachmentBlob,
   WikiPage,
   CreateWikiPageData,
   UpdateWikiPageData,
@@ -612,6 +614,29 @@ function CreateEditWikiModal({
   );
 }
 
+/** Svg hoort hier niet bij: dat kan script bevatten en blijft een gewone download. */
+const VOORBEELDTYPEN = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+/** De afbeelding zelf; een gewone `src` naar de api stuurt het inlogtoken niet mee. */
+function BijlageVoorbeeld({ slug, bijlage }: { slug: string; bijlage: WikiAttachment }) {
+  const [adres, setAdres] = useState<string | null>(null);
+  const { data: inhoud } = useQuery({
+    queryKey: ['wiki-attachment-blob', slug, bijlage.id],
+    queryFn: () => getWikiAttachmentBlob(slug, bijlage.id),
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    if (!inhoud) return;
+    const url = URL.createObjectURL(new Blob([inhoud], { type: bijlage.mimeType }));
+    setAdres(url);
+    return () => URL.revokeObjectURL(url);
+  }, [inhoud, bijlage.mimeType]);
+
+  if (!adres) return <Icon name="fileText" className="w-10 h-10 opacity-50" />;
+  return <img src={adres} alt="" className="h-24 w-full object-cover" decoding="async" />;
+}
+
 function WikiAttachmentsSection({ slug, canEdit }: { slug: string; canEdit: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -653,7 +678,13 @@ function WikiAttachmentsSection({ slug, canEdit }: { slug: string; canEdit: bool
     }
   };
 
-  const isImage = (filename: string) => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(filename);
+  const handleDownload = async (bijlage: WikiAttachment) => {
+    try {
+      await downloadWikiAttachment(slug, bijlage);
+    } catch {
+      showError(t('wiki.errorDownloadAttachment'));
+    }
+  };
 
   if (attachments.length === 0 && !canEdit) return null;
 
@@ -686,30 +717,22 @@ function WikiAttachmentsSection({ slug, canEdit }: { slug: string; canEdit: bool
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {attachments.map((att: WikiAttachment) => (
             <div key={att.id} className="card bg-base-200 overflow-hidden">
-              {isImage(att.filename) ? (
-                <a href={att.url} target="_blank" rel="noopener noreferrer">
-                  <img
-                    src={att.url}
-                    alt={att.filename}
-                    className="h-24 w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </a>
-              ) : (
-                <div className="h-24 flex items-center justify-center bg-base-300">
+              <div className="h-24 flex items-center justify-center bg-base-300">
+                {VOORBEELDTYPEN.includes(att.mimeType) ? (
+                  <BijlageVoorbeeld slug={slug} bijlage={att} />
+                ) : (
                   <Icon name="fileText" className="w-10 h-10 opacity-50" />
-                </div>
-              )}
+                )}
+              </div>
               <div className="p-2">
-                <a
-                  href={att.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-medium truncate block link link-hover"
+                <button
+                  type="button"
+                  className="btn-link text-sm font-medium truncate block w-full text-left"
+                  title={att.originalFilename}
+                  onClick={() => void handleDownload(att)}
                 >
-                  {att.filename}
-                </a>
+                  {att.originalFilename}
+                </button>
                 <div className="flex justify-between items-center mt-1">
                   <span className="text-xs text-base-content/60">{(att.fileSize / 1024).toFixed(1)} KB</span>
                   {canEdit && (

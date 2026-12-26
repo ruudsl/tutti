@@ -57,7 +57,7 @@ export function RehearsalList({
                           <span
                             style={{
                               backgroundColor: 'var(--warning)',
-                              color: 'white',
+                              color: 'var(--op-warning)',
                               padding: '0.1rem 0.3rem',
                               borderRadius: 'var(--radius-sm)',
                               fontSize: '0.65rem',
@@ -143,7 +143,7 @@ export function RehearsalList({
                   <span style={{ fontSize: '0.75rem' }}>
                     <span
                       style={{
-                        color: 'var(--success)',
+                        color: 'var(--success-letters)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.15rem',
@@ -154,7 +154,7 @@ export function RehearsalList({
                     </span>{' '}
                     <span
                       style={{
-                        color: 'var(--danger)',
+                        color: 'var(--danger-letters)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.15rem',
@@ -203,7 +203,7 @@ export function RehearsalList({
                           <button
                             className="btn btn-outline btn-sm"
                             onClick={() => setDeletingRehearsalId(r.id)}
-                            style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem', color: 'var(--danger)' }}
+                            style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem', color: 'var(--danger-letters)' }}
                             aria-label={t('common.delete')}
                           >
                             <Icon name="trash" size={14} />

@@ -542,3 +542,16 @@ export const batchExportByTitle = async (title: string, arranger?: string): Prom
   link.remove();
   window.URL.revokeObjectURL(url);
 };
+
+/** De MusicXML van een titel. Een gewone link kan niet: die stuurt het token niet mee. */
+export const downloadMusicXml = async (titleId: string): Promise<void> => {
+  const response = await api.get(`/music-pieces/title-musicxml/${titleId}`, { responseType: 'blob' });
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', leesBestandsnaam(response.headers['content-disposition'], 'titel.musicxml'));
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};

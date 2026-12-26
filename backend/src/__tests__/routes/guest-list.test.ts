@@ -14,6 +14,7 @@ import { v4 as uuidv4 } from 'uuid';
 import '../setup';
 import db from '../../database/connection';
 import guestListRoutes from '../../routes/guest-list';
+import { setModuleEnabled } from '../../modules/service';
 import { errorHandler } from '../../middleware/errorHandler';
 import {
   createTestAssociation,
@@ -33,6 +34,7 @@ describe('gastenlijst', () => {
   let beheerderToken: string;
   let lidToken: string;
   let concertId: string;
+  let beheerderId: string;
 
   function maakConcert(associationId: string): string {
     const id = uuidv4();
@@ -67,6 +69,9 @@ describe('gastenlijst', () => {
     beheerderToken = omgeving.adminToken;
     lidToken = omgeving.memberToken;
     concertId = maakConcert(vereniging.id);
+    beheerderId = omgeving.adminUser.id;
+    // De kaartverkoop staat standaard uit, en de gastenlijst hoort daarbij.
+    setModuleEnabled(vereniging.id, 'ticketing', true, beheerderId);
   });
 
   const alsBeheerder = (methode: 'get' | 'post' | 'put' | 'delete', pad: string) =>
@@ -385,6 +390,17 @@ describe('gastenlijst', () => {
     });
   });
 
+  it('bestaat niet als de vereniging de kaartverkoop uit heeft staan', async () => {
+    const gast = maakGast();
+    expect((await alsBeheerder('get', `/concerts/${concertId}/guest-list`)).status).toBe(200);
+
+    setModuleEnabled(vereniging.id, 'ticketing', false, beheerderId);
+
+    expect((await alsBeheerder('get', `/concerts/${concertId}/guest-list`)).status).toBe(404);
+    expect((await alsBeheerder('delete', `/guest-list/${gast}`)).status).toBe(404);
+    expect(db.prepare('SELECT id FROM guest_list WHERE id = ?').get(gast)).toBeTruthy();
+  });
+
   describe('scheiding tussen verenigingen', () => {
     it('laat een beheerder van een andere vereniging de gasten niet zien', async () => {
       maakGast({ name: 'Jan Jansen', email: 'jan@test.nl' });
@@ -394,6 +410,8 @@ describe('gastenlijst', () => {
         email: `beheer-${uuidv4()}@test.nl`,
         role: 'admin',
       });
+
+      setModuleEnabled(andere.id, 'ticketing', true, andereBeheerder.id);
 
       const antwoord = await request(app)
         .get(`/api/concerts/${concertId}/guest-list`)

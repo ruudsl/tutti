@@ -12,6 +12,7 @@ import path from 'path';
 import fs from 'fs';
 import type { Rij } from '../database/rijen';
 import { validate } from '../middleware/validate';
+import { opnameMap, uploadMap } from '../utils/opslagmappen';
 import { id, langeTekst, tekst, verzoek, vlag } from '../utils/velden';
 
 const router = Router();
@@ -19,7 +20,7 @@ const router = Router();
 // Configure multer for audio uploads
 const audioStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = path.join(process.cwd(), 'uploads', 'recordings');
+    const uploadDir = opnameMap();
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
@@ -59,15 +60,15 @@ function controleerKoppeling(
 
 /**
  * file_path staat in de database en wordt bij het uploaden zelf gezet, maar
- * zowel /stream als DELETE plakken hem met path.join achter process.cwd().
+ * zowel /stream als DELETE plakken hem achter de uploadmap.
  * Een pad met '..' erin wijst dan buiten de uploadmap: bij het streamen is
  * dat een leesvenster op de hele server, bij het verwijderen een sloopkogel.
  * Vandaar een expliciete controle dat het resultaat binnen uploads/ blijft.
  */
 function veiligBestandspad(filePath: string | null | undefined): string | null {
   if (!filePath) return null;
-  const wortel = path.resolve(process.cwd(), 'uploads');
-  const volledig = path.resolve(path.join(process.cwd(), filePath));
+  const wortel = path.resolve(uploadMap());
+  const volledig = path.resolve(wortel, filePath.replace(/^\/?uploads\//, ''));
   if (volledig !== wortel && !volledig.startsWith(wortel + path.sep)) return null;
   return volledig;
 }
@@ -303,7 +304,7 @@ router.post(
       );
       eisBruikbaar('instrument', sectionInstrumentId, req.user!.associationId);
 
-      await bewaakOpslagNaUpload(req, path.join(process.cwd(), 'uploads', 'recordings'));
+      await bewaakOpslagNaUpload(req, opnameMap());
     } catch (fout) {
       try {
         fs.unlinkSync(req.file.path);

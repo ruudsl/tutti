@@ -1,4 +1,4 @@
-# PWA Implementatieplan - Harmonie Muziek App
+# PWA Implementatieplan - Tutti
 
 > **Status:** fase 1 tot en met 4 en het grootste deel van fase 5 zijn gebouwd; de tabellen onderaan zeggen per onderdeel
 > hoe het ervoor staat. De codevoorbeelden zijn het oorspronkelijke ontwerp. Wat er echt draait staat in
@@ -28,7 +28,7 @@ Locatie: `frontend/public/manifest.webmanifest`
 
 ```json
 {
-  "name": "Harmonie Muziek App",
+  "name": "Tutti",
   "short_name": "Harmonie",
   "description": "Muziekvereniging beheer applicatie",
   "start_url": "/",

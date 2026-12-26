@@ -1020,12 +1020,12 @@ router.post(
 
       // Send test email to the admin's own email
       const user = db.prepare('SELECT email FROM users WHERE id = ?').get(req.user!.id) as Pick<Rij<'users'>, 'email'>;
-      const fromAddress = association.smtp_from || `"Harmonie App" <${association.smtp_user}>`;
+      const fromAddress = association.smtp_from || `"Tutti" <${association.smtp_user}>`;
 
       await testTransporter.sendMail({
         from: fromAddress,
         to: user.email,
-        subject: 'Harmonie App - SMTP Test',
+        subject: 'Tutti - SMTP Test',
         text: 'Dit is een testbericht. Als je dit ontvangt, werkt de SMTP-configuratie correct!',
         html: '<p>Dit is een <strong>testbericht</strong>.</p><p>Als je dit ontvangt, werkt de SMTP-configuratie correct!</p>',
       });

@@ -23,7 +23,7 @@
 }
 
 .unsaved-indicator {
-  color: var(--warning);
+  color: var(--warning-letters);
   font-size: 0.875rem;
   font-style: italic;
 }
@@ -53,7 +53,7 @@
   gap: 1rem;
   padding: 0.75rem 1rem;
   background: var(--surface);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 8px;
   margin-bottom: 1rem;
   align-items: center;
@@ -82,7 +82,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--background);
   cursor: pointer;
@@ -97,7 +97,7 @@
 .tool-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 .tool-icon {
@@ -122,7 +122,7 @@
 .editor-sidebar {
   width: 240px;
   background: var(--surface);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem;
   overflow-y: auto;
@@ -216,7 +216,7 @@ button.section-item {
 }
 
 .btn-icon:hover {
-  background: var(--border-color);
+  background: var(--border);
 }
 
 /* Canvas area */
@@ -224,7 +224,7 @@ button.section-item {
   flex: 1;
   overflow: auto;
   background: var(--surface);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 8px;
   min-height: 400px;
 }
@@ -233,7 +233,7 @@ button.section-item {
 .properties-section {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
 }
 
 .properties-section:last-child {
@@ -263,7 +263,7 @@ button.section-item {
   width: 100%;
   padding: 0.375rem 0.5rem;
   font-size: 0.875rem;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--background);
 }
@@ -276,7 +276,7 @@ button.section-item {
   width: 40px;
   height: 32px;
   padding: 2px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
 }
@@ -381,5 +381,5 @@ button.section-item {
 }
 
 .dark .preset-color {
-  border-color: var(--border-color);
+  border-color: var(--border);
 }

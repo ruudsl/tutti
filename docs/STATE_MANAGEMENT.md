@@ -1,6 +1,6 @@
 # State Management with React Query
 
-This document describes the state management patterns used in the Harmonie Muziek application, primarily powered by TanStack Query (React Query).
+This document describes the state management patterns used in the Tutti application, primarily powered by TanStack Query (React Query).
 
 ## Overview
 

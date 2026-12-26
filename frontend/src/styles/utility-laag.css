@@ -814,16 +814,16 @@
   color: var(--secondary);
 }
 .text-info {
-  color: var(--info);
+  color: var(--info-letters);
 }
 .text-error {
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 .text-red-600 {
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 .text-red-500 {
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 
 /* Achtergronden. bg-base-100 en bg-base-200 komen uit daisyUI en bedoelen
@@ -842,6 +842,9 @@
 }
 .bg-blue-600 {
   background-color: var(--primary);
+}
+.bg-blue-600.text-white {
+  color: var(--op-primary);
 }
 .bg-success {
   background-color: var(--success-light);
@@ -986,12 +989,12 @@
 }
 .btn-error {
   background-color: var(--danger);
-  color: white;
+  color: var(--op-danger);
   border-color: var(--danger);
 }
 .btn-warning {
   background-color: var(--warning);
-  color: white;
+  color: var(--op-warning);
   border-color: var(--warning);
 }
 .btn-link {
@@ -1167,7 +1170,7 @@
 }
 .alert-error {
   background-color: var(--danger-light);
-  color: var(--danger);
+  color: var(--danger-letters);
   border: 1px solid var(--danger);
 }
 

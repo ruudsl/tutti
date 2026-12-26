@@ -29,7 +29,7 @@ View the task at:
 ${data.taskUrl}
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const html = `
@@ -60,7 +60,7 @@ The Harmonie Team
     <p>Or copy this link into your browser:<br>
     <a href="${data.taskUrl}">${data.taskUrl}</a></p>
     <div class="footer">
-      <p>Best regards,<br>The Harmonie Team</p>
+      <p>Best regards,<br>The Tutti team</p>
     </div>
   </div>
 </body>

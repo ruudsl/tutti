@@ -171,9 +171,9 @@ export default function SocialLoginButtons({
           gap: '1rem',
         }}
       >
-        <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-color)' }} />
+        <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border)' }} />
         <span style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('socialLogin.orContinueWith')}</span>
-        <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-color)' }} />
+        <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border)' }} />
       </div>
 
       <div style={{ display: 'flex', gap: '0.75rem', flexDirection: 'column' }}>
@@ -190,8 +190,8 @@ export default function SocialLoginButtons({
               gap: '0.75rem',
               padding: '0.75rem 1rem',
               backgroundColor: '#fff',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--border-radius)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-sm)',
               cursor: disabled || loadingProvider ? 'not-allowed' : 'pointer',
               opacity: disabled || (loadingProvider && loadingProvider !== 'google') ? 0.6 : 1,
               transition: 'background-color 0.2s, box-shadow 0.2s',
@@ -250,7 +250,7 @@ export default function SocialLoginButtons({
               padding: '0.75rem 1rem',
               backgroundColor: '#1877f2',
               border: 'none',
-              borderRadius: 'var(--border-radius)',
+              borderRadius: 'var(--radius-sm)',
               cursor: disabled || loadingProvider ? 'not-allowed' : 'pointer',
               opacity: disabled || (loadingProvider && loadingProvider !== 'facebook') ? 0.6 : 1,
               transition: 'background-color 0.2s',

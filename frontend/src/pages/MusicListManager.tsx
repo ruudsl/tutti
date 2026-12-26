@@ -379,7 +379,7 @@ export default function MusicListManager() {
                   padding: '0.75rem 1rem',
                   cursor: 'pointer',
                   background: selectedOrchestra === orch.id ? 'var(--primary)' : undefined,
-                  color: selectedOrchestra === orch.id ? 'white' : undefined,
+                  color: selectedOrchestra === orch.id ? 'var(--op-primary)' : undefined,
                   borderBottom: '1px solid var(--border)',
                 }}
               >

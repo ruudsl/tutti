@@ -168,7 +168,7 @@ export function PracticeTimer({ musicPieceName, onSessionEnd, compact = false }:
               fontSize: '1.25rem',
               fontWeight: 'bold',
               fontFamily: 'monospace',
-              color: isGoalReached ? 'var(--success)' : 'var(--text)',
+              color: isGoalReached ? 'var(--success-letters)' : 'var(--text)',
             }}
           >
             {formatTime(elapsedSeconds)}
@@ -243,7 +243,7 @@ export function PracticeTimer({ musicPieceName, onSessionEnd, compact = false }:
                 fontSize: '3.5rem',
                 fontWeight: 'bold',
                 fontFamily: 'monospace',
-                color: isGoalReached ? 'var(--success)' : isRunning ? 'var(--primary)' : 'var(--text)',
+                color: isGoalReached ? 'var(--success-letters)' : isRunning ? 'var(--primary)' : 'var(--text)',
                 lineHeight: 1,
               }}
             >
@@ -262,7 +262,7 @@ export function PracticeTimer({ musicPieceName, onSessionEnd, compact = false }:
               <div
                 style={{
                   marginTop: '0.5rem',
-                  color: 'var(--success)',
+                  color: 'var(--success-letters)',
                   fontWeight: 500,
                 }}
               >

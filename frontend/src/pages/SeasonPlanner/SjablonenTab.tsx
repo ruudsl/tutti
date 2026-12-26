@@ -66,7 +66,7 @@ export function SjablonenTab({
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => onVerwijder(template.id)}
-                        style={{ color: 'var(--danger)' }}
+                        style={{ color: 'var(--danger-letters)' }}
                       >
                         <Icon name="trash" size={14} />
                       </button>

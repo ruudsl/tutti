@@ -474,7 +474,8 @@
     "backToOverview": "Back to overview",
     "viewMusic": "View music",
     "piecesForYou": "pieces for you",
-    "titlesForYou": "titles for you",
+    "titlesForYou_one": "{{count}} title for you",
+    "titlesForYou_other": "{{count}} titles for you",
     "noLists": "No music lists available",
     "noListsDescription": "You haven't been added to an orchestra with music lists yet, or no music pieces have been added for your instruments.",
     "noPieces": "No music pieces available for your instruments on this list.",
@@ -1361,6 +1362,21 @@
       "parts": "Parts"
     },
     "uitleg": "Standard genres apply to all associations. If one doesn't fit, hide it and create your own genre."
+  },
+  "pdfViewer": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "previous": "Previous",
+    "next": "Next",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset zoom",
+    "darkMode": "Dark sheet music",
+    "lightMode": "Light sheet music",
+    "draw": "Draw on sheet music",
+    "stopDrawing": "Stop drawing",
+    "loadError": "The sheet music could not be loaded",
+    "loading": "Loading sheet music..."
   },
   "pdfTools": {
     "title": "PDF Tools",
@@ -2947,7 +2963,7 @@
       "questions": "Questions? Contact us at the venue.",
       "greeting": "Dear",
       "regards": "Best regards",
-      "team": "The Harmonie Team",
+      "team": "The Tutti team",
       "date": "Date",
       "location": "Location",
       "ticketType": "Ticket Type",
@@ -3471,7 +3487,7 @@
     "update_description": "A new version of the app is available. Refresh to get the latest improvements.",
     "update_now": "Update now",
     "later": "Later",
-    "install_title": "Install Harmonie",
+    "install_title": "Install Tutti",
     "install_description": "Add this app to your home screen for quick access and a better experience.",
     "install": "Install",
     "not_now": "Not now",
@@ -3730,7 +3746,7 @@
     "tabPendingLinks": "Pending links",
     "tabInactive": "Inactive members",
     "newMemberTitle": "Onboard new member",
-    "newMemberDescription": "Add a new member to the association. The member will be automatically created in Harmonie and optionally in Microsoft 365.",
+    "newMemberDescription": "Add a new member to the association. The member will be automatically created in Tutti and optionally in Microsoft 365.",
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email address",
@@ -3761,7 +3777,7 @@
     "copied": "Copied!",
     "passwordCopied": "Password copied to clipboard",
     "statusTitle": "Status",
-    "harmonieCreated": "Harmonie account created",
+    "harmonieCreated": "Tutti account created",
     "m365Created": "Microsoft 365 account created",
     "m365Error": "Microsoft 365 error",
     "spondPending": "Waiting for Spond link (will be automatically linked on next sync)",
@@ -5420,6 +5436,7 @@
     "attachmentUploaded": "Attachment uploaded",
     "attachmentDeleted": "Attachment deleted",
     "errorUploadAttachment": "Error uploading attachment",
+    "errorDownloadAttachment": "The attachment could not be downloaded",
     "errorDeleteAttachment": "Error deleting attachment",
     "confirmDeleteAttachment": "Are you sure you want to delete this attachment?",
     "attachmentHint": "Tip: Use ![name](url) to embed images in your text",
@@ -5948,7 +5965,6 @@
     "noRequests": "No replacement requests found. Create a request when you need substitute musicians.",
     "eventType": "Event type",
     "selectEvent": "Select event",
-    "rehearsalId": "Rehearsal ID",
     "selectInstrument": "Select instrument",
     "deadline": "Deadline",
     "filled": "filled",
@@ -6249,7 +6265,8 @@
     "manage": "Manage offline storage",
     "totalSize": "Total size",
     "noItems": "No items in offline storage",
-    "noItemsHint": "Open sheet music and it is kept offline automatically.",
+    "noItemsHint": "Choose a list in My music and save it for offline use.",
+    "unnamed": "Sheet music without a title",
     "clearAll": "Clear all",
     "deleted": "Items removed from offline storage",
     "cleared": "Offline storage cleared"
@@ -6568,5 +6585,16 @@
       "tekst": "Tutti sends nothing right now: no welcome e-mail, no \"Forgot password\" link, no reminders.",
       "instellen": "Set up e-mail"
     }
+  },
+  "kleuren": {
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink",
+    "gray": "Gray"
   }
 }

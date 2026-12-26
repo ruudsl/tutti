@@ -233,10 +233,13 @@ describe('downloaden', () => {
     expect(downloads[0].naam).toBe('concert-poster-Nieuwjaar.png');
     expect(downloads[0].bron).toContain('data:image/png');
 
-    // Wat er gefotografeerd is, is een kopie van de poster op ware grootte.
-    const gefotografeerd = tekenPlaat.mock.calls[0][0] as HTMLElement;
-    expect(gefotografeerd.style.width).toBe('600px');
-    expect(gefotografeerd.style.height).toBe('800px');
+    // Een kopie op de maat van het voorbeeld, zonder vergroting: die knipte de
+    // poster af tot een kwart. De scherpte komt van html2canvas zelf.
+    const [gefotografeerd, opties] = tekenPlaat.mock.calls[0] as [HTMLElement, { scale: number }];
+    expect(gefotografeerd.style.width).toBe('300px');
+    expect(gefotografeerd.style.height).toBe('400px');
+    expect(gefotografeerd.style.transform).toBe('none');
+    expect(opties.scale).toBe(8);
     expect(gefotografeerd).toHaveClass('poster-preview');
 
     expect(gedownload).toHaveBeenCalledWith('png', expect.objectContaining({ title: 'Nieuwjaar' }));
@@ -251,18 +254,25 @@ describe('downloaden', () => {
     expect(downloads[0].naam).toBe('concert-poster-poster.png');
   });
 
-  it('levert bij de pdf-knop nog steeds een png', async () => {
-    // Vastgelegd, niet goedgekeurd. De knop heet PDF, maar wat eruit komt is
-    // een png met een png-naam; dat staat zo in de bron ("simplified
-    // implementation") en een echte pdf vraagt om een bibliotheek die er niet
-    // is. De aanroeper krijgt wel 'pdf' te horen, dus wie daar een melding op
-    // baseert, meldt iets wat niet klopt.
+  it('levert bij de pdf-knop een echte pdf met de poster erin', async () => {
+    tekenPlaat.mockResolvedValue({
+      width: 2400,
+      height: 3200,
+      toDataURL: (soort: string) => `data:${soort};base64,/9j/`,
+    });
+    let bestand: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      bestand = blob;
+      return 'blob:poster';
+    });
+    URL.revokeObjectURL = vi.fn();
     const { gebruiker, gedownload } = toon();
 
     await gebruiker.click(screen.getByRole('button', { name: 'PDF' }));
 
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0].naam).toMatch(/\.png$/);
+    expect(downloads[0]).toEqual({ naam: 'concert-poster-poster.pdf', bron: 'blob:poster' });
+    expect(bestand?.type).toBe('application/pdf');
     expect(gedownload).toHaveBeenCalledWith('pdf', expect.anything());
   });
 

@@ -7,13 +7,14 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useSettings } from '../hooks/useSettings';
 import type { ThemeSettings } from '../types';
 import { foutmelding } from '../utils/foutmelding';
+import { lettersOpHex } from '../utils/letterkleur';
 
 const DEFAULT_THEME: ThemeSettings = {
   primaryColor: '#2563eb',
   primaryDarkColor: '#1d4ed8',
   secondaryColor: '#64748b',
   successColor: '#22c55e',
-  dangerColor: '#ef4444',
+  dangerColor: '#dc2626',
   warningColor: '#f59e0b',
   backgroundColor: '#f8fafc',
   surfaceColor: '#ffffff',
@@ -338,13 +339,14 @@ function ThemePreview({ theme }: { theme: ThemeSettings }) {
     marginBottom: '0.75rem',
   };
 
+  // Dezelfde letterkleur als de echte knoppen krijgen; zie useTheme.
+  const vlak = (kleur: string) => ({ backgroundColor: kleur, color: lettersOpHex(kleur) });
   const btnStyle: React.CSSProperties = {
     display: 'inline-block',
     padding: '0.4rem 0.8rem',
     fontSize: '0.8rem',
     fontWeight: 500,
-    color: 'white',
-    backgroundColor: theme.primaryColor || '#2563eb',
+    ...vlak(theme.primaryColor || '#2563eb'),
     border: 'none',
     borderRadius: `${Math.max(0, (theme.borderRadius ?? 0.5) * 0.5)}rem`,
     cursor: 'default',
@@ -371,16 +373,10 @@ function ThemePreview({ theme }: { theme: ThemeSettings }) {
         </div>
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <span style={{ ...btnStyle, backgroundColor: theme.successColor || '#22c55e', fontSize: '0.7rem' }}>
-          Success
-        </span>
-        <span style={{ ...btnStyle, backgroundColor: theme.dangerColor || '#ef4444', fontSize: '0.7rem' }}>Danger</span>
-        <span style={{ ...btnStyle, backgroundColor: theme.warningColor || '#f59e0b', fontSize: '0.7rem' }}>
-          Warning
-        </span>
-        <span style={{ ...btnStyle, backgroundColor: theme.secondaryColor || '#64748b', fontSize: '0.7rem' }}>
-          Secondary
-        </span>
+        <span style={{ ...btnStyle, ...vlak(theme.successColor || '#22c55e'), fontSize: '0.7rem' }}>Success</span>
+        <span style={{ ...btnStyle, ...vlak(theme.dangerColor || '#dc2626'), fontSize: '0.7rem' }}>Danger</span>
+        <span style={{ ...btnStyle, ...vlak(theme.warningColor || '#f59e0b'), fontSize: '0.7rem' }}>Warning</span>
+        <span style={{ ...btnStyle, ...vlak(theme.secondaryColor || '#64748b'), fontSize: '0.7rem' }}>Secondary</span>
       </div>
     </div>
   );

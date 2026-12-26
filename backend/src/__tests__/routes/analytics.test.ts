@@ -245,3 +245,35 @@ describe('Verwachte opkomst', () => {
     );
   });
 });
+
+describe('Alleen repetities die zijn geweest', () => {
+  // Een aanmelding voor een repetitie die nog komt, telde mee als opkomst. De
+  // grafiek liep daardoor door tot in de toekomst.
+  it('telt komende repetities nergens mee', async () => {
+    const speler = createTestUser(associationId, { email: `toekomst-${uuidv4()}@test.nl` });
+    addInstrumentToUser(speler.id, createTestInstrument({ name: `Hoorn-${uuidv4().slice(0, 8)}` }).id);
+    [40, 47, 54].forEach((dagen) => maakAanwezigheid(maakRepetitie(overDagen(dagen)), speler.id, 'declined'));
+
+    const overzicht = await alsAdmin('/attendance/overview');
+    expect(overzicht.body).toMatchObject({ totalRehearsals: 0, declinedCount: 0, trend: 0 });
+    for (const pad of ['trends', 'by-section', 'by-member', 'at-risk', 'by-day-of-week', 'leaderboard']) {
+      const res = await alsAdmin(`/attendance/${pad}`);
+      expect(res.status, pad).toBe(200);
+      expect(JSON.stringify(res.body), pad).not.toMatch(
+        /"(declinedCount|declined|responseCount|totalRehearsals)":[1-9]/,
+      );
+      expect(
+        res.body.filter((rij: { userId?: string }) => rij.userId === speler.id),
+        pad,
+      ).toEqual([]);
+      if (pad === 'trends') expect(res.body).toEqual([]);
+    }
+  });
+
+  it('vergelijkt niet met een maand zonder reacties', async () => {
+    maakAanwezigheid(maakRepetitie(overDagen(0)), adminId, 'accepted');
+
+    const { body } = await alsAdmin('/attendance/overview');
+    expect(body).toMatchObject({ currentMonthRate: 100, previousMonthRate: 0, trend: 0 });
+  });
+});

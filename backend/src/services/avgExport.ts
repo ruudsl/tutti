@@ -27,7 +27,8 @@ import fs from 'fs';
 import path from 'path';
 import db from '../database/connection';
 import { bestandInMap } from '../utils/bestandInMap';
-import { opnameMap, profielfotoMap } from './avgWissen';
+import { profielfotoMap } from './avgWissen';
+import { opnameMap } from '../utils/opslagmappen';
 
 /** Waarom een kolom niet meegaat. */
 export const WEGLAATREDENEN = {

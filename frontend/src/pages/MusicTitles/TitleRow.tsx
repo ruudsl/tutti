@@ -83,7 +83,7 @@ export function TitleRow({ title, isExpanded, onToggle, onEdit }: TitleRowProps)
               className="expanded-content"
               style={{
                 padding: '1rem',
-                backgroundColor: 'var(--bg-secondary)',
+                backgroundColor: 'var(--surface-hover)',
                 borderRadius: '4px',
                 margin: '0.5rem 0',
               }}

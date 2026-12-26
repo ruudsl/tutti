@@ -71,8 +71,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/multi-association', multiAssociationRoutes);
 app.use(errorHandler);
 
-const opnameMap = path.join(process.cwd(), 'uploads', 'recordings');
-const wikiMap = path.join(process.cwd(), 'uploads', 'wiki');
+const opnameMap = path.join(tijdelijk.uploads, 'recordings');
+const wikiMap = path.join(tijdelijk.uploads, 'wiki');
 
 /** Een pdf van precies `bytes` bytes, met een echte pdf-kop. */
 function pdf(bytes: number): Buffer {

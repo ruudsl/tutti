@@ -5,7 +5,6 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst, CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { BackgroundSyncPlugin } from 'workbox-background-sync';
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -98,37 +97,6 @@ registerRoute(
       }),
     ],
     networkTimeoutSeconds: 5, // Faster fallback to cache when network is slow
-  }),
-);
-
-// Background sync for POST/PUT/DELETE API requests when offline
-registerRoute(
-  ({ request, url }) => {
-    // Match mutating requests to API endpoints
-    return (
-      ['POST', 'PUT', 'DELETE', 'PATCH'].includes(request.method) &&
-      url.pathname.startsWith('/api/') &&
-      !url.pathname.startsWith('/api/auth')
-    );
-  },
-  new NetworkFirst({
-    cacheName: 'api-mutations-cache',
-    plugins: [
-      new BackgroundSyncPlugin('api-mutations-queue', {
-        maxRetentionTime: 24 * 60, // 24 hours in minutes
-        onSync: async ({ queue: _queue }) => {
-          // Notify the app when sync happens
-          const clients = await self.clients.matchAll({ type: 'window' });
-          for (const client of clients) {
-            client.postMessage({
-              type: 'BACKGROUND_SYNC_COMPLETE',
-              queueName: 'api-mutations-queue',
-            });
-          }
-        },
-      }),
-    ],
-    networkTimeoutSeconds: 10,
   }),
 );
 
@@ -333,15 +301,15 @@ self.addEventListener('push', (event: PushEvent) => {
     payload = event.data.json() as PushData;
   } catch {
     payload = {
-      title: 'Harmonie',
+      title: 'Tutti',
       body: event.data.text(),
     };
   }
 
-  const title = payload.title || 'Harmonie';
+  const title = payload.title || 'Tutti';
   const options: ExtendedNotificationOptions = {
     body: payload.body || '',
-    icon: payload.icon || '/icons/icon-192x192.png',
+    icon: payload.icon || '/icons/apple-touch-icon.png',
     badge: payload.badge || '/icons/badge-72x72.png',
     tag: payload.tag || 'harmonie-notification',
     data: payload.data || {},

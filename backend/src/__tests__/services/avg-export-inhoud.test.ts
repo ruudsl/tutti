@@ -253,9 +253,9 @@ describe('bestanden in het zip-bestand', () => {
     voegRijToe('audio_recordings', { recorded_by: lid.id, file_path: '/uploads/recordings/eigen.webm' }, context);
     voegRijToe('audio_recordings', { recorded_by: lid.id, file_path: '../../geheim.txt' }, context);
     voegRijToe('audio_recordings', { recorded_by: lid.id, file_path: '/uploads/recordings/weg.webm' }, context);
-    const werkmap = vi.spyOn(process, 'cwd').mockReturnValue(map);
+    vi.stubEnv('UPLOAD_DIR', path.join(map, 'uploads'));
     const namen = bestandenVanLid(lid.id).map((b) => b.naam);
-    werkmap.mockRestore();
+    vi.unstubAllEnvs();
     fs.rmSync(map, { recursive: true, force: true });
     expect(namen).toEqual(['recordings/eigen.webm']);
   });

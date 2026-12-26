@@ -92,26 +92,11 @@ De Docker-image bevat geen `sqlite3`. Kopieer het bestand eruit en gebruik
 Deze grenzen staan vast in de code. `MAX_FILE_SIZE` (standaard 50 MB) geldt
 alleen voor bestanden die je uit OneDrive of Google Drive haalt.
 
-**Foutcode 413 al bij bestanden boven 1 MB?** In de opstelling zonder Traefik
-(`docker-compose.yml` alleen, adres `http://localhost:5173`) loopt alles via
-nginx, en dat staat standaard niet meer dan 1 MB toe. Verhoog de grens met een
-eigen bestand `uploadgrens.conf`:
-
-```nginx
-client_max_body_size 500m;
-```
-
-en een `docker-compose.override.yml`:
-
-```yaml
-services:
-  frontend:
-    volumes:
-      - ./uploadgrens.conf:/etc/nginx/conf.d/uploadgrens.conf:ro
-```
-
-Met `docker-compose.prod.yml` gaan uploads rechtstreeks van Traefik naar de
-backend en speelt dit niet.
+**Foutcode 413 al bij bestanden boven 1 MB?** Dan draai je een image van versie
+1.19.0 of ouder; de nginx daarin liet niet meer door. Haal de nieuwe images op
+met `docker compose pull` en start opnieuw met `docker compose up -d`. Staat er
+een andere proxy vóór Tutti, verhoog dan daar de grens (bij nginx:
+`client_max_body_size 500m;`).
 
 **"Opslaglimiet bereikt"?** Dan is de opslaggrens van de vereniging vol
 (`STORAGE_QUOTA_BYTES`, of een eigen grens die een superbeheerder heeft gezet).

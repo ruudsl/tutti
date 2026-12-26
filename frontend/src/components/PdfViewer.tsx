@@ -1,3 +1,4 @@
+import { kleurnaam } from '../utils/kleurnaam';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
 import { loadPdfjs } from '../lib/pdfjs';
@@ -60,11 +61,27 @@ interface PageCache {
   /** De eigen maat van de pagina, en die van het vak waarvoor hij is getekend. */
   pagina: { width: number; height: number };
   vak: Vak;
+  dichtheid: number;
 }
 
 interface Vak {
   breedte: number;
   hoogte: number;
+}
+
+/**
+ * Meer beeldpunten dan dit krijgt een pagina niet. Een iPhone weigert een doek
+ * boven de 16 miljoen, en er blijven een paar pagina's in het geheugen staan.
+ */
+const MAX_BEELDPUNTEN = 8_000_000;
+
+/**
+ * Hoeveel beeldpunten er per CSS-pixel getekend worden. Zonder dit rekt een
+ * telefoon of tablet de pagina twee tot drie keer op en worden de noten wazig.
+ */
+function tekendichtheid(breedte: number, hoogte: number): number {
+  const passend = Math.sqrt(MAX_BEELDPUNTEN / (breedte * hoogte));
+  return Math.max(1, Math.min(window.devicePixelRatio || 1, passend));
 }
 
 /** Ruimte rond de pagina, in pixels. Staat hier omdat de maat van de pagina er ook van afhangt. */
@@ -312,7 +329,7 @@ export function PdfViewer({
         setLoading(false);
       } catch (err) {
         if (cancelled) return;
-        setError('Could not load PDF');
+        setError('pdfViewer.loadError');
         setLoading(false);
       }
     };
@@ -349,12 +366,18 @@ export function PdfViewer({
         });
       };
 
+      const dichtheidVan = (pagina: { width: number; height: number }) => {
+        const schaal = pasSchaal(pagina, vak, fitMode) * effectiveZoom;
+        return tekendichtheid(pagina.width * schaal, pagina.height * schaal);
+      };
+
       // Use cached canvas if available and zoom and size match
       if (
         cached &&
         cached.scale === effectiveZoom &&
         cached.vak.breedte === vak.breedte &&
-        cached.vak.hoogte === vak.hoogte
+        cached.vak.hoogte === vak.hoogte &&
+        cached.dichtheid === dichtheidVan(cached.pagina)
       ) {
         const ctx = canvasRef.current.getContext('2d');
         if (ctx) {
@@ -379,7 +402,8 @@ export function PdfViewer({
         const viewport = page.getViewport({ scale: 1 });
         const scale = pasSchaal(viewport, vak, fitMode) * effectiveZoom;
 
-        const scaledViewport = page.getViewport({ scale });
+        const dichtheid = dichtheidVan(viewport);
+        const scaledViewport = page.getViewport({ scale: scale * dichtheid });
 
         // Set canvas dimensions
         canvas.width = scaledViewport.width;
@@ -408,6 +432,7 @@ export function PdfViewer({
             scale: effectiveZoom,
             pagina: { width: viewport.width, height: viewport.height },
             vak,
+            dichtheid,
           });
         }
 
@@ -739,7 +764,7 @@ export function PdfViewer({
     return (
       <div className={`pdf-viewer pdf-viewer-loading ${className}`} style={styles.container}>
         <div className="spinner" style={styles.spinner}></div>
-        <p style={styles.loadingText}>Loading PDF...</p>
+        <p style={styles.loadingText}>{t('pdfViewer.loading')}</p>
       </div>
     );
   }
@@ -747,7 +772,7 @@ export function PdfViewer({
   if (error) {
     return (
       <div className={`pdf-viewer pdf-viewer-error ${className}`} style={styles.container}>
-        <p style={styles.errorText}>{error}</p>
+        <p style={styles.errorText}>{t(error)}</p>
       </div>
     );
   }
@@ -788,6 +813,8 @@ export function PdfViewer({
               ref={canvasRef}
               style={{
                 ...styles.canvas,
+                // Het doek heeft meer beeldpunten dan CSS-pixels; de hoogte volgt uit de verhouding.
+                width: canvasDimensions.width || undefined,
                 // When zoomed, remove size constraints so canvas can be larger than container
                 ...(isZoomed ? { maxWidth: 'none', maxHeight: 'none', flexShrink: 0 } : {}),
                 ...getTransformStyle,
@@ -843,7 +870,8 @@ export function PdfViewer({
               ...styles.navButton,
               opacity: currentPage <= 1 ? 0.3 : 1,
             }}
-            aria-label="Previous page"
+            aria-label={t('pdfViewer.previousPage')}
+            title={t('pdfViewer.previousPage')}
           >
             &#8249;
           </button>
@@ -851,16 +879,31 @@ export function PdfViewer({
           <div style={styles.zoomControls}>
             {enableZoom && (
               <>
-                <button onClick={handleZoomOut} style={styles.zoomButton} aria-label="Zoom out">
+                <button
+                  onClick={handleZoomOut}
+                  style={styles.zoomButton}
+                  aria-label={t('pdfViewer.zoomOut')}
+                  title={t('pdfViewer.zoomOut')}
+                >
                   -
                 </button>
                 <span style={styles.zoomLevel}>{Math.round(zoom * 100)}%</span>
-                <button onClick={handleZoomIn} style={styles.zoomButton} aria-label="Zoom in">
+                <button
+                  onClick={handleZoomIn}
+                  style={styles.zoomButton}
+                  aria-label={t('pdfViewer.zoomIn')}
+                  title={t('pdfViewer.zoomIn')}
+                >
                   +
                 </button>
                 {isZoomed && (
-                  <button onClick={handleZoomReset} style={styles.zoomButton} aria-label="Reset zoom">
-                    Reset
+                  <button
+                    onClick={handleZoomReset}
+                    style={styles.zoomButton}
+                    aria-label={t('pdfViewer.zoomReset')}
+                    title={t('pdfViewer.zoomReset')}
+                  >
+                    <Icon name="undo" size={16} />
                   </button>
                 )}
               </>
@@ -872,9 +915,10 @@ export function PdfViewer({
                 ...styles.zoomButton,
                 marginLeft: '0.5rem',
                 backgroundColor: isDarkModeActive ? '#fbbf24' : '#374151',
+                color: isDarkModeActive ? '#1f2937' : 'white',
               }}
-              aria-label={isDarkModeActive ? 'Light mode' : 'Dark mode'}
-              title={isDarkModeActive ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDarkModeActive ? t('pdfViewer.lightMode') : t('pdfViewer.darkMode')}
+              title={isDarkModeActive ? t('pdfViewer.lightMode') : t('pdfViewer.darkMode')}
             >
               <Icon name={isDarkModeActive ? 'sun' : 'moon'} size={16} />
             </button>
@@ -927,8 +971,8 @@ export function PdfViewer({
                   backgroundColor: drawingMode ? '#3b82f6' : 'transparent',
                   color: drawingMode ? 'white' : 'var(--text, #333)',
                 }}
-                aria-label={drawingMode ? 'Stop tekenen' : 'Teken op bladmuziek'}
-                title={drawingMode ? 'Stop tekenen' : 'Teken op bladmuziek'}
+                aria-label={drawingMode ? t('pdfViewer.stopDrawing') : t('pdfViewer.draw')}
+                title={drawingMode ? t('pdfViewer.stopDrawing') : t('pdfViewer.draw')}
               >
                 <Icon name="PenTool" size={16} />
               </button>
@@ -942,7 +986,8 @@ export function PdfViewer({
               ...styles.navButton,
               opacity: currentPage >= totalPages ? 0.3 : 1,
             }}
-            aria-label="Next page"
+            aria-label={t('pdfViewer.nextPage')}
+            title={t('pdfViewer.nextPage')}
           >
             &#8250;
           </button>
@@ -952,10 +997,10 @@ export function PdfViewer({
         {isSwipeActive && (
           <div style={styles.swipeHintOverlay}>
             {swipeOffset < -30 && currentPage < totalPages && (
-              <div style={{ ...styles.swipeHint, right: '1rem' }}>Next &rarr;</div>
+              <div style={{ ...styles.swipeHint, right: '1rem' }}>{t('pdfViewer.next')} &rarr;</div>
             )}
             {swipeOffset > 30 && currentPage > 1 && (
-              <div style={{ ...styles.swipeHint, left: '1rem' }}>&larr; Previous</div>
+              <div style={{ ...styles.swipeHint, left: '1rem' }}>&larr; {t('pdfViewer.previous')}</div>
             )}
           </div>
         )}
@@ -998,7 +1043,8 @@ export function PdfViewer({
                       outline: newAnnotationColor === color ? `2px solid ${color}` : 'none',
                       outlineOffset: '2px',
                     }}
-                    aria-label={color}
+                    aria-label={kleurnaam(t, color)}
+                    aria-pressed={newAnnotationColor === color}
                   />
                 ))}
               </div>
@@ -1083,7 +1129,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: '100%',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: 'var(--background-secondary, #f5f5f5)',
+    backgroundColor: 'var(--surface-hover)',
     overflow: 'hidden',
     touchAction: 'pan-y pinch-zoom',
   },
@@ -1125,20 +1171,23 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '0.75rem 1rem',
+    gap: '0.5rem',
+    padding: '0.75rem 0.5rem',
     backgroundColor: 'var(--background, white)',
-    borderTop: '1px solid var(--border-color, #e5e7eb)',
+    borderTop: '1px solid var(--border)',
   },
   navButton: {
     width: '2.5rem',
     height: '2.5rem',
+    // Naast alle knoppen werd deze op een telefoon tot een streepje geknepen.
+    flexShrink: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: '1.5rem',
     fontWeight: 'bold',
     backgroundColor: 'transparent',
-    border: '1px solid var(--border-color, #e5e7eb)',
+    border: '1px solid var(--border)',
     borderRadius: '0.5rem',
     cursor: 'pointer',
     color: 'var(--text, #333)',
@@ -1147,6 +1196,8 @@ const styles: Record<string, React.CSSProperties> = {
   zoomControls: {
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: '0.5rem',
   },
   zoomButton: {
@@ -1158,7 +1209,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '1rem',
     fontWeight: 'bold',
     backgroundColor: 'transparent',
-    border: '1px solid var(--border-color, #e5e7eb)',
+    border: '1px solid var(--border)',
     borderRadius: '0.25rem',
     cursor: 'pointer',
     color: 'var(--text, #333)',
@@ -1172,7 +1223,7 @@ const styles: Record<string, React.CSSProperties> = {
   spinner: {
     width: '2rem',
     height: '2rem',
-    border: '3px solid var(--border-color, #e5e7eb)',
+    border: '3px solid var(--border)',
     borderTopColor: 'var(--primary, #3b82f6)',
     borderRadius: '50%',
     animation: 'spin 1s linear infinite',
@@ -1209,7 +1260,7 @@ const styles: Record<string, React.CSSProperties> = {
     minWidth: '260px',
     display: 'flex',
     flexDirection: 'column',
-    borderLeft: '1px solid var(--border-color, #e5e7eb)',
+    borderLeft: '1px solid var(--border)',
     backgroundColor: 'var(--background, white)',
     overflow: 'hidden',
   },
@@ -1217,8 +1268,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     padding: '0.75rem 1rem',
-    borderBottom: '1px solid var(--border-color, #e5e7eb)',
-    backgroundColor: 'var(--background-secondary, #f9fafb)',
+    borderBottom: '1px solid var(--border)',
+    backgroundColor: 'var(--surface-hover)',
   },
   annotationsTitle: {
     fontWeight: 600,
@@ -1232,12 +1283,12 @@ const styles: Record<string, React.CSSProperties> = {
   },
   addAnnotationForm: {
     padding: '0.75rem',
-    borderBottom: '1px solid var(--border-color, #e5e7eb)',
+    borderBottom: '1px solid var(--border)',
   },
   annotationTextarea: {
     width: '100%',
     resize: 'vertical',
-    border: '1px solid var(--border-color, #d1d5db)',
+    border: '1px solid var(--border)',
     borderRadius: '0.375rem',
     padding: '0.5rem',
     fontSize: '0.8125rem',
@@ -1271,7 +1322,7 @@ const styles: Record<string, React.CSSProperties> = {
   addButton: {
     padding: '0.375rem 0.75rem',
     backgroundColor: 'var(--primary, #3b82f6)',
-    color: 'white',
+    color: 'var(--op-primary)',
     border: 'none',
     borderRadius: '0.375rem',
     fontSize: '0.8125rem',
@@ -1291,11 +1342,11 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'var(--text-light, #9ca3af)',
   },
   annotationItem: {
-    backgroundColor: 'var(--background-secondary, #f9fafb)',
+    backgroundColor: 'var(--surface-hover)',
     borderRadius: '0.375rem',
     padding: '0.5rem 0.625rem',
     marginBottom: '0.5rem',
-    border: '1px solid var(--border-color, #e5e7eb)',
+    border: '1px solid var(--border)',
   },
   annotationItemHeader: {
     display: 'flex',

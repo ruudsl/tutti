@@ -146,7 +146,7 @@ const VERSIES: WikiVersion[] = [
 const BIJLAGEN: WikiAttachment[] = [
   {
     id: 'b-1',
-    filename: 'plattegrond.png',
+    filename: '1b2c.png',
     originalFilename: 'plattegrond.png',
     mimeType: 'image/png',
     fileSize: 2048,
@@ -156,7 +156,7 @@ const BIJLAGEN: WikiAttachment[] = [
   },
   {
     id: 'b-2',
-    filename: 'reglement.pdf',
+    filename: '3d4e.pdf',
     originalFilename: 'reglement.pdf',
     mimeType: 'application/pdf',
     fileSize: 5120,
@@ -178,6 +178,8 @@ function zetApiKlaar(): void {
   vi.mocked(wikiApi.restoreWikiPageVersion).mockResolvedValue({ message: 'ok' });
   vi.mocked(wikiApi.uploadWikiAttachment).mockResolvedValue({ id: 'b-9', url: '/uploads/x', message: 'ok' });
   vi.mocked(wikiApi.deleteWikiAttachment).mockResolvedValue({ message: 'ok' });
+  vi.mocked(wikiApi.downloadWikiAttachment).mockResolvedValue(undefined);
+  vi.mocked(wikiApi.getWikiAttachmentBlob).mockResolvedValue(new Blob(['x']));
 }
 
 function maakWikkel(startAdres: string) {
@@ -684,19 +686,30 @@ describe('wikipagina - versiegeschiedenis', () => {
 });
 
 describe('wikipagina - bijlagen', () => {
+  it('downloadt een bijlage via de api, en zegt het als dat mislukt', async () => {
+    const gebruiker = userEvent.setup({ delay: null });
+    vi.mocked(wikiApi.getWikiAttachments).mockResolvedValue([BIJLAGEN[1]]);
+    await toonPagina('/wiki?page=huisregels');
+
+    await gebruiker.click(await screen.findByRole('button', { name: 'reglement.pdf' }));
+    await waitFor(() => expect(wikiApi.downloadWikiAttachment).toHaveBeenCalledWith('huisregels', BIJLAGEN[1]));
+    expect(showError).not.toHaveBeenCalled();
+
+    vi.mocked(wikiApi.downloadWikiAttachment).mockRejectedValue(new Error('weg'));
+    await gebruiker.click(screen.getByRole('button', { name: 'reglement.pdf' }));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith('wiki.errorDownloadAttachment'));
+  });
+
   it('toont de bijlagen die de server stuurt', async () => {
     vi.mocked(wikiApi.getWikiAttachments).mockResolvedValue(BIJLAGEN);
     await toonPagina('/wiki?page=huisregels');
 
-    // Een afbeelding krijgt twee links: het voorbeeld en de bestandsnaam.
-    const links = await screen.findAllByRole('link', { name: 'plattegrond.png' });
-    expect(links).toHaveLength(2);
-    for (const link of links) {
-      expect(link).toHaveAttribute('href', '/uploads/plattegrond.png');
-    }
-    expect(screen.getByRole('link', { name: 'reglement.pdf' })).toBeInTheDocument();
+    // De naam die het bestand bij het uploaden had, niet die op de server.
+    expect(await screen.findByRole('button', { name: 'plattegrond.png' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'reglement.pdf' })).toBeInTheDocument();
     // De afbeelding krijgt een voorbeeld, het pdf-bestand een pictogram.
-    expect(screen.getByRole('img', { name: 'plattegrond.png' })).toBeInTheDocument();
+    await waitFor(() => expect(wikiApi.getWikiAttachmentBlob).toHaveBeenCalledWith('huisregels', 'b-1'));
+    expect(wikiApi.getWikiAttachmentBlob).toHaveBeenCalledTimes(1);
     expect(screen.getByText('2.0 KB')).toBeInTheDocument();
   });
 
@@ -720,7 +733,7 @@ describe('wikipagina - bijlagen', () => {
     vi.mocked(wikiApi.getWikiAttachments).mockResolvedValue([BIJLAGEN[1]]);
     bevestig.mockResolvedValue(false);
     await toonPagina('/wiki?page=huisregels');
-    await screen.findByRole('link', { name: 'reglement.pdf' });
+    await screen.findByRole('button', { name: 'reglement.pdf' });
 
     const verwijderen = bijlageVerwijderknop();
     await gebruiker.click(verwijderen);
@@ -740,7 +753,7 @@ describe('wikipagina - bijlagen', () => {
     vi.mocked(wikiApi.getWikiAttachments).mockResolvedValue([BIJLAGEN[1]]);
     vi.mocked(wikiApi.deleteWikiAttachment).mockRejectedValue(new Error('weg'));
     await toonPagina('/wiki?page=huisregels');
-    await screen.findByRole('link', { name: 'reglement.pdf' });
+    await screen.findByRole('button', { name: 'reglement.pdf' });
 
     await gebruiker.click(bijlageVerwijderknop());
 

@@ -322,7 +322,7 @@ export const SelectionCheckbox = memo(function SelectionCheckbox({
         aria-label={label ?? t('common.selectItem', { id: itemId })}
       />
       <span style={checkboxStyles}>
-        {checked && <Icon name="check" size={check} style={{ color: 'white' }} aria-hidden={true} />}
+        {checked && <Icon name="check" size={check} style={{ color: 'var(--op-primary)' }} aria-hidden={true} />}
       </span>
       {label && (
         <span style={{ fontSize: 'var(--font-size-sm)', color: isDark ? 'var(--text)' : '#374151' }}>{label}</span>
@@ -408,8 +408,8 @@ export const SelectAllCheckbox = memo(function SelectAllCheckbox({
         aria-label={`${label} (${selectedCount} van ${allIds.length} geselecteerd)`}
       />
       <span style={checkboxStyles}>
-        {isAllSelected && <Icon name="check" size={icon} style={{ color: 'white' }} aria-hidden={true} />}
-        {isIndeterminate && <Icon name="line" size={icon} style={{ color: 'white' }} aria-hidden={true} />}
+        {isAllSelected && <Icon name="check" size={icon} style={{ color: 'var(--op-primary)' }} aria-hidden={true} />}
+        {isIndeterminate && <Icon name="line" size={icon} style={{ color: 'var(--op-primary)' }} aria-hidden={true} />}
       </span>
       {showLabel && (
         <span style={{ fontSize: 'var(--font-size-sm)', color: isDark ? 'var(--text)' : '#374151' }}>{label}</span>
@@ -489,7 +489,13 @@ export const FloatingActionBar = memo(function FloatingActionBar({
     borderRadius: 'var(--radius-sm)',
     fontSize: 'var(--font-size-sm)',
     fontWeight: 'var(--font-weight-medium)',
-    color: isDisabled ? 'var(--text-muted)' : isDestructive ? 'var(--danger)' : isDark ? 'var(--text)' : '#374151',
+    color: isDisabled
+      ? 'var(--text-muted)'
+      : isDestructive
+        ? 'var(--danger-letters)'
+        : isDark
+          ? 'var(--text)'
+          : '#374151',
     cursor: isDisabled ? 'not-allowed' : 'pointer',
     opacity: isDisabled ? 0.5 : 1,
     transition: 'background-color var(--transition-fast)',

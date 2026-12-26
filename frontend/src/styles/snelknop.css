@@ -81,7 +81,7 @@
 .quick-action-item:hover,
 .quick-action-item.selected {
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 .quick-action-item.selected .quick-action-shortcut,
@@ -139,7 +139,7 @@
   height: 56px;
   border-radius: 50%;
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
   border: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   cursor: pointer;

@@ -130,7 +130,7 @@ export default function Issues() {
         <div className="stat-card-grid">
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--warning)' }}>
+              <div className="stat-number" style={{ color: 'var(--warning-letters)' }}>
                 {stats.open}
               </div>
               <div className="stat-label">{t('issues.status.open')}</div>
@@ -138,7 +138,7 @@ export default function Issues() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--info)' }}>
+              <div className="stat-number" style={{ color: 'var(--info-letters)' }}>
                 {stats.in_review}
               </div>
               <div className="stat-label">{t('issues.status.in_review')}</div>
@@ -146,7 +146,7 @@ export default function Issues() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--success)' }}>
+              <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
                 {stats.resolved}
               </div>
               <div className="stat-label">{t('issues.status.resolved')}</div>
@@ -154,7 +154,7 @@ export default function Issues() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--danger)' }}>
+              <div className="stat-number" style={{ color: 'var(--danger-letters)' }}>
                 {stats.rejected}
               </div>
               <div className="stat-label">{t('issues.status.rejected')}</div>

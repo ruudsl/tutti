@@ -1,12 +1,12 @@
 import { WelcomeEmailData, EmailContent } from './types';
 
 export function getWelcomeEmailContent(data: WelcomeEmailData): EmailContent {
-  const subject = `Welcome to ${data.associationName} - Harmonie App`;
+  const subject = `Welcome to ${data.associationName} - Tutti`;
 
   const text = `
 Hello ${data.userName},
 
-An account has been created for you in the Harmonie App of ${data.associationName}.
+An account has been created for you in Tutti, the app of ${data.associationName}.
 
 You can log in at:
 ${data.loginUrl}
@@ -16,7 +16,7 @@ Tip: change your password via your profile settings right after your first login
 Enjoy!
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const html = `
@@ -37,7 +37,7 @@ The Harmonie Team
     <h2>Welcome to ${data.associationName}!</h2>
     <p>Hello ${data.userName},</p>
     <div class="card">
-      <p>An account has been created for you in the Harmonie App of <strong>${data.associationName}</strong>.</p>
+      <p>An account has been created for you in Tutti, the app of <strong>${data.associationName}</strong>.</p>
       <p>Click the button below to log in:</p>
       <a href="${data.loginUrl}" class="button">Log in</a>
       <p>Or copy this link into your browser:<br>
@@ -46,7 +46,7 @@ The Harmonie Team
     <p><strong>Tip:</strong> change your password via your profile settings right after your first login.</p>
     <div class="footer">
       <p>Enjoy!</p>
-      <p>Best regards,<br>The Harmonie Team</p>
+      <p>Best regards,<br>The Tutti team</p>
     </div>
   </div>
 </body>

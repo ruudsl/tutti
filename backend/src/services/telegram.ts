@@ -419,9 +419,9 @@ export async function generateLinkUrl(
  */
 export async function handleStartCommand(chatId: number, linkCode?: string, associationId?: string): Promise<string> {
   if (!linkCode) {
-    return `Welkom bij de Harmonie notificatie bot!
+    return `Welkom bij de meldingenbot van Tutti!
 
-Om notificaties te ontvangen, ga naar je profiel in de Harmonie app en klik op "Telegram koppelen". Je ontvangt dan een link om je account te koppelen.
+Om notificaties te ontvangen, ga naar je profiel in Tutti en klik op "Telegram koppelen". Je ontvangt dan een link om je account te koppelen.
 
 Beschikbare commando's:
 /start - Toon dit bericht
@@ -444,7 +444,7 @@ Beschikbare commando's:
     .get(linkCode, ...bereik.waarden) as { user_id: string } | undefined;
 
   if (!linkData) {
-    return 'Deze link is ongeldig of verlopen. Ga naar je profiel in de Harmonie app om een nieuwe link te genereren.';
+    return 'Deze link is ongeldig of verlopen. Ga naar je profiel in Tutti om een nieuwe link te genereren.';
   }
 
   // Zat deze chat aan een ander lid vast, dan verhuist hij. Alleen binnen het
@@ -487,7 +487,7 @@ Beschikbare commando's:
 
   return `Je Telegram account is succesvol gekoppeld aan ${userName}!
 
-Je ontvangt nu notificaties van de Harmonie app op dit account.
+Je ontvangt nu notificaties van Tutti op dit account.
 
 Gebruik /settings om je voorkeuren aan te passen of /stop om notificaties uit te schakelen.`;
 }
@@ -499,13 +499,13 @@ export async function handleStopCommand(chatId: number, associationId?: string):
   const channel = koppelingVanChat(chatId, associationId);
 
   if (!channel) {
-    return 'Je Telegram account is niet gekoppeld aan een Harmonie account.';
+    return 'Je Telegram account is niet gekoppeld aan een account in Tutti.';
   }
 
   // Delete the channel link
   db.prepare(`DELETE FROM user_notification_channels WHERE id = ?`).run(channel.id);
 
-  return `Je Telegram notificaties zijn uitgeschakeld. Je kunt ze weer inschakelen via je profiel in de Harmonie app.`;
+  return `Je Telegram notificaties zijn uitgeschakeld. Je kunt ze weer inschakelen via je profiel in Tutti.`;
 }
 
 /**
@@ -519,7 +519,7 @@ export async function handleSettingsCommand(
 
   if (!channel) {
     return {
-      text: 'Je Telegram account is niet gekoppeld aan een Harmonie account. Gebruik de Harmonie app om te koppelen.',
+      text: 'Je Telegram account is niet gekoppeld aan een account in Tutti. Gebruik Tutti om te koppelen.',
     };
   }
 
@@ -544,7 +544,7 @@ export async function handleSettingsCommand(
 
 ${enabledTypes.length > 0 ? enabledTypes.map((t) => `- ${t}`).join('\n') : 'Geen notificaties ingeschakeld'}
 
-Ga naar je profiel in de Harmonie app om je voorkeuren aan te passen.`;
+Ga naar je profiel in Tutti om je voorkeuren aan te passen.`;
 
   return { text };
 }
@@ -567,7 +567,7 @@ export async function handleStatusCommand(chatId: number, associationId?: string
     { user_id: string; first_name: string; last_name: string; email: string } | undefined;
 
   if (!channel) {
-    return 'Je Telegram account is niet gekoppeld aan een Harmonie account.';
+    return 'Je Telegram account is niet gekoppeld aan een account in Tutti.';
   }
 
   // Zelfde reden als in handleStartCommand: dit gaat in HTML-modus naar
@@ -727,7 +727,7 @@ export function webhookGeheimVan(associationId: string): string | null {
 
 /** Het adres waarop Telegram de berichten aan deze bot aflevert. */
 export function webhookAdresVan(associationId: string): string {
-  return `${process.env.API_URL || 'http://localhost:3000'}/api/notification-channels/telegram/webhook/${associationId}`;
+  return `${process.env.API_URL || 'http://localhost:3001'}/api/notification-channels/telegram/webhook/${associationId}`;
 }
 
 /**

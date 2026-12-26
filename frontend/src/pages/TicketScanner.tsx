@@ -8,6 +8,7 @@ import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import { OfflineScanner } from '../components/OfflineScanner';
 import type { TicketValidationResult } from '../types';
+import { alsLetters } from '../utils/letterkleur';
 
 export default function TicketScanner() {
   const { t } = useTranslation();
@@ -302,7 +303,7 @@ export default function TicketScanner() {
                 width: '100%',
                 maxWidth: '400px',
                 aspectRatio: '1',
-                backgroundColor: 'var(--surface-color)',
+                backgroundColor: 'var(--surface)',
                 borderRadius: '8px',
                 overflow: 'hidden',
                 margin: '0 auto 1rem',
@@ -385,7 +386,7 @@ export default function TicketScanner() {
             )}
 
             {/* Manual Entry */}
-            <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
+            <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
               <h4>{t('tickets.manualEntry')}</h4>
               <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '0.5rem' }}>
                 <input
@@ -424,7 +425,9 @@ export default function TicketScanner() {
                   backgroundColor: 'rgba(76, 175, 80, 0.1)',
                 }}
               >
-                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success)' }}>{scanCount.valid}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
+                  {scanCount.valid}
+                </div>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('tickets.validScans')}</div>
               </div>
               <div
@@ -436,7 +439,9 @@ export default function TicketScanner() {
                   backgroundColor: 'rgba(244, 67, 54, 0.1)',
                 }}
               >
-                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--danger)' }}>{scanCount.invalid}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--danger-letters)' }}>
+                  {scanCount.invalid}
+                </div>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('tickets.invalidScans')}</div>
               </div>
             </div>
@@ -455,7 +460,7 @@ export default function TicketScanner() {
                   <span
                     style={{
                       fontSize: '3rem',
-                      color: getResultColor(lastResult.status),
+                      color: alsLetters(getResultColor(lastResult.status)),
                     }}
                   >
                     {lastResult.valid ? '\u2713' : '\u2717'}
@@ -468,7 +473,7 @@ export default function TicketScanner() {
                     fontWeight: 'bold',
                     fontSize: '1.25rem',
                     marginBottom: '1rem',
-                    color: getResultColor(lastResult.status),
+                    color: alsLetters(getResultColor(lastResult.status)),
                   }}
                 >
                   {lastResult.message}

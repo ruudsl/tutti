@@ -98,6 +98,20 @@ vi.mock('../../hooks/useConcerts', () => ({
   useConcerts: () => ({ data: { data: [{ id: 'concert-1', name: 'Voorjaarsconcert', date: '2026-09-12' }] } }),
 }));
 
+vi.mock('../../api', () => ({
+  getRehearsals: async () => [
+    {
+      id: 'rep-1',
+      date: '2026-10-06',
+      start_time: '19:30',
+      type: 'regular',
+      orchestra_name: 'Harmonie',
+      location: null,
+    },
+    { id: 'rep-2', date: '2026-10-13', start_time: '19:30', type: 'cancelled', orchestra_name: null, location: null },
+  ],
+}));
+
 function wikkel({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -130,6 +144,21 @@ async function openDetailvenster() {
   return await screen.findByRole('dialog');
 }
 
+describe('een repetitie kiezen', () => {
+  // Hier stond een tekstveld waarin je het id van de repetitie moest weten.
+  it('gaat uit een lijst, zonder afgelaste repetities, en vult de datum in', async () => {
+    const { gebruiker, venster } = await openVenster(/createRequest/);
+    await gebruiker.selectOptions(within(venster).getByLabelText(/eventType/), 'rehearsal');
+
+    const keuze = within(venster).getByLabelText(/^replacementRequests\.event \*/);
+    await within(keuze).findByRole('option', { name: /19:30 - Harmonie/ });
+    expect(within(keuze).getAllByRole('option')).toHaveLength(2);
+
+    await gebruiker.selectOptions(keuze, 'rep-1');
+    expect(within(venster).getByLabelText(/common\.date/)).toHaveValue('2026-10-06');
+  });
+});
+
 describe('vervangingsaanvragen - labels gekoppeld aan hun veld', () => {
   it('vindt de velden van het aanvraagvenster op hun labeltekst', async () => {
     const { venster } = await openVenster(/replacementRequests.createRequest/);
@@ -144,17 +173,12 @@ describe('vervangingsaanvragen - labels gekoppeld aan hun veld', () => {
     expect(within(venster).getByLabelText('common.notes').tagName).toBe('TEXTAREA');
   });
 
-  it('houdt het gebeurtenisveld gekoppeld als het van keuzelijst naar tekstveld wisselt', async () => {
+  it('houdt het gebeurtenisveld gekoppeld als de lijst van concerten naar repetities wisselt', async () => {
     const { gebruiker, venster } = await openVenster(/replacementRequests.createRequest/);
 
-    // Bij een repetitie staat er een tekstveld waar bij een concert een
-    // keuzelijst stond. Wat het ook wordt, het label hoort erbij te blijven.
     await gebruiker.selectOptions(within(venster).getByLabelText(/replacementRequests.eventType/), 'rehearsal');
 
-    expect(within(venster).getByLabelText(/replacementRequests.event\b/)).toHaveAttribute(
-      'placeholder',
-      'replacementRequests.rehearsalId',
-    );
+    expect(within(venster).getByLabelText(/replacementRequests.event\b/).tagName).toBe('SELECT');
   });
 
   it('vindt de velden van het uitnodigingsvenster, ook het met de hand gekoppelde', async () => {

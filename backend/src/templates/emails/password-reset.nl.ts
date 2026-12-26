@@ -1,12 +1,12 @@
 import { PasswordResetEmailData, EmailContent } from './types';
 
 export function getPasswordResetEmailContent(data: PasswordResetEmailData): EmailContent {
-  const subject = 'Wachtwoord herstellen - Harmonie App';
+  const subject = 'Wachtwoord herstellen - Tutti';
 
   const text = `
 Hallo ${data.userName},
 
-Je hebt een verzoek ingediend om je wachtwoord te herstellen voor de Harmonie App.
+Je hebt een verzoek ingediend om je wachtwoord te herstellen voor Tutti.
 
 Klik op de volgende link om een nieuw wachtwoord in te stellen:
 ${data.resetUrl}
@@ -16,7 +16,7 @@ Deze link is 1 uur geldig.
 Als je geen wachtwoord reset hebt aangevraagd, kun je deze email negeren.
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `
@@ -35,7 +35,7 @@ Het Harmonie Team
   <div class="container">
     <h2>Wachtwoord herstellen</h2>
     <p>Hallo ${data.userName},</p>
-    <p>Je hebt een verzoek ingediend om je wachtwoord te herstellen voor de Harmonie App.</p>
+    <p>Je hebt een verzoek ingediend om je wachtwoord te herstellen voor Tutti.</p>
     <p>Klik op de onderstaande knop om een nieuw wachtwoord in te stellen:</p>
     <a href="${data.resetUrl}" class="button">Wachtwoord herstellen</a>
     <p>Of kopieer deze link in je browser:<br>
@@ -43,7 +43,7 @@ Het Harmonie Team
     <p><strong>Deze link is 1 uur geldig.</strong></p>
     <div class="footer">
       <p>Als je geen wachtwoord reset hebt aangevraagd, kun je deze email negeren.</p>
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>Met vriendelijke groet,<br>Het team van Tutti</p>
     </div>
   </div>
 </body>

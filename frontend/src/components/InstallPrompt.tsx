@@ -32,9 +32,9 @@ export function InstallPrompt() {
         bottom: '1rem',
         left: '1rem',
         right: '1rem',
-        backgroundColor: 'var(--color-surface, #fff)',
-        border: '1px solid var(--color-border, #e5e7eb)',
-        borderRadius: 'var(--border-radius, 0.5rem)',
+        backgroundColor: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-sm)',
         padding: '1rem',
         boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
         zIndex: 9998,
@@ -51,7 +51,7 @@ export function InstallPrompt() {
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: 'var(--color-primary, #1976d2)',
+            backgroundColor: 'var(--primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -64,9 +64,7 @@ export function InstallPrompt() {
         </div>
         <div>
           <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{t('pwa.install_title')}</div>
-          <div style={{ fontSize: '0.875rem', color: 'var(--color-text-light, #6b7280)' }}>
-            {t('pwa.install_description')}
-          </div>
+          <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('pwa.install_description')}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
@@ -74,8 +72,8 @@ export function InstallPrompt() {
           onClick={dismissPrompt}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: 'var(--border-radius, 0.375rem)',
-            border: '1px solid var(--color-border, #e5e7eb)',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border)',
             backgroundColor: 'transparent',
             cursor: 'pointer',
             fontSize: '0.875rem',
@@ -87,10 +85,10 @@ export function InstallPrompt() {
           onClick={promptInstall}
           style={{
             padding: '0.5rem 1rem',
-            borderRadius: 'var(--border-radius, 0.375rem)',
+            borderRadius: 'var(--radius-sm)',
             border: 'none',
-            backgroundColor: 'var(--color-primary, #1976d2)',
-            color: '#fff',
+            backgroundColor: 'var(--primary)',
+            color: 'var(--op-primary)',
             cursor: 'pointer',
             fontSize: '0.875rem',
             fontWeight: 500,

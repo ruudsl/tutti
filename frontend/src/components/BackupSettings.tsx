@@ -103,7 +103,7 @@ export default function BackupSettings() {
         {info && (
           <div
             style={{
-              background: 'var(--bg-secondary)',
+              background: 'var(--surface-hover)',
               padding: '1rem',
               borderRadius: '0.25rem',
               marginBottom: '1rem',

@@ -9,6 +9,7 @@ import { Modal } from '../components/Modal';
 import TicketDisplay from '../components/TicketDisplay';
 import { SkeletonTable } from '../components/Skeleton';
 import type { Ticket } from '../types';
+import { lettersOp } from '../utils/letterkleur';
 
 export default function MyTickets() {
   const { t } = useTranslation();
@@ -74,7 +75,7 @@ export default function MyTickets() {
         className="badge"
         style={{
           backgroundColor: colors[status] || 'var(--text-light)',
-          color: 'white',
+          color: lettersOp(colors[status] || 'var(--text-light)'),
         }}
       >
         {t(`tickets.status.${status}`)}
@@ -148,8 +149,8 @@ export default function MyTickets() {
               <div
                 className="card-body"
                 style={{
-                  borderBottom: '1px solid var(--border-color)',
-                  backgroundColor: 'var(--surface-color)',
+                  borderBottom: '1px solid var(--border)',
+                  backgroundColor: 'var(--surface)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -180,7 +181,7 @@ export default function MyTickets() {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '1rem',
-                      borderBottom: index < concertTickets.length - 1 ? '1px solid var(--border-color)' : 'none',
+                      borderBottom: index < concertTickets.length - 1 ? '1px solid var(--border)' : 'none',
                     }}
                   >
                     <div>

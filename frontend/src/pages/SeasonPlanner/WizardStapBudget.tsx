@@ -52,7 +52,10 @@ export function WizardStapBudget({
                 <div
                   className="text-lg font-bold"
                   style={{
-                    color: wizardState.budgetTotal - totalConcertBudget < 0 ? 'var(--danger)' : 'var(--success)',
+                    color:
+                      wizardState.budgetTotal - totalConcertBudget < 0
+                        ? 'var(--danger-letters)'
+                        : 'var(--success-letters)',
                   }}
                 >
                   {(wizardState.budgetTotal - totalConcertBudget).toLocaleString(currentLocale(), {

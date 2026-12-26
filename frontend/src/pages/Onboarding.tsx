@@ -317,7 +317,7 @@ export default function Onboarding() {
               style={{
                 marginLeft: '0.5rem',
                 background: 'var(--warning)',
-                color: 'white',
+                color: 'var(--op-warning)',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
                 fontSize: '0.75rem',
@@ -336,8 +336,8 @@ export default function Onboarding() {
             <span
               style={{
                 marginLeft: '0.5rem',
-                background: 'var(--text-secondary)',
-                color: 'white',
+                background: 'var(--text-light)',
+                color: 'var(--surface)',
                 borderRadius: '1rem',
                 padding: '0.1rem 0.5rem',
                 fontSize: '0.75rem',
@@ -537,7 +537,7 @@ export default function Onboarding() {
                             padding: '2px 6px',
                             fontSize: '12px',
                             background: 'var(--danger)',
-                            color: 'white',
+                            color: 'var(--op-danger)',
                           }}
                         >
                           ×
@@ -549,11 +549,11 @@ export default function Onboarding() {
                           width: '80px',
                           height: '80px',
                           borderRadius: '50%',
-                          background: 'var(--bg-secondary)',
+                          background: 'var(--surface-hover)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: 'var(--text-secondary)',
+                          color: 'var(--text-light)',
                         }}
                       >
                         ?
@@ -590,7 +590,7 @@ export default function Onboarding() {
               <div>
                 <div
                   style={{
-                    background: onboardingResult?.success ? 'var(--success-bg, #d4edda)' : 'var(--danger-bg, #f8d7da)',
+                    background: onboardingResult?.success ? 'var(--success-light)' : 'var(--danger-light)',
                     border: `1px solid ${onboardingResult?.success ? 'var(--success)' : 'var(--danger)'}`,
                     borderRadius: '0.5rem',
                     padding: '1rem',
@@ -618,7 +618,7 @@ export default function Onboarding() {
 
                     <div
                       style={{
-                        background: 'var(--bg-secondary)',
+                        background: 'var(--surface-hover)',
                         padding: '1rem',
                         borderRadius: '0.5rem',
                         marginBottom: '1rem',
@@ -654,21 +654,21 @@ export default function Onboarding() {
                     <div className="mb-3">
                       <h4>{t('memberOnboarding.statusTitle')}</h4>
                       <ul style={{ paddingLeft: '1.5rem' }}>
-                        <li style={{ color: 'var(--success)' }}>{t('memberOnboarding.harmonieCreated')}</li>
+                        <li style={{ color: 'var(--success-letters)' }}>{t('memberOnboarding.harmonieCreated')}</li>
                         {onboardingResult.m365Created ? (
-                          <li style={{ color: 'var(--success)' }}>{t('memberOnboarding.m365Created')}</li>
+                          <li style={{ color: 'var(--success-letters)' }}>{t('memberOnboarding.m365Created')}</li>
                         ) : onboardingResult.m365Error ? (
-                          <li style={{ color: 'var(--danger)' }}>
+                          <li style={{ color: 'var(--danger-letters)' }}>
                             {t('memberOnboarding.m365Error')}: {onboardingResult.m365Error}
                           </li>
                         ) : null}
-                        <li style={{ color: 'var(--warning)' }}>{t('memberOnboarding.spondPending')}</li>
+                        <li style={{ color: 'var(--warning-letters)' }}>{t('memberOnboarding.spondPending')}</li>
                       </ul>
                     </div>
 
                     <div
                       style={{
-                        background: 'var(--info-bg, #cfe2ff)',
+                        background: 'var(--info-light)',
                         border: '1px solid var(--info)',
                         borderRadius: '0.5rem',
                         padding: '1rem',
@@ -695,7 +695,7 @@ export default function Onboarding() {
                       !onboardingResult.emailForwardingSet && (
                         <div
                           style={{
-                            background: 'var(--warning-bg, #fff3cd)',
+                            background: 'var(--warning-light)',
                             border: '1px solid var(--warning)',
                             borderRadius: '0.5rem',
                             padding: '1rem',
@@ -844,7 +844,7 @@ export default function Onboarding() {
             {/* Add new mapping form */}
             <div
               style={{
-                background: 'var(--bg-secondary)',
+                background: 'var(--surface-hover)',
                 padding: '1rem',
                 borderRadius: '0.5rem',
                 marginBottom: '1rem',
@@ -971,7 +971,7 @@ export default function Onboarding() {
                             </button>
                             <button
                               className="btn btn-outline btn-sm"
-                              style={{ color: 'var(--danger)' }}
+                              style={{ color: 'var(--danger-letters)' }}
                               onClick={() => setConfirmDeleteMapping(mapping)}
                             >
                               {t('common.delete')}

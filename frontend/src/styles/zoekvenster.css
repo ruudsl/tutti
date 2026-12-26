@@ -419,7 +419,7 @@
 .global-search-result:hover .global-search-result-btn,
 .global-search-result.selected .global-search-result-btn {
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 .global-search-result.selected .result-subtitle,
@@ -516,7 +516,7 @@
 
 .global-search-recent-delete:hover {
   background: var(--danger);
-  color: white;
+  color: var(--op-danger);
 }
 
 .global-search-suggestion {
@@ -535,7 +535,7 @@
 
 .global-search-suggestion:hover {
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 .global-search-loading {

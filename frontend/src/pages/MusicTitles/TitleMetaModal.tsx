@@ -396,7 +396,7 @@ export function TitleMetaModal({
             onChange={(e) => dispatch({ type: 'UPDATE_TITLE_META_FORM', payload: { internalNotes: e.target.value } })}
             rows={2}
             placeholder={t('titles.internalNotesPlaceholder')}
-            style={{ background: 'var(--warning-bg, #fff8e1)', borderColor: 'var(--warning, #ffc107)' }}
+            style={{ background: 'var(--warning-light)', borderColor: 'var(--warning, #ffc107)' }}
           />
           <small id="edit-title-meta-notities-hulp" className="text-light">
             {t('titles.internalNotesHelp')}
@@ -424,7 +424,7 @@ export function TitleMetaModal({
                   alignItems: 'center',
                   padding: '0.25rem 0.5rem',
                   background: titleMetaForm.genreIds.includes(genre.id) ? 'var(--primary)' : 'var(--background)',
-                  color: titleMetaForm.genreIds.includes(genre.id) ? 'white' : 'inherit',
+                  color: titleMetaForm.genreIds.includes(genre.id) ? 'var(--op-primary)' : 'inherit',
                   borderRadius: '0.25rem',
                   cursor: 'pointer',
                   fontSize: '0.875rem',

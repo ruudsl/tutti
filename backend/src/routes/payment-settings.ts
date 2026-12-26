@@ -58,7 +58,7 @@ const koppelStripeSchema = z.object({
  * gecontroleerd.
  */
 function stripeWebhookAdres(associationId: string): string {
-  return `${process.env.API_URL || 'http://localhost:3000'}/api/tickets/webhooks/payment/stripe/${associationId}`;
+  return `${process.env.API_URL || 'http://localhost:3001'}/api/tickets/webhooks/payment/stripe/${associationId}`;
 }
 
 /**

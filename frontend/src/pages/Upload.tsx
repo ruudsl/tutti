@@ -282,7 +282,7 @@ export default function Upload() {
           {/* ZIP Upload Section */}
           <div
             className="mt-2 p-2"
-            style={{ backgroundColor: 'var(--bg-alt)', border: '2px dashed var(--border)', borderRadius: '8px' }}
+            style={{ backgroundColor: 'var(--surface-hover)', border: '2px dashed var(--border)', borderRadius: '8px' }}
           >
             <h4 className="mb-1">
               <Icon name="archive" size={20} /> ZIP Bulk Upload

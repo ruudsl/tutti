@@ -16,6 +16,7 @@ import sanitizeHtml from 'sanitize-html';
 import { ontsnapHtml } from '../templates/emails/htmlVeilig';
 import type { Rij } from '../database/rijen';
 import { validate } from '../middleware/validate';
+import { mailbijlagenMap } from '../utils/opslagmappen';
 import { tekst, verplicht, verzoek } from '../utils/velden';
 
 const sanitizeForLog = (value: unknown): string =>
@@ -25,7 +26,7 @@ const sanitizeForLog = (value: unknown): string =>
     .replace(/[\u0000-\u001F\u007F]+/g, ' ')
     .trim();
 
-const uploadsDir = path.join(process.cwd(), 'uploads', 'email-attachments');
+const uploadsDir = path.resolve(mailbijlagenMap());
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }

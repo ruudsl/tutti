@@ -305,10 +305,12 @@ export async function runCleanup(): Promise<CleanupResult[]> {
 
 /**
  * Het uur waarop de dagelijkse opschoning draait (GDPR_CLEANUP_HOUR, standaard
- * 3 uur 's nachts). De taak zelf staat in src/taken/index.ts.
+ * 3 uur 's nachts). Middernacht is 0 en dus een geldig uur. De taak zelf staat
+ * in src/taken/index.ts.
  */
 export function opschoonUur(): number {
-  return parseInt(process.env.GDPR_CLEANUP_HOUR || '') || DEFAULT_CLEANUP_HOUR;
+  const uur = parseInt(process.env.GDPR_CLEANUP_HOUR ?? '', 10);
+  return uur >= 0 && uur <= 23 ? uur : DEFAULT_CLEANUP_HOUR;
 }
 
 /**

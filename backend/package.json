@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
-    "test:integration": "vitest run --include='src/__tests__/integration/**/*.test.ts'",
+    "test:integration": "vitest run src/__tests__/integration",
     "import:musicxml": "tsx src/scripts/import-musicxml.ts",
     "migrate:jskos": "tsx src/scripts/migrate-to-jskos.ts",
     "backup:ontsleutel": "tsx src/scripts/ontsleutel-backup.ts"

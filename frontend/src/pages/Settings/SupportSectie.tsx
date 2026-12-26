@@ -50,7 +50,7 @@ export function SupportSectie() {
               key={verwijzing.naar}
               to={verwijzing.naar}
               className="card"
-              style={{ textDecoration: 'none', border: '1px solid var(--border-color)' }}
+              style={{ textDecoration: 'none', border: '1px solid var(--border)' }}
             >
               <div className="card-body" style={{ textAlign: 'center' }}>
                 <Icon name={verwijzing.icoon} size={32} />

@@ -1,12 +1,12 @@
 import { PasswordResetEmailData, EmailContent } from './types';
 
 export function getPasswordResetEmailContent(data: PasswordResetEmailData): EmailContent {
-  const subject = 'Passwort zurücksetzen - Harmonie App';
+  const subject = 'Passwort zurücksetzen - Tutti';
 
   const text = `
 Hallo ${data.userName},
 
-Sie haben angefordert, Ihr Passwort für die Harmonie App zurückzusetzen.
+Sie haben angefordert, Ihr Passwort für Tutti zurückzusetzen.
 
 Klicken Sie auf den folgenden Link, um ein neues Passwort festzulegen:
 ${data.resetUrl}
@@ -16,7 +16,7 @@ Dieser Link ist 1 Stunde gültig.
 Wenn Sie keine Passwort-Zurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.
 
 Mit freundlichen Grüßen,
-Das Harmonie Team
+Das Tutti-Team
 `;
 
   const html = `
@@ -35,7 +35,7 @@ Das Harmonie Team
   <div class="container">
     <h2>Passwort zurücksetzen</h2>
     <p>Hallo ${data.userName},</p>
-    <p>Sie haben angefordert, Ihr Passwort für die Harmonie App zurückzusetzen.</p>
+    <p>Sie haben angefordert, Ihr Passwort für Tutti zurückzusetzen.</p>
     <p>Klicken Sie auf die Schaltfläche unten, um ein neues Passwort festzulegen:</p>
     <a href="${data.resetUrl}" class="button">Passwort zurücksetzen</a>
     <p>Oder kopieren Sie diesen Link in Ihren Browser:<br>
@@ -43,7 +43,7 @@ Das Harmonie Team
     <p><strong>Dieser Link ist 1 Stunde gültig.</strong></p>
     <div class="footer">
       <p>Wenn Sie keine Passwort-Zurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.</p>
-      <p>Mit freundlichen Grüßen,<br>Das Harmonie Team</p>
+      <p>Mit freundlichen Grüßen,<br>Das Tutti-Team</p>
     </div>
   </div>
 </body>

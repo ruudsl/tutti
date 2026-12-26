@@ -78,7 +78,7 @@ export default function Changelog() {
         }
         .changelog-content .version {
           background: var(--primary);
-          color: white;
+          color: var(--op-primary);
           padding: 0.25rem 0.75rem;
           border-radius: 0.25rem;
           font-size: 1rem;

@@ -35,7 +35,7 @@ ${programText}
 See you there!
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const programHtml =
@@ -74,7 +74,7 @@ The Harmonie Team
     </div>
     <p>See you there!</p>
     <div class="footer">
-      <p>Best regards,<br>The Harmonie Team</p>
+      <p>Best regards,<br>The Tutti team</p>
     </div>
   </div>
 </body>

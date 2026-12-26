@@ -799,7 +799,9 @@ export default function PdfTools() {
                                   — {t('pdfTools.saved')}
                                 </span>
                               )}
-                              {result.error && <span style={{ color: 'var(--danger)' }}> - {result.error}</span>}
+                              {result.error && (
+                                <span style={{ color: 'var(--danger-letters)' }}> - {result.error}</span>
+                              )}
                             </div>
                             {result.filepath && (
                               <div className="flex gap-1">

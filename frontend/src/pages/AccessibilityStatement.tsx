@@ -75,43 +75,43 @@ export default function AccessibilityStatement() {
             </h2>
             <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem' }}>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.skipLink', 'Skip-link om direct naar de hoofdinhoud te navigeren')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.keyboardNav', 'Volledige toetsenbordnavigatie (Tab, Enter, Escape, pijltjestoetsen)')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.focusIndicators', 'Duidelijke focusindicatoren voor interactieve elementen')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.ariaLabels', 'ARIA-labels en landmarks voor schermlezers')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.colorContrast', 'Kleurcontrast van minimaal 4.5:1 voor normale tekst')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.darkMode', 'Donkere modus voor verminderde oogbelasting')}
               </li>
               <li style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--success)', flexShrink: 0 }}>
+                <span style={{ color: 'var(--success-letters)', flexShrink: 0 }}>
                   <Icon name="check" size={16} />
                 </span>
                 {t('accessibility.responsiveDesign', 'Responsief ontwerp voor alle schermformaten')}

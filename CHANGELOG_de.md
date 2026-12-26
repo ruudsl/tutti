@@ -40,6 +40,8 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Grüne, orange und rote Schrift ist im hellen Design gut lesbar.** Sie ist dunkler, ebenso rote Schaltflächen und blaue Hinweise. Wählt ein Verein eigene Farben, passt Tutti die Schrift daran an.
+- **Das dunkle Design ist überall gut lesbar.** Grauer Text ist heller, Eingabefelder zeigen keine schwarzen Buchstaben mehr auf Dunkelgrau, und Buchstaben auf farbigen Schaltflächen heben sich jetzt deutlich ab. Letzteres gilt auch, wenn Ihr Verein eigene Farben eingestellt hat.
 - **Der Server läuft mit Express 5.** An der Bedienung ändert sich nichts.
 - **Formulare sagen, was nicht stimmt.** Fehlt etwas oder ist ein Wert ungültig, sehen Sie, welche Prüfung fehlschlug, statt eines allgemeinen Serverfehlers.
 - **Fehlermeldungen erscheinen in Ihrer Sprache.** Der Server gab sie auf Niederländisch aus, an über hundert Stellen auf Englisch. Jede Meldung hat jetzt einen festen Code und einen englischen und deutschen Text, auch beim Kartenscanner.
@@ -51,6 +53,30 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Alle Uploads liegen im dauerhaften Speicher.** Auf Render lagen Aufnahmen und Anhänge im Wiki und in E-Mail-Kampagnen außerhalb des Datenträgers und verschwanden bei einem Update. Bei Docker galt das für MP3s. Siehe `docs/DEPLOYMENT.md`, wenn Sie noch Dateien mitnehmen möchten.
+- **Anhänge im Wiki lassen sich öffnen.** Jeder Link ergab eine Fehlermeldung. Sie sehen jetzt auch den Namen der Datei statt eines Codes.
+- **Abmelden auf einem Gerät lässt das andere angemeldet.** Wer sich in derselben Sekunde auf zwei Geräten anmeldete, teilte sich eine Sitzung.
+- **Chatnachrichten und Sitzplätze über die Live-Verbindung** gehen nur an das eigene Orchester oder den eigenen Verein, mit denselben Rechten wie in der übrigen App.
+- **Die Anwesenheitsanalyse zählt nur Proben, die stattgefunden haben.** Zusagen für kommende Proben zählten als Anwesenheit, und ein Monat ohne Rückmeldungen zählte als 0 %.
+- **Abmelden löscht jetzt alles, was der Browser gespeichert hatte.** Auf einem gemeinsam genutzten Tablet konnte die nächste Person bei langsamem Internet noch fremde Daten sehen. Offline gespeicherte Noten speichern Sie nach dem Anmelden erneut.
+- **Was Sie löschen, ist sofort weg.** Ein gelöschtes Genre oder Instrument blieb bis zu fünf Minuten in der Liste.
+- **Musikzeichen sind auf jedem Bildschirm gleich groß.** Ein _ff_ oder Atemzeichen war auf einem scharfen Handy oder Tablet zwei- bis dreimal kleiner als auf einem Computer, Pfeilspitzen ebenso. Bereits gesetzte Zeichen werden auf solchen Bildschirmen also größer.
+- **Scharfe Noten auf Handy und Tablet.** Die Seite wurde mit der Hälfte oder einem Drittel der Schärfe gezeichnet und dann gestreckt.
+- **Die Schaltflächen unter den Noten passen auf ein Handy.** Die Schaltflächen zum Blättern waren dort zusammengedrückt. Die Texte sind übersetzt; manche waren immer Englisch, manche immer Niederländisch.
+- **Die Gästeliste gehört zum Kartenverkauf.** Ist der Kartenverkauf ausgeschaltet, ist die Gästeliste auch über die API nicht mehr erreichbar.
+- **Eine Probe aus einer Terminumfrage steht jetzt im Kalender.** Die App meldete, die Probe sei angelegt, aber Mitglieder sahen sie nirgends. Früher erstellte Proben kommen beim Aktualisieren automatisch hinzu.
+- **Eine Aushilfe für eine Probe anfragen funktioniert.** Das ergab immer eine Fehlermeldung. Sie wählen die Probe jetzt aus einer Liste, statt eine ID einzugeben.
+- **Vorschauen von Noten sind auf Handy und Tablet scharf**, und Farbknöpfe haben für Screenreader einen Namen statt eines Codes.
+- **Die App heißt überall Tutti.** Beim Installieren, bei neuen Mitgliedern und in der Authenticator-App stand noch der alte Name.
+- **Die nächtliche DSGVO-Bereinigung kann um Mitternacht laufen.** `GDPR_CLEANUP_HOUR=0` wurde als 3 Uhr gelesen.
+- **Der Offline-Speicher zeigt Ihre gespeicherten Noten.** Die Liste blieb leer, und **Alles löschen** ließ die Noten stehen. Der Bereich steht jetzt auch im Profil, sodass auch Mitglieder ihn erreichen.
+- **Fehlende Rahmen und Hintergründe sind wieder da.** An etwa fünfzig Stellen verwies die Gestaltung auf eine Farbe, die es nicht gab. Am deutlichsten sieht man es auf der Seite, auf der Besucher Karten kaufen.
+- **Sichern und Wiederherstellen funktionieren mit Docker.** `backup.sh --docker` brach mit einem Fehler ab. `restore.sh --docker` konnte Uploads löschen und trotzdem Erfolg melden; jetzt bleibt die alte Datenbank daneben stehen, und das Backend startet immer wieder.
+- **Uploads über 1 MB funktionieren in der Docker-Umgebung ohne Traefik**, und `.env.example` funktioniert unverändert mit `docker compose`.
+- **Kleinigkeit:** Push-Benachrichtigungen zeigen das Symbol der App.
+- **Der Download eines Plakats enthält das ganze Plakat.** Auf dem Bild war nur ein Viertel zu sehen. Die PDF-Schaltfläche liefert jetzt auch wirklich ein PDF; bisher kam ein PNG heraus.
+- **Die MusicXML-Datei eines Titels lässt sich wieder herunterladen.** Die Schaltfläche schickte die Anmeldung nicht mit und führte zu einem Fehler.
+- **E-Mails und Telegram-Nachrichten nennen die App Tutti.** Dort stand noch "Harmonie App", etwa in der Begrüßung und beim Zurücksetzen des Passworts.
 - **Die Anmeldung mit einem Wiederherstellungscode funktioniert.** Wer sein Handy verloren hat, wählt auf der Anmeldeseite **Wiederherstellungscode verwenden**; bisher nahm das Feld nur sechs Ziffern an. Wer die Zwei-Faktor-Authentifizierung im Profil aktiviert, sieht dort jetzt auch die Wiederherstellungscodes. Bisher zeigte nur das Dashboard sie an.
 - **Noten öffnen sich immer in voller Größe.** War auf dem Gerät _Bewegung reduzieren_ eingeschaltet, öffnete sich eine Stimme oft winzig klein. Die Seite passt sich jetzt auch an, wenn Sie Tablet oder Handy drehen, und Ihre Anmerkungen wandern mit.
 - **Anmerkungen stehen auf jedem Bildschirm bei derselben Note.** Was auf dem Tablet gezeichnet wurde, stand auf dem Handy an einer anderen Stelle. Das gilt für neue Anmerkungen. Bei früheren wurde die Bildschirmgröße nicht gespeichert; diese bleiben, wo sie waren.

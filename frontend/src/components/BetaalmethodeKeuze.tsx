@@ -30,7 +30,7 @@ export function BetaalmethodeKeuze({ methoden, toeslagen, gekozen, onKies, bedra
             style={{
               padding: '1rem',
               cursor: 'pointer',
-              border: gekozen === methode ? '2px solid var(--primary)' : '1px solid var(--border-color)',
+              border: gekozen === methode ? '2px solid var(--primary)' : '1px solid var(--border)',
             }}
           >
             <input
@@ -51,7 +51,7 @@ export function BetaalmethodeKeuze({ methoden, toeslagen, gekozen, onKies, bedra
         ))}
       </div>
 
-      <div className="card" style={{ backgroundColor: 'var(--surface-color)', marginBottom: '1rem' }}>
+      <div className="card" style={{ backgroundColor: 'var(--surface)', marginBottom: '1rem' }}>
         <div className="card-body">
           {toeslag > 0 && (
             <div style={{ ...rij, marginBottom: '0.5rem' }}>

@@ -82,6 +82,15 @@ function isValid(entry: CacheEntry, ttlSeconds: number): boolean {
 }
 
 /**
+ * De browser mag het antwoord bewaren, maar vraagt eerst na of het nog klopt.
+ * Met een `max-age` gebruikte hij het minutenlang opnieuw: wat je net had
+ * verwijderd bleef in de lijst staan, en wie daarna inlogde op hetzelfde
+ * apparaat kon het antwoord van een ander krijgen. Is er niets veranderd, dan is
+ * het antwoord een lege 304, en de server haalt het uit zijn eigen geheugen.
+ */
+const BROWSERCACHE = 'private, no-cache';
+
+/**
  * Cache middleware factory.
  * Caches GET requests and returns cached responses when available.
  *
@@ -120,7 +129,7 @@ export function cacheMiddleware(options: CacheOptions = {}) {
       // Return cached response
       res.set('X-Cache', 'HIT');
       res.set('ETag', cached.etag);
-      res.set('Cache-Control', `private, max-age=${ttlSeconds}`);
+      res.set('Cache-Control', BROWSERCACHE);
       return res.json(cached.data);
     }
 
@@ -140,7 +149,7 @@ export function cacheMiddleware(options: CacheOptions = {}) {
 
         res.set('X-Cache', 'MISS');
         res.set('ETag', etag);
-        res.set('Cache-Control', `private, max-age=${ttlSeconds}`);
+        res.set('Cache-Control', BROWSERCACHE);
       }
 
       return originalJson(data);

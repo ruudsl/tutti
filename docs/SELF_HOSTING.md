@@ -66,18 +66,12 @@ cp .env.example .env
 sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48)|" .env
 sed -i "s|^ENCRYPTION_SECRET=.*|ENCRYPTION_SECRET=$(openssl rand -base64 48)|" .env
 
-# 4. Zet aanhalingstekens om SMTP_FROM: op de regel uit .env.example loopt
-#    docker compose vast (unexpected character "<")
-sed -i "s|^SMTP_FROM=.*|SMTP_FROM='\"Tutti App\" <noreply@example.com>'|" .env
-
-# 5. Start Tutti
+# 4. Start Tutti
 docker compose up -d
 
-# 6. Open in browser
+# 5. Open in browser
 open http://localhost:5173
 ```
-
-Uploads boven 1 MB worden in deze opstelling geweigerd (413); [TROUBLESHOOTING.md](TROUBLESHOOTING.md#file-too-large) beschrijft hoe je die grens verhoogt.
 
 `docker compose up` haalt de gepubliceerde images op; je hebt dus geen bouwomgeving nodig. Wil je toch zelf bouwen, bijvoorbeeld na een eigen aanpassing, dan doet `docker compose build` dat en zet dezelfde naam erop.
 
@@ -138,7 +132,7 @@ cp .env.example .env
 nano .env
 ```
 
-Zet `SMTP_FROM` tussen enkele aanhalingstekens (`SMTP_FROM='"Tutti App" <noreply@example.com>'`); zoals de regel in `.env.example` staat, weigert `docker compose` het bestand.
+Laat de enkele aanhalingstekens om `SMTP_FROM` staan (`SMTP_FROM='"Tutti App" <noreply@example.com>'`); zonder weigert `docker compose` het bestand.
 
 Edit `.env` with your settings:
 
@@ -206,8 +200,6 @@ services:
     environment:
       - FRONTEND_URL=https://${DOMAIN}
       - API_URL=https://${DOMAIN}
-      - MP3_UPLOAD_DIR=/app/uploads/mp3
-      - MUSICXML_UPLOAD_DIR=/app/uploads/musicxml
       # Zonder waarde: overgenomen uit .env. Zet hier elke variabele bij die
       # je in .env hebt ingevuld.
       - SMTP_HOST
@@ -382,7 +374,7 @@ crontab -e
 0 3 * * * cd /path/to/tutti && ./scripts/backup.sh /path/to/backups --docker >> /var/log/tutti-backup.log 2>&1
 ```
 
-The backup folder comes first and `--docker` second; the other way around the script fails. It keeps the 7 most recent backups (`KEEP_BACKUPS`). The archive is not encrypted, so store it somewhere safe, together with `ENCRYPTION_SECRET`.
+It keeps the 7 most recent backups (`KEEP_BACKUPS`). The archive is not encrypted, so store it somewhere safe, together with `ENCRYPTION_SECRET`.
 
 Tutti also makes its own encrypted backups of the database (not of the uploads) in `/app/data/backups`, on the same volume. See [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
@@ -400,23 +392,13 @@ Backups are saved as `tutti-backup-YYYYMMDD-HHMMSS.tar.gz` and include:
 
 ### Restore from Backup
 
-`scripts/restore.sh` werkt niet met `--docker`: de container mag de uitgepakte back-up niet lezen, en de backend blijft daarna gestopt. Zet een back-up zo terug:
-
 ```bash
-mkdir herstel && tar -xzf /mnt/backups/tutti-backup-YYYYMMDD-HHMMSS.tar.gz -C herstel
-
-docker compose stop backend
-docker compose cp herstel/tutti.db backend:/app/data/tutti.db
-docker compose cp herstel/uploads/. backend:/app/uploads/
-
-# De gekopieerde bestanden zijn van root; de backend draait als gebruiker tutti
-docker compose run --rm --user root backend chown -R tutti:tutti /app/data /app/uploads
-
-docker compose start backend
-rm -r herstel
+./scripts/restore.sh /mnt/backups/tutti-backup-YYYYMMDD-HHMMSS.tar.gz --docker
 ```
 
-Uploads die na de back-up zijn toegevoegd, blijven hierbij staan.
+The script asks for confirmation, stops the backend, puts the files back and starts the backend again. The current database stays next to the new one as `tutti.db.pre-restore.<time>`. Uploads added after the backup are kept.
+
+Use `--dry-run` to see what is in a backup without changing anything.
 
 ### Offsite Backups
 

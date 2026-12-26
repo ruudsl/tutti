@@ -91,7 +91,7 @@
   top: -6px;
   right: -6px;
   background: var(--danger);
-  color: white;
+  color: var(--op-danger);
   border-radius: var(--radius-full);
   font-size: 0.625rem;
   font-weight: 600;
@@ -644,7 +644,7 @@
 
 .nav-link.active {
   background: var(--primary);
-  color: white;
+  color: var(--op-primary);
 }
 
 /* Language Switcher */

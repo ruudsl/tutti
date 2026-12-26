@@ -161,6 +161,15 @@ describe('pdf-voorbeeldje - laden', () => {
     expect(laatsteCanvas).toEqual({ width: 150, height: 200 });
   });
 
+  it('tekent op een scherp scherm met dubbel zoveel beeldpunten, ook als het scherm er drie heeft', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    render(<PdfThumbnail src="/partijen/9/pdf" width={150} />);
+
+    await wachtOpPlaatje();
+    vi.unstubAllGlobals();
+    expect(laatsteCanvas).toEqual({ width: 300, height: 400 });
+  });
+
   it('stuurt het toegangsbewijs mee als er een is', async () => {
     localStorage.setItem('token', 'abc123');
 

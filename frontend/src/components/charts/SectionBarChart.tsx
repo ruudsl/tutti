@@ -71,7 +71,7 @@ export function SectionBarChart({ data, height = 300 }: SectionBarChartProps) {
         />
         <Tooltip
           contentStyle={{
-            backgroundColor: 'var(--card-bg)',
+            backgroundColor: 'var(--surface)',
             border: '1px solid var(--border)',
             borderRadius: '8px',
             color: 'var(--text)',

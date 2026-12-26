@@ -359,9 +359,9 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
           {isSaving ? t('common.saving') : t('common.save')}
         </button>
         {hasChanges && (
-          <span style={{ color: 'var(--warning-color)', fontSize: '0.9rem' }}>{t('seating.unsavedChanges')}</span>
+          <span style={{ color: 'var(--warning-letters)', fontSize: '0.9rem' }}>{t('seating.unsavedChanges')}</span>
         )}
-        <span style={{ marginLeft: 'auto', fontSize: '0.85rem', color: 'var(--text-light-color)' }}>
+        <span style={{ marginLeft: 'auto', fontSize: '0.85rem', color: 'var(--text-light)' }}>
           {t('seating.dragDropHint')}
         </span>
       </div>
@@ -370,10 +370,10 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
       <div
         className="seating-editor-canvas"
         style={{
-          background: 'var(--bg-color)',
+          background: 'var(--background)',
           borderRadius: '8px',
           padding: '1.5rem',
-          border: '1px solid var(--border-color)',
+          border: '1px solid var(--border)',
         }}
       >
         {/* Conductor position indicator */}
@@ -409,7 +409,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
                   style={{
                     fontWeight: 600,
                     fontSize: '0.9rem',
-                    color: 'var(--text-color)',
+                    color: 'var(--text)',
                     minWidth: '24px',
                   }}
                 >
@@ -418,7 +418,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
                 <span
                   style={{
                     fontSize: '0.85rem',
-                    color: 'var(--text-light-color)',
+                    color: 'var(--text-light)',
                   }}
                 >
                   {section.name}
@@ -433,11 +433,9 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
                   minHeight: '60px',
                   padding: '12px',
                   background:
-                    draggedItem && draggedItem.fromSectionId !== section.id
-                      ? 'var(--primary-color-light, #e3f2fd)'
-                      : 'var(--surface-color)',
+                    draggedItem && draggedItem.fromSectionId !== section.id ? 'var(--primary-light)' : 'var(--surface)',
                   borderRadius: '8px',
-                  border: '2px dashed var(--border-color)',
+                  border: '2px dashed var(--border)',
                   transition: 'background-color 0.2s',
                 }}
                 onDragOver={(e) => {
@@ -507,7 +505,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
                   </div>
                 ))}
                 {members.length === 0 && (
-                  <span style={{ color: 'var(--text-light-color)', fontStyle: 'italic', fontSize: '0.85rem' }}>
+                  <span style={{ color: 'var(--text-light)', fontStyle: 'italic', fontSize: '0.85rem' }}>
                     {t('seating.dropHere')}
                   </span>
                 )}
@@ -517,12 +515,12 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
         })}
 
         {/* Unassigned members */}
-        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '2px solid var(--border-color)' }}>
+        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '2px solid var(--border)' }}>
           <div
             style={{
               fontWeight: 600,
               marginBottom: '0.75rem',
-              color: 'var(--text-color)',
+              color: 'var(--text)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
@@ -532,7 +530,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
             <span
               style={{
                 fontSize: '0.8rem',
-                color: 'var(--text-light-color)',
+                color: 'var(--text-light)',
                 fontWeight: 'normal',
               }}
             >
@@ -547,9 +545,9 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
               gap: '8px',
               minHeight: '60px',
               padding: '12px',
-              background: draggedItem ? 'var(--danger-color-light, #ffebee)' : 'var(--surface-color)',
+              background: draggedItem ? 'var(--danger-light)' : 'var(--surface)',
               borderRadius: '8px',
-              border: '2px dashed var(--border-color)',
+              border: '2px dashed var(--border)',
               transition: 'background-color 0.2s',
             }}
             onDragOver={(e) => {
@@ -609,7 +607,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
               </div>
             ))}
             {(membersBySection.get(null) || []).length === 0 && (
-              <span style={{ color: 'var(--text-light-color)', fontStyle: 'italic', fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--text-light)', fontStyle: 'italic', fontSize: '0.85rem' }}>
                 {t('seating.allMembersAssigned')}
               </span>
             )}
@@ -622,9 +620,9 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
         style={{
           marginTop: '1rem',
           padding: '1rem',
-          background: 'var(--surface-color)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color)',
+          border: '1px solid var(--border)',
         }}
       >
         <div
@@ -632,7 +630,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
             fontWeight: 600,
             marginBottom: '0.75rem',
             fontSize: '0.9rem',
-            color: 'var(--text-color)',
+            color: 'var(--text)',
           }}
         >
           {t('seating.legend')}
@@ -650,7 +648,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
                     backgroundColor: color,
                   }}
                 />
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-color)' }}>{name}</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text)' }}>{name}</span>
               </div>
             ))}
         </div>

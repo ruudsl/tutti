@@ -53,12 +53,12 @@
 
 .empty-state-icon-error {
   background: var(--danger-light);
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 
 .empty-state-icon-locked {
   background: var(--warning-light);
-  color: var(--warning);
+  color: var(--warning-letters);
 }
 
 .empty-state-title {

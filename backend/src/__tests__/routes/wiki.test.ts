@@ -404,8 +404,34 @@ describe('wiki', () => {
       expect(antwoord.body[0]).toMatchObject({
         originalFilename: 'statuten.pdf',
         mimeType: 'application/pdf',
-        url: '/uploads/wiki/abc.pdf',
       });
+      expect(antwoord.body[0].url).toBe(`/api/wiki/${slug}/attachments/${antwoord.body[0].id}/download`);
+    });
+
+    it('levert de bijlage onder zijn eigen naam, en altijd als download', async () => {
+      const { slug } = await maakPagina();
+      const upload = await alsBeheerder('post', `/${slug}/attachments`).attach(
+        'file',
+        Buffer.from('<script>1</script>'),
+        'statuten.html',
+      );
+      expect(upload.status).toBe(201);
+      const pad = upload.body.url.replace('/api/wiki', '');
+
+      const antwoord = await alsLid('get', pad).buffer(true);
+      expect(antwoord.status).toBe(200);
+      expect(antwoord.body.toString()).toBe('<script>1</script>');
+      expect(antwoord.headers['content-type']).toBe('application/octet-stream');
+      expect(antwoord.headers['content-disposition']).toMatch(/^attachment; filename="statuten.html"/);
+
+      const buren = createTestAssociation({ name: 'Buren' });
+      const buur = createTestUser(buren.id, { email: `wiki4-${uuidv4()}@test.nl`, role: 'admin' });
+      expect((await als(generateTestToken(buur), 'get', pad)).status).toBe(404);
+
+      db.prepare("UPDATE wiki_pages SET visibility = 'admin' WHERE slug = ?").run(slug);
+      expect((await alsLid('get', pad)).status).toBe(403);
+
+      expect((await alsBeheerder('delete', pad.replace('/download', ''))).status).toBe(200);
     });
 
     it('weigert een upload zonder bestand', async () => {

@@ -98,7 +98,7 @@ h3,
 
 .sidebar-direct-link.active {
   background: var(--gradient-brand);
-  color: #fff;
+  color: var(--op-primary);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
 }
@@ -181,7 +181,7 @@ h3,
 }
 
 [data-theme='dark'] .btn-primary {
-  color: #0c0e1a;
+  color: var(--op-primary);
 }
 
 .btn-outline {

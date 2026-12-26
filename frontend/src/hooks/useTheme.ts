@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ThemeSettings } from '../types';
+import { DARK_VARS } from './useDarkMode';
+import { leesbareLetters, lettersOpHex } from '../utils/letterkleur';
 
 const FONT_FAMILIES: Record<string, string> = {
   system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif",
@@ -49,6 +51,17 @@ export function useTheme() {
         '--success',
         '--danger',
         '--warning',
+        '--op-primary',
+        '--op-secondary',
+        '--op-success',
+        '--op-danger',
+        '--op-warning',
+        '--success-op-licht',
+        '--success-op-donker',
+        '--danger-op-licht',
+        '--danger-op-donker',
+        '--warning-op-licht',
+        '--warning-op-donker',
         '--background',
         '--surface',
         '--text',
@@ -68,13 +81,26 @@ export function useTheme() {
       return;
     }
 
+    // Een eigen kleur kan licht of donker zijn; de letters erop rekenen we uit.
+    const zetVlakkleur = (naam: string, kleur: string) => {
+      root.style.setProperty(`--${naam}`, kleur);
+      root.style.setProperty(`--op-${naam}`, lettersOpHex(kleur));
+    };
+
+    // Letters in die kleur staan op een gewone achtergrond, licht of donker.
+    const zetStatuskleur = (naam: string, kleur: string) => {
+      zetVlakkleur(naam, kleur);
+      root.style.setProperty(`--${naam}-op-licht`, leesbareLetters(kleur, '#f1f1f7'));
+      root.style.setProperty(`--${naam}-op-donker`, leesbareLetters(kleur, DARK_VARS['--surface-hover']));
+    };
+
     // Colors
-    if (t.primaryColor) root.style.setProperty('--primary', t.primaryColor);
+    if (t.primaryColor) zetVlakkleur('primary', t.primaryColor);
     if (t.primaryDarkColor) root.style.setProperty('--primary-dark', t.primaryDarkColor);
-    if (t.secondaryColor) root.style.setProperty('--secondary', t.secondaryColor);
-    if (t.successColor) root.style.setProperty('--success', t.successColor);
-    if (t.dangerColor) root.style.setProperty('--danger', t.dangerColor);
-    if (t.warningColor) root.style.setProperty('--warning', t.warningColor);
+    if (t.secondaryColor) zetVlakkleur('secondary', t.secondaryColor);
+    if (t.successColor) zetStatuskleur('success', t.successColor);
+    if (t.dangerColor) zetStatuskleur('danger', t.dangerColor);
+    if (t.warningColor) zetStatuskleur('warning', t.warningColor);
     if (t.backgroundColor) root.style.setProperty('--background', t.backgroundColor);
     if (t.surfaceColor) root.style.setProperty('--surface', t.surfaceColor);
     if (t.textColor) root.style.setProperty('--text', t.textColor);

@@ -468,7 +468,7 @@ export default function NotificationPreferences({ onClose }: Props) {
       <style>{`
         .notification-preferences .channel-item {
           padding: 0.75rem 0;
-          border-bottom: 1px solid var(--border-color);
+          border-bottom: 1px solid var(--border);
         }
         .notification-preferences .channel-item:last-child {
           border-bottom: none;
@@ -483,8 +483,8 @@ export default function NotificationPreferences({ onClose }: Props) {
           font-size: 0.875rem;
         }
         .notification-preferences .status-success {
-          background: var(--success-bg, #d4edda);
-          color: var(--success, #155724);
+          background: var(--success-light);
+          color: var(--text);
         }
         .notification-preferences .linked-status {
           display: flex;

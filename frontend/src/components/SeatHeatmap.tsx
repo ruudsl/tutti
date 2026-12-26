@@ -310,7 +310,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
   if (error || !heatmapData || !chartLayout) {
     return (
       <div className="seat-heatmap-error" style={{ padding: '2rem', textAlign: 'center' }}>
-        <p style={{ color: 'var(--danger)' }}>{t('heatmap.loadError')}</p>
+        <p style={{ color: 'var(--danger-letters)' }}>{t('heatmap.loadError')}</p>
       </div>
     );
   }
@@ -328,14 +328,14 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
           alignItems: 'center',
           marginBottom: '1rem',
           padding: '1rem',
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
         }}
       >
         <div>
           <h3 style={{ margin: 0, marginBottom: '0.25rem' }}>{heatmapData.concertName}</h3>
-          <p style={{ margin: 0, color: 'var(--text-light-color, #666)', fontSize: '0.875rem' }}>
+          <p style={{ margin: 0, color: 'var(--text-light)', fontSize: '0.875rem' }}>
             {t('heatmap.soldCount', { sold: heatmapData.totalSold, total: heatmapData.totalCapacity })}
             {' - '}
             {percentage(heatmapData.totalSold, heatmapData.totalCapacity)}% {t('heatmap.sold')}
@@ -361,9 +361,9 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
       {/* SVG Heatmap */}
       <div
         style={{
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
           padding: '1rem',
           overflow: 'auto',
         }}
@@ -391,7 +391,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
           </defs>
 
           {/* Background */}
-          <rect width={chartLayout.width} height={chartLayout.height} fill="var(--bg-color, #f5f5f5)" rx="8" />
+          <rect width={chartLayout.width} height={chartLayout.height} fill="var(--background)" rx="8" />
 
           {/* Stage indicator */}
           <g transform={`translate(${chartLayout.width / 2}, 25)`}>
@@ -416,8 +416,8 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                   width={width}
                   height={height}
                   rx={8}
-                  fill={viewMode === 'sections' ? sectionColor : 'var(--surface-color, white)'}
-                  stroke="var(--border-color, #ddd)"
+                  fill={viewMode === 'sections' ? sectionColor : 'var(--surface)'}
+                  stroke="var(--border)"
                   strokeWidth={1}
                   opacity={viewMode === 'sections' ? 0.9 : 1}
                 />
@@ -427,7 +427,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                   x={x + width / 2}
                   y={y + (viewMode === 'sections' ? height / 2 - 8 : 18)}
                   textAnchor="middle"
-                  fill={viewMode === 'sections' && sectionValue > 50 ? 'white' : 'var(--text-color, #333)'}
+                  fill={viewMode === 'sections' && sectionValue > 50 ? 'white' : 'var(--text)'}
                   fontSize="12"
                   fontWeight="600"
                 >
@@ -441,7 +441,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                       x={x + width / 2}
                       y={y + height / 2 + 8}
                       textAnchor="middle"
-                      fill={sectionValue > 50 ? 'rgba(255,255,255,0.9)' : 'var(--text-light-color, #666)'}
+                      fill={sectionValue > 50 ? 'rgba(255,255,255,0.9)' : 'var(--text-light)'}
                       fontSize="11"
                     >
                       {sectionData.sold}/{sectionData.capacity} {t('heatmap.seats')}
@@ -450,7 +450,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                       x={x + width / 2}
                       y={y + height / 2 + 22}
                       textAnchor="middle"
-                      fill={sectionValue > 50 ? 'rgba(255,255,255,0.8)' : 'var(--text-light-color, #888)'}
+                      fill={sectionValue > 50 ? 'rgba(255,255,255,0.8)' : 'var(--text-light)'}
                       fontSize="10"
                     >
                       {formatCurrency(sectionData.revenue)}
@@ -500,12 +500,12 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
           gap: '1rem',
           marginTop: '1rem',
           padding: '1rem',
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
         }}
       >
-        <span style={{ fontSize: '0.875rem', color: 'var(--text-light-color, #666)' }}>{gradient.labels[0]}</span>
+        <span style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{gradient.labels[0]}</span>
         <div
           style={{
             width: '200px',
@@ -514,7 +514,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
             borderRadius: '8px',
           }}
         />
-        <span style={{ fontSize: '0.875rem', color: 'var(--text-light-color, #666)' }}>
+        <span style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>
           {gradient.labels[gradient.labels.length - 1]}
         </span>
 
@@ -534,7 +534,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
               borderRadius: '4px',
             }}
           />
-          <span style={{ fontSize: '0.875rem', color: 'var(--text-light-color, #666)' }}>{t('heatmap.unsold')}</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('heatmap.unsold')}</span>
         </div>
       </div>
 
@@ -545,15 +545,15 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
           style={{
             marginTop: '1rem',
             padding: '1rem',
-            background: 'var(--surface-color, white)',
+            background: 'var(--surface)',
             borderRadius: '8px',
-            border: '1px solid var(--border-color, #eee)',
+            border: '1px solid var(--border)',
           }}
         >
           <h4 style={{ marginTop: 0, marginBottom: '0.75rem' }}>{t('heatmap.sectionStats')}</h4>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color, #eee)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border)' }}>
                 <th style={{ textAlign: 'left', padding: '0.5rem', fontSize: '0.875rem' }}>{t('heatmap.section')}</th>
                 <th style={{ textAlign: 'right', padding: '0.5rem', fontSize: '0.875rem' }}>{t('heatmap.sold')}</th>
                 <th style={{ textAlign: 'right', padding: '0.5rem', fontSize: '0.875rem' }}>{t('heatmap.revenue')}</th>
@@ -571,7 +571,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
               {heatmapData.sections.map((section) => {
                 const value = getSectionValue(section);
                 return (
-                  <tr key={section.sectionId} style={{ borderBottom: '1px solid var(--border-color, #f0f0f0)' }}>
+                  <tr key={section.sectionId} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '0.5rem', fontSize: '0.875rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <div
@@ -587,7 +587,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                     </td>
                     <td style={{ textAlign: 'right', padding: '0.5rem', fontSize: '0.875rem' }}>
                       {section.sold}/{section.capacity}
-                      <span style={{ color: 'var(--text-light-color)', marginLeft: '0.25rem' }}>
+                      <span style={{ color: 'var(--text-light)', marginLeft: '0.25rem' }}>
                         ({percentage(section.sold, section.capacity)}%)
                       </span>
                     </td>
@@ -605,7 +605,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
                           padding: '0.25rem 0.5rem',
                           borderRadius: '4px',
                           background: getHeatmapColor(value, mode),
-                          color: value > 50 ? 'white' : 'var(--text-color)',
+                          color: value > 50 ? 'white' : 'var(--text)',
                           fontSize: '0.75rem',
                           fontWeight: 500,
                         }}
@@ -630,8 +630,8 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
             left: tooltipPos.x,
             top: tooltipPos.y - 10,
             transform: 'translate(-50%, -100%)',
-            background: 'var(--surface-color, white)',
-            border: '1px solid var(--border-color, #ddd)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '8px 12px',
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -644,7 +644,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
             {hoveredSeat.sectionName} - {t('heatmap.row')} {hoveredSeat.rowLabel}, {t('heatmap.seat')}{' '}
             {hoveredSeat.seatLabel}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-light-color, #666)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>
             {hoveredSeat.status === 'sold' ? (
               <>
                 <div>

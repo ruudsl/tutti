@@ -158,7 +158,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
         style={{ maxHeight: '600px', margin: '0 auto', display: 'block' }}
       >
         {/* Background */}
-        <rect width={layout.width} height={layout.height} fill="var(--bg-color, #f5f5f5)" rx="8" />
+        <rect width={layout.width} height={layout.height} fill="var(--background)" rx="8" />
 
         {/* Conductor position */}
         <g transform={`translate(${layout.width / 2}, 45)`}>
@@ -181,10 +181,10 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
           ) : (
             // Placeholder when no conductor in data
             <>
-              <circle r="20" fill="var(--primary-color, #3498db)" opacity="0.2" />
-              <circle r="15" fill="var(--primary-color, #3498db)" opacity="0.4" />
-              <circle r="5" fill="var(--primary-color, #3498db)" />
-              <text y="35" textAnchor="middle" fill="var(--text-color, #333)" fontSize="12" fontWeight="500">
+              <circle r="20" fill="var(--primary)" opacity="0.2" />
+              <circle r="15" fill="var(--primary)" opacity="0.4" />
+              <circle r="5" fill="var(--primary)" />
+              <text y="35" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="500">
                 {t('seating.conductor')}
               </text>
             </>
@@ -197,7 +197,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
             <text
               x={15}
               y={layout.PADDING + index * (layout.SEAT_HEIGHT + 20) + 60 + layout.SEAT_HEIGHT / 2 - 2}
-              fill="var(--text-light-color, #666)"
+              fill="var(--text-light)"
               fontSize="10"
               textAnchor="start"
               fontWeight="600"
@@ -207,7 +207,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
             <text
               x={15}
               y={layout.PADDING + index * (layout.SEAT_HEIGHT + 20) + 60 + layout.SEAT_HEIGHT / 2 + 10}
-              fill="var(--text-light-color, #888)"
+              fill="var(--text-light)"
               fontSize="9"
               textAnchor="start"
             >
@@ -243,7 +243,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
                     Z`}
                 fill={color}
                 opacity={isHovered ? 1 : 0.85}
-                stroke={isHighlighted ? 'var(--primary-color, #3498db)' : 'transparent'}
+                stroke={isHighlighted ? 'var(--primary)' : 'transparent'}
                 strokeWidth={isHighlighted ? 3 : 0}
               />
 
@@ -283,7 +283,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
           x={layout.width / 2}
           y={layout.height - 15}
           textAnchor="middle"
-          fill="var(--text-light-color, #666)"
+          fill="var(--text-light)"
           fontSize="14"
           fontWeight="500"
         >
@@ -301,32 +301,32 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
           justifyContent: 'center',
           marginTop: '16px',
           padding: '12px 16px',
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
         }}
       >
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--primary-color, #3498db)' }}>
+          <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--primary)' }}>
             {chart.seats.filter((s) => !s.isConductor && s.rowNumber !== 0).length}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-light-color, #666)' }}>{t('seating.totalMembers')}</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>{t('seating.totalMembers')}</div>
         </div>
         {layout.conductors.length > 0 && (
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#e94560' }}>{layout.conductors.length}</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-light-color, #666)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>
               {layout.conductors.length === 1 ? t('seating.conductor') : t('seating.conductors')}
             </div>
           </div>
         )}
-        <div style={{ borderLeft: '1px solid var(--border-color, #ddd)', paddingLeft: '24px' }}>
-          <div style={{ fontSize: '12px', fontWeight: '600', marginBottom: '4px', color: 'var(--text-color, #333)' }}>
+        <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: '24px' }}>
+          <div style={{ fontSize: '12px', fontWeight: '600', marginBottom: '4px', color: 'var(--text)' }}>
             {t('seating.chairsPerRow')}
           </div>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             {layout.rows.map((row) => (
-              <div key={row.rowNumber} style={{ fontSize: '11px', color: 'var(--text-light-color, #666)' }}>
+              <div key={row.rowNumber} style={{ fontSize: '11px', color: 'var(--text-light)' }}>
                 <span style={{ fontWeight: '600' }}>{t('seating.rowLabel', { row: row.rowNumber })}:</span>{' '}
                 {row.seats.length}
               </div>
@@ -344,8 +344,8 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
             left: tooltipPos.x,
             top: tooltipPos.y - 10,
             transform: 'translate(-50%, -100%)',
-            background: 'var(--surface-color, white)',
-            border: '1px solid var(--border-color, #ddd)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '8px 12px',
             boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -355,10 +355,10 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
         >
           <div style={{ fontWeight: 600, marginBottom: '4px' }}>{hoveredSeat.memberName}</div>
           {hoveredSeat.instrumentName && (
-            <div style={{ fontSize: '12px', color: 'var(--text-light-color, #666)' }}>{hoveredSeat.instrumentName}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>{hoveredSeat.instrumentName}</div>
           )}
           {hoveredSeat.sectionName && (
-            <div style={{ fontSize: '11px', color: 'var(--text-light-color, #888)', marginTop: '2px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-light)', marginTop: '2px' }}>
               {hoveredSeat.sectionName}
             </div>
           )}
@@ -375,9 +375,9 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
           justifyContent: 'center',
           marginTop: '16px',
           padding: '12px',
-          background: 'var(--surface-color, white)',
+          background: 'var(--surface)',
           borderRadius: '8px',
-          border: '1px solid var(--border-color, #eee)',
+          border: '1px solid var(--border)',
         }}
       >
         {Object.entries(INSTRUMENT_COLORS)
@@ -393,7 +393,7 @@ export default function SeatingChartVisualization({ chart, onSeatClick, highligh
                   backgroundColor: color,
                 }}
               />
-              <span style={{ fontSize: '12px', color: 'var(--text-color, #333)' }}>{name}</span>
+              <span style={{ fontSize: '12px', color: 'var(--text)' }}>{name}</span>
             </div>
           ))}
       </div>

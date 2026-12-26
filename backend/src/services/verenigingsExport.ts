@@ -26,6 +26,7 @@ import fs from 'fs';
 import path from 'path';
 import db from '../database/connection';
 import config from '../config';
+import { mailbijlagenMap, mp3Map, opnameMap, uploadMap, wikiMap } from '../utils/opslagmappen';
 
 /** Tabellen die nooit meegaan: van het platform, of alleen geheimen. */
 const NOOIT = new Set([
@@ -202,11 +203,11 @@ export function rijenVoor(tabel: string, voorwaarde: Voorwaarde, associationId: 
 }
 
 // Dezelfde mappen als de routes die de bestanden opslaan.
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'); // routes/music-pieces.ts
-const MP3_UPLOAD_DIR = process.env.MP3_UPLOAD_DIR || path.join(__dirname, '../../uploads/mp3');
-const OPNAMES = path.join(process.cwd(), 'uploads', 'recordings'); // routes/audio-recordings.ts
-const WIKI = path.join(process.cwd(), 'uploads', 'wiki'); // routes/wiki.ts
-const MAILBIJLAGEN = path.join(process.cwd(), 'uploads', 'email-attachments'); // routes/email-campaigns.ts
+const UPLOAD_DIR = uploadMap();
+const MP3_UPLOAD_DIR = mp3Map();
+const OPNAMES = opnameMap();
+const WIKI = wikiMap();
+const MAILBIJLAGEN = mailbijlagenMap();
 const LOGOS = path.resolve(config.uploadDir, 'logos'); // routes/settings.ts
 const PROFIELFOTOS = path.resolve(config.uploadDir, 'profile-photos'); // routes/users.ts
 

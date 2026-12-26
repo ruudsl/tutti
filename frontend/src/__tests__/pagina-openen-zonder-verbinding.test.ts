@@ -24,7 +24,6 @@ vi.mock('workbox-strategies', () => {
 });
 vi.mock('workbox-expiration', () => ({ ExpirationPlugin: class {} }));
 vi.mock('workbox-cacheable-response', () => ({ CacheableResponsePlugin: class {} }));
-vi.mock('workbox-background-sync', () => ({ BackgroundSyncPlugin: class {} }));
 
 interface Route {
   match: (opties: { url: URL; request: { mode: string }; sameOrigin: boolean }) => unknown;

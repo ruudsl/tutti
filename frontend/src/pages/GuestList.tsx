@@ -248,13 +248,15 @@ export default function GuestList() {
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('guestList.ticketsSent')}</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success)' }}>{summary.ticketsSent}</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
+              {summary.ticketsSent}
+            </div>
           </div>
         </div>
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('guestList.ticketsPending')}</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--warning)' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--warning-letters)' }}>
               {summary.ticketsPending}
             </div>
           </div>
@@ -357,11 +359,17 @@ export default function GuestList() {
                     </td>
                     <td>
                       {entry.ticketsSent ? (
-                        <span className="badge" style={{ backgroundColor: 'var(--success)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--success)', color: 'var(--op-success)' }}
+                        >
                           {t('guestList.sent')}
                         </span>
                       ) : (
-                        <span className="badge" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}
+                        >
                           {t('guestList.pending')}
                         </span>
                       )}
@@ -399,7 +407,7 @@ export default function GuestList() {
                                 setShowDeleteConfirm(true);
                               }}
                               title={t('common.delete')}
-                              style={{ color: 'var(--danger)' }}
+                              style={{ color: 'var(--danger-letters)' }}
                             >
                               &#128465;
                             </button>
@@ -419,7 +427,7 @@ export default function GuestList() {
           <div
             className="card-body"
             style={{
-              borderTop: '1px solid var(--border-color)',
+              borderTop: '1px solid var(--border)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',

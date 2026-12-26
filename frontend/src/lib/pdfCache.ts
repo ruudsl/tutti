@@ -1,9 +1,12 @@
 import api from '../api/client';
 
-const CACHE_NAME = 'pdf-offline-cache';
+export const CACHE_NAME = 'pdf-offline-cache';
+
+/** Kopregel met de naam van het stuk; het adres zelf bevat alleen een id. */
+export const TITELKOP = 'X-Titel';
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
-export async function cachePdf(pieceId: string): Promise<boolean> {
+export async function cachePdf(pieceId: string, titel?: string): Promise<boolean> {
   if (!localStorage.getItem('token')) return false;
 
   const cache = await caches.open(CACHE_NAME);
@@ -13,7 +16,15 @@ export async function cachePdf(pieceId: string): Promise<boolean> {
     // Zonder tijdslimiet: een ingescande partituur duurt op een trage
     // verbinding langer dan de vijftien seconden van de api-laag.
     const { data } = await api.get<Blob>(`/music-pieces/${pieceId}/download`, { responseType: 'blob', timeout: 0 });
-    await cache.put(url, new Response(data, { headers: { 'Content-Type': data.type || 'application/pdf' } }));
+    await cache.put(
+      url,
+      new Response(data, {
+        headers: {
+          'Content-Type': data.type || 'application/pdf',
+          ...(titel && { [TITELKOP]: encodeURIComponent(titel) }),
+        },
+      }),
+    );
     return true;
   } catch {
     return false;
@@ -32,12 +43,12 @@ export async function isPdfCached(pieceId: string): Promise<boolean> {
 }
 
 export async function cacheListPdfs(
-  pieces: { id: string }[],
+  pieces: { id: string; title?: string; instrumentName?: string | null }[],
   onProgress?: (cached: number, total: number) => void,
 ): Promise<number> {
   let cached = 0;
   for (const piece of pieces) {
-    const success = await cachePdf(piece.id);
+    const success = await cachePdf(piece.id, [piece.title, piece.instrumentName].filter(Boolean).join(' - '));
     if (success) cached++;
     onProgress?.(cached, pieces.length);
   }

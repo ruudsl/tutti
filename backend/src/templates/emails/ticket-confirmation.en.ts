@@ -48,7 +48,7 @@ Please show the QR code at the entrance. You can find the QR code in the HTML ve
 We look forward to seeing you!
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const html = `

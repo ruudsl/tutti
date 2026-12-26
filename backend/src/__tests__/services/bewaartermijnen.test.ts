@@ -392,9 +392,9 @@ describe('bestanden', () => {
     maak(dag(800), eigen, { file_path: '/uploads/recordings/oud.webm' });
     maak(dag(100), eigen, { file_path: '/uploads/recordings/nieuw.webm' });
 
-    const werkmap = vi.spyOn(process, 'cwd').mockReturnValue(map);
+    vi.stubEnv('UPLOAD_DIR', path.join(map, 'uploads'));
     ruimCategorieOp(categorieVoor('audio_recordings')!, eigen.associationId, 365);
-    werkmap.mockRestore();
+    vi.unstubAllEnvs();
 
     const over = fs.readdirSync(opnames);
     fs.rmSync(map, { recursive: true, force: true });

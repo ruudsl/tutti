@@ -1,6 +1,6 @@
 # Testing Guide
 
-This document describes the testing strategy, tools, and practices used in the Harmonie Muziek application.
+This document describes the testing strategy, tools, and practices used in the Tutti application.
 
 ## Test Stack
 
@@ -56,8 +56,7 @@ npm run test:watch --workspace=backend
 npm run test:coverage --workspace=backend
 
 # Run integration tests only
-# (the script test:integration uses an option that Vitest no longer knows)
-cd backend && npx vitest run src/__tests__/integration
+npm run test:integration
 ```
 
 ### E2E Tests

@@ -18,6 +18,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatCurrency } from '../utils/format';
 import type { InstrumentAsset, AssetCategory, AssetStatus, AssetCondition } from '../types';
+import { alsLetters } from '../utils/letterkleur';
 
 const categoryLabels: Record<AssetCategory, string> = {
   woodwind: 'Houtblazers',
@@ -301,7 +302,9 @@ export default function InstrumentAssets() {
         }}
       >
         <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-light)' }}>Beschikbaar</div>
-        <div style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--success)' }}>{summary?.available || 0}</div>
+        <div style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--success-letters)' }}>
+          {summary?.available || 0}
+        </div>
       </div>
       <div
         style={{
@@ -323,7 +326,9 @@ export default function InstrumentAssets() {
         }}
       >
         <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-light)' }}>In reparatie</div>
-        <div style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--warning)' }}>{summary?.inRepair || 0}</div>
+        <div style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--warning-letters)' }}>
+          {summary?.inRepair || 0}
+        </div>
       </div>
       <div
         style={{
@@ -349,7 +354,7 @@ export default function InstrumentAssets() {
           style={{
             fontSize: '1.75rem',
             fontWeight: 600,
-            color: maintenanceDue.length > 0 ? 'var(--warning)' : 'var(--text)',
+            color: maintenanceDue.length > 0 ? 'var(--warning-letters)' : 'var(--text)',
           }}
         >
           {summary?.maintenanceDueCount || 0}
@@ -438,7 +443,7 @@ export default function InstrumentAssets() {
     if (isError) {
       return (
         <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-light)' }}>
-          <Icon name="warning" size={48} style={{ color: 'var(--danger)', marginBottom: '1rem' }} />
+          <Icon name="warning" size={48} style={{ color: 'var(--danger-letters)', marginBottom: '1rem' }} />
           <p>{t('errors.generic')}</p>
           <button
             onClick={() => refetch()}
@@ -510,7 +515,7 @@ export default function InstrumentAssets() {
                       padding: '0.25rem 0.5rem',
                       borderRadius: 'var(--radius-sm)',
                       backgroundColor: `${statusColors[asset.status]}20`,
-                      color: statusColors[asset.status],
+                      color: alsLetters(statusColors[asset.status]),
                       fontSize: 'var(--font-size-sm)',
                     }}
                   >
@@ -549,7 +554,7 @@ export default function InstrumentAssets() {
                         border: 'none',
                         background: 'none',
                         cursor: 'pointer',
-                        color: 'var(--danger)',
+                        color: 'var(--danger-letters)',
                       }}
                     >
                       <Icon name="trash" size={18} />
@@ -569,7 +574,7 @@ export default function InstrumentAssets() {
       <h3 style={{ marginBottom: '1rem' }}>Onderhoud binnen 30 dagen</h3>
       {maintenanceDue.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-light)' }}>
-          <Icon name="check" size={32} style={{ color: 'var(--success)', marginBottom: '0.5rem' }} />
+          <Icon name="check" size={32} style={{ color: 'var(--success-letters)', marginBottom: '0.5rem' }} />
           <p>{t('instruments.noMaintenanceDue')}</p>
         </div>
       ) : (
@@ -579,7 +584,7 @@ export default function InstrumentAssets() {
               key={asset.id}
               style={{
                 padding: '1rem',
-                backgroundColor: asset.isOverdue ? 'rgba(var(--danger-rgb), 0.1)' : 'var(--surface)',
+                backgroundColor: asset.isOverdue ? 'var(--danger-light)' : 'var(--surface)',
                 borderRadius: 'var(--radius)',
                 border: `1px solid ${asset.isOverdue ? 'var(--danger)' : 'var(--border)'}`,
                 display: 'flex',
@@ -594,7 +599,12 @@ export default function InstrumentAssets() {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: asset.isOverdue ? 'var(--danger)' : 'var(--warning)', fontWeight: 500 }}>
+                <div
+                  style={{
+                    color: asset.isOverdue ? 'var(--danger-letters)' : 'var(--warning-letters)',
+                    fontWeight: 500,
+                  }}
+                >
                   {asset.isOverdue ? 'Achterstallig' : 'Gepland'}
                 </div>
                 <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-light)' }}>
@@ -973,7 +983,7 @@ export default function InstrumentAssets() {
             gap: '0.5rem',
             padding: '0.5rem 1rem',
             backgroundColor: 'var(--primary)',
-            color: 'white',
+            color: 'var(--op-primary)',
             border: 'none',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
@@ -1002,7 +1012,7 @@ export default function InstrumentAssets() {
             padding: '0.5rem 1rem',
             border: 'none',
             background: activeTab === 'assets' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'assets' ? 'white' : 'var(--text)',
+            color: activeTab === 'assets' ? 'var(--op-primary)' : 'var(--text)',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
           }}
@@ -1016,7 +1026,7 @@ export default function InstrumentAssets() {
             padding: '0.5rem 1rem',
             border: 'none',
             background: activeTab === 'maintenance' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'maintenance' ? 'white' : 'var(--text)',
+            color: activeTab === 'maintenance' ? 'var(--op-primary)' : 'var(--text)',
             borderRadius: 'var(--radius)',
             cursor: 'pointer',
           }}
@@ -1029,7 +1039,7 @@ export default function InstrumentAssets() {
                 marginLeft: '0.5rem',
                 padding: '0.125rem 0.375rem',
                 backgroundColor: 'var(--warning)',
-                color: 'white',
+                color: 'var(--op-warning)',
                 borderRadius: '9999px',
                 fontSize: 'var(--font-size-xs)',
               }}

@@ -680,7 +680,7 @@ router.post(
     db.prepare('UPDATE users SET mfa_secret = ? WHERE id = ?').run(protectMfaSecret(secret), req.user!.id);
 
     // Generate OTP Auth URL for QR code
-    const otpauthUrl = `otpauth://totp/${encodeURIComponent('Harmonie Muziek')}:${encodeURIComponent(user.email)}?secret=${secret}&issuer=${encodeURIComponent('Harmonie Muziek')}`;
+    const otpauthUrl = `otpauth://totp/${encodeURIComponent('Tutti')}:${encodeURIComponent(user.email)}?secret=${secret}&issuer=${encodeURIComponent('Tutti')}`;
 
     // Generate QR code as data URL
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);

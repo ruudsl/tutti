@@ -71,7 +71,8 @@ The manifest file maps internal filenames to archive names, enabling proper rest
 
 - **Database**: Single SQLite file at the configured `DB_PATH`
 - **PDF uploads**: Stored in `UPLOAD_DIR` (default: `backend/uploads/`)
-- **MP3 uploads**: Stored in `MP3_UPLOAD_DIR` (default: `backend/uploads/mp3/`)
+- **MP3 uploads**: Stored in `MP3_UPLOAD_DIR` (default: `mp3/` in `UPLOAD_DIR`)
+- **Recordings, wiki attachments and mail attachments**: Stored in `recordings/`, `wiki/` and `email-attachments/` in `UPLOAD_DIR`
 
 ### Backup Process
 
@@ -158,7 +159,7 @@ databasebestand krijgt die modus bij de eerstvolgende keer opslaan.
 
 You can create a backup directly by copying the necessary files. The server keeps the database in memory and writes the whole file at once, at most half a second after a change. A copy made while it runs is therefore complete, but can miss the very last change; stop the server first if that matters.
 
-In Docker, use `scripts/backup.sh`; see [SELF_HOSTING.md](SELF_HOSTING.md#automated-backups). Do you have `MP3_UPLOAD_DIR` or `MUSICXML_UPLOAD_DIR` outside `UPLOAD_DIR`? Copy those folders too. Recordings and attachments of the wiki and mail campaigns are always in `uploads/` below the working directory of the server.
+In Docker, use `scripts/backup.sh`; see [SELF_HOSTING.md](SELF_HOSTING.md#automated-backups). Do you have `MP3_UPLOAD_DIR` or `MUSICXML_UPLOAD_DIR` outside `UPLOAD_DIR`? Copy those folders too.
 
 ```bash
 # Set paths (adjust to your installation)

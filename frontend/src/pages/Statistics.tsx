@@ -324,7 +324,7 @@ export default function Statistics() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--info)' }}>
+              <div className="stat-number" style={{ color: 'var(--info-letters)' }}>
                 {stats.totals.total_views}
               </div>
               <div className="stat-label">{t('statistics.views')}</div>
@@ -332,7 +332,7 @@ export default function Statistics() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--success)' }}>
+              <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
                 {stats.totals.active_users}
               </div>
               <div className="stat-label">{t('statistics.activeMembers')}</div>

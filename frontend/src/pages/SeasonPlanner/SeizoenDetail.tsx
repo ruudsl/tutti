@@ -93,7 +93,10 @@ export function SeizoenDetail({
                 <div
                   className="text-lg font-bold"
                   style={{
-                    color: seizoen.budgetTotal - seizoen.budgetAllocated < 0 ? 'var(--danger)' : 'var(--success)',
+                    color:
+                      seizoen.budgetTotal - seizoen.budgetAllocated < 0
+                        ? 'var(--danger-letters)'
+                        : 'var(--success-letters)',
                   }}
                 >
                   {(seizoen.budgetTotal - seizoen.budgetAllocated).toLocaleString(currentLocale(), {

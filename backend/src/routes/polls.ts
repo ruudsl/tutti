@@ -22,7 +22,7 @@ const CACHE_PATH = '/api/polls';
 const DEFAULT_REHEARSAL_START = '19:30';
 const DEFAULT_REHEARSAL_END = '22:00';
 
-interface CreateRehearsalInstanceInput {
+interface RepetitieUitPeiling {
   associationId: string;
   orchestraId: string | null;
   /** Datum in YYYY-MM-DD; de rest van de applicatie gebruikt dat formaat. */
@@ -33,7 +33,12 @@ interface CreateRehearsalInstanceInput {
 }
 
 /**
- * Maak een rehearsal_instance aan vanuit een peiling.
+ * Maak een repetitie aan vanuit een peiling.
+ *
+ * In `rehearsals`, want dat is de tabel van de agenda, de aanwezigheid en de
+ * herinneringen. Eerder ging de rij naar rehearsal_instances, en daar kijkt
+ * geen van die onderdelen: de peiling meldde dat de repetitie er was, maar
+ * niemand zag haar.
  *
  * Beide plekken in dit bestand die een repetitie uit een peiling aanmaken
  * lopen hier doorheen. Ze schreven eerder allebei hun eigen INSERT met een
@@ -44,7 +49,7 @@ interface CreateRehearsalInstanceInput {
  *
  * @returns het id van de nieuwe repetitie.
  */
-function createRehearsalInstanceFromPoll(input: CreateRehearsalInstanceInput): string {
+function maakRepetitieUitPeiling(input: RepetitieUitPeiling): string {
   // Standaardtijden komen uit rehearsal_default_days: eerst een regel voor dit
   // orkest, anders de verenigingsbrede regel (orchestra_id IS NULL). De oude
   // code las orchestras.default_start_time en verwante kolommen, die nergens
@@ -64,14 +69,12 @@ function createRehearsalInstanceFromPoll(input: CreateRehearsalInstanceInput): s
     { start_time: string; end_time: string; location: string | null } | undefined;
 
   const rehearsalId = uuidv4();
-  const now = new Date().toISOString();
 
   db.prepare(
     `
-      INSERT INTO rehearsal_instances (
-          id, association_id, orchestra_id, date, start_time, end_time, location,
-          status, notes, created_by, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)
+      INSERT INTO rehearsals (
+          id, association_id, orchestra_id, date, start_time, end_time, location, type, notes, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'extra', ?, ?)
     `,
   ).run(
     rehearsalId,
@@ -83,8 +86,6 @@ function createRehearsalInstanceFromPoll(input: CreateRehearsalInstanceInput): s
     input.location ?? defaults?.location ?? null,
     input.notes,
     input.createdBy,
-    now,
-    now,
   );
 
   return rehearsalId;
@@ -183,7 +184,7 @@ function canUserSeePoll(poll: any, user: any): boolean {
  * Hoort dit orkest bij deze vereniging?
  *
  * Een doelorkest uit het verzoek belandt uiteindelijk als orchestra_id in
- * rehearsal_instances, terwijl association_id die van de aanvrager wordt.
+ * rehearsals, terwijl association_id die van de aanvrager wordt.
  * rehearsals.ts en POST /:id/create-rehearsal hieronder controleren daar al
  * op; deze helper is dezelfde controle op de andere plekken waar een
  * orkest-id binnenkomt.
@@ -768,18 +769,18 @@ router.post(
         }
 
         if (orchestraId) {
-          // Check if rehearsal instance already exists for this date
+          // Staat er op deze datum al een repetitie, dan komt er geen tweede bij.
           const existingRehearsal = db
             .prepare(
               `
-                    SELECT id FROM rehearsal_instances
+                    SELECT id FROM rehearsals
                     WHERE association_id = ? AND orchestra_id = ? AND date = ?
                 `,
             )
             .get(associationId, orchestraId, rehearsalDate.split('T')[0]);
 
           if (!existingRehearsal) {
-            const rehearsalId = createRehearsalInstanceFromPoll({
+            const rehearsalId = maakRepetitieUitPeiling({
               associationId: associationId!,
               orchestraId,
               date: rehearsalDate.split('T')[0],
@@ -792,7 +793,7 @@ router.post(
             logAuditEvent(
               req.user!.id,
               'rehearsal_auto_created',
-              'rehearsal_instance',
+              'rehearsal',
               rehearsalId,
               `Auto-created from poll: ${poll.title}`,
               { pollId: poll.id, date: rehearsalDate },
@@ -1398,7 +1399,7 @@ router.post(
     const { orchestraId, location, notes } = req.body;
 
     // Het orkest-id komt uit het verzoek en gaat straks als orchestra_id in
-    // rehearsal_instances, terwijl association_id die van de aanvrager wordt.
+    // rehearsals, terwijl association_id die van de aanvrager wordt.
     // Zonder deze controle ontstaat er een repetitie die bij twee
     // verenigingen tegelijk hoort en in geen enkel orkestfilter thuis is.
     // rehearsals.ts doet deze controle op dezelfde manier.
@@ -1467,7 +1468,7 @@ router.post(
     // Create rehearsal
     const rehearsalDate = parsedDate.toISOString().split('T')[0];
 
-    const rehearsalId = createRehearsalInstanceFromPoll({
+    const rehearsalId = maakRepetitieUitPeiling({
       associationId,
       orchestraId: orchestraId || null,
       date: rehearsalDate,

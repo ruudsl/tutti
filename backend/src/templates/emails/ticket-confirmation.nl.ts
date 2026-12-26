@@ -48,7 +48,7 @@ Toon de QR-code bij de ingang. U vindt de QR-code in de HTML-versie van deze e-m
 We kijken ernaar uit u te zien!
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `

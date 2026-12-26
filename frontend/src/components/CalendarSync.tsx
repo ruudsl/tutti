@@ -265,7 +265,7 @@ export function CalendarSync() {
           {settings?.googleConnected ? (
             <>
               <div className="flex items-center gap-2 mb-3">
-                <span style={{ color: 'var(--success)' }}>{t('calendar.googleConnectedStatus')}</span>
+                <span style={{ color: 'var(--success-letters)' }}>{t('calendar.googleConnectedStatus')}</span>
               </div>
 
               {settings.lastSync && (
@@ -373,7 +373,7 @@ export function AddToCalendarButton({ type, id }: AddToCalendarButtonProps) {
               top: '100%',
               right: 0,
               marginTop: '0.25rem',
-              backgroundColor: 'var(--bg)',
+              backgroundColor: 'var(--background)',
               border: '1px solid var(--border)',
               borderRadius: '0.5rem',
               boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',

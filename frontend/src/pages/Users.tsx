@@ -375,7 +375,7 @@ export default function Users() {
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
                           ) : (
-                            <span style={{ color: '#fff', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <span style={{ color: 'var(--op-primary)', fontSize: '0.75rem', fontWeight: 600 }}>
                               {user.firstName.charAt(0)}
                               {user.lastName.charAt(0)}
                             </span>
@@ -487,7 +487,7 @@ export default function Users() {
                                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                               ) : (
-                                <span style={{ color: '#fff', fontSize: '0.75rem', fontWeight: 600 }}>
+                                <span style={{ color: 'var(--op-primary)', fontSize: '0.75rem', fontWeight: 600 }}>
                                   {user.firstName.charAt(0)}
                                   {user.lastName.charAt(0)}
                                 </span>

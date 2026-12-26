@@ -17,6 +17,7 @@ import { SkeletonTable } from '../components/Skeleton';
 import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import type { TransferableTicket, TicketTransfer as TicketTransferType } from '../types';
+import { lettersOp } from '../utils/letterkleur';
 
 type TabType = 'transfer' | 'pending' | 'history';
 
@@ -186,7 +187,7 @@ export default function TicketTransferPage() {
         className="badge"
         style={{
           backgroundColor: colors[status] || 'var(--text-light)',
-          color: 'white',
+          color: lettersOp(colors[status] || 'var(--text-light)'),
         }}
       >
         {t(`ticketTransfer.status.${status}`)}
@@ -259,8 +260,8 @@ export default function TicketTransferPage() {
             <div
               className="card-body"
               style={{
-                borderBottom: '1px solid var(--border-color)',
-                backgroundColor: 'var(--surface-color)',
+                borderBottom: '1px solid var(--border)',
+                backgroundColor: 'var(--surface)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -283,14 +284,17 @@ export default function TicketTransferPage() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '1rem',
-                    borderBottom: index < tickets.length - 1 ? '1px solid var(--border-color)' : 'none',
+                    borderBottom: index < tickets.length - 1 ? '1px solid var(--border)' : 'none',
                   }}
                 >
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <strong>{ticket.ticketType}</strong>
                       {ticket.hasPendingTransfer && (
-                        <span className="badge" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+                        <span
+                          className="badge"
+                          style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}
+                        >
                           {t('ticketTransfer.pendingTransfer')}
                         </span>
                       )}
@@ -378,7 +382,7 @@ export default function TicketTransferPage() {
                     <button
                       className="btn btn-outline btn-sm"
                       onClick={() => openCancelConfirm(transfer)}
-                      style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                      style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                     >
                       {t('ticketTransfer.cancelTransfer')}
                     </button>
@@ -491,7 +495,7 @@ export default function TicketTransferPage() {
         >
           {t('ticketTransfer.tabs.pending')}
           {pendingTransfers.length > 0 && (
-            <span className="badge ml-1" style={{ backgroundColor: 'var(--warning)', color: 'white' }}>
+            <span className="badge ml-1" style={{ backgroundColor: 'var(--warning)', color: 'var(--op-warning)' }}>
               {pendingTransfers.length}
             </span>
           )}
@@ -526,9 +530,9 @@ export default function TicketTransferPage() {
             <div
               style={{
                 padding: '1rem',
-                backgroundColor: 'var(--surface-color)',
+                backgroundColor: 'var(--surface)',
                 borderRadius: 'var(--radius)',
-                border: '1px solid var(--border-color)',
+                border: '1px solid var(--border)',
               }}
             >
               <strong>{selectedTicket.ticketType}</strong>
@@ -549,7 +553,7 @@ export default function TicketTransferPage() {
               een veld met alleen een door useId gemaakt id werd niet gevonden. */}
           <div className="form-group">
             <label className="form-label" htmlFor={emailId}>
-              {t('ticketTransfer.recipientEmail')} <span style={{ color: 'var(--danger)' }}>*</span>
+              {t('ticketTransfer.recipientEmail')} <span style={{ color: 'var(--danger-letters)' }}>*</span>
             </label>
             <input
               id={emailId}
@@ -569,7 +573,7 @@ export default function TicketTransferPage() {
 
           <div className="form-group">
             <label className="form-label" htmlFor={naamId}>
-              {t('ticketTransfer.recipientName')} <span style={{ color: 'var(--danger)' }}>*</span>
+              {t('ticketTransfer.recipientName')} <span style={{ color: 'var(--danger-letters)' }}>*</span>
             </label>
             <input
               id={naamId}
@@ -600,9 +604,9 @@ export default function TicketTransferPage() {
           <div
             style={{
               padding: '1rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: 'var(--radius)',
-              border: '1px solid var(--border-color)',
+              border: '1px solid var(--border)',
               margin: '1rem 0',
             }}
           >
@@ -647,9 +651,9 @@ export default function TicketTransferPage() {
           <div
             style={{
               padding: '1rem',
-              backgroundColor: 'var(--surface-color)',
+              backgroundColor: 'var(--surface)',
               borderRadius: 'var(--radius)',
-              border: '1px solid var(--border-color)',
+              border: '1px solid var(--border)',
               margin: '1rem 0',
             }}
           >
@@ -676,7 +680,7 @@ export default function TicketTransferPage() {
             </button>
             <button
               className="btn"
-              style={{ backgroundColor: 'var(--danger)', color: 'white' }}
+              style={{ backgroundColor: 'var(--danger)', color: 'var(--op-danger)' }}
               onClick={() => cancelMutation.mutate(selectedTransfer.id)}
               disabled={cancelMutation.isPending}
             >

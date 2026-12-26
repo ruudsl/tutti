@@ -1,12 +1,12 @@
 import { AccountVerificationEmailData, EmailContent } from './types';
 
 export function getAccountVerificationEmailContent(data: AccountVerificationEmailData): EmailContent {
-  const subject = 'Verify your email address - Harmonie App';
+  const subject = 'Verify your email address - Tutti';
 
   const text = `
 Hello ${data.userName},
 
-Thank you for registering with the Harmonie App.
+Thank you for registering with Tutti.
 
 Click the following link to verify your email address:
 ${data.verificationUrl}
@@ -14,7 +14,7 @@ ${data.verificationUrl}
 If you did not create an account, you can safely ignore this email.
 
 Best regards,
-The Harmonie Team
+The Tutti team
 `;
 
   const html = `
@@ -33,14 +33,14 @@ The Harmonie Team
   <div class="container">
     <h2>Verify your email address</h2>
     <p>Hello ${data.userName},</p>
-    <p>Thank you for registering with the Harmonie App.</p>
+    <p>Thank you for registering with Tutti.</p>
     <p>Click the button below to verify your email address:</p>
     <a href="${data.verificationUrl}" class="button">Verify email address</a>
     <p>Or copy this link into your browser:<br>
     <a href="${data.verificationUrl}">${data.verificationUrl}</a></p>
     <div class="footer">
       <p>If you did not create an account, you can safely ignore this email.</p>
-      <p>Best regards,<br>The Harmonie Team</p>
+      <p>Best regards,<br>The Tutti team</p>
     </div>
   </div>
 </body>

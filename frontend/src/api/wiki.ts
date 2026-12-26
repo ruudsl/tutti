@@ -130,6 +130,26 @@ export const getWikiAttachments = async (slug: string): Promise<WikiAttachment[]
   return data;
 };
 
+/**
+ * De inhoud van een bijlage. Via de api en niet als gewone link: een link
+ * stuurt het inlogtoken niet mee.
+ */
+export const getWikiAttachmentBlob = async (slug: string, attachmentId: string): Promise<Blob> => {
+  const { data } = await api.get(`/wiki/${slug}/attachments/${attachmentId}/download`, { responseType: 'blob' });
+  return data;
+};
+
+export const downloadWikiAttachment = async (slug: string, bijlage: WikiAttachment): Promise<void> => {
+  const url = window.URL.createObjectURL(await getWikiAttachmentBlob(slug, bijlage.id));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', bijlage.originalFilename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
 export const uploadWikiAttachment = async (
   slug: string,
   file: File,

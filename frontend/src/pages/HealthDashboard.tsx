@@ -310,7 +310,7 @@ export default function HealthDashboard() {
                     display: flex;
                     flex-direction: column;
                     padding: 0.75rem;
-                    background: var(--bg-secondary);
+                    background: var(--surface-hover);
                     border-radius: 0.5rem;
                 }
 
@@ -332,10 +332,10 @@ export default function HealthDashboard() {
                 }
 
                 .service-card {
-                    border: 1px solid var(--border-color);
+                    border: 1px solid var(--border);
                     border-radius: 0.5rem;
                     padding: 1rem;
-                    background: var(--bg-secondary);
+                    background: var(--surface-hover);
                 }
 
                 .service-card-header {
@@ -378,7 +378,7 @@ export default function HealthDashboard() {
 
                 .badge-success {
                     background-color: var(--success);
-                    color: white;
+                    color: var(--op-success);
                 }
 
                 .badge-warning {
@@ -388,7 +388,7 @@ export default function HealthDashboard() {
 
                 .badge-danger {
                     background-color: var(--danger);
-                    color: white;
+                    color: var(--op-danger);
                 }
 
                 .badge {
@@ -439,7 +439,7 @@ function ServiceCard({ name, service, t, getStatusColor, getStatusBadgeClass }: 
         </span>
         <span className={`badge ${getStatusBadgeClass(service.status)}`}>{t(`health.status.${service.status}`)}</span>
       </div>
-      {service.message && <p style={{ color: 'var(--warning)', marginBottom: '0.5rem' }}>{service.message}</p>}
+      {service.message && <p style={{ color: 'var(--warning-letters)', marginBottom: '0.5rem' }}>{service.message}</p>}
       {service.latency !== undefined && (
         <p style={{ fontSize: '0.875rem', marginBottom: '0.5rem' }}>
           {t('health.latency')}: {service.latency}ms

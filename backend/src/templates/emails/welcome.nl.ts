@@ -1,12 +1,12 @@
 import { WelcomeEmailData, EmailContent } from './types';
 
 export function getWelcomeEmailContent(data: WelcomeEmailData): EmailContent {
-  const subject = `Welkom bij ${data.associationName} - Harmonie App`;
+  const subject = `Welkom bij ${data.associationName} - Tutti`;
 
   const text = `
 Hallo ${data.userName},
 
-Er is een account voor je aangemaakt in de Harmonie App van ${data.associationName}.
+Er is een account voor je aangemaakt in Tutti, de app van ${data.associationName}.
 
 Je kunt inloggen via:
 ${data.loginUrl}
@@ -16,7 +16,7 @@ Tip: wijzig na de eerste keer inloggen direct je wachtwoord via je profielinstel
 Veel plezier!
 
 Met vriendelijke groet,
-Het Harmonie Team
+Het team van Tutti
 `;
 
   const html = `
@@ -37,7 +37,7 @@ Het Harmonie Team
     <h2>Welkom bij ${data.associationName}!</h2>
     <p>Hallo ${data.userName},</p>
     <div class="card">
-      <p>Er is een account voor je aangemaakt in de Harmonie App van <strong>${data.associationName}</strong>.</p>
+      <p>Er is een account voor je aangemaakt in Tutti, de app van <strong>${data.associationName}</strong>.</p>
       <p>Klik op de onderstaande knop om in te loggen:</p>
       <a href="${data.loginUrl}" class="button">Inloggen</a>
       <p>Of kopieer deze link in je browser:<br>
@@ -46,7 +46,7 @@ Het Harmonie Team
     <p><strong>Tip:</strong> wijzig na de eerste keer inloggen direct je wachtwoord via je profielinstellingen.</p>
     <div class="footer">
       <p>Veel plezier!</p>
-      <p>Met vriendelijke groet,<br>Het Harmonie Team</p>
+      <p>Met vriendelijke groet,<br>Het team van Tutti</p>
     </div>
   </div>
 </body>

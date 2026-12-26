@@ -223,7 +223,7 @@ export default function Loans() {
         <div className="stat-card-grid">
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--info)' }}>
+              <div className="stat-number" style={{ color: 'var(--info-letters)' }}>
                 {stats.active}
               </div>
               <div className="stat-label">{t('loans.status.active')}</div>
@@ -231,7 +231,7 @@ export default function Loans() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--danger)' }}>
+              <div className="stat-number" style={{ color: 'var(--danger-letters)' }}>
                 {stats.overdue}
               </div>
               <div className="stat-label">{t('loans.status.overdue')}</div>
@@ -239,7 +239,7 @@ export default function Loans() {
           </div>
           <div className="card">
             <div className="card-body stat-inline">
-              <div className="stat-number" style={{ color: 'var(--success)' }}>
+              <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
                 {stats.returned}
               </div>
               <div className="stat-label">{t('loans.status.returned')}</div>
@@ -322,7 +322,7 @@ export default function Loans() {
                     <td data-kop={t('loans.dateOut')}>{formatDate(loan.date_out)}</td>
                     <td
                       data-kop={t('loans.expectedReturn')}
-                      style={isOverdue(loan) ? { color: 'var(--danger)', fontWeight: 'bold' } : undefined}
+                      style={isOverdue(loan) ? { color: 'var(--danger-letters)', fontWeight: 'bold' } : undefined}
                     >
                       {formatDate(loan.expected_return)}
                     </td>
@@ -590,7 +590,7 @@ export default function Loans() {
                 </div>
                 <div className="card">
                   <div className="card-body" style={{ textAlign: 'center', padding: '1rem' }}>
-                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--info)' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--info-letters)' }}>
                       {loanHistory.statistics.activeLoans}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>

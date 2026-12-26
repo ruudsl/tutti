@@ -91,11 +91,7 @@ function vormRaakt(gum: Point[], vorm: ShapeAnnotation, straal: number): boolean
   return vorm.filled ? vlakRaakt(gum, rand, straal) : lijnenRaken(gum, [...rand, rand[0]], straal);
 }
 
-/**
- * @param stempelschaal hoe groot een stempel op dit scherm wordt getekend; op
- *   een scherm met hoge dichtheid is dat kleiner dan het vak van 30 bij 30.
- */
-export function raaktGum(annotatie: Annotation, gum: Point[], straal: number, stempelschaal = 1): boolean {
+export function raaktGum(annotatie: Annotation, gum: Point[], straal: number): boolean {
   if (gum.length === 0) return false;
   const metLijn = straal + annotatie.strokeWidth / 2;
 
@@ -115,7 +111,7 @@ export function raaktGum(annotatie: Annotation, gum: Point[], straal: number, st
     }
     case 'stamp': {
       const { position, scale } = annotatie.data as StampAnnotation;
-      const half = HALVE_STEMPEL * scale * stempelschaal;
+      const half = HALVE_STEMPEL * scale;
       return vlakRaakt(
         gum,
         rechthoek(position.x - half, position.y - half, position.x + half, position.y + half),

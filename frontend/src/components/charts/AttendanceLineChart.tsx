@@ -70,7 +70,7 @@ export function AttendanceLineChart({ data, height = 300, showAttendees = true }
         )}
         <Tooltip
           contentStyle={{
-            backgroundColor: 'var(--card-bg)',
+            backgroundColor: 'var(--surface)',
             border: '1px solid var(--border)',
             borderRadius: '8px',
             color: 'var(--text)',

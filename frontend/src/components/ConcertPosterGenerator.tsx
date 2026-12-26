@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { Icon } from './Icon';
+import { beeldAlsPdf } from '../utils/beeldAlsPdf';
 import { showError } from '../utils/toast';
 
 export interface PosterData {
@@ -585,6 +586,9 @@ function PosterPreview({
   );
 }
 
+/** Zo breed wordt een gedownloade poster, in beeldpunten: genoeg voor een scherpe A4. */
+const POSTERBREEDTE = 2400;
+
 export function ConcertPosterGenerator({ initialData, onDownload, customThemes = [] }: ConcertPosterGeneratorProps) {
   const { t } = useTranslation();
   const { isDark } = useDarkMode();
@@ -652,13 +656,15 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
           return;
         }
 
-        // Create a clone at full size
+        // Een kopie op de maat van het voorbeeld; de scherpte komt van `scale`
+        // hieronder. Maak je de kopie groter, dan blijven de letters even groot
+        // en klopt de poster niet meer met het voorbeeld.
+        const breedte = posterElement.offsetWidth || 300;
         const clone = posterElement.cloneNode(true) as HTMLElement;
-        clone.style.transform = 'scale(2)';
-        clone.style.transformOrigin = 'top left';
-        clone.style.width = '600px';
-        clone.style.height = '800px';
-        clone.style.fontSize = '16px';
+        clone.style.transform = 'none';
+        clone.style.width = `${breedte}px`;
+        clone.style.height = `${posterElement.offsetHeight || 400}px`;
+        clone.style.borderRadius = '0';
         clone.style.position = 'absolute';
         clone.style.left = '-9999px';
         document.body.appendChild(clone);
@@ -670,7 +676,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
         let canvas;
         try {
           canvas = await html2canvas(clone, {
-            scale: 2,
+            scale: POSTERBREEDTE / breedte,
             useCORS: true,
             logging: false,
             backgroundColor: selectedTheme.background,
@@ -685,14 +691,18 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
           link.href = canvas.toDataURL('image/png');
           link.click();
         } else {
-          // For PDF, we'll create a simple PDF with the image
-          // This is a simplified implementation
-          const imgData = canvas.toDataURL('image/png');
+          const jpeg = atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]);
+          const pdf = beeldAlsPdf(
+            Uint8Array.from(jpeg, (teken) => teken.charCodeAt(0)),
+            canvas.width,
+            canvas.height,
+          );
+          const url = URL.createObjectURL(pdf);
           const link = document.createElement('a');
-          link.download = `concert-poster-${data.title || 'poster'}.png`;
-          link.href = imgData;
+          link.download = `concert-poster-${data.title || 'poster'}.pdf`;
+          link.href = url;
           link.click();
-          // Note: For proper PDF export, you'd need a library like jsPDF
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         onDownload?.(format, data);
@@ -1076,7 +1086,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
         .template-btn.active {
           background: var(--primary);
           border-color: var(--primary);
-          color: white;
+          color: var(--op-primary);
         }
 
         .theme-swatches {
@@ -1139,7 +1149,7 @@ export function ConcertPosterGenerator({ initialData, onDownload, customThemes =
 
         .btn-primary {
           background: var(--primary);
-          color: white;
+          color: var(--op-primary);
           border: none;
         }
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CACHE_NAME as BEWAARDE_PARTIJEN, TITELKOP } from '../lib/pdfCache';
 import { Icon } from './Icon';
 import { showSuccess, showError } from '../utils/toast';
 import { clearAllData } from '../lib/offlineStorage';
@@ -23,6 +24,13 @@ const CACHE_NAMES = {
   api: 'api-cache',
 };
 
+/** De opslagplaatsen met bestanden van de gebruiker. Wat je bij Mijn muziek bewaart, staat in de eerste. */
+const BESTANDSOPSLAG: { cacheName: string; type: 'pdf' | 'audio' }[] = [
+  { cacheName: BEWAARDE_PARTIJEN, type: 'pdf' },
+  { cacheName: CACHE_NAMES.pdf, type: 'pdf' },
+  { cacheName: CACHE_NAMES.audio, type: 'audio' },
+];
+
 export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
   const { t } = useTranslation();
   const [cachedItems, setCachedItems] = useState<CachedItem[]>([]);
@@ -42,9 +50,7 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
     let total = 0;
 
     try {
-      for (const [type, cacheName] of Object.entries(CACHE_NAMES)) {
-        if (type === 'api') continue;
-
+      for (const { cacheName, type } of BESTANDSOPSLAG) {
         const cache = await caches.open(cacheName);
         const requests = await cache.keys();
 
@@ -53,13 +59,14 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
           if (response) {
             const blob = await response.clone().blob();
             const url = request.url;
-            const name = extractFileName(url);
+            const titel = response.headers?.get(TITELKOP);
+            const name = titel ? decodeURIComponent(titel) : extractFileName(url);
 
             items.push({
               url,
               name,
               size: blob.size,
-              type: type as 'pdf' | 'audio',
+              type,
               cachedAt: new Date(),
             });
             total += blob.size;
@@ -81,6 +88,8 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
       const pathname = new URL(url).pathname;
       const segments = pathname.split('/');
       const filename = segments[segments.length - 1];
+      // Bewaard voordat de titel meeging: het adres eindigt dan op /download.
+      if (filename === 'download') return t('offline.unnamed');
       return decodeURIComponent(filename) || 'Unknown';
     } catch {
       return 'Unknown';
@@ -113,9 +122,7 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
 
   async function deleteSelected() {
     try {
-      for (const [type, cacheName] of Object.entries(CACHE_NAMES)) {
-        if (type === 'api') continue;
-
+      for (const { cacheName } of BESTANDSOPSLAG) {
         const cache = await caches.open(cacheName);
         for (const url of selectedItems) {
           await cache.delete(url);
@@ -132,7 +139,7 @@ export function OfflineManager({ isOpen, onClose }: OfflineManagerProps) {
 
   async function clearAllCache() {
     try {
-      for (const cacheName of Object.values(CACHE_NAMES)) {
+      for (const cacheName of [BEWAARDE_PARTIJEN, ...Object.values(CACHE_NAMES)]) {
         const cache = await caches.open(cacheName);
         const requests = await cache.keys();
         for (const request of requests) {

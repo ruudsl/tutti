@@ -40,6 +40,8 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **Green, orange and red letters are easy to read in the light theme.** They are darker, and so are red buttons and blue notices. If an association picks its own colours, Tutti adjusts the letters to match.
+- **The dark theme is easy to read everywhere.** Grey text is lighter, input fields no longer show black letters on dark grey, and letters on coloured buttons now stand out clearly. That last part also holds when your association has set its own colours.
 - **The server runs on Express 5.** This does not change how the app works.
 - **Forms say what is wrong.** If something is missing or invalid, you see which check failed instead of a general server error.
 - **Error messages appear in your own language.** The server gave them in Dutch, and in over a hundred places in English. Every message now has a fixed code and an English and a German text, including in the ticket scanner.
@@ -51,6 +53,30 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **All uploads are in permanent storage.** On Render, recordings and attachments in the wiki and in mail campaigns were outside the disk and disappeared with an update. With Docker, the same was true of MP3s. See `docs/DEPLOYMENT.md` if you still want to carry files over.
+- **You can open wiki attachments.** Every link gave an error. You now also see the name of the file instead of a code.
+- **Logging out on one device leaves the other logged in.** Anyone who logged in on two devices in the same second shared one session.
+- **Chat messages and seating over the live connection** only go to your own orchestra or association, with the same permissions as in the rest of the app.
+- **Attendance analysis only counts rehearsals that have taken place.** Responses to upcoming rehearsals counted as attendance, and a month without responses counted as 0%.
+- **Logging out now clears everything the browser had stored.** On a shared tablet with a slow connection, the next person could still see someone else's data. Save sheet music for offline use again after you log in.
+- **What you delete is gone right away.** A deleted genre or instrument stayed in the list for up to five minutes.
+- **Musical symbols are the same size on every screen.** An _ff_ or breath mark was two to three times smaller on a sharp phone or tablet than on a computer, and so were arrowheads. Symbols you had already placed therefore become larger on such screens.
+- **Sharp sheet music on phones and tablets.** The page was drawn at half or a third of the screen's sharpness and then stretched.
+- **The buttons below the sheet music fit on a phone.** The buttons for turning pages were squashed there. The texts are translated; some were always in English and some always in Dutch.
+- **The guest list belongs to ticketing.** With ticketing turned off, the guest list can no longer be reached through the API either.
+- **A rehearsal from a date poll now appears in the calendar.** The app said the rehearsal had been created, but members could not see it anywhere. Rehearsals created earlier are added during the update.
+- **You can ask a substitute for a rehearsal.** That always gave an error. You now pick the rehearsal from a list instead of typing an id.
+- **Previews of sheet music are sharp on phones and tablets**, and colour buttons have a name for screen readers instead of a code.
+- **The app is called Tutti everywhere.** The install prompt, new member set-up and the authenticator app still showed the old name.
+- **The nightly GDPR cleanup can run at midnight.** `GDPR_CLEANUP_HOUR=0` was read as 3 o'clock.
+- **Offline storage shows the sheet music you saved.** The list stayed empty, and **Clear all** left the sheet music in place. The section is now on your profile too, so members can reach it.
+- **Missing borders and backgrounds are back.** In some fifty places the styling pointed to a colour that did not exist. You notice it most on the page where visitors buy tickets.
+- **Backup and restore work with Docker.** `backup.sh --docker` stopped with an error. `restore.sh --docker` could delete uploads and still report success; now the old database is kept next to the new one and the backend always starts again.
+- **Uploads over 1 MB work in the Docker setup without Traefik**, and `.env.example` works with `docker compose` as it is.
+- **Smaller points:** push notifications show the app icon, and My music says "1 title" instead of "1 titles".
+- **Downloading a poster gives you the whole poster.** The image showed only a quarter of it. The PDF button now really gives a PDF; it used to give a PNG.
+- **You can download the MusicXML of a title again.** The button did not send your login and returned an error.
+- **Emails and Telegram messages call the app Tutti.** They still said "Harmonie App", for example in the welcome message and when resetting a password.
 - **Signing in with a recovery code works.** If you have lost your phone, choose **Use a recovery code** on the login screen; the field used to accept six digits only. If you turn on two-factor authentication in your profile, you now see your recovery codes there too. Previously only the dashboard showed them.
 - **Sheet music always opens at full size.** With _reduce motion_ turned on on your device, a part often opened at the size of a stamp. The page now also adapts when you rotate your tablet or phone, and your annotations move with it.
 - **Annotations stay with the same note on every screen.** If you drew on your tablet, the drawing appeared in a different place on your phone. This applies to new annotations. For earlier ones the screen size was not stored; those stay where they were.

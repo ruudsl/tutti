@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Icon';
+import { alsLetters } from '../utils/letterkleur';
 
 interface TunerProps {
   compact?: boolean;
@@ -300,7 +301,9 @@ export function Tuner({ compact = false }: TunerProps) {
             <span style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('tools.tuner.listening')}</span>
           ) : null}
         </div>
-        {error && <div style={{ color: 'var(--danger)', fontSize: '0.75rem', marginTop: '0.25rem' }}>{error}</div>}
+        {error && (
+          <div style={{ color: 'var(--danger-letters)', fontSize: '0.75rem', marginTop: '0.25rem' }}>{error}</div>
+        )}
       </div>
     );
   }
@@ -333,7 +336,7 @@ export function Tuner({ compact = false }: TunerProps) {
                   fontSize: '4rem',
                   fontWeight: 'bold',
                   fontFamily: 'monospace',
-                  color: getCentsColor(cents),
+                  color: alsLetters(getCentsColor(cents)),
                   lineHeight: 1,
                 }}
               >

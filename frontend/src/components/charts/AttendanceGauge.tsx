@@ -93,7 +93,7 @@ export function AttendanceGauge({
         <div
           style={{
             fontSize: size * 0.1,
-            color: trend > 0 ? 'var(--success)' : 'var(--danger)',
+            color: trend > 0 ? 'var(--success-letters)' : 'var(--danger-letters)',
             marginTop: size * 0.02,
           }}
         >

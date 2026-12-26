@@ -37,7 +37,7 @@ export function MyAttendanceCard({
               disabled={isUpdatingAttendance || myAttendanceStatus === 'accepted'}
               style={
                 myAttendanceStatus === 'accepted'
-                  ? { backgroundColor: 'var(--success)', borderColor: 'var(--success)', color: 'white' }
+                  ? { backgroundColor: 'var(--success)', borderColor: 'var(--success)', color: 'var(--op-success)' }
                   : {}
               }
             >
@@ -49,7 +49,7 @@ export function MyAttendanceCard({
               disabled={isUpdatingAttendance || myAttendanceStatus === 'declined'}
               style={
                 myAttendanceStatus === 'declined'
-                  ? { backgroundColor: 'var(--danger)', borderColor: 'var(--danger)', color: 'white' }
+                  ? { backgroundColor: 'var(--danger)', borderColor: 'var(--danger)', color: 'var(--op-danger)' }
                   : {}
               }
             >

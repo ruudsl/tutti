@@ -1,12 +1,12 @@
 /** Wat meer dan een onderdeel van de bladmuziek gebruikt. */
 
-import path from 'path';
 import fs from 'fs';
 import { bestandInMap } from '../../utils/bestandInMap';
 import logger from '../../utils/logger';
+import { uploadMap } from '../../utils/opslagmappen';
 
 // Setup upload directory
-export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../../uploads');
+export const UPLOAD_DIR = uploadMap();
 
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
