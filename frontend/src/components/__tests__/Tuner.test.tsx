@@ -220,8 +220,8 @@ describe('stemapparaat: van gehoorde golf naar noot', () => {
     await volgendBeeld();
     const vals = noot().getAttribute('style');
 
-    expect(zuiver).toContain('var(--success)');
-    expect(vals).toContain('var(--danger)');
+    expect(zuiver).toContain('var(--success-letters)');
+    expect(vals).toContain('var(--danger-letters)');
   });
 
   it('wacht af zolang er niets te horen valt', async () => {
