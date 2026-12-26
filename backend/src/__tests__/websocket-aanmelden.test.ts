@@ -14,7 +14,7 @@ import config from '../config';
 import db from '../database/connection';
 import { generateToken } from '../middleware/auth';
 import { generateDownloadToken } from '../utils/downloadToken';
-import { revokeUserSessions } from '../utils/sessionStore';
+import { hashToken, revokeUserSessions } from '../utils/sessionStore';
 import { authenticeerSocket, AuthenticatedSocket } from '../websocket';
 import { createTestEnvironment, TestUser } from './testUtils';
 
@@ -77,6 +77,18 @@ describe('realtime aanmelden', () => {
 
     const { fout } = meldAan(token);
     expect(fout?.message).toBe('Invalid token');
+  });
+
+  it('geeft elke aanmelding een eigen sessie, ook in dezelfde seconde', () => {
+    const [telefoon, laptop] = [inlogtoken(lid), inlogtoken(lid)];
+    expect(telefoon).not.toBe(laptop);
+    expect(meldAan(telefoon).doorgelaten).toBe(true);
+    expect(meldAan(laptop).doorgelaten).toBe(true);
+
+    revokeUserSessions(lid.id, hashToken(laptop));
+
+    expect(meldAan(telefoon).doorgelaten).toBe(false);
+    expect(meldAan(laptop).doorgelaten).toBe(true);
   });
 
   it('weigert een token van een gebruiker die er niet meer is', () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import config from '../config';
@@ -504,7 +505,9 @@ export function generateToken(user: {
       associationId: user.association_id,
     },
     config.jwtSecret,
-    { expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'] },
+    // Zonder eigen kenmerk leveren twee aanmeldingen in dezelfde seconde precies
+    // hetzelfde token op, en dan sluit afmelden op het ene apparaat ook het andere.
+    { expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'], jwtid: randomUUID() },
   );
 }
 
