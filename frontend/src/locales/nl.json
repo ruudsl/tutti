@@ -6342,7 +6342,15 @@
       "avg-opschonen": "AVG-opschoning",
       "database-back-up": "Back-up van de database",
       "miniaturen-opruimen": "Oude miniaturen opruimen",
-      "pdf-tijdelijk-opruimen": "Tijdelijke pdf-bestanden opruimen"
+      "pdf-tijdelijk-opruimen": "Tijdelijke pdf-bestanden opruimen",
+      "herinneringen": "Herinneringen",
+      "inlogvertraging-opruimen": "Inlogvertraging opruimen",
+      "wachtwoordherstel-mail": "Mail voor een nieuw wachtwoord",
+      "kaartfactuur-versturen": "Factuur voor kaarten mailen",
+      "creditfactuur-versturen": "Creditfactuur mailen",
+      "workflows-plannen": "Workflows inplannen",
+      "workflow-uitvoeren": "Workflow uitvoeren",
+      "beheer-waarschuwing": "Waarschuwing aan de beheerder"
     }
   },
   "importeren": {

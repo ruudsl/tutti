@@ -97,6 +97,9 @@ in `pre-restore/`.
 | `BACKUP_PRE_RESTORE_RETENTION_DAYS` | 30                           | Hoe lang `pre-restore/pre-restore-*` blijft staan   |
 | `ENCRYPTION_SECRET`                 | verplicht in productie       | Als ingesteld: alle kopieën worden versleuteld      |
 
+Mislukt een automatische back-up na drie pogingen, dan krijgen de
+superbeheerders een mail (taak `beheer-waarschuwing`).
+
 Deze kopieën bevatten alleen de database, niet de uploads, en staan op dezelfde
 schijf. Zorg dus ook voor een kopie ergens anders.
 

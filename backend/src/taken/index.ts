@@ -20,6 +20,11 @@ import { verstuurHerinneringen } from '../scheduler/herinneringen';
 import { processPendingTasks } from '../scheduler/email-forwarding-retry';
 import { opschoonUur, runCleanup } from '../scheduler/gdpr-cleanup';
 import { getIntervalHours, isBackupEnabled, runBackup } from '../scheduler/backup';
+import {
+  BEHEER_WAARSCHUWING_TAAK,
+  sleutelVoorWaarschuwing,
+  verstuurBeheerWaarschuwing,
+} from '../scheduler/beheer-waarschuwing';
 import { cleanupOldThumbnails } from '../routes/thumbnails';
 import { cleanupTempFiles } from '../routes/pdf-tools';
 import { WACHTWOORDHERSTEL_TAAK, verstuurWachtwoordHerstel } from '../routes/auth';
@@ -162,6 +167,18 @@ export function registreerStandaardTaken(): void {
   registreerPeriodiek('inlogvertraging-opruimen', {
     sleutelVoor: tijdvak('inlogvertraging-opruimen', 60 * MINUUT),
   });
+
+  // Een mail aan de superbeheerders over mislukte taken, hooguit één per dag.
+  // Alleen ingepland als er iets nieuws te melden is. Versturen, dus niet
+  // herhaalbaar; kwam hij niet aan, dan is de volgende dag de herkansing.
+  registreerTaak(BEHEER_WAARSCHUWING_TAAK, {
+    herhaalbaar: false,
+    looptijdMs: 5 * MINUUT,
+    uitvoeren: async () => {
+      await verstuurBeheerWaarschuwing();
+    },
+  });
+  registreerPeriodiek(BEHEER_WAARSCHUWING_TAAK, { sleutelVoor: sleutelVoorWaarschuwing });
 
   // Back-up van de database. Een tweede kopie maken kan geen kwaad.
   if (isBackupEnabled()) {

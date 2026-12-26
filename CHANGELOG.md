@@ -6,6 +6,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **Een mail als er iets op de achtergrond misgaat.** Mislukt een back-up of een andere achtergrondtaak, dan krijgen de superbeheerders daar bericht van, hooguit één keer per dag.
 - **De download van je eigen gegevens is volledig.** Er zit nu alles in wat Tutti over je bewaart, ook aanwezigheid, berichten, bestellingen en je aantekeningen op bladmuziek.
 - **Bewaartermijnen per soort gegevens.** Onder **AVG-beheer** kiest de beheerder hoe lang iets blijft staan en ziet vooraf hoeveel er verdwijnt. Zonder keuze wordt er niets extra opgeruimd; financiële gegevens blijven minstens zeven jaar.
 - **Een lid wissen gaat verder.** Ook opnames en de naam in aanwezigheid en vervoer verdwijnen.

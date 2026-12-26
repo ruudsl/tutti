@@ -6342,7 +6342,15 @@
       "avg-opschonen": "DSGVO-Bereinigung",
       "database-back-up": "Datenbanksicherung",
       "miniaturen-opruimen": "Alte Vorschaubilder bereinigen",
-      "pdf-tijdelijk-opruimen": "Temporäre PDF-Dateien bereinigen"
+      "pdf-tijdelijk-opruimen": "Temporäre PDF-Dateien bereinigen",
+      "herinneringen": "Erinnerungen",
+      "inlogvertraging-opruimen": "Anmeldeverzögerung aufräumen",
+      "wachtwoordherstel-mail": "E-Mail für ein neues Passwort",
+      "kaartfactuur-versturen": "Rechnung für Karten mailen",
+      "creditfactuur-versturen": "Gutschrift mailen",
+      "workflows-plannen": "Workflows einplanen",
+      "workflow-uitvoeren": "Workflow ausführen",
+      "beheer-waarschuwing": "Warnung an die Verwaltung"
     }
   },
   "importeren": {

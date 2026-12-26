@@ -6342,7 +6342,15 @@
       "avg-opschonen": "GDPR clean-up",
       "database-back-up": "Database backup",
       "miniaturen-opruimen": "Clean up old thumbnails",
-      "pdf-tijdelijk-opruimen": "Clean up temporary PDF files"
+      "pdf-tijdelijk-opruimen": "Clean up temporary PDF files",
+      "herinneringen": "Reminders",
+      "inlogvertraging-opruimen": "Clean up sign-in delays",
+      "wachtwoordherstel-mail": "Password reset email",
+      "kaartfactuur-versturen": "Email ticket invoice",
+      "creditfactuur-versturen": "Email credit note",
+      "workflows-plannen": "Schedule workflows",
+      "workflow-uitvoeren": "Run workflow",
+      "beheer-waarschuwing": "Warning to the administrator"
     }
   },
   "importeren": {
