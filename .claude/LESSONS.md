@@ -145,6 +145,12 @@ Alle modules aanzetten in die helper gaf `UNIQUE constraint failed:
 association_modules...` in drie testbestanden die het zelf al deden. Wat één
 test nodig heeft zet je in die test.
 
+**Tel in een test nooit bestanden in een map die andere testbestanden ook
+gebruiken.** Testbestanden draaien tegelijk. De test voor de zip-import telde de
+nieuwe pdf's in `backend/uploads` en viel om zodra een ander bestand daar net een
+pdf neerlegde. Geef zo'n test een eigen map: zet `UPLOAD_DIR` (of `TMPDIR`) in
+`vi.hoisted`, want routes lezen hem bij het laden.
+
 ## Gereedschap
 
 **Er staan met opzet twee versies van TypeScript in de repository.**

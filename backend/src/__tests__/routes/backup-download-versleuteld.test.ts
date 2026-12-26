@@ -34,15 +34,21 @@ const tijdelijk = vi.hoisted(() => {
   const backups = nodePath.join(basis, 'backups');
   nodeFs.mkdirSync(mp3, { recursive: true });
   nodeFs.mkdirSync(backups, { recursive: true });
+  // Ook een eigen tijdelijke map: een test hieronder telt wat de route daar
+  // achterlaat, en andere testbestanden maken op hetzelfde moment back-ups.
+  const tmp = nodePath.join(basis, 'tmp');
+  nodeFs.mkdirSync(tmp);
   const eerder = {
     UPLOAD_DIR: process.env.UPLOAD_DIR,
     MP3_UPLOAD_DIR: process.env.MP3_UPLOAD_DIR,
     BACKUP_DIR: process.env.BACKUP_DIR,
     ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET,
+    TMPDIR: process.env.TMPDIR,
   };
   process.env.UPLOAD_DIR = uploads;
   process.env.MP3_UPLOAD_DIR = mp3;
   process.env.BACKUP_DIR = backups;
+  process.env.TMPDIR = tmp;
   return {
     eerder,
     basis: basis as string,
