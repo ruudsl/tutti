@@ -40,6 +40,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Geändert
 
+- **Grüne, orange und rote Schrift ist im hellen Design gut lesbar.** Sie ist dunkler, ebenso rote Schaltflächen und blaue Hinweise. Wählt ein Verein eigene Farben, passt Tutti die Schrift daran an.
 - **Das dunkle Design ist überall gut lesbar.** Grauer Text ist heller, Eingabefelder zeigen keine schwarzen Buchstaben mehr auf Dunkelgrau, und Buchstaben auf farbigen Schaltflächen heben sich jetzt deutlich ab. Letzteres gilt auch, wenn Ihr Verein eigene Farben eingestellt hat.
 - **Der Server läuft mit Express 5.** An der Bedienung ändert sich nichts.
 - **Formulare sagen, was nicht stimmt.** Fehlt etwas oder ist ein Wert ungültig, sehen Sie, welche Prüfung fehlschlug, statt eines allgemeinen Serverfehlers.
@@ -52,6 +53,10 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 
 ### Behoben
 
+- **Alle Uploads liegen im dauerhaften Speicher.** Auf Render lagen Aufnahmen und Anhänge im Wiki und in E-Mail-Kampagnen außerhalb des Datenträgers und verschwanden bei einem Update. Bei Docker galt das für MP3s. Siehe `docs/DEPLOYMENT.md`, wenn Sie noch Dateien mitnehmen möchten.
+- **Anhänge im Wiki lassen sich öffnen.** Jeder Link ergab eine Fehlermeldung. Sie sehen jetzt auch den Namen der Datei statt eines Codes.
+- **Abmelden auf einem Gerät lässt das andere angemeldet.** Wer sich in derselben Sekunde auf zwei Geräten anmeldete, teilte sich eine Sitzung.
+- **Chatnachrichten und Sitzplätze über die Live-Verbindung** gehen nur an das eigene Orchester oder den eigenen Verein, mit denselben Rechten wie in der übrigen App.
 - **Die Anwesenheitsanalyse zählt nur Proben, die stattgefunden haben.** Zusagen für kommende Proben zählten als Anwesenheit, und ein Monat ohne Rückmeldungen zählte als 0 %.
 - **Abmelden löscht jetzt alles, was der Browser gespeichert hatte.** Auf einem gemeinsam genutzten Tablet konnte die nächste Person bei langsamem Internet noch fremde Daten sehen. Offline gespeicherte Noten speichern Sie nach dem Anmelden erneut.
 - **Was Sie löschen, ist sofort weg.** Ein gelöschtes Genre oder Instrument blieb bis zu fünf Minuten in der Liste.

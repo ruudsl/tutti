@@ -40,6 +40,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **Groene, oranje en rode letters zijn in het lichte thema goed te lezen.** Ze zijn donkerder, net als rode knoppen en blauwe meldingen. Kiest een vereniging eigen kleuren, dan past Tutti de letters daarop aan.
 - **Het donkere thema is overal goed te lezen.** Grijze tekst is lichter, invoervelden hebben geen zwarte letters meer op donkergrijs, en letters op gekleurde knoppen steken nu duidelijk af. Dat laatste geldt ook als je vereniging eigen kleuren heeft ingesteld.
 - **De server draait op Express 5.** Je merkt daar in het gebruik niets van.
 - **Een formulier zegt wat er niet klopt.** Ontbreekt er iets of staat er een verkeerde waarde, dan zie je welke controle misging in plaats van een algemene serverfout.
@@ -52,6 +53,10 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
+- **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
+- **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.
+- **Chatberichten en zitplaatsen over de live verbinding** gaan alleen naar het eigen orkest of de eigen vereniging, met dezelfde rechten als in de rest van de app.
 - **De aanwezigheidsanalyse telt alleen repetities die zijn geweest.** Aanmeldingen voor komende repetities telden mee als opkomst, en een maand zonder reacties telde als 0%.
 - **Uitloggen wist nu alles wat de browser bewaarde.** Op een gedeelde tablet kon de volgende bij traag internet nog gegevens van een ander zien. Bladmuziek die je offline had bewaard, zet je na het inloggen opnieuw klaar.
 - **Wat je verwijdert, is meteen weg.** Een verwijderd genre of instrument bleef tot vijf minuten in de lijst staan.

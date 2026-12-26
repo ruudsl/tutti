@@ -40,6 +40,7 @@ All notable changes to this application are documented here.
 
 ### Changed
 
+- **Green, orange and red letters are easy to read in the light theme.** They are darker, and so are red buttons and blue notices. If an association picks its own colours, Tutti adjusts the letters to match.
 - **The dark theme is easy to read everywhere.** Grey text is lighter, input fields no longer show black letters on dark grey, and letters on coloured buttons now stand out clearly. That last part also holds when your association has set its own colours.
 - **The server runs on Express 5.** This does not change how the app works.
 - **Forms say what is wrong.** If something is missing or invalid, you see which check failed instead of a general server error.
@@ -52,6 +53,10 @@ All notable changes to this application are documented here.
 
 ### Fixed
 
+- **All uploads are in permanent storage.** On Render, recordings and attachments in the wiki and in mail campaigns were outside the disk and disappeared with an update. With Docker, the same was true of MP3s. See `docs/DEPLOYMENT.md` if you still want to carry files over.
+- **You can open wiki attachments.** Every link gave an error. You now also see the name of the file instead of a code.
+- **Logging out on one device leaves the other logged in.** Anyone who logged in on two devices in the same second shared one session.
+- **Chat messages and seating over the live connection** only go to your own orchestra or association, with the same permissions as in the rest of the app.
 - **Attendance analysis only counts rehearsals that have taken place.** Responses to upcoming rehearsals counted as attendance, and a month without responses counted as 0%.
 - **Logging out now clears everything the browser had stored.** On a shared tablet with a slow connection, the next person could still see someone else's data. Save sheet music for offline use again after you log in.
 - **What you delete is gone right away.** A deleted genre or instrument stayed in the list for up to five minutes.
