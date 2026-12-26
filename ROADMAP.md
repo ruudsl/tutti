@@ -1,6 +1,8 @@
 # Tutti Roadmap
 
-Dit document beschrijft de geplande ontwikkeling van Tutti voor de komende 12 maanden.
+Dit document beschrijft de werkpakketten van Tutti: wat er gebouwd is en wat er per
+onderdeel nog openstaat. De planning voor 2027, met fasen en besluiten, staat in
+[docs/ROADMAP_2027.md](docs/ROADMAP_2027.md).
 
 ---
 
@@ -430,7 +432,7 @@ _Stand van eind augustus 2026:_
 ### Deliverables
 
 - [ ] Nederlandse introductie op KNMO website
-- [ ] Talk proposal FOSDEM 2027 (Open Source in Culture track)
+- [ ] Talk proposal FOSDEM 2028 — _de rondes voor 2027 sloten in november 2026_
 - [ ] Minimaal 3 pilot verenigingen uit 2 EU landen
 - [ ] Case studies van pilots
 
@@ -624,6 +626,8 @@ status = 'wachtend'`; wordt het er meer, dan hoort dit werk na de
 
 ## Tijdlijn (indicatief)
 
+_De oorspronkelijke planning uit april 2026. Voor 2027 geldt [docs/ROADMAP_2027.md](docs/ROADMAP_2027.md)._
+
 ```
 Maand 1-2:   WP1 (security audit)
 Maand 2-3:   WP2 (remediation), WP3 (accessibility)
@@ -658,5 +662,5 @@ Maand 10-12: Afronding, documentatie, contingency
 
 _Document versie: 1.1_  
 _Aangemaakt: 2026-04-26_  
-_Laatst bijgewerkt: 2026-08-18_  
+_Laatst bijgewerkt: 2026-12-26_  
 _Status: Subsidieaanvraag ingediend_
