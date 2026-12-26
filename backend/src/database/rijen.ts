@@ -181,6 +181,8 @@ export interface Tabellen {
     telegram_webhook_set_at: string | null;
     vat_number: string | null;
     ticket_vat_scheme: string;
+    privacy_statement: string | null;
+    privacy_statement_updated_at: string | null;
     created_at: string | null;
     google_calendar_client_id: string | null;
     google_calendar_client_secret: string | null;

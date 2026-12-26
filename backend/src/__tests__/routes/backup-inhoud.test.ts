@@ -264,6 +264,36 @@ describe('inhoud van de reservekopie', () => {
       expect(namen.sort()).toEqual(['uploads/Mars (1).pdf', 'uploads/Mars.pdf']);
     });
 
+    // Gevonden bij de proef van 26 december 2026: zo'n reservekopie was in zijn
+    // geheel niet terug te zetten.
+    it('zet elk bestand terug op zijn eigen plek, ook als de namen op elkaar lijken', async () => {
+      const partijen = ['Mars.pdf', 'Mars.pdf', 'Mars (1).pdf', 'MARS.PDF', 'Ouverture 1/2.pdf', 'Duo 1/2.pdf'];
+      const titels = ['Medley 1/2', 'Suite 1/2', 'Mars', 'Mars', 'Mars (1)', 'Wat nu...?'];
+      partijen.forEach((naam, i) => {
+        legPartijNeer(vereniging.id, `p${i}.pdf`, naam);
+        fs.writeFileSync(path.join(tijdelijk.uploads, `p${i}.pdf`), `partij ${i}`);
+      });
+      titels.forEach((titel, i) => {
+        legMp3Neer(vereniging.id, `m${i}.mp3`, titel);
+        fs.writeFileSync(path.join(tijdelijk.mp3, `m${i}.mp3`), `klank ${i}`);
+      });
+
+      const zip = await haalReservekopieOp();
+      const namen = zip.getEntries().map((e) => e.entryName.toLowerCase());
+      expect(new Set(namen).size).toBe(namen.length);
+
+      leegMap(tijdelijk.uploads);
+      const antwoord = await alsSuperAdmin('post', '/restore').attach('backup', zip.toBuffer(), 'kopie.zip');
+
+      expect(antwoord.status, antwoord.text).toBe(200);
+      partijen.forEach((_, i) => {
+        expect(fs.readFileSync(path.join(tijdelijk.uploads, `p${i}.pdf`), 'utf8')).toBe(`partij ${i}`);
+      });
+      titels.forEach((_, i) => {
+        expect(fs.readFileSync(path.join(tijdelijk.mp3, `m${i}.mp3`), 'utf8')).toBe(`klank ${i}`);
+      });
+    });
+
     it('laat andere bestanden dan pdf en mp3 buiten de reservekopie', async () => {
       fs.writeFileSync(path.join(tijdelijk.uploads, 'aantekening.txt'), 'niet meenemen');
 
@@ -358,6 +388,24 @@ describe('inhoud van de reservekopie', () => {
       expect(fs.existsSync(path.join(tijdelijk.uploads, 'abc123.pdf'))).toBe(true);
       expect(fs.existsSync(path.join(tijdelijk.mp3, 'def456.mp3'))).toBe(true);
       expect(fs.existsSync(path.join(tijdelijk.uploads, 'Mars der Medici.pdf'))).toBe(false);
+    });
+
+    it('vindt ook een naam met een schuine streep uit een oudere reservekopie', async () => {
+      const manifest = {
+        version: 1,
+        pdfs: [{ storedName: 'abc.pdf', archiveName: 'Ouverture 1/2.pdf' }],
+        mp3s: [{ storedName: 'def.mp3', archiveName: 'Medley 1/2.mp3' }],
+      };
+      await terugzetten(
+        bouwZip({
+          'manifest.json': JSON.stringify(manifest),
+          'uploads/Ouverture 1/2.pdf': 'partij',
+          'uploads/mp3/Medley 1/2.mp3': 'klank',
+        }),
+      );
+
+      expect(fs.readFileSync(path.join(tijdelijk.uploads, 'abc.pdf'), 'utf8')).toBe('partij');
+      expect(fs.readFileSync(path.join(tijdelijk.mp3, 'def.mp3'), 'utf8')).toBe('klank');
     });
 
     it('schrijft niets buiten de doelmap als het manifest daarom vraagt', async () => {

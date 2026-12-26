@@ -30,6 +30,11 @@ vi.mock('../../api/privacy-settings', () => ({
   updateMyPrivacySettings: vi.fn(),
 }));
 
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { associationId: 'v1' } }) }));
+vi.mock('../../api/privacyverklaring', () => ({
+  getPrivacyverklaring: vi.fn(async () => ({ vereniging: 'Harmonie', tekst: null, bijgewerktOp: null })),
+  zetPrivacyverklaring: vi.fn(),
+}));
 vi.mock('../../utils/toast', () => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: () => {} }));

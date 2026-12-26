@@ -17,6 +17,7 @@ import { KeyboardShortcutsHelp, SequenceIndicator } from './KeyboardShortcutsHel
 import { useKeyboardShortcuts, useShortcutEvent } from '../hooks/useKeyboardShortcuts';
 import { getSettings } from '../api/settings';
 import { Icon, type IconName } from './Icon';
+import { PrivacyverklaringLink } from './PrivacyverklaringLink';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { AssociationSwitcher } from './AssociationSwitcher';
 import { useIsSuperAdmin } from '../hooks/useMultiAssociation';
@@ -780,6 +781,15 @@ export default function Layout() {
         <Link to="/accessibility" className="feedback-link">
           {t('accessibility.statement', 'Toegankelijkheid')}
         </Link>
+        <PrivacyverklaringLink
+          associationId={user?.associationId}
+          className="feedback-link"
+          ervoor={
+            <span aria-hidden="true" style={{ margin: '0 0.5rem', color: 'var(--text-muted)' }}>
+              |
+            </span>
+          }
+        />
         <span aria-hidden="true" style={{ margin: '0 0.5rem', color: 'var(--text-muted)' }}>
           |
         </span>

@@ -1981,6 +1981,16 @@
       "gewist": "Markierung gelöscht",
       "wissenMislukt": "Die Markierung konnte nicht gelöscht werden",
       "meer": "Mehr anzeigen"
+    },
+    "privacyverklaring": {
+      "titel": "Datenschutzerklärung",
+      "uitleg": "Erkläre Mitgliedern und Kartenkäufern, was ihr mit ihren Daten macht. Gibt es schon eine Erklärung auf der Website, setze hier einen kurzen Text mit dem Link ein. Der Link steht unten auf jeder Seite, bei der ersten Anmeldung und beim Kartenverkauf. Alle können den Text lesen, auch ohne Konto.",
+      "voorbeeldLink": "Beginne mit diesem Beispiel (auf Niederländisch) und passe es an.",
+      "tekst": "Text (Markdown erlaubt)",
+      "laadFout": "Die Datenschutzerklärung konnte nicht geladen werden.",
+      "invulplek": "Es gibt noch eine Stelle zum Ausfüllen: {{plek}}",
+      "bekijk": "Vorschau anzeigen",
+      "verberg": "Vorschau ausblenden"
     }
   },
   "theme": {
@@ -2333,7 +2343,8 @@
     "instrumenten": "$t(nav.instruments)",
     "uitnodiging": "Einladung",
     "uitnodigingen": "Einladungen",
-    "kortingscodes": "Rabattcodes"
+    "kortingscodes": "Rabattcodes",
+    "privacyverklaring": "$t(settings.privacyverklaring.titel)"
   },
   "errorBoundary": {
     "title": "Etwas ist schiefgelaufen",
@@ -6342,7 +6353,15 @@
       "avg-opschonen": "DSGVO-Bereinigung",
       "database-back-up": "Datenbanksicherung",
       "miniaturen-opruimen": "Alte Vorschaubilder bereinigen",
-      "pdf-tijdelijk-opruimen": "Temporäre PDF-Dateien bereinigen"
+      "pdf-tijdelijk-opruimen": "Temporäre PDF-Dateien bereinigen",
+      "herinneringen": "Erinnerungen",
+      "inlogvertraging-opruimen": "Anmeldeverzögerung aufräumen",
+      "wachtwoordherstel-mail": "E-Mail für ein neues Passwort",
+      "kaartfactuur-versturen": "Rechnung für Karten mailen",
+      "creditfactuur-versturen": "Gutschrift mailen",
+      "workflows-plannen": "Workflows einplanen",
+      "workflow-uitvoeren": "Workflow ausführen",
+      "beheer-waarschuwing": "Warnung an die Verwaltung"
     }
   },
   "importeren": {
@@ -6596,5 +6615,11 @@
     "purple": "Lila",
     "pink": "Rosa",
     "gray": "Grau"
+  },
+  "privacyverklaring": {
+    "link": "Datenschutzerklärung von {{vereniging}}",
+    "titel": "Datenschutzerklärung {{vereniging}}",
+    "bijgewerkt": "Aktualisiert am {{datum}}",
+    "geen": "Hier steht keine Datenschutzerklärung. Frage beim Vorstand des Vereins danach."
   }
 }

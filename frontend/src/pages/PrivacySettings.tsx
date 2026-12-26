@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
+import { PrivacyverklaringLink } from '../components/PrivacyverklaringLink';
+import { useAuth } from '../context/AuthContext';
 import {
   getMyPrivacySettings,
   updateMyPrivacySettings,
@@ -44,6 +46,7 @@ export default function PrivacySettings() {
   const { t } = useTranslation();
   useDocumentTitle('pageTitle.privacySettings');
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const [changes, setChanges] = useState<Record<string, PrivacyVisibility>>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -128,7 +131,7 @@ export default function PrivacySettings() {
       </div>
 
       <div className="alert alert-info mb-3">
-        <Icon name="info" /> {t('privacy.description')}
+        <Icon name="info" /> {t('privacy.description')} <PrivacyverklaringLink associationId={user?.associationId} />
       </div>
 
       {FIELD_GROUPS.map((group) => (

@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS associations (
     telegram_webhook_set_at TEXT, -- wanneer Telegram dat adres heeft aangenomen
     vat_number TEXT, -- btw-nummer, voor op de factuur
     ticket_vat_scheme TEXT NOT NULL DEFAULT 'laag' CHECK (ticket_vat_scheme IN ('laag', 'kor', 'vrijgesteld', 'geen')), -- btw op kaarten
+    privacy_statement TEXT, -- privacyverklaring in markdown; NULL = niet in Tutti gezet
+    privacy_statement_updated_at TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

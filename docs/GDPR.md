@@ -305,7 +305,9 @@ service worker cache. Logging out clears the offline database.
 
 ### Privacy Policy Template
 
-Available at: `/docs/templates/PRIVACY_POLICY.md`
+Available at: `/docs/templates/PRIVACY_POLICY.md`. Publish the completed text
+under **Instellingen → Privacyverklaring**; it is then readable without an
+account and linked from every page, the first sign-in and the ticket page.
 
 This template is designed for associations using Harmonie and includes:
 

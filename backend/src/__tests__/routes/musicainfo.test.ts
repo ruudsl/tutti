@@ -339,6 +339,23 @@ describe('GET /api/musicainfo/detail', () => {
     expect(res.body.difficulty).toContain('Grade 4');
   });
 
+  it('leest een pagina met niet-gesloten tags', async () => {
+    siteGeeft('<table><tr><td>Titel<td>Ouverture &amp; Mars<tr><td>Dauer<td>3:10</table>');
+
+    const res = await detail('?artnr=9');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ title: 'Ouverture & Mars', duration: '3:10', durationSeconds: 190 });
+  });
+
+  it('leest scripts niet mee als tekst van de pagina', async () => {
+    siteGeeft('<html><body><h1>Mars</h1><script>var x = "Duration: 9:59";</script></body></html>');
+
+    const res = await detail('?artnr=9');
+
+    expect(res.body).toMatchObject({ title: 'Mars', duration: '', durationSeconds: 0 });
+  });
+
   it('valt niet om op iets dat helemaal geen html is', async () => {
     siteGeeft('%PDF-1.4 zomaar wat bytes');
 

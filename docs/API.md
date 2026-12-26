@@ -323,6 +323,27 @@ Het aantal dagen vooraf (1 tot en met 14) waarop wie nog niet reageerde een
 herinnering krijgt; `null` is geen herinnering. `GET` op hetzelfde pad geeft de
 huidige stand.
 
+## Privacyverklaring
+
+```http
+GET /api/privacyverklaring/:associationId
+```
+
+Zonder inlog, want ook een kaartkoper moet hem kunnen lezen. Geeft `vereniging`
+(de naam), `tekst` (markdown) en `bijgewerktOp`; de laatste twee zijn `null` als
+de vereniging er geen in Tutti heeft gezet.
+
+```http
+PUT /api/privacyverklaring
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "tekst": "# Privacyverklaring\n\n…" }
+```
+
+Alleen voor een beheerder, voor de eigen vereniging, hooguit 60.000 tekens. Een
+lege tekst haalt de verklaring weg.
+
 ## Factuurgegevens (beheerder)
 
 ```http

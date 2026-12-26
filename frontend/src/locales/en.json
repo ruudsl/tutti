@@ -1963,6 +1963,16 @@
       "gewist": "Mark cleared",
       "wissenMislukt": "The mark could not be cleared",
       "meer": "Show more"
+    },
+    "privacyverklaring": {
+      "titel": "Privacy statement",
+      "uitleg": "Tell members and ticket buyers what you do with their data. If you already have a statement on your website, put a short text with the link here. The link appears at the bottom of every page, at the first sign-in and on the ticket page. Anyone can read the text, even without an account.",
+      "voorbeeldLink": "Start with this example (in Dutch) and adapt it.",
+      "tekst": "Text (markdown allowed)",
+      "laadFout": "The privacy statement could not be loaded.",
+      "invulplek": "There is still a placeholder to fill in: {{plek}}",
+      "bekijk": "Show preview",
+      "verberg": "Hide preview"
     }
   },
   "theme": {
@@ -2359,7 +2369,8 @@
     "instrumenten": "$t(nav.instruments)",
     "uitnodiging": "Invitation",
     "uitnodigingen": "Invitations",
-    "kortingscodes": "Discount codes"
+    "kortingscodes": "Discount codes",
+    "privacyverklaring": "$t(settings.privacyverklaring.titel)"
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -6342,7 +6353,15 @@
       "avg-opschonen": "GDPR clean-up",
       "database-back-up": "Database backup",
       "miniaturen-opruimen": "Clean up old thumbnails",
-      "pdf-tijdelijk-opruimen": "Clean up temporary PDF files"
+      "pdf-tijdelijk-opruimen": "Clean up temporary PDF files",
+      "herinneringen": "Reminders",
+      "inlogvertraging-opruimen": "Clean up sign-in delays",
+      "wachtwoordherstel-mail": "Password reset email",
+      "kaartfactuur-versturen": "Email ticket invoice",
+      "creditfactuur-versturen": "Email credit note",
+      "workflows-plannen": "Schedule workflows",
+      "workflow-uitvoeren": "Run workflow",
+      "beheer-waarschuwing": "Warning to the administrator"
     }
   },
   "importeren": {
@@ -6596,5 +6615,11 @@
     "purple": "Purple",
     "pink": "Pink",
     "gray": "Gray"
+  },
+  "privacyverklaring": {
+    "link": "Privacy statement of {{vereniging}}",
+    "titel": "Privacy statement {{vereniging}}",
+    "bijgewerkt": "Updated on {{datum}}",
+    "geen": "There is no privacy statement here. Ask the board of the association for it."
   }
 }

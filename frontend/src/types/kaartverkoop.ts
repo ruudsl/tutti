@@ -48,6 +48,7 @@ export interface ConcertTicketInfo {
     location: string | null;
     description: string | null;
     concertType: string | null;
+    associationId: string;
   };
   ticketTypes: TicketType[];
   paymentMethods: string[];

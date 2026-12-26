@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getConcertTickets } from '../api';
 import TicketPurchase from '../components/TicketPurchase';
+import { PrivacyverklaringLink } from '../components/PrivacyverklaringLink';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function PublicTicketSale() {
@@ -107,6 +108,9 @@ export default function PublicTicketSale() {
             />
           )}
         </div>
+        <p className="text-center mt-3">
+          <PrivacyverklaringLink associationId={concert.associationId} />
+        </p>
       </div>
       <style>{publicTicketStijl}</style>
     </div>

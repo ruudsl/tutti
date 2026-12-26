@@ -20,7 +20,7 @@
     "@tanstack/react-query-persist-client": "^5.108.9",
     "@types/dompurify": "^3.2.0",
     "@types/react-window": "^2.0.0",
-    "axios": "^1.20.0",
+    "axios": "^1.23.0",
     "date-fns": "^4.4.0",
     "dompurify": "^3.4.16",
     "html2canvas": "^1.4.1",
@@ -43,7 +43,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7.1.2",
     "@anthropic-ai/tokenizer": "^0.0.4",
     "@axe-core/react": "^4.14.1",
     "@testing-library/jest-dom": "^7.0.1",
@@ -53,6 +52,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/ua-parser-js": "^0.7.39",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "^4.11.4",

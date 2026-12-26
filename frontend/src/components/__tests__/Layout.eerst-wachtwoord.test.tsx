@@ -59,6 +59,7 @@ vi.mock('../../api/settings', () => ({
 vi.mock('../../hooks/useKeyboardShortcuts', () => ({ useKeyboardShortcuts: () => {}, useShortcutEvent: () => {} }));
 vi.mock('../Icon', () => ({ Icon: () => <span /> }));
 vi.mock('../DarkModeToggle', () => ({ DarkModeToggle: () => null }));
+vi.mock('../PrivacyverklaringLink', () => ({ PrivacyverklaringLink: () => null }));
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }));
 vi.mock('../SyncStatusIndicator', () => ({ SyncStatusIndicator: () => null }));
 vi.mock('../QuickActionsMenu', () => ({ QuickActionsMenu: () => <div data-testid="snelle-acties" /> }));

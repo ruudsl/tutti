@@ -184,6 +184,8 @@ router.get(
         location: concert.location,
         description: concert.description,
         concertType: concert.concert_type,
+        // Voor de link naar de privacyverklaring van de vereniging.
+        associationId: concert.association_id,
       },
       ticketTypes: ticketTypes.map((tt) => ({
         id: tt.id,

@@ -10,6 +10,7 @@ import {
   type PrivacyVisibility,
 } from '../api/privacy-settings';
 import { Icon } from './Icon';
+import { PrivacyverklaringLink } from './PrivacyverklaringLink';
 import { showSuccess, showError } from '../utils/toast';
 import { foutmelding } from '../utils/foutmelding';
 
@@ -182,7 +183,9 @@ export function PrivacyConsentGate({ children }: PrivacyConsentGateProps) {
               </ul>
             </div>
 
-            <p className="text-sm text-base-content/60 mb-6">{t('privacy.consentNote')}</p>
+            <p className="text-sm text-base-content/60 mb-6">
+              {t('privacy.consentNote')} <PrivacyverklaringLink associationId={user?.associationId} />
+            </p>
 
             <button className="btn btn-primary w-full" onClick={handleConsent} disabled={consentMutation.isPending}>
               {consentMutation.isPending ? t('common.loading') : t('privacy.agreeAndContinue')}

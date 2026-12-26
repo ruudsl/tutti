@@ -182,4 +182,16 @@ describe('de vaste achtergrondtaken', () => {
       expect(taken('database-back-up')).toHaveLength(0);
     });
   });
+
+  it('waarschuwt de superbeheerders als de back-up mislukt', async () => {
+    process.env.BACKUP_ENABLED = 'true';
+    werk.backUp.mockReturnValue({ file: null, removed: 0 });
+    registreerStandaardTaken();
+    // Drie pogingen, met een oplopende wachttijd ertussen; dan is hij mislukt.
+    for (const minuut of [0, 5, 10, 15]) await verwerkWachtrij({ nu: klok(om(12, minuut)) });
+
+    expect(taken('database-back-up').map((t) => t.status)).toEqual(['mislukt']);
+    expect(taken('beheer-waarschuwing')).toHaveLength(1);
+    werk.backUp.mockReturnValue({ file: '/tmp/kopie.sqlite', removed: 0 });
+  });
 });

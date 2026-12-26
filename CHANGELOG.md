@@ -6,6 +6,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **Een plek voor de privacyverklaring.** De beheerder zet de tekst onder **Instellingen → Privacyverklaring**. De link staat onderaan elke pagina, bij de eerste keer inloggen en bij de kaartverkoop, en is zonder account te lezen.
+- **Een mail als er iets op de achtergrond misgaat.** Mislukt een back-up of een andere achtergrondtaak, dan krijgen de superbeheerders daar bericht van, hooguit één keer per dag.
 - **De download van je eigen gegevens is volledig.** Er zit nu alles in wat Tutti over je bewaart, ook aanwezigheid, berichten, bestellingen en je aantekeningen op bladmuziek.
 - **Bewaartermijnen per soort gegevens.** Onder **AVG-beheer** kiest de beheerder hoe lang iets blijft staan en ziet vooraf hoeveel er verdwijnt. Zonder keuze wordt er niets extra opgeruimd; financiële gegevens blijven minstens zeven jaar.
 - **Een lid wissen gaat verder.** Ook opnames en de naam in aanwezigheid en vervoer verdwijnen.
@@ -54,6 +56,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Een reservekopie met gelijke bestandsnamen is terug te zetten.** Stonden er twee keer "Mars.pdf" en één keer "Mars (1).pdf" in, dan werd de hele reservekopie geweigerd. Bij een titel met een schuine streep raakte het bestand zijn plek kwijt. Maak na het bijwerken een nieuwe reservekopie.
 - **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
 - **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
 - **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.

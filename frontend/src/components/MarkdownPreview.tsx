@@ -59,17 +59,15 @@ function renderMarkdown(content: string): string {
       // Wrap consecutive li elements in ul/ol
       .replace(/(<li class="ml-4">.*<\/li>\n?)+/g, '<ul class="list-disc my-2">$&</ul>')
       .replace(/(<li class="ml-4 list-decimal">.*<\/li>\n?)+/g, '<ol class="list-decimal my-2">$&</ol>')
-      // Tables (simple support)
-      .replace(/^\|(.+)\|$/gm, (_match, content) => {
-        const cells = content.split('|').map((cell: string) => cell.trim());
-        const isHeader = cells.some((c: string) => c.match(/^-+$/));
-        if (isHeader) return '';
-        const cellTag = isHeader ? 'th' : 'td';
-        return (
-          '<tr>' +
-          cells.map((c: string) => `<${cellTag} class="border border-base-300 px-3 py-2">${c}</${cellTag}>`).join('') +
-          '</tr>'
-        );
+      // Tabellen: een kopregel, een streepjesregel en daaronder de rijen. Losse
+      // rijen zonder <table> eromheen gooit de browser weg.
+      .replace(/^\|.+\|[ ]*\n\|[ :|-]+\|[ ]*(?:\n\|.+\|[ ]*)*/gm, (blok) => {
+        const [kop, , ...rijen] = blok.split('\n').map((regel) => regel.trim().slice(1, -1).split('|'));
+        const rij = (cellen: string[], cel: 'th' | 'td') =>
+          `<tr>${cellen.map((c) => `<${cel} class="border border-base-300 px-3 py-2 text-left">${c.trim()}</${cel}>`).join('')}</tr>`;
+        return `<div class="overflow-x-auto my-2"><table><thead>${rij(kop, 'th')}</thead><tbody>${rijen
+          .map((r) => rij(r, 'td'))
+          .join('')}</tbody></table></div>`;
       })
       // Paragraphs (non-empty lines that aren't already wrapped)
       .replace(/^(?!<[htubloda]|<img|<pre|<hr|<div|$)(.+)$/gm, '<p class="my-2">$1</p>')

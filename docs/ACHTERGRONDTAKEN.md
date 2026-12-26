@@ -68,21 +68,22 @@ periodieke taak één keer per tijdvak, ook na een herstart binnen dat tijdvak.
 Geregistreerd in `backend/src/taken/index.ts`; het werk zelf staat onder
 `backend/src/scheduler/` en `backend/src/services/`.
 
-| Soort                      | Wanneer                                       | Herhaalbaar |
-| -------------------------- | --------------------------------------------- | ----------- |
-| `opstelling-meldingen`     | Elke minuut                                   | nee         |
-| `herinneringen`            | Elk kwartier                                  | nee         |
-| `mail-doorsturen-opnieuw`  | Elke twee minuten                             | nee         |
-| `avg-opschonen`            | Eén keer per dag, in `GDPR_CLEANUP_HOUR`      | ja, 3×      |
-| `database-back-up`         | Elke `BACKUP_INTERVAL_HOURS` (standaard 24 u) | ja, 3×      |
-| `miniaturen-opruimen`      | Eén keer per dag                              | ja, 3×      |
-| `pdf-tijdelijk-opruimen`   | Elk uur                                       | ja, 3×      |
-| `inlogvertraging-opruimen` | Elk uur                                       | ja, 3×      |
-| `wachtwoordherstel-mail`   | Na elke aanvraag bij 'wachtwoord vergeten'    | nee         |
-| `kaartfactuur-versturen`   | Na elke betaalde kaartbestelling              | nee         |
-| `creditfactuur-versturen`  | Na een terugbetaling, als er een factuur was  | nee         |
-| `workflows-plannen`        | Elke minuut                                   | ja, 3×      |
-| `workflow-uitvoeren`       | Op het tijdstip van een workflow              | nee         |
+| Soort                      | Wanneer                                        | Herhaalbaar |
+| -------------------------- | ---------------------------------------------- | ----------- |
+| `opstelling-meldingen`     | Elke minuut                                    | nee         |
+| `herinneringen`            | Elk kwartier                                   | nee         |
+| `mail-doorsturen-opnieuw`  | Elke twee minuten                              | nee         |
+| `avg-opschonen`            | Eén keer per dag, in `GDPR_CLEANUP_HOUR`       | ja, 3×      |
+| `database-back-up`         | Elke `BACKUP_INTERVAL_HOURS` (standaard 24 u)  | ja, 3×      |
+| `beheer-waarschuwing`      | Hooguit één keer per dag, na een mislukte taak | nee         |
+| `miniaturen-opruimen`      | Eén keer per dag                               | ja, 3×      |
+| `pdf-tijdelijk-opruimen`   | Elk uur                                        | ja, 3×      |
+| `inlogvertraging-opruimen` | Elk uur                                        | ja, 3×      |
+| `wachtwoordherstel-mail`   | Na elke aanvraag bij 'wachtwoord vergeten'     | nee         |
+| `kaartfactuur-versturen`   | Na elke betaalde kaartbestelling               | nee         |
+| `creditfactuur-versturen`  | Na een terugbetaling, als er een factuur was   | nee         |
+| `workflows-plannen`        | Elke minuut                                    | ja, 3×      |
+| `workflow-uitvoeren`       | Op het tijdstip van een workflow               | nee         |
 
 `herinneringen` verstuurt drie soorten: het herinneringsmoment van een taak, en
 een herinnering aan wie nog niet reageerde op een repetitie of peiling. Die
@@ -95,6 +96,15 @@ dan een dag geleden wordt overgeslagen.
 (AVG-beheer); zie [GDPR.md](./GDPR.md).
 
 De back-up wordt niet ingepland als `BACKUP_ENABLED=false`.
+
+`beheer-waarschuwing` mailt elke superbeheerder als er taken zijn mislukt, met
+een mislukte back-up voorop. Hij gaat over wat er sinds de vorige mail misging,
+en wordt niet ingepland als er niets te melden is. In de mail staat wel welke
+soort taak mislukte maar niet de fout zelf, want daar kan een adres van een lid
+in staan. Kwam de mail bij niemand aan, dan volgt de volgende dag een nieuwe.
+Zonder e-mailinstellingen (`SMTP_HOST`, of die van de vereniging van de
+beheerder) komt er dus geen waarschuwing. Ligt de hele server stil, dan ook niet:
+daarvoor is een bewaker van buitenaf nodig, zie [MONITORING.md](./MONITORING.md).
 
 `wachtwoordherstel-mail` is geen periodieke taak: `POST /auth/forgot-password`
 zet hem klaar voor een bestaand adres. Het token ontstaat pas in de taak, zodat
