@@ -26,6 +26,8 @@ import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import fs from 'fs';
+import crypto from 'crypto';
+import os from 'os';
 import path from 'path';
 import AdmZip from 'adm-zip';
 import { v4 as uuidv4 } from 'uuid';
@@ -78,6 +80,7 @@ vi.mock('../../config', async (importOriginal) => {
 
 import db from '../../database/connection';
 import backupRoutes from '../../routes/backup';
+import { doelVanOverigBestand } from '../../services/reservekopieBestanden';
 import { errorHandler } from '../../middleware/errorHandler';
 import { ontsleutelBuffer } from '../../utils/encryption';
 import {
@@ -294,11 +297,54 @@ describe('inhoud van de reservekopie', () => {
       });
     });
 
-    it('laat andere bestanden dan pdf en mp3 buiten de reservekopie', async () => {
-      fs.writeFileSync(path.join(tijdelijk.uploads, 'aantekening.txt'), 'niet meenemen');
+    /** Van elke soort upload één, met de plek onder de uploadmap. */
+    const OVERIG = {
+      'profile-photos/profile-1.jpg': 'gezicht',
+      'logos/logo-1.png': 'beeldmerk',
+      'recordings/opname.webm': 'repetitie',
+      'musicxml/partij.mxl': 'noten',
+      'wiki/bijlage.pdf': 'reglement',
+      'email-attachments/diep/flyer.pdf': 'flyer',
+      'mp3/opname.m4a': 'los geluid',
+      'aantekening.txt': 'los bestand',
+    };
+    const legOverigNeer = () => {
+      for (const [plek, inhoud] of Object.entries(OVERIG)) {
+        const pad = path.join(tijdelijk.uploads, plek);
+        fs.mkdirSync(path.dirname(pad), { recursive: true });
+        fs.writeFileSync(pad, inhoud);
+      }
+    };
+
+    it("neemt foto's, logo's, opnames en bijlagen mee en zet ze terug op hun plek", async () => {
+      legOverigNeer();
+
+      const zip = await haalReservekopieOp();
+      leegMap(tijdelijk.uploads);
+      const antwoord = await alsSuperAdmin('post', '/restore').attach('backup', zip.toBuffer(), 'kopie.zip');
+
+      expect(antwoord.status, antwoord.text).toBe(200);
+      expect(antwoord.body.restored.otherFiles).toBe(Object.keys(OVERIG).length);
+      for (const [plek, inhoud] of Object.entries(OVERIG)) {
+        expect(fs.readFileSync(path.join(tijdelijk.uploads, plek), 'utf8'), plek).toBe(inhoud);
+      }
+    });
+
+    it('telt ze mee in de omvangsopgave', async () => {
+      const voor = (await alsSuperAdmin('get', '/info')).body;
+      legOverigNeer();
+      const na = (await alsSuperAdmin('get', '/info')).body;
+
+      expect(na.otherFiles.count).toBe(Object.keys(OVERIG).length);
+      expect(na.total.size - voor.total.size).toBe(Object.values(OVERIG).join('').length);
+    });
+
+    it('laat de voorbeeldplaatjes weg; die maakt de server zelf opnieuw', async () => {
+      fs.mkdirSync(path.join(tijdelijk.uploads, 'thumbnails'), { recursive: true });
+      fs.writeFileSync(path.join(tijdelijk.uploads, 'thumbnails', 'klein.png'), 'plaatje');
 
       const namen = (await haalReservekopieOp()).getEntries().map((e) => e.entryName);
-      expect(namen).not.toContain('uploads/aantekening.txt');
+      expect(namen.filter((naam) => naam.includes('klein.png'))).toEqual([]);
     });
   });
 
@@ -361,7 +407,7 @@ describe('inhoud van de reservekopie', () => {
       );
 
       expect(antwoord.status, JSON.stringify(antwoord.body)).toBe(200);
-      expect(antwoord.body.restored).toEqual({ database: false, pdfFiles: 1, mp3Files: 1 });
+      expect(antwoord.body.restored).toEqual({ database: false, pdfFiles: 1, mp3Files: 1, otherFiles: 0 });
       expect(fs.existsSync(path.join(tijdelijk.uploads, 'Partij.pdf'))).toBe(true);
       expect(fs.existsSync(path.join(tijdelijk.mp3, 'Nummer.mp3'))).toBe(true);
     });
@@ -492,6 +538,104 @@ describe('inhoud van de reservekopie', () => {
       expect(antwoord.status, JSON.stringify(antwoord.body)).toBe(200);
       expect(antwoord.body.restored.pdfFiles).toBe(1);
       expect(fs.existsSync(path.join(tijdelijk.uploads, 'Partij.pdf'))).toBe(true);
+    });
+
+    it('schrijft een overig bestand nooit buiten de uploadmappen', async () => {
+      const antwoord = await terugzetten(
+        bouwZip({
+          'bestanden/onbekend/x.txt': 'x',
+          'bestanden/constructor/x.txt': 'x',
+          'bestanden/uploads': 'x',
+          'bestanden/uploads/goed.txt': 'goed',
+        }),
+      );
+      expect(antwoord.status, antwoord.text).toBe(200);
+      expect(antwoord.body.restored.otherFiles).toBe(1);
+
+      expect(doelVanOverigBestand('bestanden/uploads/logos/a.png')).toBe(path.join(tijdelijk.uploads, 'logos/a.png'));
+      for (const naam of ['../x', 'logos/../../x', 'logos//x', './x', '', 'logos/', 'a\\..\\x', 'a\0b']) {
+        expect(doelVanOverigBestand(`bestanden/uploads/${naam}`), naam).toBeNull();
+      }
+    });
+
+    it('houdt twee bestanden met dezelfde naam uit een oudere reservekopie uit elkaar', async () => {
+      // Zo'n zip werd eerst in zijn geheel geweigerd. adm-zip kan hem niet
+      // maken, dus de tweede naam wordt er achteraf in gezet.
+      const manifest = {
+        version: 1,
+        pdfs: [
+          { storedName: 'een.pdf', archiveName: 'Mars.pdf' },
+          { storedName: 'twee.pdf', archiveName: 'Mars.pdf' },
+        ],
+        mp3s: [],
+      };
+      const bytes = bouwZip({
+        'uploads/Mars.pdf': 'eerste',
+        'uploads/Nars.pdf': 'tweede',
+        'zz-manifest': 'opvulling',
+        'manifest.json': JSON.stringify(manifest),
+      });
+      for (let p = bytes.indexOf('uploads/Nars.pdf'); p !== -1; p = bytes.indexOf('uploads/Nars.pdf', p + 1)) {
+        bytes.write('uploads/Mars.pdf', p, 'latin1');
+      }
+
+      const antwoord = await terugzetten(bytes);
+
+      expect(antwoord.status, antwoord.text).toBe(200);
+      expect(fs.readFileSync(path.join(tijdelijk.uploads, 'een.pdf'), 'utf8')).toBe('eerste');
+      expect(fs.readFileSync(path.join(tijdelijk.uploads, 'twee.pdf'), 'utf8')).toBe('tweede');
+    });
+
+    it('laat de database staan als een bestand in de zip beschadigd is', async () => {
+      fs.writeFileSync(tijdelijk.databasePad, nepDatabase('de echte'));
+      fs.writeFileSync(path.join(tijdelijk.uploads, 'Partij.pdf'), 'de goede partij');
+      // Klanken laten zich niet inpakken: de inhoud staat er letterlijk in.
+      const inhoud = crypto.randomBytes(500);
+      const bytes = bouwZip({ 'database/harmonie.db': nepDatabase('uit de kopie'), 'uploads/Partij.pdf': inhoud });
+      const plek = bytes.indexOf(inhoud.subarray(100, 120));
+      expect(plek).toBeGreaterThan(0);
+      bytes[plek] ^= 0xff;
+
+      const antwoord = await terugzetten(bytes);
+
+      expect(antwoord.status).toBe(400);
+      expect(antwoord.body.error).toContain('beschadigd');
+      expect(fs.readFileSync(tijdelijk.databasePad, 'utf8')).toContain('de echte');
+      expect(fs.readFileSync(path.join(tijdelijk.uploads, 'Partij.pdf'), 'utf8')).toBe('de goede partij');
+      expect(fs.readdirSync(tijdelijk.uploads).filter((n) => n.endsWith('.herstel'))).toEqual([]);
+    });
+
+    it('noemt een afgebroken download beschadigd', async () => {
+      const heel = bouwZip({ 'uploads/Partij.pdf': 'partij' });
+      const antwoord = await terugzetten(heel.subarray(0, heel.length - 30));
+
+      expect(antwoord.status).toBe(400);
+      expect(antwoord.body.error).toContain('beschadigd');
+    });
+
+    it('zegt het als de schijf vol is', async () => {
+      const vol = Object.assign(new Error('vol'), { code: 'ENOSPC', syscall: 'write' });
+      const hernoemen = vi.spyOn(fs.promises, 'rename').mockRejectedValueOnce(vol);
+      try {
+        const antwoord = await terugzetten(bouwZip({ 'uploads/Partij.pdf': 'partij' }));
+        expect(antwoord.status).toBe(507);
+        expect(antwoord.body.error).toContain('schijfruimte');
+      } finally {
+        hernoemen.mockRestore();
+      }
+    });
+
+    it('ruimt de aangeleverde zip weer op', async () => {
+      const over = () =>
+        fs
+          .readdirSync(os.tmpdir())
+          .filter((n) => n.startsWith('tutti-herstel-'))
+          .sort();
+      const voor = over();
+      await terugzetten(bouwZip({ 'uploads/Partij.pdf': 'partij' }));
+      await terugzetten(Buffer.from('geen zip'));
+      await terugzetten(Buffer.from('geen zip'), 'verkeerd.txt');
+      expect(over()).toEqual(voor);
     });
 
     it('weigert een reservekopie waarvan de database geen database is', async () => {

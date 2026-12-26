@@ -88,6 +88,7 @@ import venueLayoutsRoutes, { concertSeatsRouter } from './routes/venue-layouts';
 import { createServer, Server as HttpServer } from 'http';
 import { initWebSocket, getIO } from './websocket';
 import { registreerStandaardTaken } from './taken';
+import { aanlevertijd, LANGSTE_AANLEVERTIJD_MS } from './middleware/aanlevertijd';
 import { startWerker, stopWerker } from './taken/wachtrij';
 import healthRoutes from './routes/health';
 import analyticsRoutes from './routes/analytics';
@@ -147,6 +148,7 @@ if (config.trustProxy > 0) {
 }
 
 // Add request ID to each request (should be first middleware)
+app.use(aanlevertijd());
 app.use(requestIdMiddleware);
 app.use(foutcodes);
 
@@ -521,6 +523,7 @@ async function startServer() {
 
     // Create HTTP server and initialize WebSocket
     httpServer = createServer(app);
+    httpServer.requestTimeout = LANGSTE_AANLEVERTIJD_MS;
     initWebSocket(httpServer);
 
     httpServer.listen(config.port, () => {

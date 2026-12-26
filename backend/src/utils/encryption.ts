@@ -32,6 +32,8 @@
  */
 
 import crypto from 'crypto';
+import fs from 'fs';
+import { pipeline } from 'stream/promises';
 import logger from './logger';
 import { MAAK_GEHEIM_MET, waaromVersleutelgeheimOnveilig } from './geheimen';
 
@@ -337,11 +339,44 @@ export function ontsleutelBuffer(inhoud: Buffer): Buffer {
   if (!isVersleuteldBestand(inhoud)) {
     throw new Error('Geen versleuteld Tutti-bestand');
   }
-  const key = bestandssleutel();
-  const ivStart = BESTANDSKOP.length;
-  const tagStart = ivStart + IV_LENGTH;
-  const dataStart = tagStart + TAG_LENGTH;
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, inhoud.subarray(ivStart, tagStart));
-  decipher.setAuthTag(inhoud.subarray(tagStart, dataStart));
-  return Buffer.concat([decipher.update(inhoud.subarray(dataStart)), decipher.final()]);
+  const decipher = maakOntsleutelaar(inhoud);
+  return Buffer.concat([decipher.update(inhoud.subarray(KOPLENGTE)), decipher.final()]);
+}
+
+/** Alles wat vóór de versleutelde gegevens staat: herkenning, IV en tag. */
+const KOPLENGTE = BESTANDSKOP.length + IV_LENGTH + TAG_LENGTH;
+
+function maakOntsleutelaar(kop: Buffer): crypto.DecipherGCM {
+  const tagStart = BESTANDSKOP.length + IV_LENGTH;
+  const decipher = crypto.createDecipheriv(ALGORITHM, bestandssleutel(), kop.subarray(BESTANDSKOP.length, tagStart));
+  decipher.setAuthTag(kop.subarray(tagStart, KOPLENGTE));
+  return decipher;
+}
+
+/**
+ * Als `ontsleutelBuffer`, maar van bestand naar bestand en zonder het geheel in
+ * het geheugen te nemen. Het doel is alleen leesbaar voor het eigen proces, en
+ * verdwijnt weer als het ontsleutelen mislukt: GCM weet pas aan het eind of de
+ * inhoud klopt.
+ */
+export async function ontsleutelBestand(bron: string, doel: string): Promise<void> {
+  const lezer = await fs.promises.open(bron, 'r');
+  let decipher: crypto.DecipherGCM;
+  try {
+    const kop = Buffer.alloc(KOPLENGTE);
+    const { bytesRead } = await lezer.read(kop, 0, KOPLENGTE, 0);
+    if (bytesRead < KOPLENGTE || !isVersleuteldBestand(kop)) throw new Error('Geen versleuteld Tutti-bestand');
+    decipher = maakOntsleutelaar(kop);
+  } finally {
+    await lezer.close();
+  }
+  // `wx`: nooit over een bestaand bestand heen, en dus ook nooit het verkeerde
+  // weghalen als het misgaat.
+  const uit = await fs.promises.open(doel, 'wx', 0o600);
+  try {
+    await pipeline(fs.createReadStream(bron, { start: KOPLENGTE }), decipher, uit.createWriteStream());
+  } catch (fout) {
+    await fs.promises.rm(doel, { force: true });
+    throw fout;
+  }
 }

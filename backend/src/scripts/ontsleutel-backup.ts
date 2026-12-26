@@ -23,11 +23,10 @@
 
 import 'dotenv/config';
 import fs from 'fs';
-import { ontsleutelBuffer } from '../utils/encryption';
-import { schrijfPriveBestand } from '../utils/priveBestand';
+import { ontsleutelBestand } from '../utils/encryption';
 
 /** Ontsleutel `bron` naar `doel` en geef het pad van het resultaat terug. */
-export function ontsleutelBackupbestand(bron: string, doel?: string): string {
+export async function ontsleutelBackupbestand(bron: string, doel?: string): Promise<string> {
   const uit = doel ?? bron.replace(/\.enc$/, '');
   if (uit === bron) {
     throw new Error('Geef een doelbestand op: de bron eindigt niet op .enc.');
@@ -35,7 +34,7 @@ export function ontsleutelBackupbestand(bron: string, doel?: string): string {
   if (fs.existsSync(uit)) {
     throw new Error(`${uit} bestaat al; kies een ander doel.`);
   }
-  schrijfPriveBestand(uit, ontsleutelBuffer(fs.readFileSync(bron)));
+  await ontsleutelBestand(bron, uit);
   return uit;
 }
 
@@ -47,11 +46,12 @@ if (require.main === module) {
     );
     process.exit(1);
   }
-  try {
-    console.log(`Ontsleuteld: ${ontsleutelBackupbestand(bron, doel)}`);
-  } catch (fout) {
-    console.error(`Ontsleutelen mislukt: ${(fout as Error).message}`);
-    console.error('Klopt ENCRYPTION_SECRET (en ENCRYPTION_SALT) met die van de server die de kopie maakte?');
-    process.exit(1);
-  }
+  ontsleutelBackupbestand(bron, doel).then(
+    (uit) => console.log(`Ontsleuteld: ${uit}`),
+    (fout: Error) => {
+      console.error(`Ontsleutelen mislukt: ${fout.message}`);
+      console.error('Klopt ENCRYPTION_SECRET (en ENCRYPTION_SALT) met die van de server die de kopie maakte?');
+      process.exit(1);
+    },
+  );
 }

@@ -42,6 +42,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gewijzigd
 
+- **De reservekopie via het dashboard is compleet.** Profielfoto's, logo's, opnames, MusicXML en bijlagen van wiki en mailcampagnes gaan nu mee. Een zip van een oudere versie bevat ze niet; maak na het bijwerken een nieuwe.
+- **Een grote reservekopie is via het dashboard terug te zetten.** De grens gaat van 500 MB naar 10 GB, en de server houdt de zip niet meer in het geheugen. Is de zip beschadigd of de schijf vol, dan blijft de database zoals die was. Staat er een eigen proxy voor Tutti, kijk dan in `docs/BACKUP_RESTORE.md` welke grenzen daar omhoog moeten.
 - **Groene, oranje en rode letters zijn in het lichte thema goed te lezen.** Ze zijn donkerder, net als rode knoppen en blauwe meldingen. Kiest een vereniging eigen kleuren, dan past Tutti de letters daarop aan.
 - **Het donkere thema is overal goed te lezen.** Grijze tekst is lichter, invoervelden hebben geen zwarte letters meer op donkergrijs, en letters op gekleurde knoppen steken nu duidelijk af. Dat laatste geldt ook als je vereniging eigen kleuren heeft ingesteld.
 - **De server draait op Express 5.** Je merkt daar in het gebruik niets van.
@@ -56,7 +58,8 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
-- **Een reservekopie met gelijke bestandsnamen is terug te zetten.** Stonden er twee keer "Mars.pdf" en één keer "Mars (1).pdf" in, dan werd de hele reservekopie geweigerd. Bij een titel met een schuine streep raakte het bestand zijn plek kwijt. Maak na het bijwerken een nieuwe reservekopie.
+- **Een grote reservekopie downloaden breekt niet meer af.** De browser stopte na 15 seconden, ook als de download nog liep.
+- **Een reservekopie met gelijke bestandsnamen is terug te zetten.** Stonden er twee keer "Mars.pdf" en één keer "Mars (1).pdf" in, dan werd de hele reservekopie geweigerd. Bij een titel met een schuine streep raakte het bestand zijn plek kwijt. Ook een oudere reservekopie met zulke namen is nu terug te zetten.
 - **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
 - **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
 - **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.

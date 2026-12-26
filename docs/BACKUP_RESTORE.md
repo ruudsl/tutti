@@ -9,13 +9,13 @@ Harmonie uses SQLite as its database, which stores all application data in a sin
 - **Database** (`harmonie.db`; in Docker `tutti.db`) - Contains all members, music pieces, events, annotations, and other data
 - **PDF files** - Sheet music uploads
 - **MP3 files** - MP3 files that belong to music pieces
+- **All other uploads** - Profile photos, logos, recordings, MusicXML, and attachments from the wiki and mail campaigns
 
-Backups are created as ZIP archives with maximum compression.
+Backups are created as ZIP archives. Only the preview images (`thumbnails/`) are left out; the server makes them again.
 
-> **De ZIP bevat niet alle bestanden.** MusicXML, opnames, logo's,
-> profielfoto's en bijlagen van wiki en mailcampagnes zitten er niet in. Wil je
-> alles kunnen terugzetten, bewaar dan ook een kopie van de uploadmappen zelf;
-> zie [Via Command Line](#via-command-line).
+> **Een ZIP van versie 1.19.0 of ouder is niet compleet.** MusicXML, opnames,
+> logo's, profielfoto's en bijlagen van wiki en mailcampagnes zitten daar niet
+> in. Maak na het bijwerken een nieuwe back-up.
 
 De back-up van de hele installatie gaat over alle verenigingen tegelijk. Alleen
 een **superbeheerder** kan hem downloaden of terugzetten.
@@ -60,6 +60,10 @@ harmonie-backup-YYYY-MM-DDTHH-mm-ss.zip
 │   ├── [original-name].pdf   # PDF files (with original filenames)
 │   └── mp3/
 │       └── [title].mp3       # MP3 files (named by title)
+├── bestanden/                # All other uploads, with their names on disk
+│   ├── uploads/              # Profile photos, logos, recordings, attachments
+│   ├── mp3/                  # Other audio in MP3_UPLOAD_DIR
+│   └── musicxml/             # MusicXML in MUSICXML_UPLOAD_DIR
 └── manifest.json             # File mapping for restore
 ```
 
@@ -79,7 +83,8 @@ The manifest file maps internal filenames to archive names, enabling proper rest
 1. The database file is copied as-is
 2. File paths are retrieved from the database to preserve original filenames
 3. Files are added with human-readable names (handling duplicates with suffixes)
-4. A manifest is created to map stored filenames to archive names
+4. All other uploads are added under `bestanden/`, with their names on disk
+5. A manifest is created to map stored filenames to archive names
 
 ## Automatische back-ups op de server
 
@@ -305,13 +310,25 @@ b2 sync /var/backups/harmonie b2://your-bucket/harmonie-backups/
 
 1. Log in as a super admin
 2. Open the **Dashboard** and scroll to **Reservekopie** (Backup)
-3. Select the backup file under **Reservekopie terugzetten** (`.zip.enc` or `.zip`, at most 500 MB)
+3. Select the backup file under **Reservekopie terugzetten** (`.zip.enc` or `.zip`, at most 10 GB)
 4. Click **Reservekopie terugzetten**
 5. Confirm the restore operation
 6. Wait for the process to complete
 7. The page will automatically reload
 
 **Warning**: Restoring a backup will overwrite all current data!
+
+De server zet eerst de bestanden terug en als laatste de database. Is de zip
+beschadigd of raakt de schijf vol, dan stopt het terugzetten en blijft de
+database zoals die was. Bestanden die al waren teruggezet, blijven staan.
+
+**Grote back-ups.** De zip staat tijdens het terugzetten op schijf, niet in het
+geheugen. Reken in de map voor tijdelijke bestanden op twee keer de grootte van
+de zip, en in de uploadmap op één keer. Aanleveren mag twee uur duren. Staat er
+een eigen proxy vóór Tutti, geef die dan dezelfde ruimte: bij nginx
+`client_max_body_size` en `proxy_read_timeout`, bij Traefik
+`respondingTimeouts.readTimeout` (standaard 60 seconden). In `nginx.conf` en
+`docker-compose.prod.yml` van Tutti staat dat al goed.
 
 ### Via Command Line
 
@@ -394,17 +411,22 @@ Een gevulde server (405 pdf's, 55 mp3's, 5 andere bestanden, 204 MB) is op twee
 manieren teruggezet op een lege, op een gewone Linux-machine. Daarna zijn alle
 bestanden en het aantal rijen per tabel vergeleken.
 
-| Stap                                     | Webinterface (zip)                  | Scripts (`backup.sh`, `restore.sh`) |
-| ---------------------------------------- | ----------------------------------- | ----------------------------------- |
-| Back-up maken                            | 7 s                                 | 5 s                                 |
-| Lege server starten                      | 1,5 s                               | -                                   |
-| Terugzetten                              | 2 s                                 | 1 s, en 1 s starten                 |
-| Database, bladmuziek en mp3's            | alles terug                         | alles terug                         |
-| Profielfoto's, logo's, opnames, bijlagen | **niet**, die zitten niet in de zip | alles terug                         |
+| Stap                              | Webinterface (zip) | Scripts (`backup.sh`, `restore.sh`) |
+| --------------------------------- | ------------------ | ----------------------------------- |
+| Back-up maken                     | 7 s                | 5 s                                 |
+| Lege server starten               | 1,5 s              | -                                   |
+| Terugzetten                       | 2 s                | 1 s, en 1 s starten                 |
+| Database, bladmuziek en mp3's     | alles terug        | alles terug                         |
+| Foto's, logo's, opnames, bijlagen | alles terug        | alles terug                         |
 
-De proef legde een fout bloot: een zip met twee bestanden van dezelfde naam werd
-in zijn geheel geweigerd. Dat is hersteld. **Een zip van vóór deze reparatie kan
-nog zo'n dubbele naam bevatten; maak na het bijwerken een nieuwe back-up.**
+De proef legde twee gebreken bloot, en die zijn hersteld. Een zip met twee
+bestanden van dezelfde naam werd in zijn geheel geweigerd; ook een oudere zip
+met zo'n dubbele naam is nu terug te zetten. En foto's, logo's, opnames en
+bijlagen zaten niet in de zip.
+
+Daarna is de proef herhaald met zes opnames van 200 MB, samen een zip van
+1,2 GB. Maken en downloaden duurde 6 seconden, terugzetten 10 seconden, en alle
+66 bestanden kwamen terug. De server gebruikte daarbij hooguit 271 MB geheugen.
 
 De tijden zijn zonder uploaden en downloaden over internet. Op een echte
 proefomgeving is dit nog niet gedaan. De scripts kopiëren het databasebestand:
@@ -471,9 +493,17 @@ In case of data issues, consider:
 
 - Check available disk space
 - Verify that you are a super admin, and that your IP address is allowed if `IP_WHITELIST_ENABLED=true`
-- Check network timeout settings
+- Check network timeout settings. An encrypted download starts only when the whole ZIP is ready, so a proxy has to wait for it
 
-**Restore fails with "Invalid backup file"**
+**Restore fails with "De backup is beschadigd of onvolledig"**
+
+- The upload or the original download was cut off, or the file is not a ZIP. Download the backup again if you can. The database was not changed
+
+**Restore fails with "Er is te weinig schijfruimte"**
+
+- See _Grote back-ups_ under [Restore Procedures](#restore-procedures) for how much space is needed. The database was not changed
+
+**Restore fails for another reason**
 
 - Ensure file is a valid ZIP archive, or a `.zip.enc` made with the same `ENCRYPTION_SECRET` and `ENCRYPTION_SALT`
 - Check file was not corrupted during transfer
@@ -483,7 +513,7 @@ In case of data issues, consider:
 
 - Check manifest.json for file mappings
 - Verify uploads directory permissions
-- MusicXML, recordings, logos, photos and attachments are not in the ZIP; restore them from your copy of the upload folders
+- Was the ZIP made by version 1.19.0 or older? Then MusicXML, recordings, logos, photos and attachments are not in it; restore them from your copy of the upload folders
 
 **Restored database is gone again after a restart**
 

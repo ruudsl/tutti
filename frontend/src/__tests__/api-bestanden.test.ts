@@ -319,6 +319,9 @@ describe('downloadProgramPdf en downloadBackup', () => {
 
     expect(laatsteVerzoek().pad).toBe('/backup');
     expect(laatsteVerzoek().responseType).toBe('blob');
+    // De standaard van 15 seconden telt voor de hele download en brak een
+    // grote reservekopie halverwege af.
+    expect(laatsteVerzoek().timeout).toBe(0);
     expect(laatsteBestandsnaam()).toBe('backup-2026.zip');
   });
 
@@ -368,7 +371,8 @@ describe('downloadProgramPdf en downloadBackup', () => {
     expect((verzoek.body as FormData).get('backup')).toBeInstanceOf(File);
     // Een terugzetactie duurt langer dan de standaard vijftien seconden; zonder
     // deze ruimere limiet breekt de client de herstelactie halverwege af.
-    expect(verzoek.timeout).toBe(300000);
+    // Geen grens: over een gewone verbinding is een grote kopie lang onderweg.
+    expect(verzoek.timeout).toBe(0);
   });
 });
 

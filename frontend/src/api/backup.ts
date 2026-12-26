@@ -4,6 +4,8 @@ export interface BackupInfo {
   database: { size: number; sizeFormatted: string };
   pdfFiles: { count: number; size: number; sizeFormatted: string };
   mp3Files: { count: number; size: number; sizeFormatted: string };
+  /** Profielfoto's, logo's, opnames, MusicXML en bijlagen. Ontbreekt bij een oudere server. */
+  otherFiles?: { count: number; size: number; sizeFormatted: string };
   total: { size: number; sizeFormatted: string };
   /**
    * Of de download versleuteld is (ENCRYPTION_SECRET staat op de server). Dan
@@ -21,6 +23,9 @@ export const getBackupInfo = async (): Promise<BackupInfo> => {
 export const downloadBackup = async (): Promise<void> => {
   const response = await api.get('/backup', {
     responseType: 'blob',
+    // Geen tijdslimiet: die geldt voor de hele download, en met de standaard
+    // van 15 seconden brak elke wat grotere reservekopie halverwege af.
+    timeout: 0,
   });
 
   const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -69,6 +74,6 @@ export const restoreBackup = async (file: File): Promise<void> => {
   formData.append('backup', file);
   await api.post('/backup/restore', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 300000, // 5 minute timeout for large backups
+    timeout: 0, // hoe lang het duurt hangt af van de verbinding, zie downloadBackup
   });
 };

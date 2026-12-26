@@ -1746,10 +1746,11 @@
   },
   "backup": {
     "title": "Backup",
-    "description": "Erstellen Sie ein vollständiges Backup der Datenbank und aller hochgeladenen Dateien (PDFs und MP3s).",
+    "description": "Erstellen Sie ein vollständiges Backup der Datenbank und aller hochgeladenen Dateien: Noten, MP3s, Fotos, Logos, Aufnahmen und Anhänge.",
     "database": "Datenbank",
     "pdfFiles": "PDF-Dateien",
     "mp3Files": "MP3-Dateien",
+    "otherFiles": "Weitere Dateien",
     "total": "Gesamt",
     "download": "Backup herunterladen",
     "downloading": "Wird heruntergeladen...",

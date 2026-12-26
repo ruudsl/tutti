@@ -1700,10 +1700,11 @@
   },
   "backup": {
     "title": "Reservekopie",
-    "description": "Maak een volledige reservekopie van de database en alle geüploade bestanden (pdf's en mp3's).",
+    "description": "Maak een volledige reservekopie van de database en alle geüploade bestanden: bladmuziek, mp3's, foto's, logo's, opnames en bijlagen.",
     "database": "Database",
     "pdfFiles": "Pdf-bestanden",
     "mp3Files": "Mp3-bestanden",
+    "otherFiles": "Overige bestanden",
     "total": "Totaal",
     "download": "Reservekopie downloaden",
     "downloading": "Bezig met downloaden...",

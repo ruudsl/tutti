@@ -1728,10 +1728,11 @@
   },
   "backup": {
     "title": "Backup",
-    "description": "Create a complete backup of the database and all uploaded files (PDFs and MP3s).",
+    "description": "Create a full backup of the database and all uploaded files: sheet music, MP3s, photos, logos, recordings and attachments.",
     "database": "Database",
     "pdfFiles": "PDF files",
     "mp3Files": "MP3 files",
+    "otherFiles": "Other files",
     "total": "Total",
     "download": "Download backup",
     "downloading": "Downloading...",
