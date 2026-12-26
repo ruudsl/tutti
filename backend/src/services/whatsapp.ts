@@ -408,8 +408,18 @@ export function verifyWebhook(mode: string, token: string, challenge: string): s
   return null;
 }
 
+const AFLEVERSTATUSSEN = ['sent', 'delivered', 'read', 'failed'] as const;
+
+/** Een bericht-id van Meta (wamid.…, base64) of Twilio (SM…). */
+const BERICHT_ID = /^[\w.=:+/-]{1,256}$/;
+
 /**
  * Parse webhook payload for delivery status
+ *
+ * Het adres staat open op het internet en de afzender is niet nagekeken. Wat
+ * hier uitkomt gaat naar het logboek, dus alleen een id en een status die er
+ * echt zo uitzien; anders null. Gaat een status ooit iets wijzigen, controleer
+ * dan eerst de handtekening van Meta of Twilio.
  */
 export function parseWebhookPayload(payload: any): WhatsAppDeliveryStatus | null {
   try {
@@ -420,9 +430,10 @@ export function parseWebhookPayload(payload: any): WhatsAppDeliveryStatus | null
     const status = value?.statuses?.[0];
 
     if (status) {
+      if (!BERICHT_ID.test(String(status.id)) || !AFLEVERSTATUSSEN.includes(status.status)) return null;
       return {
         messageId: status.id,
-        status: status.status as 'sent' | 'delivered' | 'read' | 'failed',
+        status: status.status as (typeof AFLEVERSTATUSSEN)[number],
         timestamp: status.timestamp,
         errorMessage: status.errors?.[0]?.message,
       };
@@ -430,6 +441,7 @@ export function parseWebhookPayload(payload: any): WhatsAppDeliveryStatus | null
 
     // Twilio webhook format
     if (payload.MessageSid && payload.MessageStatus) {
+      if (!BERICHT_ID.test(String(payload.MessageSid))) return null;
       const twilioStatusMap: Record<string, 'sent' | 'delivered' | 'read' | 'failed'> = {
         queued: 'sent',
         sent: 'sent',
