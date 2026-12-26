@@ -40,7 +40,13 @@ jobs:
       # Coverage thresholds are enforced by vitest itself (see backend/vitest.config.ts);
       # this step fails when coverage drops below the configured thresholds.
       - name: Run tests with coverage
-        run: npm test --workspace=backend -- --coverage --reporter=json --outputFile=coverage/test-results.json
+        # Twee uitvoeren: json voor het bestand, github-actions zet elke omgevallen
+        # test met naam en melding bij de controle. Met alleen json stond er
+        # nergens wélke test het was.
+        run: >-
+          npm test --workspace=backend -- --coverage
+          --reporter=json --outputFile.json=coverage/test-results.json
+          --reporter=github-actions
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
