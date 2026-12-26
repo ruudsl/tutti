@@ -52,5 +52,16 @@
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "typescript-eslint": "^8.76.0"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "^11.0.27"
+    },
+    "swagger-jsdoc": {
+      "glob": "^15.0.15"
+    },
+    "workbox-build": {
+      "glob": "^15.0.15"
+    }
   }
 }

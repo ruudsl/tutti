@@ -1,9 +1,9 @@
 import { Router, Response } from 'express';
-import * as cheerio from 'cheerio';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import logger from '../utils/logger';
 import { beschermdeFetch } from '../utils/veerkracht';
+import { attribuut, dichtstbij, elementen, leesHtml, tekstVan, volgendElement } from '../utils/htmlLezen';
 
 const router = Router();
 
@@ -118,25 +118,25 @@ router.get(
       throw new ApiError(502, 'MusicaInfo.net is niet bereikbaar. Mogelijk blokkeert de site automatische verzoeken.');
     }
 
-    const $ = cheerio.load(html);
+    const pagina = leesHtml(html);
     const results: SearchResult[] = [];
 
     // Strategy 1: Look for table rows with links to detail.php
-    $('a[href*="detail.php"]').each((_, el) => {
-      const link = $(el);
-      const href = link.attr('href') || '';
+    for (const link of elementen(pagina, 'a')) {
+      const href = attribuut(link, 'href');
+      if (!href.includes('detail.php')) continue;
       const artnrMatch = href.match(/artnr=(\d+)/);
-      if (!artnrMatch) return;
+      if (!artnrMatch) continue;
 
       const articleNumber = artnrMatch[1];
-      const row = link.closest('tr');
-      const cells = row.find('td');
+      const row = dichtstbij(link, 'tr');
+      const cells = row ? elementen(row, 'td') : [];
 
       if (cells.length >= 2) {
         // Try to extract data from table cells
-        const cellTexts = cells.map((_, cell) => $(cell).text().trim()).get();
+        const cellTexts = cells.map(tekstVan);
         results.push({
-          title: link.text().trim() || cellTexts[0] || '',
+          title: tekstVan(link) || cellTexts[0] || '',
           composer: cellTexts[1] || '',
           arranger: cellTexts[2] || '',
           articleNumber,
@@ -148,7 +148,7 @@ router.get(
       } else {
         // Fallback: just use the link text
         results.push({
-          title: link.text().trim(),
+          title: tekstVan(link),
           composer: '',
           arranger: '',
           articleNumber,
@@ -158,7 +158,7 @@ router.get(
           difficulty: '',
         });
       }
-    });
+    }
 
     // Deduplicate by article number
     const seen = new Set<string>();
@@ -200,7 +200,7 @@ router.get(
       throw new ApiError(502, 'MusicaInfo.net is niet bereikbaar.');
     }
 
-    const $ = cheerio.load(html);
+    const pagina = leesHtml(html);
     const result: DetailResult = {
       title: '',
       composer: '',
@@ -217,13 +217,13 @@ router.get(
     // musicainfo.net typically uses tables with label cells and value cells
 
     // Look for table-based label-value pairs
-    $('table tr').each((_, row) => {
-      const cells = $(row).find('td, th');
+    for (const row of elementen(pagina, 'tr')) {
+      const cells = elementen(row, 'td', 'th');
       if (cells.length >= 2) {
-        const label = $(cells[0]).text().trim().toLowerCase();
-        const value = $(cells[1]).text().trim();
+        const label = tekstVan(cells[0]).toLowerCase();
+        const value = tekstVan(cells[1]);
 
-        if (!value) return;
+        if (!value) continue;
 
         if (label.includes('title') || label.includes('titel')) {
           if (!result.title) result.title = value;
@@ -252,14 +252,14 @@ router.get(
           result.instrumentation = value;
         }
       }
-    });
+    }
 
     // Also look for dt/dd pairs (definition lists)
-    $('dl dt').each((_, dt) => {
-      const label = $(dt).text().trim().toLowerCase();
-      const dd = $(dt).next('dd');
-      const value = dd.text().trim();
-      if (!value) return;
+    for (const dt of elementen(pagina, 'dt')) {
+      const label = tekstVan(dt).toLowerCase();
+      const volgende = volgendElement(dt);
+      const value = volgende?.name === 'dd' ? tekstVan(volgende) : '';
+      if (!value) continue;
 
       if (label.includes('duration') || label.includes('dauer') || label.includes('speelduur')) {
         result.duration = value;
@@ -276,11 +276,11 @@ router.get(
       } else if (label.includes('arranger') || label.includes('arrangeur')) {
         result.arranger = value;
       }
-    });
+    }
 
     // Fallback: look for specific text patterns in the page content
     if (!result.duration) {
-      const bodyText = $('body').text();
+      const bodyText = tekstVan(elementen(pagina, 'body')[0] ?? pagina);
       const durationMatch = bodyText.match(
         /(?:Duration|Dauer|Speelduur|Playing\s*time)[:\s]*(\d{1,2}:\d{2}(?::\d{2})?)/i,
       );
@@ -291,7 +291,7 @@ router.get(
     }
 
     if (!result.difficulty) {
-      const bodyText = $('body').text();
+      const bodyText = tekstVan(elementen(pagina, 'body')[0] ?? pagina);
       const diffMatch = bodyText.match(/(?:Difficulty|Schwierigkeit|Moeilijkheid|Grade)[:\s]*([^\n\r,]{1,30})/i);
       if (diffMatch) {
         result.difficulty = diffMatch[1].trim();
@@ -300,7 +300,7 @@ router.get(
 
     // Try to get the title from the page <title> or h1
     if (!result.title) {
-      const pageTitle = $('h1').first().text().trim() || $('title').text().trim();
+      const pageTitle = tekstVan(elementen(pagina, 'h1')[0]) || tekstVan(elementen(pagina, 'title')[0]);
       // Clean up title like "MusicaInfo.net/details/Title (12345)"
       const titleMatch = pageTitle.match(/details\/(.+?)\s*\(/);
       if (titleMatch) {

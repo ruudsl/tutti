@@ -105,6 +105,16 @@ Controleer na zo'n sprong dat de runner niet stilletjes minder bestanden pakt:
 cd backend && npx vitest list --filesOnly | wc -l
 ```
 
+**"0 vulnerabilities" kan betekenen dat een pakket ontbreekt.** Een `overrides`
+naar een versie die niet bestaat (`glob ^13.0.8`) geeft geen fout: npm laat het
+pakket stil weg, en `npm audit` heeft dan niets meer te melden. Controleer na een
+override met `npm ls <pakket>` dat het er nog is. Loopt de lock achter, haal dan
+ook het pakket dat erop leunt uit de lock.
+
+De `overrides` in `package.json` (glob en minimatch onder swagger-jsdoc,
+workbox-build en readdir-glob) kunnen weg zodra die pakketten zelf een nieuwere
+versie vragen.
+
 **Het pakket `typescript` kan nog niet naar 7.** De typecontrole en de build
 draaien al op versie 7, via het losse pakket `@typescript/native` (zie
 Gereedschap hieronder). De linter niet: `typescript-eslint` accepteert tot en met
