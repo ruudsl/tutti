@@ -291,13 +291,7 @@ const changes = computeFieldChanges(oldData, newData);
 // Returns: [{ field: 'name', oldValue: 'John', newValue: 'Jane' }, ...]
 ```
 
-Sensitive fields are automatically redacted:
-
-- `password`
-- `token`
-- `secret`
-
-Do not pass other secrets to this function.
+Sensitive fields are automatically redacted. A field counts as sensitive when `isGeheimeSleutel` from `utils/maskeren.ts` says so, the same check the logs use: any name containing `pass`, `secret`, `token`, `key`, `iban`, `authorization` or `cookie`, in upper or lower case. `logAuditEvent` itself does not redact, so do not pass secrets to it.
 
 ### Querying Audit Logs
 

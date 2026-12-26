@@ -5,6 +5,7 @@ import { asyncHandler } from '../middleware/errorHandler';
 import db from '../database/connection';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '../utils/logger';
+import { isGeheimeSleutel } from '../utils/maskeren';
 
 const router = Router();
 
@@ -207,9 +208,10 @@ export function computeFieldChanges(
       continue;
     }
 
-    // Mask sensitive fields
-    const sensitiveFields = ['password', 'passwordHash', 'token', 'secret', 'apiKey'];
-    if (sensitiveFields.includes(field.toLowerCase())) {
+    // Dezelfde herkenning als in het logboek (utils/maskeren.ts). Een eigen
+    // lijst liet passwordHash en apiKey door: die werden met een naam in
+    // kleine letters vergeleken.
+    if (isGeheimeSleutel(field)) {
       changes.push({
         field,
         oldValue: oldValue !== undefined ? '[REDACTED]' : undefined,

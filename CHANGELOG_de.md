@@ -50,6 +50,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Das Verwaltungsmenü ist zweigeteilt.** _Verein_ enthält Mitglieder, Onboarding, Einladungen, Orchester, eigene Felder, Buchhaltung, Import und DSGVO; _Verwaltung_ die Einstellungen, Module, Zahlungen, Microsoft-Anbindung, Design, Änderungen, Audit-Protokoll und Systemstatus. Es waren achtzehn Punkte untereinander.
 - **Niederländische Texte ohne englische Großschreibung.** Schaltflächen und Überschriften wie "Bestelling Plaatsen" heißen in der niederländischen Oberfläche jetzt "Bestelling plaatsen", und "Backup" heißt "reservekopie".
 - **Eine frühere, unbezahlte Bestellung hält einen Rabattcode nicht mehr fest.** Brach ein Käufer die Zahlung ab und bestellte erneut mit demselben Code, hieß es, er habe den Code schon benutzt. Eine neue Bestellung mit dem Code lässt die alte, unbezahlte jetzt verfallen. Läuft die alte Zahlung noch, sagt die Meldung das.
+- **Der Frontend-Container läuft nicht mehr als root.** Wer Tutti selbst mit Docker betreibt, muss nichts anpassen.
 
 ### Behoben
 

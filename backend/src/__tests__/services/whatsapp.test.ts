@@ -767,6 +767,18 @@ describe('whatsapp', () => {
       expect(dienst.parseWebhookPayload('geen object')).toBeNull();
     });
 
+    it('neemt geen verzonnen id of status over in het logboek', async () => {
+      const dienst = await laadDienst();
+      const vanMeta = (id: unknown, status: unknown) =>
+        dienst.parseWebhookPayload({ entry: [{ changes: [{ value: { statuses: [{ id, status }] } }] }] });
+
+      expect(vanMeta('wamid.HBgLMzE2MTIzNDU2NzgVAgARGBI+/A==', 'read')?.status).toBe('read');
+      expect(vanMeta('wamid.1\n2026-01-01 info: nagemaakt', 'read')).toBeNull();
+      expect(vanMeta('wamid.1', 'read\n2026-01-01 info: nagemaakt')).toBeNull();
+      expect(vanMeta({ id: 1 }, 'read')).toBeNull();
+      expect(dienst.parseWebhookPayload({ MessageSid: 'SM1\nnagemaakt', MessageStatus: 'read' })).toBeNull();
+    });
+
     it('leest een binnenkomend bericht van Meta', async () => {
       const dienst = await laadDienst();
 

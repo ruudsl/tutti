@@ -10,18 +10,38 @@
  * niemand vindbaar en door niets opgeruimd.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import fs from 'fs';
 import path from 'path';
 import AdmZip from 'adm-zip';
 import '../setup';
+
+/**
+ * Een eigen uploadmap. Deze tests tellen welke pdf's er bij zijn gekomen; in de
+ * gedeelde map telt een pdf mee die een ander testbestand op dat moment
+ * neerlegt, en dan valt de test soms om. De route leest UPLOAD_DIR bij het
+ * laden, dus hij moet vaststaan voor de imports: vandaar vi.hoisted.
+ */
+const tijdelijk = vi.hoisted(() => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodeFs = require('fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodeOs = require('os');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nodePath = require('path');
+  const eerder = process.env.UPLOAD_DIR;
+  const map = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'zip-import-test-')) as string;
+  process.env.UPLOAD_DIR = map;
+  return { eerder, map };
+});
+
 import db from '../../database/connection';
 import app from '../testApp';
 import { createTestEnvironment, TestAssociation } from '../testUtils';
 import { ZIP_MAX_PER_BESTAND, ZIP_MAX_TOTAAL } from '../../routes/music-pieces';
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../../uploads');
+const UPLOAD_DIR = tijdelijk.map;
 
 /** Een klein geldig pdf-bestand met een eigen herkenbare regel erin. */
 function pdf(kenmerk: string): Buffer {
@@ -64,6 +84,12 @@ describe('de zip-import van bladmuziek', () => {
     for (const naam of bestandenOpSchijf()) {
       if (!vooraf.has(naam)) fs.unlinkSync(path.join(UPLOAD_DIR, naam));
     }
+  });
+
+  afterAll(() => {
+    if (tijdelijk.eerder === undefined) delete process.env.UPLOAD_DIR;
+    else process.env.UPLOAD_DIR = tijdelijk.eerder;
+    fs.rmSync(tijdelijk.map, { recursive: true, force: true });
   });
 
   const nieuweBestanden = () => [...bestandenOpSchijf()].filter((naam) => !vooraf.has(naam));

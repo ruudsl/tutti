@@ -50,6 +50,7 @@ All notable changes to this application are documented here.
 - **The Admin menu is split in two.** _Association_ holds members, onboarding, invitations, orchestras, custom fields, accounting, import and GDPR; _Admin_ the settings, modules, payments, Microsoft link, theme, changelog, audit log and system status. It used to be eighteen items in one list.
 - **Dutch texts without English-style capitals.** Buttons and headings like "Bestelling Plaatsen" are now "Bestelling plaatsen" throughout the Dutch interface, and "Backup" is now "reservekopie".
 - **An earlier unpaid order no longer holds on to a discount code.** If a buyer abandoned payment and ordered again with the same code, they were told they had already used it. A new order with the code now lets the old unpaid one expire. If the old payment is still in progress, the message says so.
+- **The frontend container no longer runs as root.** If you host Tutti yourself with Docker, you do not have to change anything.
 
 ### Fixed
 
