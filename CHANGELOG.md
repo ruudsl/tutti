@@ -57,7 +57,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
 - **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.
 - **Chatberichten en zitplaatsen over de live verbinding** gaan alleen naar het eigen orkest of de eigen vereniging, met dezelfde rechten als in de rest van de app.
-- **Een live verbinding sluit bij het uitloggen.** Dat gebeurt ook als je een ander apparaat afmeldt of je wachtwoord wijzigt. Het apparaat waarop je ingelogd blijft, merkt er niets van.
+- **Een live verbinding sluit bij het uitloggen.** Dat gebeurt ook als je een ander apparaat afmeldt of je wachtwoord wijzigt, en als je inlog vanzelf verloopt. Het apparaat waarop je ingelogd blijft, merkt er niets van.
 - **De aanwezigheidsanalyse telt alleen repetities die zijn geweest.** Aanmeldingen voor komende repetities telden mee als opkomst, en een maand zonder reacties telde als 0%.
 - **Uitloggen wist nu alles wat de browser bewaarde.** Op een gedeelde tablet kon de volgende bij traag internet nog gegevens van een ander zien. Bladmuziek die je offline had bewaard, zet je na het inloggen opnieuw klaar.
 - **Wat je verwijdert, is meteen weg.** Een verwijderd genre of instrument bleef tot vijf minuten in de lijst staan.

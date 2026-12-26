@@ -57,7 +57,7 @@ All notable changes to this application are documented here.
 - **You can open wiki attachments.** Every link gave an error. You now also see the name of the file instead of a code.
 - **Logging out on one device leaves the other logged in.** Anyone who logged in on two devices in the same second shared one session.
 - **Chat messages and seating over the live connection** only go to your own orchestra or association, with the same permissions as in the rest of the app.
-- **A live connection closes when you log out.** The same happens when you sign out another device or change your password. The device you stay logged in on is not affected.
+- **A live connection closes when you log out.** The same happens when you sign out another device or change your password, and when your login expires on its own. The device you stay logged in on is not affected.
 - **Attendance analysis only counts rehearsals that have taken place.** Responses to upcoming rehearsals counted as attendance, and a month without responses counted as 0%.
 - **Logging out now clears everything the browser had stored.** On a shared tablet with a slow connection, the next person could still see someone else's data. Save sheet music for offline use again after you log in.
 - **What you delete is gone right away.** A deleted genre or instrument stayed in the list for up to five minutes.
