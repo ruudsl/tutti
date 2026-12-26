@@ -15,6 +15,8 @@ export interface AuthenticatedSocket extends Socket {
   orchestraIds?: string[];
   /** Hash van het token waarmee is aangemeld: daaraan is de sessie te herkennen. */
   tokenHash?: string;
+  /** Wanneer het token verloopt, in milliseconden; leeg bij een token zonder einde. */
+  verlooptOp?: number;
 }
 
 let io: Server | null = null;
@@ -66,6 +68,7 @@ export function authenticeerSocket(socket: AuthenticatedSocket, next: (fout?: Er
     socket.userId = decoded.id;
     socket.associationId = decoded.associationId ?? undefined;
     socket.tokenHash = hashToken(token);
+    socket.verlooptOp = decoded.exp === undefined ? undefined : decoded.exp * 1000;
 
     const orchestras = db
       .prepare(
@@ -124,6 +127,33 @@ function magZitplaatsenWijzigen(socket: AuthenticatedSocket, concertId: string):
       )
       .get(socket.userId, socket.associationId, concertId),
   );
+}
+
+/** De langste wachttijd die setTimeout aankan (ruim 24 dagen); daarboven gaat hij meteen af. */
+const LANGSTE_WACHTTIJD_MS = 2 ** 31 - 1;
+
+/**
+ * Sluit de verbinding op het moment dat haar token verloopt.
+ *
+ * Een wekker per verbinding, geen achtergrondtaak: hij hoort bij een verbinding
+ * die een herstart zelf ook niet overleeft, en gaat uit zodra die eerder sluit.
+ */
+function sluitBijVerlopen(socket: AuthenticatedSocket): void {
+  const { verlooptOp } = socket;
+  if (verlooptOp === undefined) return;
+
+  let wekker: NodeJS.Timeout;
+  const wacht = () => {
+    const resterend = verlooptOp - Date.now();
+    if (resterend <= 0) {
+      socket.disconnect(true);
+      return;
+    }
+    wekker = setTimeout(wacht, Math.min(resterend, LANGSTE_WACHTTIJD_MS));
+    wekker.unref();
+  };
+  socket.on('disconnect', () => clearTimeout(wekker));
+  wacht();
 }
 
 /** Zet een nieuwe verbinding in haar kamers en luistert naar wat ze stuurt. */
@@ -224,6 +254,8 @@ export function behandelVerbinding(server: Server, socket: AuthenticatedSocket):
       });
     }
   });
+
+  sluitBijVerlopen(socket);
 }
 
 /**
