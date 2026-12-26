@@ -83,7 +83,7 @@ export const publicTicketStijl = `
   }
 
   .error-card h2 {
-    color: var(--danger);
+    color: var(--danger-letters);
     margin: 0 0 0.5rem 0;
   }
 

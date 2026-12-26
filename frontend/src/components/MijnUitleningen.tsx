@@ -21,7 +21,7 @@ export function MijnUitleningen() {
             <li key={u.id} className="mb-2">
               <strong>{u.title_name}</strong>
               {u.title_arranger && ` - ${u.title_arranger}`}
-              <div style={{ fontSize: '0.875rem', color: u.teLaat ? 'var(--danger)' : 'var(--text-light)' }}>
+              <div style={{ fontSize: '0.875rem', color: u.teLaat ? 'var(--danger-letters)' : 'var(--text-light)' }}>
                 {u.expected_return
                   ? t(u.teLaat ? 'profile.uitleningen.teLaat' : 'profile.uitleningen.terugVoor', {
                       datum: formatDate(u.expected_return),

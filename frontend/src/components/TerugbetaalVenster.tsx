@@ -95,7 +95,7 @@ export function TerugbetaalVenster({ bestelling, formatCurrency, onSluit, onTeru
       )}
 
       {opties?.refunds.some((eerder) => eerder.status === 'unknown') && (
-        <p style={{ color: 'var(--warning)' }}>{t('tickets.terugbetaling.onbekend')}</p>
+        <p style={{ color: 'var(--warning-letters)' }}>{t('tickets.terugbetaling.onbekend')}</p>
       )}
 
       {soort === 'kaarten' && (

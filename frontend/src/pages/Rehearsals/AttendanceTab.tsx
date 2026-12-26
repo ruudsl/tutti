@@ -117,8 +117,8 @@ export function AttendanceTab({
                   return (
                     <tr key={member.spondMemberId || member.name + i}>
                       <td style={{ fontWeight: 500 }}>{member.name}</td>
-                      <td style={{ textAlign: 'center', color: 'var(--success)' }}>{member.accepted}</td>
-                      <td style={{ textAlign: 'center', color: 'var(--danger)' }}>{member.declined}</td>
+                      <td style={{ textAlign: 'center', color: 'var(--success-letters)' }}>{member.accepted}</td>
+                      <td style={{ textAlign: 'center', color: 'var(--danger-letters)' }}>{member.declined}</td>
                       <td style={{ textAlign: 'center', color: 'var(--text-light)' }}>{member.unknown}</td>
                       <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center' }}>

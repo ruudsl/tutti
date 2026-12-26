@@ -246,7 +246,7 @@ export const PdfThumbnail = memo(function PdfThumbnail({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    color: isDark ? 'var(--text-light)' : '#9ca3af',
+    color: 'var(--text-light)',
     opacity: loadState === 'idle' || loadState === 'loading' ? 1 : 0,
     transition: 'opacity 0.3s ease-in-out',
   };
@@ -258,7 +258,7 @@ export const PdfThumbnail = memo(function PdfThumbnail({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    color: 'var(--danger)',
+    color: 'var(--danger-letters)',
     fontSize: 'var(--font-size-xs)',
     textAlign: 'center',
     padding: '0.5rem',

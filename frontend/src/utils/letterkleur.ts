@@ -30,6 +30,28 @@ export function lettersOpHex(vlak: string): string {
   return wit >= 4.5 || wit >= contrast(DONKERE_LETTERS, vlak) ? '#ffffff' : DONKERE_LETTERS;
 }
 
+/** De kleur zelf, net zo ver naar zwart of wit geschoven dat letters erin leesbaar zijn op `vlak`. */
+export function leesbareLetters(kleur: string, vlak: string): string {
+  const doel = helderheid(vlak) > 0.18 ? 0 : 255;
+  const delen = [1, 3, 5].map((i) => parseInt(kleur.slice(i, i + 2), 16));
+  for (let stap = 0; stap <= 20; stap += 1) {
+    const hex = `#${delen
+      .map((deel) =>
+        Math.round(deel + ((doel - deel) * stap) / 20)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`;
+    if (contrast(hex, vlak) >= 4.5) return hex;
+  }
+  return doel ? '#ffffff' : '#000000';
+}
+
+/** `var(--success)` is een vlakkleur; dit geeft de variant om letters in te zetten. */
+export function alsLetters(kleur: string): string {
+  return kleur.replace(/^var\(--(success|warning|danger|info)\)$/, 'var(--$1-letters)');
+}
+
 /** De letterkleur bij een vlak dat met een themakleur (`var(--success)`) is ingekleurd. */
 export function lettersOp(vlak: string): string {
   const naam = /^var\(--([a-z-]+)\)$/.exec(vlak)?.[1];

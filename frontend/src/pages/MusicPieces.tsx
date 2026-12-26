@@ -431,7 +431,7 @@ export default function MusicPieces() {
                         border: 'none',
                         background: 'none',
                         cursor: 'pointer',
-                        color: 'var(--danger)',
+                        color: 'var(--danger-letters)',
                       }}
                     >
                       {t('bulk.delete')}

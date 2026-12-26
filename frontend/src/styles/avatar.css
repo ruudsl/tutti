@@ -115,7 +115,7 @@
   height: 80px;
   border-radius: var(--radius-full);
   background: var(--danger-light);
-  color: var(--danger);
+  color: var(--danger-letters);
   margin: 0 auto var(--space-6);
 }
 
@@ -145,7 +145,7 @@
 .error-boundary-details pre {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
-  color: var(--danger);
+  color: var(--danger-letters);
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;

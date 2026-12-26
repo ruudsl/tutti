@@ -195,7 +195,7 @@ export default function ConcertStageSetup() {
         </div>
         <div className="header-actions">
           {hasChanges && (
-            <span className="unsaved-indicator" style={{ color: 'var(--warning)', marginRight: '1rem' }}>
+            <span className="unsaved-indicator" style={{ color: 'var(--warning-letters)', marginRight: '1rem' }}>
               {t('stageDesigner.unsavedChanges', 'Niet-opgeslagen wijzigingen')}
             </span>
           )}

@@ -359,7 +359,7 @@ export default function SeatingEditor({ sections, assignments, users, orchestraI
           {isSaving ? t('common.saving') : t('common.save')}
         </button>
         {hasChanges && (
-          <span style={{ color: 'var(--warning)', fontSize: '0.9rem' }}>{t('seating.unsavedChanges')}</span>
+          <span style={{ color: 'var(--warning-letters)', fontSize: '0.9rem' }}>{t('seating.unsavedChanges')}</span>
         )}
         <span style={{ marginLeft: 'auto', fontSize: '0.85rem', color: 'var(--text-light)' }}>
           {t('seating.dragDropHint')}

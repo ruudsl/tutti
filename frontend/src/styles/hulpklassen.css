@@ -57,13 +57,13 @@
   color: var(--primary);
 }
 .text-success {
-  color: var(--success);
+  color: var(--success-letters);
 }
 .text-danger {
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 .text-warning {
-  color: var(--warning);
+  color: var(--warning-letters);
 }
 .text-muted {
   color: var(--text-muted);

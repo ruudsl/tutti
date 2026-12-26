@@ -125,7 +125,7 @@ export default function ShareTarget() {
 
           {status === 'error' && (
             <>
-              <div style={{ color: 'var(--danger)', marginBottom: '1rem' }}>
+              <div style={{ color: 'var(--danger-letters)', marginBottom: '1rem' }}>
                 <Icon name="warning" size={48} />
               </div>
               <h2>{t('shareTarget.failed')}</h2>

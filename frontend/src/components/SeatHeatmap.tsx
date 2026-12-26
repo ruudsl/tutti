@@ -310,7 +310,7 @@ export default function SeatHeatmap({ concertId, layout, mode }: SeatHeatmapProp
   if (error || !heatmapData || !chartLayout) {
     return (
       <div className="seat-heatmap-error" style={{ padding: '2rem', textAlign: 'center' }}>
-        <p style={{ color: 'var(--danger)' }}>{t('heatmap.loadError')}</p>
+        <p style={{ color: 'var(--danger-letters)' }}>{t('heatmap.loadError')}</p>
       </div>
     );
   }

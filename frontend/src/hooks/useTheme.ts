@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ThemeSettings } from '../types';
-import { lettersOpHex } from '../utils/letterkleur';
+import { DARK_VARS } from './useDarkMode';
+import { leesbareLetters, lettersOpHex } from '../utils/letterkleur';
 
 const FONT_FAMILIES: Record<string, string> = {
   system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif",
@@ -55,6 +56,12 @@ export function useTheme() {
         '--op-success',
         '--op-danger',
         '--op-warning',
+        '--success-op-licht',
+        '--success-op-donker',
+        '--danger-op-licht',
+        '--danger-op-donker',
+        '--warning-op-licht',
+        '--warning-op-donker',
         '--background',
         '--surface',
         '--text',
@@ -80,13 +87,20 @@ export function useTheme() {
       root.style.setProperty(`--op-${naam}`, lettersOpHex(kleur));
     };
 
+    // Letters in die kleur staan op een gewone achtergrond, licht of donker.
+    const zetStatuskleur = (naam: string, kleur: string) => {
+      zetVlakkleur(naam, kleur);
+      root.style.setProperty(`--${naam}-op-licht`, leesbareLetters(kleur, '#f1f1f7'));
+      root.style.setProperty(`--${naam}-op-donker`, leesbareLetters(kleur, DARK_VARS['--surface-hover']));
+    };
+
     // Colors
     if (t.primaryColor) zetVlakkleur('primary', t.primaryColor);
     if (t.primaryDarkColor) root.style.setProperty('--primary-dark', t.primaryDarkColor);
     if (t.secondaryColor) zetVlakkleur('secondary', t.secondaryColor);
-    if (t.successColor) zetVlakkleur('success', t.successColor);
-    if (t.dangerColor) zetVlakkleur('danger', t.dangerColor);
-    if (t.warningColor) zetVlakkleur('warning', t.warningColor);
+    if (t.successColor) zetStatuskleur('success', t.successColor);
+    if (t.dangerColor) zetStatuskleur('danger', t.dangerColor);
+    if (t.warningColor) zetStatuskleur('warning', t.warningColor);
     if (t.backgroundColor) root.style.setProperty('--background', t.backgroundColor);
     if (t.surfaceColor) root.style.setProperty('--surface', t.surfaceColor);
     if (t.textColor) root.style.setProperty('--text', t.textColor);

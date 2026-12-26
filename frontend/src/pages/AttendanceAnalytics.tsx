@@ -132,10 +132,10 @@ export default function AttendanceAnalytics() {
               style={{
                 color:
                   (overview?.avgAttendanceRate || 0) >= 80
-                    ? 'var(--success)'
+                    ? 'var(--success-letters)'
                     : (overview?.avgAttendanceRate || 0) >= 60
-                      ? 'var(--warning)'
-                      : 'var(--danger)',
+                      ? 'var(--warning-letters)'
+                      : 'var(--danger-letters)',
               }}
             >
               {overview?.avgAttendanceRate?.toFixed(1) || 0}%
@@ -145,7 +145,7 @@ export default function AttendanceAnalytics() {
                     fontSize: '0.5em',
                     display: 'inline-block',
                     marginLeft: '0.5rem',
-                    color: overview.trend > 0 ? 'var(--success)' : 'var(--danger)',
+                    color: overview.trend > 0 ? 'var(--success-letters)' : 'var(--danger-letters)',
                   }}
                 >
                   {overview.trend > 0 ? '+' : ''}
@@ -158,7 +158,7 @@ export default function AttendanceAnalytics() {
         </div>
         <div className="card">
           <div className="card-body stat-inline">
-            <div className="stat-number" style={{ color: 'var(--info)' }}>
+            <div className="stat-number" style={{ color: 'var(--info-letters)' }}>
               {overview?.totalRehearsals || 0}
             </div>
             <div className="stat-label">{t('attendanceAnalytics.totalRehearsals', 'Repetities (6 mnd)')}</div>
@@ -177,7 +177,7 @@ export default function AttendanceAnalytics() {
         </div>
         <div className="card">
           <div className="card-body stat-inline">
-            <div className="stat-number" style={{ color: 'var(--success)' }}>
+            <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
               {overview?.totalMembers || 0}
             </div>
             <div className="stat-label">{t('attendanceAnalytics.activeMembers', 'Actieve leden')}</div>
@@ -252,7 +252,7 @@ export default function AttendanceAnalytics() {
         <div className="card">
           <div className="card-body">
             <h4 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Icon name="warning" size={18} style={{ color: 'var(--warning)' }} />
+              <Icon name="warning" size={18} style={{ color: 'var(--warning-letters)' }} />
               {t('attendanceAnalytics.atRiskMembers', 'Aandachtspunten')}
             </h4>
             {atRiskLoading ? (
@@ -345,7 +345,7 @@ export default function AttendanceAnalytics() {
                               {pred.understaffedSections.length} {t('attendanceAnalytics.understaffed', 'sectie(s)')}
                             </span>
                           ) : (
-                            <Icon name="check" size={16} style={{ color: 'var(--success)' }} />
+                            <Icon name="check" size={16} style={{ color: 'var(--success-letters)' }} />
                           )}
                         </td>
                       </tr>
@@ -367,7 +367,7 @@ export default function AttendanceAnalytics() {
               style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}
             >
               <h4 style={{ margin: 0 }}>
-                <Icon name="trophy" size={18} style={{ marginRight: '0.5rem', color: 'var(--warning)' }} />
+                <Icon name="trophy" size={18} style={{ marginRight: '0.5rem', color: 'var(--warning-letters)' }} />
                 {t('attendanceAnalytics.leaderboard', 'Top leden')}
               </h4>
               <button className="btn btn-sm btn-outline" onClick={() => setShowLeaderboard(!showLeaderboard)}>
@@ -420,7 +420,7 @@ export default function AttendanceAnalytics() {
                         )}
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontWeight: 'bold', color: 'var(--success)' }}>
+                        <div style={{ fontWeight: 'bold', color: 'var(--success-letters)' }}>
                           {member.attendanceRate.toFixed(0)}%
                         </div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>

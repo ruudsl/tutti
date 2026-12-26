@@ -180,13 +180,13 @@ export default function NeighborPreferences() {
       {/* Summary Stats */}
       <div className="stats-grid" style={{ marginBottom: '2rem' }}>
         <div className="stat-card">
-          <div className="stat-value" style={{ color: 'var(--success)' }}>
+          <div className="stat-value" style={{ color: 'var(--success-letters)' }}>
             {preferredNeighbors.length}
           </div>
           <div className="stat-label">{t('neighborPreferences.preferredCount')}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-value" style={{ color: 'var(--danger)' }}>
+          <div className="stat-value" style={{ color: 'var(--danger-letters)' }}>
             {avoidNeighbors.length}
           </div>
           <div className="stat-label">{t('neighborPreferences.avoidCount')}</div>

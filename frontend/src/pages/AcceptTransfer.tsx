@@ -100,7 +100,7 @@ export default function AcceptTransfer() {
         <h1>{t('ticketTransfer.acceptTransfer')}</h1>
         <div className="card">
           <div className="card-body" style={{ textAlign: 'center', padding: '3rem' }}>
-            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem', color: 'var(--danger)' }}>
+            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem', color: 'var(--danger-letters)' }}>
               &#10060;
             </span>
             <h3>{t('ticketTransfer.transferNotFound')}</h3>
@@ -176,7 +176,7 @@ export default function AcceptTransfer() {
               {transfer.expiresAt && (
                 <div>
                   <strong>{t('ticketTransfer.validUntil')}:</strong>
-                  <p style={{ margin: '0.25rem 0 0', color: isExpired ? 'var(--danger)' : 'inherit' }}>
+                  <p style={{ margin: '0.25rem 0 0', color: isExpired ? 'var(--danger-letters)' : 'inherit' }}>
                     {formatDateTime(transfer.expiresAt)}
                   </p>
                 </div>

@@ -111,7 +111,10 @@ export function TelegramSectie() {
             </div>
 
             {telegramConfig?.enabled && telegramConfig.webhookActive !== undefined && (
-              <p className="piece-meta" style={telegramConfig.webhookActive ? undefined : { color: 'var(--warning)' }}>
+              <p
+                className="piece-meta"
+                style={telegramConfig.webhookActive ? undefined : { color: 'var(--warning-letters)' }}
+              >
                 {t(telegramConfig.webhookActive ? 'settings.telegram.webhookAan' : 'settings.telegram.webhookUit')}
               </p>
             )}

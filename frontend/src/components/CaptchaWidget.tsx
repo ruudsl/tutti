@@ -236,7 +236,7 @@ export default function CaptchaWidget({
         aria-label={t('captcha.verificationRequired', 'Please complete the CAPTCHA verification')}
       />
       <noscript>
-        <p className="captcha-noscript-warning" style={{ color: 'var(--danger)', fontSize: '0.875rem' }}>
+        <p className="captcha-noscript-warning" style={{ color: 'var(--danger-letters)', fontSize: '0.875rem' }}>
           {t('captcha.javascriptRequired', 'JavaScript is required to complete the CAPTCHA verification.')}
         </p>
       </noscript>

@@ -654,15 +654,15 @@ export default function Onboarding() {
                     <div className="mb-3">
                       <h4>{t('memberOnboarding.statusTitle')}</h4>
                       <ul style={{ paddingLeft: '1.5rem' }}>
-                        <li style={{ color: 'var(--success)' }}>{t('memberOnboarding.harmonieCreated')}</li>
+                        <li style={{ color: 'var(--success-letters)' }}>{t('memberOnboarding.harmonieCreated')}</li>
                         {onboardingResult.m365Created ? (
-                          <li style={{ color: 'var(--success)' }}>{t('memberOnboarding.m365Created')}</li>
+                          <li style={{ color: 'var(--success-letters)' }}>{t('memberOnboarding.m365Created')}</li>
                         ) : onboardingResult.m365Error ? (
-                          <li style={{ color: 'var(--danger)' }}>
+                          <li style={{ color: 'var(--danger-letters)' }}>
                             {t('memberOnboarding.m365Error')}: {onboardingResult.m365Error}
                           </li>
                         ) : null}
-                        <li style={{ color: 'var(--warning)' }}>{t('memberOnboarding.spondPending')}</li>
+                        <li style={{ color: 'var(--warning-letters)' }}>{t('memberOnboarding.spondPending')}</li>
                       </ul>
                     </div>
 
@@ -971,7 +971,7 @@ export default function Onboarding() {
                             </button>
                             <button
                               className="btn btn-outline btn-sm"
-                              style={{ color: 'var(--danger)' }}
+                              style={{ color: 'var(--danger-letters)' }}
                               onClick={() => setConfirmDeleteMapping(mapping)}
                             >
                               {t('common.delete')}

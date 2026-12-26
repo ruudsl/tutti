@@ -265,7 +265,7 @@ export function CalendarSync() {
           {settings?.googleConnected ? (
             <>
               <div className="flex items-center gap-2 mb-3">
-                <span style={{ color: 'var(--success)' }}>{t('calendar.googleConnectedStatus')}</span>
+                <span style={{ color: 'var(--success-letters)' }}>{t('calendar.googleConnectedStatus')}</span>
               </div>
 
               {settings.lastSync && (

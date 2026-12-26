@@ -219,7 +219,7 @@ export default function TicketDisplay({ ticket: propTicket, ticketCode, showDown
     return (
       <div className="ticket-display">
         <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p style={{ color: 'var(--danger)' }}>{t('tickets.ticketNotFound')}</p>
+          <p style={{ color: 'var(--danger-letters)' }}>{t('tickets.ticketNotFound')}</p>
         </div>
       </div>
     );

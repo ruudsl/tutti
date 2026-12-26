@@ -142,7 +142,7 @@
 
 .error-boundary-content h1 {
   margin-bottom: 1rem;
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 
 .error-boundary-content p {
@@ -161,7 +161,7 @@
 
 .error-boundary-details pre {
   font-size: 0.75rem;
-  color: var(--danger);
+  color: var(--danger-letters);
   white-space: pre-wrap;
   word-break: break-word;
 }

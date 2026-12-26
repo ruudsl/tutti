@@ -189,9 +189,11 @@ export default function PaymentSettings() {
               >
                 Status:{' '}
                 {mollieStatus?.operational ? (
-                  <span style={{ color: 'var(--success)' }}>{mollieStatus?.statusDescription || 'Operational'}</span>
+                  <span style={{ color: 'var(--success-letters)' }}>
+                    {mollieStatus?.statusDescription || 'Operational'}
+                  </span>
                 ) : (
-                  <span style={{ color: 'var(--warning)' }}>
+                  <span style={{ color: 'var(--warning-letters)' }}>
                     {mollieStatus?.statusDescription || 'Issues detected'}
                   </span>
                 )}
@@ -240,7 +242,7 @@ export default function PaymentSettings() {
                     className="badge"
                     style={{
                       background: 'var(--warning-light)',
-                      color: 'var(--warning)',
+                      color: 'var(--warning-letters)',
                       border: '1px solid var(--warning)',
                       padding: '0.2rem 0.5rem',
                       borderRadius: 'var(--radius-sm)',
@@ -264,7 +266,7 @@ export default function PaymentSettings() {
               {liveConfigured && activeMode === 'live' && (
                 <span
                   style={{
-                    color: 'var(--success)',
+                    color: 'var(--success-letters)',
                     fontSize: '0.875rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -291,7 +293,7 @@ export default function PaymentSettings() {
                   </button>
                   <button
                     className="btn btn-outline btn-sm ml-1"
-                    style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                    style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                     onClick={() => deleteKeyMutation.mutate('live')}
                     disabled={deleteKeyMutation.isPending}
                   >
@@ -319,7 +321,7 @@ export default function PaymentSettings() {
               {testConfigured && activeMode === 'test' && (
                 <span
                   style={{
-                    color: 'var(--success)',
+                    color: 'var(--success-letters)',
                     fontSize: '0.875rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -346,7 +348,7 @@ export default function PaymentSettings() {
                   </button>
                   <button
                     className="btn btn-outline btn-sm ml-1"
-                    style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                    style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                     onClick={() => deleteKeyMutation.mutate('test')}
                     disabled={deleteKeyMutation.isPending}
                   >
@@ -377,23 +379,25 @@ export default function PaymentSettings() {
                   padding: '1rem',
                 }}
               >
-                <div style={{ color: 'var(--success)', fontWeight: 500 }}>{t('paymentSettings.connectedMessage')}</div>
+                <div style={{ color: 'var(--success-letters)', fontWeight: 500 }}>
+                  {t('paymentSettings.connectedMessage')}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   {settings.canReceivePayments ? (
-                    <span style={{ color: 'var(--success)', fontSize: '1.25rem' }}>&#10003;</span>
+                    <span style={{ color: 'var(--success-letters)', fontSize: '1.25rem' }}>&#10003;</span>
                   ) : (
-                    <span style={{ color: 'var(--danger)', fontSize: '1.25rem' }}>&#10007;</span>
+                    <span style={{ color: 'var(--danger-letters)', fontSize: '1.25rem' }}>&#10007;</span>
                   )}
                   <span>{t('paymentSettings.canReceivePayments')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {settings.canReceivePayouts ? (
-                    <span style={{ color: 'var(--success)', fontSize: '1.25rem' }}>&#10003;</span>
+                    <span style={{ color: 'var(--success-letters)', fontSize: '1.25rem' }}>&#10003;</span>
                   ) : (
-                    <span style={{ color: 'var(--danger)', fontSize: '1.25rem' }}>&#10007;</span>
+                    <span style={{ color: 'var(--danger-letters)', fontSize: '1.25rem' }}>&#10007;</span>
                   )}
                   <span>{t('paymentSettings.canReceivePayouts')}</span>
                 </div>
@@ -401,7 +405,7 @@ export default function PaymentSettings() {
 
               <button
                 className="btn btn-outline"
-                style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                 onClick={() => setShowDisconnectConfirm(true)}
               >
                 {t('paymentSettings.disconnect')}

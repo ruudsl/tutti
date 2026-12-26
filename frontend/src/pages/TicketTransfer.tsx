@@ -382,7 +382,7 @@ export default function TicketTransferPage() {
                     <button
                       className="btn btn-outline btn-sm"
                       onClick={() => openCancelConfirm(transfer)}
-                      style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                      style={{ color: 'var(--danger-letters)', borderColor: 'var(--danger)' }}
                     >
                       {t('ticketTransfer.cancelTransfer')}
                     </button>
@@ -553,7 +553,7 @@ export default function TicketTransferPage() {
               een veld met alleen een door useId gemaakt id werd niet gevonden. */}
           <div className="form-group">
             <label className="form-label" htmlFor={emailId}>
-              {t('ticketTransfer.recipientEmail')} <span style={{ color: 'var(--danger)' }}>*</span>
+              {t('ticketTransfer.recipientEmail')} <span style={{ color: 'var(--danger-letters)' }}>*</span>
             </label>
             <input
               id={emailId}
@@ -573,7 +573,7 @@ export default function TicketTransferPage() {
 
           <div className="form-group">
             <label className="form-label" htmlFor={naamId}>
-              {t('ticketTransfer.recipientName')} <span style={{ color: 'var(--danger)' }}>*</span>
+              {t('ticketTransfer.recipientName')} <span style={{ color: 'var(--danger-letters)' }}>*</span>
             </label>
             <input
               id={naamId}

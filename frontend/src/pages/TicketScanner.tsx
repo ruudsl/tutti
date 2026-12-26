@@ -8,6 +8,7 @@ import { showSuccess, showError } from '../utils/toast';
 import { getErrorMessage } from '../utils/errors';
 import { OfflineScanner } from '../components/OfflineScanner';
 import type { TicketValidationResult } from '../types';
+import { alsLetters } from '../utils/letterkleur';
 
 export default function TicketScanner() {
   const { t } = useTranslation();
@@ -424,7 +425,9 @@ export default function TicketScanner() {
                   backgroundColor: 'rgba(76, 175, 80, 0.1)',
                 }}
               >
-                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success)' }}>{scanCount.valid}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
+                  {scanCount.valid}
+                </div>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('tickets.validScans')}</div>
               </div>
               <div
@@ -436,7 +439,9 @@ export default function TicketScanner() {
                   backgroundColor: 'rgba(244, 67, 54, 0.1)',
                 }}
               >
-                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--danger)' }}>{scanCount.invalid}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--danger-letters)' }}>
+                  {scanCount.invalid}
+                </div>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('tickets.invalidScans')}</div>
               </div>
             </div>
@@ -455,7 +460,7 @@ export default function TicketScanner() {
                   <span
                     style={{
                       fontSize: '3rem',
-                      color: getResultColor(lastResult.status),
+                      color: alsLetters(getResultColor(lastResult.status)),
                     }}
                   >
                     {lastResult.valid ? '\u2713' : '\u2717'}
@@ -468,7 +473,7 @@ export default function TicketScanner() {
                     fontWeight: 'bold',
                     fontSize: '1.25rem',
                     marginBottom: '1rem',
-                    color: getResultColor(lastResult.status),
+                    color: alsLetters(getResultColor(lastResult.status)),
                   }}
                 >
                   {lastResult.message}

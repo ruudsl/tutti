@@ -89,7 +89,7 @@ export function SpondCard({
               <button
                 className="btn btn-outline btn-sm"
                 onClick={() => setRemovingSpondConfig(true)}
-                style={{ color: 'var(--danger)' }}
+                style={{ color: 'var(--danger-letters)' }}
               >
                 {t('rehearsals.spond.removeConfig')}
               </button>

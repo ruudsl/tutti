@@ -87,15 +87,15 @@
 }
 
 .upload-status-complete {
-  color: var(--success);
+  color: var(--success-letters);
 }
 
 .upload-status-error {
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 
 .upload-error {
-  color: var(--danger);
+  color: var(--danger-letters);
   margin-left: auto;
 }
 
@@ -366,7 +366,7 @@
 
 .section-error-icon {
   flex-shrink: 0;
-  color: var(--danger);
+  color: var(--danger-letters);
 }
 
 .section-error-content {

@@ -13,11 +13,20 @@
   --secondary: #64748b;
   --success: #10b981;
   --success-light: rgba(16, 185, 129, 0.1);
-  --danger: #ef4444;
-  --danger-light: rgba(239, 68, 68, 0.1);
+  --danger: #dc2626;
+  --danger-light: rgba(220, 38, 38, 0.1);
   --warning: #f59e0b;
   --warning-light: rgba(245, 158, 11, 0.1);
-  --info: #3b82f6;
+  --info: #2563eb;
+  /* Letters in zo'n kleur op een gewone achtergrond. De vlakkleur is daar te licht
+     voor. Een vereniging met eigen kleuren levert de twee varianten zelf (useTheme). */
+  --success-op-licht: #047857;
+  --success-letters: var(--success-op-licht);
+  --danger-op-licht: #b91c1c;
+  --danger-letters: var(--danger-op-licht);
+  --warning-op-licht: #a34a07;
+  --warning-letters: var(--warning-op-licht);
+  --info-letters: #1d4ed8;
   /* Letters op een vlak in de kleur hierboven. Wit is op groen en geel niet te lezen. */
   --op-primary: #ffffff;
   --op-secondary: #ffffff;
@@ -25,7 +34,7 @@
   --op-danger: #ffffff;
   --op-warning: #0c0e1a;
   --op-info: #ffffff;
-  --info-light: rgba(59, 130, 246, 0.1);
+  --info-light: rgba(37, 99, 235, 0.1);
 
   /* --- Surfaces --- */
   --background: #f7f7fb;
@@ -37,7 +46,7 @@
   /* --- Text (WCAG 2.1 AA: minimum 4.5:1 contrast for normal text) --- */
   --text: #1a1d2e; /* AAA on white */
   --text-light: #45495e; /* AA on white */
-  --text-muted: #696e85; /* AA on white */
+  --text-muted: #656a81; /* AA on white */
 
   /* --- Borders & Shadows (soft layered elevation) --- */
   --border: #e6e6ef;
@@ -194,7 +203,7 @@ textarea[aria-invalid='true'] {
 /* Error message styling */
 .form-error,
 .field-error {
-  color: var(--danger);
+  color: var(--danger-letters);
   font-size: var(--font-size-sm);
   margin-top: 0.25rem;
   display: flex;

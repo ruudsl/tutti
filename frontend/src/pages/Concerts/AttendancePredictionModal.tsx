@@ -38,7 +38,7 @@ export function AttendancePredictionModal({
             </div>
             <div className="card">
               <div className="card-body" style={{ textAlign: 'center', padding: '1rem' }}>
-                <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--success)' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
                   {predictionData.prediction.confidenceBreakdown.highConfidenceYes}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>
@@ -58,7 +58,7 @@ export function AttendancePredictionModal({
             </div>
             <div className="card">
               <div className="card-body" style={{ textAlign: 'center', padding: '1rem' }}>
-                <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--danger)' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--danger-letters)' }}>
                   {predictionData.prediction.confidenceBreakdown.highConfidenceNo}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>

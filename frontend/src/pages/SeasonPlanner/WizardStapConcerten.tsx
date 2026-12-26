@@ -62,7 +62,7 @@ export function WizardStapConcerten({
                     type="button"
                     className="btn btn-outline btn-sm"
                     onClick={() => removeConcert(index)}
-                    style={{ color: 'var(--danger)' }}
+                    style={{ color: 'var(--danger-letters)' }}
                   >
                     <Icon name="trash" size={14} />
                   </button>

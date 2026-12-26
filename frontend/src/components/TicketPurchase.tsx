@@ -519,7 +519,7 @@ export default function TicketPurchase({ concertId, onClose, onSuccess }: Ticket
               )}
             </div>
             {kortingsfout && (
-              <small id={`${kortingscodeId}-fout`} role="alert" style={{ color: 'var(--danger)' }}>
+              <small id={`${kortingscodeId}-fout`} role="alert" style={{ color: 'var(--danger-letters)' }}>
                 {kortingsfout}
               </small>
             )}

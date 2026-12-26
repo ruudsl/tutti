@@ -511,7 +511,7 @@ export function TitleMetadataModal({
           {musicaInfoError && (
             <div
               style={{
-                color: 'var(--danger)',
+                color: 'var(--danger-letters)',
                 fontSize: '0.8rem',
                 padding: '0.5rem',
                 background: 'var(--danger-light)',

@@ -489,7 +489,13 @@ export const FloatingActionBar = memo(function FloatingActionBar({
     borderRadius: 'var(--radius-sm)',
     fontSize: 'var(--font-size-sm)',
     fontWeight: 'var(--font-weight-medium)',
-    color: isDisabled ? 'var(--text-muted)' : isDestructive ? 'var(--danger)' : isDark ? 'var(--text)' : '#374151',
+    color: isDisabled
+      ? 'var(--text-muted)'
+      : isDestructive
+        ? 'var(--danger-letters)'
+        : isDark
+          ? 'var(--text)'
+          : '#374151',
     cursor: isDisabled ? 'not-allowed' : 'pointer',
     opacity: isDisabled ? 0.5 : 1,
     transition: 'background-color var(--transition-fast)',

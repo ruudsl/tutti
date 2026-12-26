@@ -41,7 +41,7 @@ export function FavoriteButton({ musicTitleId, size = 'md', showLabel = false }:
         alignItems: 'center',
         gap: '0.25rem',
         padding: sizes[size].padding,
-        color: isFavorite ? 'var(--danger)' : 'var(--text-light)',
+        color: isFavorite ? 'var(--danger-letters)' : 'var(--text-light)',
         transition: 'color 0.2s, transform 0.1s',
       }}
       onMouseEnter={(e) => {

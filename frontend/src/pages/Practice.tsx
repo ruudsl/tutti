@@ -239,7 +239,7 @@ export default function Practice() {
         </div>
         <div className="card">
           <div className="card-body" style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success)' }}>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
               {formatDuration(stats?.weekMinutes || 0)}
             </div>
             <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{t('practice.thisWeek')}</div>
@@ -364,7 +364,7 @@ export default function Practice() {
                     />
                   </div>
                   {dailyPercentage >= 100 && (
-                    <div style={{ color: 'var(--success)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+                    <div style={{ color: 'var(--success-letters)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
                       {t('practice.goalReached')}
                     </div>
                   )}
@@ -430,7 +430,7 @@ export default function Practice() {
                     />
                   </div>
                   {weeklyPercentage >= 100 && (
-                    <div style={{ color: 'var(--success)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+                    <div style={{ color: 'var(--success-letters)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
                       {t('practice.goalReached')}
                     </div>
                   )}
@@ -521,7 +521,7 @@ export default function Practice() {
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => setDeletingLog(log)}
-                        style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem', color: 'var(--danger)' }}
+                        style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem', color: 'var(--danger-letters)' }}
                       >
                         {t('common.delete')}
                       </button>

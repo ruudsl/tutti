@@ -286,7 +286,7 @@ export default function Profile() {
               ) : (
                 // MFA enabled
                 <div>
-                  <p className="mb-2" style={{ color: 'var(--success)' }}>
+                  <p className="mb-2" style={{ color: 'var(--success-letters)' }}>
                     {t('profile.mfa.disableTitle')}
                   </p>
                   <form onSubmit={handleDisableMfa}>

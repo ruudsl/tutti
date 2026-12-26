@@ -706,7 +706,7 @@ export default function SeatSelector({
             <div
               style={{
                 fontSize: '11px',
-                color: 'var(--danger)',
+                color: 'var(--danger-letters)',
                 marginTop: '4px',
               }}
             >
@@ -717,7 +717,7 @@ export default function SeatSelector({
             <div
               style={{
                 fontSize: '11px',
-                color: 'var(--success)',
+                color: 'var(--success-letters)',
                 marginTop: '4px',
               }}
             >

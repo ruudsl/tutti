@@ -22,7 +22,7 @@ import { lettersOp } from '../utils/letterkleur';
 const counterAnimationStyles = `
   @keyframes pulse-green {
     0% { transform: scale(1); }
-    50% { transform: scale(1.05); color: var(--success); }
+    50% { transform: scale(1.05); color: var(--success-letters); }
     100% { transform: scale(1); }
   }
   .counter-animate {
@@ -329,7 +329,7 @@ function CapacityIndicator({
         <span style={{ color: 'var(--text-light)' }}>
           {sold + guestList} / {total} ({Math.round(paidPercent + guestPercent)}%)
         </span>
-        <span style={{ color: available > 0 ? 'var(--success)' : 'var(--danger)', fontWeight: 500 }}>
+        <span style={{ color: available > 0 ? 'var(--success-letters)' : 'var(--danger-letters)', fontWeight: 500 }}>
           {available > 0 ? t('ticketDashboard.ticketsAvailable', { count: available }) : t('ticketDashboard.soldOut')}
         </span>
       </div>
@@ -503,7 +503,7 @@ export default function TicketDashboard() {
     return (
       <div className="card">
         <div className="card-body" style={{ textAlign: 'center', padding: '3rem' }}>
-          <p style={{ color: 'var(--danger)' }}>{t('ticketDashboard.loadError')}</p>
+          <p style={{ color: 'var(--danger-letters)' }}>{t('ticketDashboard.loadError')}</p>
           <Link to="/concerts" className="btn btn-primary mt-2">
             {t('common.back')}
           </Link>
@@ -575,7 +575,7 @@ export default function TicketDashboard() {
       <div className="stat-card-grid">
         <div className="card">
           <div className="card-body stat-inline">
-            <div className="stat-number" style={{ color: 'var(--success)' }}>
+            <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
               <AnimatedCounter value={data.totalTicketsSold} />
             </div>
             <div className="stat-label">{t('ticketDashboard.ticketsSold')}</div>
@@ -605,7 +605,7 @@ export default function TicketDashboard() {
         </div>
         <div className="card">
           <div className="card-body stat-inline">
-            <div className="stat-number" style={{ color: 'var(--success)' }}>
+            <div className="stat-number" style={{ color: 'var(--success-letters)' }}>
               {formatCurrency(data.revenueAllTime)}
             </div>
             <div className="stat-label">{t('ticketDashboard.revenueAllTime')}</div>

@@ -400,7 +400,7 @@ export default function HolidaySettings() {
                         <button
                           className="btn btn-outline btn-sm"
                           onClick={() => setDeletingHolidayId(holiday.id)}
-                          style={{ padding: '0.15rem 0.35rem', fontSize: '0.7rem', color: 'var(--danger)' }}
+                          style={{ padding: '0.15rem 0.35rem', fontSize: '0.7rem', color: 'var(--danger-letters)' }}
                           title={t('common.delete')}
                         >
                           <Icon name="close" size={12} />

@@ -164,13 +164,15 @@ export default function TicketSales() {
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('tickets.paidOrders')}</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success)' }}>{summary.paidOrders}</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
+              {summary.paidOrders}
+            </div>
           </div>
         </div>
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('tickets.totalRevenue')}</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success)' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success-letters)' }}>
               {formatCurrency(summary.totalRevenue)}
             </div>
           </div>
@@ -178,7 +180,7 @@ export default function TicketSales() {
         <div className="card">
           <div className="card-body" style={{ padding: '1rem' }}>
             <div style={{ color: 'var(--text-light)', fontSize: '0.875rem' }}>{t('tickets.pendingOrders')}</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--warning)' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--warning-letters)' }}>
               {summary.pendingOrders}
             </div>
           </div>
@@ -322,7 +324,7 @@ export default function TicketSales() {
                               setShowRefundConfirm(true);
                             }}
                             title={t('tickets.refund')}
-                            style={{ color: 'var(--danger)' }}
+                            style={{ color: 'var(--danger-letters)' }}
                           >
                             &#8634;
                           </button>

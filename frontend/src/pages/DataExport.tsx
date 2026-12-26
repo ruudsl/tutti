@@ -170,7 +170,7 @@ export default function DataExport() {
       {/* Delete Account Section */}
       <div className="card mt-3">
         <div className="card-header">
-          <h2 className="card-title" style={{ color: 'var(--danger)' }}>
+          <h2 className="card-title" style={{ color: 'var(--danger-letters)' }}>
             {t('dataExport.deleteAccountTitle')}
           </h2>
         </div>

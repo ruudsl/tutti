@@ -546,9 +546,9 @@ export default function EntraSync() {
                           </td>
                           <td>
                             {user.isImported ? (
-                              <span style={{ color: 'var(--success)' }}>{t('entraSync.imported')}</span>
+                              <span style={{ color: 'var(--success-letters)' }}>{t('entraSync.imported')}</span>
                             ) : (
-                              <span style={{ color: 'var(--warning)' }}>{t('entraSync.notImported')}</span>
+                              <span style={{ color: 'var(--warning-letters)' }}>{t('entraSync.notImported')}</span>
                             )}
                           </td>
                         </tr>

@@ -23,7 +23,7 @@
 }
 
 .unsaved-indicator {
-  color: var(--warning);
+  color: var(--warning-letters);
   font-size: 0.875rem;
   font-style: italic;
 }

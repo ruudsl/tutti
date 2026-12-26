@@ -193,7 +193,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
         <div
           style={{
             fontSize: '0.75rem',
-            color: 'var(--danger)',
+            color: 'var(--danger-letters)',
             padding: '0.5rem',
             background: 'var(--danger-light)',
             borderRadius: '4px',
@@ -208,7 +208,7 @@ export function SyncStatusIndicator({ compact = false, inHeader = false }: SyncS
         <div
           style={{
             fontSize: '0.75rem',
-            color: 'var(--warning)',
+            color: 'var(--warning-letters)',
             padding: '0.5rem',
             background: 'var(--warning-light)',
             borderRadius: '4px',

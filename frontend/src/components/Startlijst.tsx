@@ -88,7 +88,10 @@ export default function Startlijst() {
                 <li key={stap.sleutel} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span
                     aria-hidden="true"
-                    style={{ color: stap.gedaan ? 'var(--success)' : 'var(--text-light)', display: 'inline-flex' }}
+                    style={{
+                      color: stap.gedaan ? 'var(--success-letters)' : 'var(--text-light)',
+                      display: 'inline-flex',
+                    }}
                   >
                     <Icon name={stap.gedaan ? 'check' : 'clock'} size={16} />
                   </span>

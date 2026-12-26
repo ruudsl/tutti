@@ -439,7 +439,7 @@ function ServiceCard({ name, service, t, getStatusColor, getStatusBadgeClass }: 
         </span>
         <span className={`badge ${getStatusBadgeClass(service.status)}`}>{t(`health.status.${service.status}`)}</span>
       </div>
-      {service.message && <p style={{ color: 'var(--warning)', marginBottom: '0.5rem' }}>{service.message}</p>}
+      {service.message && <p style={{ color: 'var(--warning-letters)', marginBottom: '0.5rem' }}>{service.message}</p>}
       {service.latency !== undefined && (
         <p style={{ fontSize: '0.875rem', marginBottom: '0.5rem' }}>
           {t('health.latency')}: {service.latency}ms
