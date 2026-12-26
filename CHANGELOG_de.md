@@ -57,6 +57,7 @@ Alle wichtigen Änderungen an dieser Anwendung werden hier dokumentiert.
 - **Anhänge im Wiki lassen sich öffnen.** Jeder Link ergab eine Fehlermeldung. Sie sehen jetzt auch den Namen der Datei statt eines Codes.
 - **Abmelden auf einem Gerät lässt das andere angemeldet.** Wer sich in derselben Sekunde auf zwei Geräten anmeldete, teilte sich eine Sitzung.
 - **Chatnachrichten und Sitzplätze über die Live-Verbindung** gehen nur an das eigene Orchester oder den eigenen Verein, mit denselben Rechten wie in der übrigen App.
+- **Eine Live-Verbindung wird beim Abmelden geschlossen.** Das geschieht auch, wenn du ein anderes Gerät abmeldest oder dein Passwort änderst. Das Gerät, auf dem du angemeldet bleibst, merkt davon nichts.
 - **Die Anwesenheitsanalyse zählt nur Proben, die stattgefunden haben.** Zusagen für kommende Proben zählten als Anwesenheit, und ein Monat ohne Rückmeldungen zählte als 0 %.
 - **Abmelden löscht jetzt alles, was der Browser gespeichert hatte.** Auf einem gemeinsam genutzten Tablet konnte die nächste Person bei langsamem Internet noch fremde Daten sehen. Offline gespeicherte Noten speichern Sie nach dem Anmelden erneut.
 - **Was Sie löschen, ist sofort weg.** Ein gelöschtes Genre oder Instrument blieb bis zu fünf Minuten in der Liste.

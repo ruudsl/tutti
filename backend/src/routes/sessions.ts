@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import db from '../database/connection';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
-import { hashToken } from '../utils/sessionStore';
+import { hashToken, revokeUserSessions, trekSessieIn } from '../utils/sessionStore';
 import logger from '../utils/logger';
 import { logAuditEvent } from './audit-logs';
 
@@ -94,16 +94,7 @@ router.delete(
 
     const currentTokenHash = hashToken(token);
 
-    const result = db
-      .prepare(
-        `
-        UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
-        WHERE user_id = ? AND token_hash != ? AND revoked_at IS NULL
-    `,
-      )
-      .run(req.user!.id, currentTokenHash);
-
-    logger.info(`User ${req.user!.id} revoked ${result.changes} sessions`);
+    const revokedCount = revokeUserSessions(req.user!.id, currentTokenHash);
 
     logAuditEvent(
       req.user!.id,
@@ -111,14 +102,14 @@ router.delete(
       'user',
       req.user!.id,
       'Alle andere sessies beëindigd',
-      { revokedCount: result.changes },
+      { revokedCount },
       req.ip,
       req.get('user-agent'),
     );
 
     res.json({
       message: 'Alle andere sessies beëindigd.',
-      revokedCount: result.changes,
+      revokedCount,
     });
   }),
 );
@@ -145,16 +136,7 @@ router.delete(
   '/:id',
   authenticateToken,
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const result = db
-      .prepare(
-        `
-        UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND user_id = ? AND revoked_at IS NULL
-    `,
-      )
-      .run(req.params.id, req.user!.id);
-
-    if (result.changes === 0) {
+    if (trekSessieIn(req.user!.id, { id: req.params.id }) === 0) {
       throw new ApiError(404, 'Sessie niet gevonden.');
     }
 

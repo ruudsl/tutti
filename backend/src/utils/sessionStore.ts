@@ -137,6 +137,58 @@ function rememberActivityWrite(tokenHash: string): void {
   lastActivityWrite.set(tokenHash, now);
 }
 
+type SessieEindeLuisteraar = (userId: string) => void;
+
+const luisteraars = new Set<SessieEindeLuisteraar>();
+
+/**
+ * Hoor het als een of meer sessies van een gebruiker zijn beëindigd. De
+ * websocket sluit dan de verbindingen die erbij hoorden; dit bestand kan de
+ * websocket niet zelf aanroepen zonder kringverwijzing.
+ *
+ * @returns een functie om weer af te melden.
+ */
+export function bijSessieEinde(luisteraar: SessieEindeLuisteraar): () => void {
+  luisteraars.add(luisteraar);
+  return () => luisteraars.delete(luisteraar);
+}
+
+/** Roep dit aan na het beëindigen of verwijderen van sessies buiten de functies hieronder om. */
+export function meldSessieEinde(userId: string): void {
+  for (const luisteraar of luisteraars) {
+    try {
+      luisteraar(userId);
+    } catch (error) {
+      // De sessie is al ingetrokken; het uitloggen zelf mag hier niet op stuklopen.
+      logger.error('Opvolging van een beëindigde sessie mislukt', { userId, error: (error as Error).message });
+    }
+  }
+}
+
+/**
+ * Trek één sessie van een gebruiker in, op het id van de sessie of op de hash
+ * van het token.
+ * @returns het aantal ingetrokken sessies: 0 of 1.
+ */
+export function trekSessieIn(userId: string, sessie: { id: string } | { tokenHash: string }): number {
+  const { changes } =
+    'id' in sessie
+      ? db
+          .prepare(
+            `UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
+              WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
+          )
+          .run(sessie.id, userId)
+      : db
+          .prepare(
+            `UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
+              WHERE token_hash = ? AND user_id = ? AND revoked_at IS NULL`,
+          )
+          .run(sessie.tokenHash, userId);
+  if (changes > 0) meldSessieEinde(userId);
+  return changes;
+}
+
 /**
  * Soft-revoke sessions for a user. Revoked sessions stay in the table so the
  * auth middleware can distinguish "explicitly revoked" (401) from "legacy
@@ -170,6 +222,7 @@ export function revokeUserSessions(userId: string, exceptTokenHash?: string): nu
 
   if (result.changes > 0) {
     logger.info(`Revoked ${result.changes} session(s) for user ${userId}`);
+    meldSessieEinde(userId);
   }
 
   return result.changes;

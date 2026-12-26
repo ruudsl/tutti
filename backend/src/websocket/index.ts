@@ -6,15 +6,19 @@ import config from '../config';
 import db from '../database/connection';
 import { beoordeelSessie, DecodedToken } from '../middleware/auth';
 import logger from '../utils/logger';
+import { bijSessieEinde, findSessionByTokenHash, hashToken } from '../utils/sessionStore';
 import type { Rij } from '../database/rijen';
 
 export interface AuthenticatedSocket extends Socket {
   userId?: string;
   associationId?: string;
   orchestraIds?: string[];
+  /** Hash van het token waarmee is aangemeld: daaraan is de sessie te herkennen. */
+  tokenHash?: string;
 }
 
 let io: Server | null = null;
+let meldAf: (() => void) | null = null;
 
 /**
  * Laat een socket alleen binnen met hetzelfde soort token en onder dezelfde
@@ -61,6 +65,7 @@ export function authenticeerSocket(socket: AuthenticatedSocket, next: (fout?: Er
 
     socket.userId = decoded.id;
     socket.associationId = decoded.associationId ?? undefined;
+    socket.tokenHash = hashToken(token);
 
     const orchestras = db
       .prepare(
@@ -221,6 +226,23 @@ export function behandelVerbinding(server: Server, socket: AuthenticatedSocket):
   });
 }
 
+/**
+ * Sluit de verbindingen van een gebruiker waarvan de sessie is beëindigd.
+ *
+ * Het token wordt alleen bij het verbinden nagekeken. Zonder dit bleef een
+ * verbinding die al openstond na uitloggen of een wachtwoordwijziging gewoon
+ * berichten ontvangen. Andere apparaten houden hun eigen sessie en verbinding.
+ */
+function sluitBeeindigdeVerbindingen(server: Server, userId: string): void {
+  // Eerst verzamelen: verbreken haalt de verbinding uit dezelfde lijst.
+  const beeindigd = [...server.sockets.sockets.values()].filter((socket: AuthenticatedSocket) => {
+    if (socket.userId !== userId) return false;
+    const sessie = socket.tokenHash ? findSessionByTokenHash(socket.tokenHash) : undefined;
+    return !sessie || sessie.revoked_at !== null;
+  });
+  beeindigd.forEach((socket) => socket.disconnect(true));
+}
+
 export function initWebSocket(httpServer: HttpServer): Server {
   io = new Server(httpServer, {
     cors: {
@@ -236,6 +258,9 @@ export function initWebSocket(httpServer: HttpServer): Server {
 
   const server = io;
   io.on('connection', (socket: AuthenticatedSocket) => behandelVerbinding(server, socket));
+
+  meldAf?.();
+  meldAf = bijSessieEinde((userId) => sluitBeeindigdeVerbindingen(server, userId));
 
   logger.info('WebSocket server initialized');
   return io;
