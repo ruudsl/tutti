@@ -5436,6 +5436,7 @@
     "attachmentUploaded": "Bijlage geüpload",
     "attachmentDeleted": "Bijlage verwijderd",
     "errorUploadAttachment": "Fout bij uploaden bijlage",
+    "errorDownloadAttachment": "De bijlage kon niet worden gedownload",
     "errorDeleteAttachment": "Fout bij verwijderen bijlage",
     "confirmDeleteAttachment": "Weet je zeker dat je deze bijlage wilt verwijderen?",
     "attachmentHint": "Tip: Gebruik ![naam](url) om afbeeldingen in je tekst op te nemen",

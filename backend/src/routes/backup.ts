@@ -25,6 +25,7 @@ import {
   maakBestandsversleuteling,
   ontsleutelBuffer,
 } from '../utils/encryption';
+import { mp3Map, uploadMap } from '../utils/opslagmappen';
 
 const router = Router();
 
@@ -48,8 +49,8 @@ const router = Router();
  */
 
 // Get paths from config/environment
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
-const MP3_UPLOAD_DIR = process.env.MP3_UPLOAD_DIR || path.join(__dirname, '../../uploads/mp3');
+const UPLOAD_DIR = uploadMap();
+const MP3_UPLOAD_DIR = mp3Map();
 const DB_PATH = config.dbPath;
 
 /**

@@ -5436,6 +5436,7 @@
     "attachmentUploaded": "Attachment uploaded",
     "attachmentDeleted": "Attachment deleted",
     "errorUploadAttachment": "Error uploading attachment",
+    "errorDownloadAttachment": "The attachment could not be downloaded",
     "errorDeleteAttachment": "Error deleting attachment",
     "confirmDeleteAttachment": "Are you sure you want to delete this attachment?",
     "attachmentHint": "Tip: Use ![name](url) to embed images in your text",

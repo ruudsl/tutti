@@ -22,6 +22,7 @@ import db from '../database/connection';
 import config from '../config';
 import logger from '../utils/logger';
 import { bestandInMap } from '../utils/bestandInMap';
+import { opnameMap } from '../utils/opslagmappen';
 import { withTransaction } from '../utils/database';
 import { trekGoogleToestemmingIn } from './calendarSync';
 
@@ -40,11 +41,6 @@ export function profielfotoMap(): string {
  */
 export function verwijderProfielfoto(opgeslagenPad: string | null | undefined): boolean {
   return verwijderUitMap(profielfotoMap(), opgeslagenPad, 'Profielfoto kon niet worden verwijderd');
-}
-
-/** Waar audio-opnames staan; zie routes/audio-recordings.ts. */
-export function opnameMap(): string {
-  return path.join(process.cwd(), 'uploads', 'recordings');
 }
 
 /**

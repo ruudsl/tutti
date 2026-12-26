@@ -5436,6 +5436,7 @@
     "attachmentUploaded": "Anhang hochgeladen",
     "attachmentDeleted": "Anhang gelöscht",
     "errorUploadAttachment": "Fehler beim Hochladen des Anhangs",
+    "errorDownloadAttachment": "Der Anhang konnte nicht heruntergeladen werden",
     "errorDeleteAttachment": "Fehler beim Löschen des Anhangs",
     "confirmDeleteAttachment": "Möchten Sie diesen Anhang wirklich löschen?",
     "attachmentHint": "Tipp: Verwenden Sie ![Name](url) um Bilder in Ihren Text einzubetten",

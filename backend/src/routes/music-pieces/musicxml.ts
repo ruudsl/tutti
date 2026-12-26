@@ -22,11 +22,12 @@ import {
   partsToJson,
   isCompressedMusicXML,
 } from '../../services/musicxml';
+import { musicxmlMap } from '../../utils/opslagmappen';
 
 const router = Router();
 
 // Setup MusicXML upload directory
-const MUSICXML_UPLOAD_DIR = process.env.MUSICXML_UPLOAD_DIR || path.join(__dirname, '../../../uploads/musicxml');
+const MUSICXML_UPLOAD_DIR = musicxmlMap();
 
 if (!fs.existsSync(MUSICXML_UPLOAD_DIR)) {
   fs.mkdirSync(MUSICXML_UPLOAD_DIR, { recursive: true });

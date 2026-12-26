@@ -200,8 +200,6 @@ services:
     environment:
       - FRONTEND_URL=https://${DOMAIN}
       - API_URL=https://${DOMAIN}
-      - MP3_UPLOAD_DIR=/app/uploads/mp3
-      - MUSICXML_UPLOAD_DIR=/app/uploads/musicxml
       # Zonder waarde: overgenomen uit .env. Zet hier elke variabele bij die
       # je in .env hebt ingevuld.
       - SMTP_HOST

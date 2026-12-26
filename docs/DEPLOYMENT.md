@@ -63,12 +63,24 @@
 
 7. **Click "Create Web Service"** and note the URL
 
-> **Niet alles komt op de disk.** Opnames, wiki-bijlagen en bijlagen van
-> mailcampagnes gaan altijd naar `uploads/` in de werkmap, en daar is geen
-> variabele voor. Op Render verdwijnen ze dus bij elke uitrol. Hetzelfde geldt
-> voor het bestand met het gegenereerde beheerderswachtwoord
-> (`data/admin-password.txt`); zet daarom `ADMIN_INIT_PASSWORD` vóór de eerste
-> start.
+> **Alle uploads staan onder `UPLOAD_DIR`**, elke soort in een eigen submap:
+> `mp3`, `musicxml`, `recordings`, `wiki`, `email-attachments`, `logos` en
+> `profile-photos`. De twee andere variabelen zijn alleen nodig als je MP3's of
+> MusicXML ergens anders wilt hebben.
+>
+> Het bestand met het gegenereerde beheerderswachtwoord
+> (`data/admin-password.txt`) komt niet op de disk; zet daarom
+> `ADMIN_INIT_PASSWORD` vóór de eerste start.
+>
+> **Eerdere versies** zetten opnames, wiki- en mailbijlagen in de werkmap. Wat
+> daar bij het opstarten nog staat, verhuist de server zelf naar `UPLOAD_DIR`.
+> Op Render vervangt elke uitrol de werkmap: kopieer bestanden die je nog
+> nodig hebt vóór de uitrol via de shell van Render, bijvoorbeeld met
+> `cp -rn uploads/. "$UPLOAD_DIR"/`.
+>
+> Met Docker ging het alleen om MP3's zonder eigen `MP3_UPLOAD_DIR`. Haal die vóór
+> het bijwerken naar het volume:
+> `docker compose exec backend sh -c 'cp -r /app/backend/uploads/. /app/uploads/'`.
 
 ## Deploy Frontend on Vercel
 
@@ -231,8 +243,8 @@ See [SELF_HOSTING.md](SELF_HOSTING.md#production-deployment) for the settings th
 | `JWT_EXPIRES_IN`               | `7d`                                | JWT token validity period (e.g., `1d`, `12h`)                                                                                                                                                                                            |
 | `DB_PATH`                      | `./data/harmonie.db`                | Path to SQLite database file                                                                                                                                                                                                             |
 | `UPLOAD_DIR`                   | `./uploads`                         | Directory for uploaded PDF files, logos and photos                                                                                                                                                                                       |
-| `MP3_UPLOAD_DIR`               | `./uploads/mp3`                     | Directory for uploaded MP3 files                                                                                                                                                                                                         |
-| `MUSICXML_UPLOAD_DIR`          | `./uploads/musicxml`                | Directory for uploaded MusicXML files                                                                                                                                                                                                    |
+| `MP3_UPLOAD_DIR`               | `UPLOAD_DIR/mp3`                    | Directory for uploaded MP3 files                                                                                                                                                                                                         |
+| `MUSICXML_UPLOAD_DIR`          | `UPLOAD_DIR/musicxml`               | Directory for uploaded MusicXML files                                                                                                                                                                                                    |
 | `MAX_FILE_SIZE`                | `52428800`                          | Max size in bytes of a file imported from OneDrive or Google Drive (default 50MB). Direct uploads have fixed limits                                                                                                                      |
 | `STORAGE_QUOTA_BYTES`          | _(no limit)_                        | Storage limit per association in bytes                                                                                                                                                                                                   |
 | `FRONTEND_URL`                 | `http://localhost:5173`             | **Required in production!** Frontend URL for CORS and for links in e-mails                                                                                                                                                               |

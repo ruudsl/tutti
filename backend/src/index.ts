@@ -513,6 +513,10 @@ async function startServer() {
     const { initializeDatabase } = await import('./database/init');
     await initializeDatabase();
 
+    // Vóór het eerste verzoek: wat een eerdere versie buiten UPLOAD_DIR zette.
+    const { verhuisUploads } = await import('./services/uploadsVerhuizen');
+    verhuisUploads();
+
     // Create HTTP server and initialize WebSocket
     httpServer = createServer(app);
     initWebSocket(httpServer);
