@@ -50,6 +50,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 - **Het Beheer-menu is in tweeën gesplitst.** _Vereniging_ bevat leden, aanmelden, uitnodigingen, orkesten, extra velden, boekhouding, importeren en AVG-beheer; _Beheer_ de instellingen, modules, betalingen, Microsoft-koppeling, thema, wijzigingen, auditlogboek en systeemstatus. Het waren achttien onderdelen onder elkaar.
 - **Teksten zonder Engelse hoofdletters.** Knoppen en koppen als "Bestelling Plaatsen" en "Nu Betalen" heten nu "Bestelling plaatsen" en "Nu betalen", door de hele app. "Backup" heet voortaan "reservekopie".
 - **Een eerdere, niet betaalde bestelling houdt een kortingscode niet meer vast.** Brak een koper het betalen af en bestelde hij opnieuw met dezelfde code, dan kreeg hij te horen dat hij de code al gebruikt had. Een nieuwe bestelling met de code laat de oude, onbetaalde nu vervallen. Loopt de betaling van de oude nog, dan zegt de melding dat.
+- **De frontend-container draait niet meer als root.** Wie Tutti zelf met Docker draait, hoeft niets aan te passen.
 
 ### Gerepareerd
 

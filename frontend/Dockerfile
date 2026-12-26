@@ -48,9 +48,15 @@ COPY --from=builder /app/frontend/dist /usr/share/nginx/html
 # Copy nginx configuration
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Create non-root user (nginx runs as nginx user by default)
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chmod -R 755 /usr/share/nginx/html
+# De hele container draait als gebruiker nginx, ook het hoofdproces; standaard
+# start dat als root. Daarvoor moet nginx zijn pid en tijdelijke bestanden
+# kunnen schrijven. De pagina's zelf blijven van root en zijn alleen leesbaar.
+# Poort 80 mag: Docker staat lage poorten in een container toe zonder root.
+RUN sed -i 's#^pid .*#pid /tmp/nginx.pid;#; /^user /d' /etc/nginx/nginx.conf && \
+    chown -R nginx:nginx /var/cache/nginx && \
+    chmod -R a+rX /usr/share/nginx/html
+
+USER nginx
 
 # Expose port
 EXPOSE 80
