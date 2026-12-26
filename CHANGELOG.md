@@ -56,6 +56,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Een reservekopie met gelijke bestandsnamen is terug te zetten.** Stonden er twee keer "Mars.pdf" en één keer "Mars (1).pdf" in, dan werd de hele reservekopie geweigerd. Bij een titel met een schuine streep raakte het bestand zijn plek kwijt. Maak na het bijwerken een nieuwe reservekopie.
 - **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
 - **Bijlagen bij de wiki zijn te openen.** Elke link gaf een foutmelding. Je ziet nu ook de naam van het bestand in plaats van een code.
 - **Uitloggen op het ene apparaat laat het andere ingelogd.** Wie in dezelfde seconde op twee apparaten inlogde, deelde één sessie.

@@ -388,6 +388,28 @@ Periodically test restores in a staging environment:
    - Test PDF and MP3 file access
    - Check event data
 
+### Proef van 26 december 2026
+
+Een gevulde server (405 pdf's, 55 mp3's, 5 andere bestanden, 204 MB) is op twee
+manieren teruggezet op een lege, op een gewone Linux-machine. Daarna zijn alle
+bestanden en het aantal rijen per tabel vergeleken.
+
+| Stap                                     | Webinterface (zip)                  | Scripts (`backup.sh`, `restore.sh`) |
+| ---------------------------------------- | ----------------------------------- | ----------------------------------- |
+| Back-up maken                            | 7 s                                 | 5 s                                 |
+| Lege server starten                      | 1,5 s                               | -                                   |
+| Terugzetten                              | 2 s                                 | 1 s, en 1 s starten                 |
+| Database, bladmuziek en mp3's            | alles terug                         | alles terug                         |
+| Profielfoto's, logo's, opnames, bijlagen | **niet**, die zitten niet in de zip | alles terug                         |
+
+De proef legde een fout bloot: een zip met twee bestanden van dezelfde naam werd
+in zijn geheel geweigerd. Dat is hersteld. **Een zip van vóór deze reparatie kan
+nog zo'n dubbele naam bevatten; maak na het bijwerken een nieuwe back-up.**
+
+De tijden zijn zonder uploaden en downloaden over internet. Op een echte
+proefomgeving is dit nog niet gedaan. De scripts kopiëren het databasebestand:
+stop de server vóór het maken en vóór het terugzetten.
+
 ## Disaster Recovery
 
 ### Recovery Plan

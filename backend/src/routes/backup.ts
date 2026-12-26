@@ -312,6 +312,29 @@ type Manifest = {
 };
 
 /**
+ * Maakt van een leesbare naam een naam die maar één keer in het archief staat.
+ *
+ * Twee ingangen met dezelfde naam maken de hele reservekopie onbruikbaar: bij
+ * het terugzetten wordt zo'n zip geweigerd. Een volgnummer erachter is niet
+ * genoeg, want `Mars (1).pdf` kan ook de echte naam van een ander bestand zijn.
+ * Hoofdletters tellen niet mee: wie de zip uitpakt op Windows of een Mac, houdt
+ * anders één van de twee over. Tekens die in een pad iets betekenen worden een
+ * streepje; `Medley 1/2` zou een map `Medley 1` geven.
+ */
+function archiefnamen(extensie: '.pdf' | '.mp3'): (naam: string) => string {
+  const gebruikt = new Set<string>();
+  return (naam) => {
+    const zonder = naam.toLowerCase().endsWith(extensie) ? naam.slice(0, -extensie.length) : naam;
+    // eslint-disable-next-line no-control-regex
+    const basis = zonder.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim() || 'bestand';
+    let uniek = `${basis}${extensie}`;
+    for (let i = 1; gebruikt.has(uniek.toLowerCase()); i++) uniek = `${basis} (${i})${extensie}`;
+    gebruikt.add(uniek.toLowerCase());
+    return uniek;
+  };
+}
+
+/**
  * Stop de database, de uploads en het manifest in het archief. Geeft het
  * manifest terug voor het auditlog.
  */
@@ -354,27 +377,15 @@ function vulArchief(archive: ZipArchive): Manifest {
     mp3NameMap.set(m.file_path, m.original_filename);
   }
 
-  // Track used names to handle duplicates
-  const usedPdfNames = new Map<string, number>();
-  const usedMp3Names = new Map<string, number>();
-
   // Create manifest for restore mapping
   const manifest: Manifest = { version: 1, pdfs: [], mp3s: [] };
 
   // Add uploaded PDF files with original filenames
   if (fs.existsSync(UPLOAD_DIR)) {
     const pdfFiles = fs.readdirSync(UPLOAD_DIR).filter((f) => f.endsWith('.pdf'));
+    const naam = archiefnamen('.pdf');
     for (const file of pdfFiles) {
-      let archiveName = pdfNameMap.get(file) || file;
-
-      // Handle duplicate names by adding suffix
-      const baseName = archiveName.replace(/\.pdf$/i, '');
-      const count = usedPdfNames.get(archiveName) || 0;
-      if (count > 0) {
-        archiveName = `${baseName} (${count}).pdf`;
-      }
-      usedPdfNames.set(pdfNameMap.get(file) || file, count + 1);
-
+      const archiveName = naam(pdfNameMap.get(file) || file);
       archive.file(path.join(UPLOAD_DIR, file), { name: `uploads/${archiveName}` });
       manifest.pdfs.push({ storedName: file, archiveName });
     }
@@ -384,18 +395,10 @@ function vulArchief(archive: ZipArchive): Manifest {
   // Add uploaded MP3 files with original filenames
   if (fs.existsSync(MP3_UPLOAD_DIR)) {
     const mp3Files = fs.readdirSync(MP3_UPLOAD_DIR).filter((f) => f.endsWith('.mp3'));
+    const naam = archiefnamen('.mp3');
     for (const file of mp3Files) {
       const originalName = mp3NameMap.get(file);
-      let archiveName = originalName ? `${originalName}.mp3` : file;
-
-      // Handle duplicate names by adding suffix
-      const baseName = archiveName.replace(/\.mp3$/i, '');
-      const count = usedMp3Names.get(archiveName) || 0;
-      if (count > 0) {
-        archiveName = `${baseName} (${count}).mp3`;
-      }
-      usedMp3Names.set(originalName ? `${originalName}.mp3` : file, count + 1);
-
+      const archiveName = naam(originalName ? `${originalName}.mp3` : file);
       archive.file(path.join(MP3_UPLOAD_DIR, file), { name: `uploads/mp3/${archiveName}` });
       manifest.mp3s.push({ storedName: file, archiveName });
     }
@@ -649,9 +652,10 @@ router.post(
           continue;
         } else if (entryName.startsWith('uploads/mp3/') && entryName.endsWith('.mp3')) {
           // Restore MP3 file
-          const archiveName = path.basename(entryName);
-          // Use manifest mapping if available, otherwise use archive filename (legacy format)
-          const storedName = mp3ArchiveToStored.get(archiveName) || archiveName;
+          // De naam zoals het manifest hem kent, met alles na de map: in een
+          // oudere reservekopie kan er nog een schuine streep in staan. Zonder
+          // manifest telt alleen de bestandsnaam.
+          const storedName = mp3ArchiveToStored.get(entryName.slice('uploads/mp3/'.length)) || path.basename(entryName);
           if (!isVeiligeBestandsnaam(storedName)) {
             logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${storedName}`);
             continue;
@@ -665,9 +669,10 @@ router.post(
           restoredMp3s++;
         } else if (entryName.startsWith('uploads/') && entryName.endsWith('.pdf')) {
           // Restore PDF file
-          const archiveName = path.basename(entryName);
-          // Use manifest mapping if available, otherwise use archive filename (legacy format)
-          const storedName = pdfArchiveToStored.get(archiveName) || archiveName;
+          // De naam zoals het manifest hem kent, met alles na de map: in een
+          // oudere reservekopie kan er nog een schuine streep in staan. Zonder
+          // manifest telt alleen de bestandsnaam.
+          const storedName = pdfArchiveToStored.get(entryName.slice('uploads/'.length)) || path.basename(entryName);
           if (!isVeiligeBestandsnaam(storedName)) {
             logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${storedName}`);
             continue;
