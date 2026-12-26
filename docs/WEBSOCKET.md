@@ -62,7 +62,7 @@ In order, it:
 2. verifies it with `config.jwtSecret` and refuses tokens meant for something else, such as download tokens (`purpose` or `type` is set);
 3. checks the session with `beoordeelSessie` from `middleware/auth.ts`, so a token no longer works after logging out or changing the password;
 4. refuses a member who still has to choose a password or set up two-step verification;
-5. puts `userId`, `associationId` and the user's `orchestraIds` on the socket.
+5. puts `userId`, `associationId` and the user's `orchestraIds` (only orchestras of that association) on the socket.
 
 | Error message                    | Meaning                                       |
 | -------------------------------- | --------------------------------------------- |
@@ -118,6 +118,11 @@ io.on('connection', (socket: AuthenticatedSocket) => {
 | `chat:typing`     | `{ isTyping, orchestraId? }`    | Update typing indicator      |
 | `seating:update`  | `{ concertId, seatId, userId }` | Update seat assignment       |
 | `presence:update` | `{ page }`                      | Update current page/presence |
+
+The server checks every event. Anything that does not match the payload is ignored.
+
+- **Chat and typing:** without `orchestraId` it goes to the user's own association. With one, the user must play in that orchestra and it must belong to their association. Otherwise nothing is sent, and `chat:message` answers with `error`.
+- **Seating:** only for `admin`, `conductor` and `music_committee`, the same roles as the API, and only for a concert of their own association.
 
 ## Event Payloads
 

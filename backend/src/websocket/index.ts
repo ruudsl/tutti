@@ -1,6 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
 import config from '../config';
 import db from '../database/connection';
 import { beoordeelSessie, DecodedToken } from '../middleware/auth';
@@ -61,9 +62,13 @@ export function authenticeerSocket(socket: AuthenticatedSocket, next: (fout?: Er
     socket.userId = decoded.id;
     socket.associationId = decoded.associationId ?? undefined;
 
-    const orchestras = db.prepare('SELECT orchestra_id FROM user_orchestras WHERE user_id = ?').all(decoded.id) as {
-      orchestra_id: string;
-    }[];
+    const orchestras = db
+      .prepare(
+        `SELECT uo.orchestra_id FROM user_orchestras uo
+         JOIN orchestras o ON o.id = uo.orchestra_id
+         WHERE uo.user_id = ? AND o.association_id = ?`,
+      )
+      .all(decoded.id, decoded.associationId) as { orchestra_id: string }[];
     socket.orchestraIds = orchestras.map((o) => o.orchestra_id);
 
     next();
@@ -71,6 +76,149 @@ export function authenticeerSocket(socket: AuthenticatedSocket, next: (fout?: Er
     logger.warn('WebSocket authentication failed', { error: (err as Error).message });
     next(new Error('Invalid token'));
   }
+}
+
+const chatberichtSchema = z.object({
+  orchestraId: z.string().nullish(),
+  content: z.string().trim().min(1).max(5000),
+});
+const typenSchema = z.object({ orchestraId: z.string().nullish(), isTyping: z.boolean() });
+const aanwezigSchema = z.object({ page: z.string().max(500) });
+const zitplaatsSchema = z.object({ concertId: z.string(), seatId: z.string(), userId: z.string().nullable() });
+
+/**
+ * De kamer waar een chatbericht heen mag: die van de eigen vereniging, of van
+ * een orkest van die vereniging waar iemand in speelt. Anders null.
+ *
+ * Per bericht nagekeken en niet eenmalig bij het verbinden: een verbinding kan
+ * uren openstaan, en het lidmaatschap kan intussen gewijzigd zijn.
+ */
+function chatkamer(socket: AuthenticatedSocket, orchestraId: string | null | undefined): string | null {
+  if (!socket.userId || !socket.associationId) return null;
+  if (!orchestraId) return `association:${socket.associationId}`;
+  const speeltMee = db
+    .prepare(
+      `SELECT 1 FROM user_orchestras uo
+       JOIN orchestras o ON o.id = uo.orchestra_id
+       WHERE uo.user_id = ? AND o.id = ? AND o.association_id = ?`,
+    )
+    .get(socket.userId, orchestraId, socket.associationId);
+  return speeltMee ? `orchestra:${orchestraId}` : null;
+}
+
+/** Dezelfde rollen als de routes in routes/seating.ts, en alleen voor een concert van de eigen vereniging. */
+function magZitplaatsenWijzigen(socket: AuthenticatedSocket, concertId: string): boolean {
+  if (!socket.userId || !socket.associationId) return false;
+  return Boolean(
+    db
+      .prepare(
+        `SELECT 1 FROM users u
+         JOIN concerts c ON c.association_id = u.association_id
+         WHERE u.id = ? AND u.deleted_at IS NULL AND u.role IN ('admin', 'conductor', 'music_committee')
+           AND u.association_id = ? AND c.id = ?`,
+      )
+      .get(socket.userId, socket.associationId, concertId),
+  );
+}
+
+/** Zet een nieuwe verbinding in haar kamers en luistert naar wat ze stuurt. */
+export function behandelVerbinding(server: Server, socket: AuthenticatedSocket): void {
+  logger.info('WebSocket client connected', { userId: socket.userId });
+
+  // Join user-specific room
+  if (socket.userId) {
+    void socket.join(`user:${socket.userId}`);
+  }
+
+  // Join association room
+  if (socket.associationId) {
+    void socket.join(`association:${socket.associationId}`);
+  }
+
+  // Join orchestra rooms
+  if (socket.orchestraIds) {
+    socket.orchestraIds.forEach((id) => socket.join(`orchestra:${id}`));
+  }
+
+  // Handle chat messages
+  socket.on('chat:message', (gegevens: unknown) => {
+    const bericht = chatberichtSchema.safeParse(gegevens);
+    const kamer = bericht.success ? chatkamer(socket, bericht.data.orchestraId) : null;
+    if (!bericht.success || !kamer) {
+      socket.emit('error', { message: 'Failed to send message' });
+      return;
+    }
+
+    try {
+      const orchestraId = bericht.data.orchestraId || null;
+      const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(socket.userId) as
+        Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
+
+      const message = {
+        id: crypto.randomUUID(),
+        userId: socket.userId,
+        userName: user ? `${user.first_name} ${user.last_name}` : 'Unknown',
+        content: bericht.data.content,
+        orchestraId,
+        timestamp: new Date().toISOString(),
+      };
+
+      db.prepare(
+        `
+          INSERT INTO chat_messages (id, association_id, orchestra_id, user_id, content, created_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `,
+      ).run(message.id, socket.associationId, orchestraId, socket.userId, message.content, message.timestamp);
+
+      server.to(kamer).emit('chat:message', message);
+    } catch (err) {
+      logger.error('Chat message error', { error: (err as Error).message });
+      socket.emit('error', { message: 'Failed to send message' });
+    }
+  });
+
+  // Handle typing indicators
+  socket.on('chat:typing', (gegevens: unknown) => {
+    const typen = typenSchema.safeParse(gegevens);
+    const kamer = typen.success ? chatkamer(socket, typen.data.orchestraId) : null;
+    if (!typen.success || !kamer) return;
+
+    socket.to(kamer).emit('chat:typing', { userId: socket.userId, isTyping: typen.data.isTyping });
+  });
+
+  // Handle seating updates
+  socket.on('seating:update', (gegevens: unknown) => {
+    const wijziging = zitplaatsSchema.safeParse(gegevens);
+    if (!wijziging.success || !magZitplaatsenWijzigen(socket, wijziging.data.concertId)) return;
+
+    server.to(`association:${socket.associationId}`).emit('seating:updated', {
+      ...wijziging.data,
+      updatedBy: socket.userId,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Handle presence updates
+  socket.on('presence:update', (gegevens: unknown) => {
+    const aanwezig = aanwezigSchema.safeParse(gegevens);
+    if (!aanwezig.success || !socket.associationId) return;
+
+    socket.to(`association:${socket.associationId}`).emit('presence:updated', {
+      userId: socket.userId,
+      page: aanwezig.data.page,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  socket.on('disconnect', () => {
+    logger.info('WebSocket client disconnected', { userId: socket.userId });
+
+    if (socket.associationId) {
+      server.to(`association:${socket.associationId}`).emit('presence:offline', {
+        userId: socket.userId,
+      });
+    }
+  });
 }
 
 export function initWebSocket(httpServer: HttpServer): Server {
@@ -86,112 +234,8 @@ export function initWebSocket(httpServer: HttpServer): Server {
 
   io.use(authenticeerSocket);
 
-  io.on('connection', (socket: AuthenticatedSocket) => {
-    logger.info('WebSocket client connected', { userId: socket.userId });
-
-    // Join user-specific room
-    if (socket.userId) {
-      void socket.join(`user:${socket.userId}`);
-    }
-
-    // Join association room
-    if (socket.associationId) {
-      void socket.join(`association:${socket.associationId}`);
-    }
-
-    // Join orchestra rooms
-    if (socket.orchestraIds) {
-      socket.orchestraIds.forEach((id) => socket.join(`orchestra:${id}`));
-    }
-
-    // Handle chat messages
-    socket.on('chat:message', async (data: { orchestraId?: string; content: string }) => {
-      if (!socket.userId || !socket.associationId) return;
-
-      try {
-        const room = data.orchestraId ? `orchestra:${data.orchestraId}` : `association:${socket.associationId}`;
-
-        // Get user info
-        const user = db.prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(socket.userId) as
-          Pick<Rij<'users'>, 'first_name' | 'last_name'> | undefined;
-
-        const message = {
-          id: crypto.randomUUID(),
-          userId: socket.userId,
-          userName: user ? `${user.first_name} ${user.last_name}` : 'Unknown',
-          content: data.content,
-          orchestraId: data.orchestraId || null,
-          timestamp: new Date().toISOString(),
-        };
-
-        // Store message in database
-        db.prepare(
-          `
-          INSERT INTO chat_messages (id, association_id, orchestra_id, user_id, content, created_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `,
-        ).run(
-          message.id,
-          socket.associationId,
-          data.orchestraId || null,
-          socket.userId,
-          data.content,
-          message.timestamp,
-        );
-
-        // Broadcast to room
-        io?.to(room).emit('chat:message', message);
-      } catch (err) {
-        logger.error('Chat message error', { error: (err as Error).message });
-        socket.emit('error', { message: 'Failed to send message' });
-      }
-    });
-
-    // Handle typing indicators
-    socket.on('chat:typing', (data: { orchestraId?: string; isTyping: boolean }) => {
-      if (!socket.userId || !socket.associationId) return;
-
-      const room = data.orchestraId ? `orchestra:${data.orchestraId}` : `association:${socket.associationId}`;
-      socket.to(room).emit('chat:typing', {
-        userId: socket.userId,
-        isTyping: data.isTyping,
-      });
-    });
-
-    // Handle seating updates
-    socket.on('seating:update', (data: { concertId: string; seatId: string; userId: string | null }) => {
-      if (!socket.associationId) return;
-
-      io?.to(`association:${socket.associationId}`).emit('seating:updated', {
-        concertId: data.concertId,
-        seatId: data.seatId,
-        userId: data.userId,
-        updatedBy: socket.userId,
-        timestamp: new Date().toISOString(),
-      });
-    });
-
-    // Handle presence updates
-    socket.on('presence:update', (data: { page: string }) => {
-      if (!socket.associationId) return;
-
-      socket.to(`association:${socket.associationId}`).emit('presence:updated', {
-        userId: socket.userId,
-        page: data.page,
-        timestamp: new Date().toISOString(),
-      });
-    });
-
-    socket.on('disconnect', () => {
-      logger.info('WebSocket client disconnected', { userId: socket.userId });
-
-      if (socket.associationId) {
-        io?.to(`association:${socket.associationId}`).emit('presence:offline', {
-          userId: socket.userId,
-        });
-      }
-    });
-  });
+  const server = io;
+  io.on('connection', (socket: AuthenticatedSocket) => behandelVerbinding(server, socket));
 
   logger.info('WebSocket server initialized');
   return io;
