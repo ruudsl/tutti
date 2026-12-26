@@ -38,11 +38,12 @@ beforeEach(() => {
   context = { associationId: env.association.id, userId: env.adminUser.id };
   map = fs.mkdtempSync(path.join(os.tmpdir(), 'avg-wissen-'));
   fs.mkdirSync(path.join(map, 'uploads', 'recordings'), { recursive: true });
-  vi.spyOn(process, 'cwd').mockReturnValue(map);
+  vi.stubEnv('UPLOAD_DIR', path.join(map, 'uploads'));
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   fs.rmSync(map, { recursive: true, force: true });
 });
 
