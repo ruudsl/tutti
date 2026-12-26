@@ -97,7 +97,7 @@ U kunt verzoeken om verwijdering van uw persoonsgegevens. Dit recht is niet abso
 
 ### 6.4 Recht op dataportabiliteit (Art. 20 AVG)
 
-U kunt uw gegevens in een gestructureerd, gangbaar en machineleesbaar formaat (JSON/ZIP) downloaden via de "Gegevens exporteren" functie in de applicatie.
+U kunt uw gegevens in een gestructureerd, gangbaar en machineleesbaar formaat (JSON/ZIP) downloaden via **Jouw gegevens** in de applicatie.
 
 ### 6.5 Recht op beperking (Art. 18 AVG)
 
@@ -111,7 +111,7 @@ U kunt bezwaar maken tegen verwerking op basis van gerechtvaardigd belang.
 
 U kunt uw rechten uitoefenen door:
 
-- In de applicatie: Ga naar **Instellingen > Gegevens exporteren**
+- In de applicatie: Ga naar **Jouw gegevens**
 - Per e-mail: [privacy@uwvereniging.nl]
 
 Wij reageren binnen 30 dagen op uw verzoek. Bij complexe verzoeken kan deze termijn met 60 dagen worden verlengd, waarvan wij u op de hoogte stellen.

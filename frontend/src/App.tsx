@@ -171,6 +171,7 @@ const GuestList = lui(() => import('./pages/GuestList'));
 const PaymentSettings = lui(() => import('./pages/PaymentSettings'));
 const PublicTicketSale = lui(() => import('./pages/PublicTicketSale'));
 const PublicCalendar = lui(() => import('./pages/PublicCalendar'));
+const Privacyverklaring = lui(() => import('./pages/Privacyverklaring'));
 const InfoScreen = lui(() => import('./pages/InfoScreen'));
 const MockPayment = lui(() => import('./pages/MockPayment'));
 const TicketBestelling = lui(() => import('./pages/TicketBestelling'));
@@ -318,6 +319,8 @@ function AppRoutes() {
         {/* De link uit een uitnodigingsmail; werkt ook uitgelogd en stuurt
             dan naar het inlogscherm, met de weg terug hierheen. */}
         <Route path="/invite/:token" element={<UitnodigingAannemen />} />
+        {/* Ook voor wie een kaartje koopt of nog geen account heeft */}
+        <Route path="/privacyverklaring/:associationId" element={<Privacyverklaring />} />
         {/* Public calendar embed and info screen */}
         <Route path="/calendar/:slug" element={<PublicCalendar />} />
         {/* Dedicated info screen for lobby displays */}

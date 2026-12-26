@@ -177,8 +177,9 @@ Wie Tutti host, verwerkt ze in haar opdracht. Regel vooraf:
 - **Verwerkersovereenkomst** tussen vereniging en host:
   [templates/DATA_PROCESSING_AGREEMENT.md](./templates/DATA_PROCESSING_AGREEMENT.md).
 - **Privacyverklaring** voor de leden:
-  [templates/PRIVACY_POLICY.md](./templates/PRIVACY_POLICY.md). Tutti heeft
-  geen plek om die in de app te zetten; publiceer hem op de eigen website.
+  [templates/PRIVACY_POLICY.md](./templates/PRIVACY_POLICY.md). Vul hem aan en
+  zet hem onder **Instellingen → Privacyverklaring**. De link staat daarna
+  onderaan elke pagina, bij de eerste keer inloggen en bij de kaartverkoop.
 - **De beoordelingsvragen** in [PIA.md](./PIA.md) §9 - welke koppelingen
   aanstaan, wie superbeheerder is, welke restrisico's het bestuur accepteert.
 - **Bewaartermijnen** (stap 8 hierboven).
@@ -213,7 +214,6 @@ eindgesprek. Het sjabloon voor het verslag staat in
 Eerlijk over wat er (nog) niet is, zodat het niet halverwege de pilot opvalt:
 
 - Een vereniging kan haar eigen gegevens downloaden, maar **niet zelf terugzetten** (§1).
-- Er is **geen plek voor de privacyverklaring** in de app (§5).
 - **Concertkleding** is te importeren, maar welk tenue bij welk concert hoort
   kies je daarna met de hand (§4).
 

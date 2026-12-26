@@ -66,6 +66,7 @@ waarschuwing: Tutti verstuurt dan niets.
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | **Vereniging** en **Logo**      | Naam en logo                                                                                   |
 | **Factuurgegevens**             | Adres, KvK- en btw-nummer, en welke btw voor kaarten geldt                                     |
+| **Privacyverklaring**           | De tekst die leden en kaartkopers zien; leeg is geen link                                      |
 | **Microsoft 365 / Entra ID**    | Inloggen met Microsoft, en orkesten koppelen aan M365-groepen                                  |
 | **E-mail (SMTP)**               | De mailserver, met een knop voor een testmail                                                  |
 | **Onbezorgbare e-mailadressen** | Adressen die de mailserver blijvend weigert. Alleen zichtbaar als er zijn                      |

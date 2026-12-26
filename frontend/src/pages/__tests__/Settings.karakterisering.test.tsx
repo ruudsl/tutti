@@ -76,6 +76,11 @@ vi.mock('../../components/LazyImage', () => ({
   LazyImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { associationId: 'v1' } }) }));
+vi.mock('../../api/privacyverklaring', () => ({
+  getPrivacyverklaring: vi.fn(async () => ({ vereniging: 'Harmonie', tekst: null, bijgewerktOp: null })),
+  zetPrivacyverklaring: vi.fn(),
+}));
 vi.mock('../../utils/toast', () => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 
 const instellingen: AssociationSettings = {
@@ -163,7 +168,7 @@ beforeEach(() => {
 });
 
 describe('instellingenpagina - vastgelegd gedrag', () => {
-  it('toont twaalf sectiekoppen, in deze volgorde', async () => {
+  it('toont dertien sectiekoppen, in deze volgorde', async () => {
     render(<Settings />, { wrapper: wikkel });
 
     await screen.findByText('settings.title');
@@ -171,6 +176,7 @@ describe('instellingenpagina - vastgelegd gedrag', () => {
     expect(sectiekoppen()).toEqual([
       'settings.organization',
       'settings.factuurgegevens.titel',
+      'settings.privacyverklaring.titel',
       'settings.logo',
       'settings.microsoft.title',
       'settings.smtp.title',
@@ -261,7 +267,7 @@ describe('instellingenpagina - vastgelegd gedrag', () => {
     render(<Settings />, { wrapper: wikkel });
 
     expect(await screen.findByText('settings.title')).toBeInTheDocument();
-    expect(sectiekoppen()).toHaveLength(12);
+    expect(sectiekoppen()).toHaveLength(13);
   });
 
   it('vult de organisatienaam met wat er opgehaald is', async () => {

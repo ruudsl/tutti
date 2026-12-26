@@ -1935,6 +1935,16 @@
       "gewist": "Markering gewist",
       "wissenMislukt": "De markering kon niet worden gewist",
       "meer": "Meer tonen"
+    },
+    "privacyverklaring": {
+      "titel": "Privacyverklaring",
+      "uitleg": "Vertel leden en kaartkopers wat jullie met hun gegevens doen. Heb je al een verklaring op de website, zet dan hier een korte tekst met de link. De link staat onderaan elke pagina, bij de eerste keer inloggen en bij de kaartverkoop. Iedereen kan de tekst lezen, ook zonder account.",
+      "voorbeeldLink": "Begin met dit voorbeeld en pas het aan.",
+      "tekst": "Tekst (markdown mag)",
+      "laadFout": "De privacyverklaring kon niet worden opgehaald.",
+      "invulplek": "Er staat nog een plek open om in te vullen: {{plek}}",
+      "bekijk": "Bekijk voorbeeld",
+      "verberg": "Verberg voorbeeld"
     }
   },
   "theme": {
@@ -3497,7 +3507,8 @@
     "instrumenten": "$t(nav.instruments)",
     "uitnodiging": "Uitnodiging",
     "uitnodigingen": "Uitnodigingen",
-    "kortingscodes": "Kortingscodes"
+    "kortingscodes": "Kortingscodes",
+    "privacyverklaring": "$t(settings.privacyverklaring.titel)"
   },
   "seating": {
     "title": "Orkestopstelling",
@@ -6604,5 +6615,11 @@
     "purple": "Paars",
     "pink": "Roze",
     "gray": "Grijs"
+  },
+  "privacyverklaring": {
+    "link": "Privacyverklaring van {{vereniging}}",
+    "titel": "Privacyverklaring {{vereniging}}",
+    "bijgewerkt": "Bijgewerkt op {{datum}}",
+    "geen": "Hier staat geen privacyverklaring. Vraag ernaar bij het bestuur van de vereniging."
   }
 }

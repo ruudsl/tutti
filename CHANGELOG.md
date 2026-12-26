@@ -6,6 +6,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Toegevoegd
 
+- **Een plek voor de privacyverklaring.** De beheerder zet de tekst onder **Instellingen → Privacyverklaring**. De link staat onderaan elke pagina, bij de eerste keer inloggen en bij de kaartverkoop, en is zonder account te lezen.
 - **Een mail als er iets op de achtergrond misgaat.** Mislukt een back-up of een andere achtergrondtaak, dan krijgen de superbeheerders daar bericht van, hooguit één keer per dag.
 - **De download van je eigen gegevens is volledig.** Er zit nu alles in wat Tutti over je bewaart, ook aanwezigheid, berichten, bestellingen en je aantekeningen op bladmuziek.
 - **Bewaartermijnen per soort gegevens.** Onder **AVG-beheer** kiest de beheerder hoe lang iets blijft staan en ziet vooraf hoeveel er verdwijnt. Zonder keuze wordt er niets extra opgeruimd; financiële gegevens blijven minstens zeven jaar.

@@ -165,6 +165,7 @@ export * from './availability';
 export * from './contacts';
 export * from './custom-fields';
 export * from './privacy-settings';
+export * from './privacyverklaring';
 
 // Phase B-D features
 export * from './polls';

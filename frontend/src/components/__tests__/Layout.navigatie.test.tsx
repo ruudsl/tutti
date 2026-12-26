@@ -110,6 +110,7 @@ vi.mock('../../hooks/useKeyboardShortcuts', () => ({
 // gegevens op en dat zou de test over netwerk laten struikelen.
 vi.mock('../Icon', () => ({ Icon: ({ name }: { name: string }) => <span data-testid={`icoon-${name}`} /> }));
 vi.mock('../DarkModeToggle', () => ({ DarkModeToggle: () => <button>donker</button> }));
+vi.mock('../PrivacyverklaringLink', () => ({ PrivacyverklaringLink: () => null }));
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => <nav aria-label="kruimelpad" /> }));
 vi.mock('../QuickActionsMenu', () => ({ QuickActionsMenu: () => null }));
 vi.mock('../NotificationCenter', () => ({ NotificationBell: () => null }));

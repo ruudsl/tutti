@@ -6,6 +6,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { GoogleDriveSettings } from '../../components/GoogleDriveSettings';
 import { OrganisatieSectie } from './OrganisatieSectie';
 import { FactuurgegevensSectie } from './FactuurgegevensSectie';
+import { PrivacyverklaringSectie } from './PrivacyverklaringSectie';
 import { LogoSectie } from './LogoSectie';
 import { MicrosoftSectie } from './MicrosoftSectie';
 import { M365GroepenSectie } from './M365GroepenSectie';
@@ -99,6 +100,7 @@ export default function Settings() {
 
       <OrganisatieSectie settings={settings} />
       <FactuurgegevensSectie />
+      <PrivacyverklaringSectie />
       <LogoSectie logoUrl={settings?.logoUrl ?? null} />
       <MicrosoftSectie config={msConfig} />
       <M365GroepenSectie microsoftIngesteld={Boolean(msConfig?.configured)} />
