@@ -7,6 +7,7 @@ import logger from '../utils/logger';
 import { ApiError } from '../middleware/errorHandler';
 import { logAuditEvent } from './audit-logs';
 import { withTransaction } from '../utils/database';
+import { meldSessieEinde } from '../utils/sessionStore';
 import { z } from 'zod';
 import { validate } from '../middleware/validate';
 import { ruimVerenigingOp } from '../scheduler/gdpr-cleanup';
@@ -450,6 +451,9 @@ router.post(
     `,
         ).run(adminId, requestId);
       });
+
+      // De sessies zijn mee gewist; een live verbinding hoort dan ook te sluiten.
+      meldSessieEinde(userId);
 
       // Buiten de database, na de transactie: die kan een bestand of een
       // toestemming bij Google niet terugdraaien. Mislukt een van beide, dan

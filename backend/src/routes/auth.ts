@@ -15,7 +15,7 @@ import {
   verenigingGesloten,
   MELDING_NIET_ACTIEF,
 } from '../middleware/auth';
-import { registerSession, revokeUserSessions, hashToken } from '../utils/sessionStore';
+import { registerSession, revokeUserSessions, trekSessieIn, hashToken } from '../utils/sessionStore';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { z } from 'zod';
 import { validate } from '../middleware/validate';
@@ -417,12 +417,7 @@ router.post(
       throw new ApiError(400, 'Geen geldig token.');
     }
 
-    const result = db
-      .prepare(
-        `UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
-          WHERE token_hash = ? AND user_id = ? AND revoked_at IS NULL`,
-      )
-      .run(hashToken(token), req.user!.id);
+    const revokedCount = trekSessieIn(req.user!.id, { tokenHash: hashToken(token) });
 
     logAuditEvent(
       req.user!.id,
@@ -430,7 +425,7 @@ router.post(
       'user',
       req.user!.id,
       'Uitgelogd',
-      { revokedCount: result.changes },
+      { revokedCount },
       req.ip,
       req.get('user-agent'),
     );

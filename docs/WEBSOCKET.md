@@ -51,6 +51,7 @@ export interface AuthenticatedSocket extends Socket {
   userId?: string;
   associationId?: string;
   orchestraIds?: string[];
+  tokenHash?: string;
 }
 
 io.use(authenticeerSocket);
@@ -62,7 +63,7 @@ In order, it:
 2. verifies it with `config.jwtSecret` and refuses tokens meant for something else, such as download tokens (`purpose` or `type` is set);
 3. checks the session with `beoordeelSessie` from `middleware/auth.ts`, so a token no longer works after logging out or changing the password;
 4. refuses a member who still has to choose a password or set up two-step verification;
-5. puts `userId`, `associationId` and the user's `orchestraIds` (only orchestras of that association) on the socket.
+5. puts `userId`, `associationId`, the user's `orchestraIds` (only orchestras of that association) and `tokenHash` on the socket.
 
 | Error message                    | Meaning                                       |
 | -------------------------------- | --------------------------------------------- |
@@ -70,6 +71,14 @@ In order, it:
 | `Invalid token`                  | Invalid, expired, wrong kind or session ended |
 | `Password change required`       | The member still has a temporary password     |
 | `Two-step verification required` | Two-step verification has to be set up first  |
+
+### Closing a Connection When Its Session Ends
+
+The token is only checked when connecting. When a session ends, the server therefore closes the connection that belongs to it: after logging out, signing out another device, changing or resetting a password, or deleting the account. Other devices of the same user keep their own session and connection. The client gets `disconnect` with the reason `io server disconnect` and does not reconnect by itself.
+
+`utils/sessionStore.ts` takes care of this. End sessions with `trekSessieIn` (one session) or `revokeUserSessions` (all, or all but one). Code that removes rows from `user_sessions` in another way calls `meldSessieEinde(userId)` afterwards.
+
+A connection is not closed when its token expires on its own.
 
 ### Room Management
 
