@@ -8,15 +8,16 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
-import { afrondenOpCenten, eisEigenId, volgendBoekstuknummer } from './hulp';
+import { eisEigenId, volgendBoekstuknummer } from './hulp';
 import type { Rij } from '../../database/rijen';
 import { validate } from '../../middleware/validate';
+import { inCenten, uitCenten, uitCentenOfLeeg } from '../../utils/centen';
 import { id, verplicht, verzoek } from '../../utils/velden';
 
 const router = Router();
 
 /**
- * Leest een bedrag uit een bankbestand.
+ * Leest een bedrag uit een bankbestand, in centen.
  *
  * Nederlandse export schrijft "1.234,56": punt als duizendtalscheiding, komma
  * als decimaalteken. Een enkele `replace(',', '.')` vervangt alleen het eerste
@@ -42,7 +43,7 @@ function leesBedrag(tekst: string): number {
     throw new ApiError(400, `Onleesbaar bedrag in het bankbestand: "${tekst.trim()}".`);
   }
 
-  return afrondenOpCenten(parseFloat(normaal));
+  return inCenten(parseFloat(normaal));
 }
 
 // =====================================================
@@ -176,7 +177,7 @@ router.post(
     db.prepare(
       `
         INSERT INTO bank_statements (
-            id, bank_account_id, statement_date, opening_balance, closing_balance,
+            id, bank_account_id, statement_date, opening_balance_cents, closing_balance_cents,
             status, import_file_name
         ) VALUES (?, ?, ?, 0, 0, 'imported', ?)
     `,
@@ -185,7 +186,7 @@ router.post(
     // Insert entries
     const insertEntry = db.prepare(`
         INSERT INTO bank_statement_lines (
-            id, statement_id, line_number, booking_date, amount, description,
+            id, statement_id, line_number, booking_date, amount_cents, description,
             reference, counterparty_name, counterparty_iban, status
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     `);
@@ -218,7 +219,7 @@ router.post(
     db.prepare(
       `
         UPDATE bank_statements SET
-            total_debit = ?, total_credit = ?, line_count = ?
+            total_debit_cents = ?, total_credit_cents = ?, line_count = ?
         WHERE id = ?
     `,
     ).run(totals.debit, totals.credit, entries.length, statementId);
@@ -228,8 +229,8 @@ router.post(
     res.status(201).json({
       id: statementId,
       entryCount: entries.length,
-      totalDebit: totals.debit,
-      totalCredit: totals.credit,
+      totalDebit: uitCenten(totals.debit),
+      totalCredit: uitCenten(totals.credit),
       message: `${entries.length} banktransacties geïmporteerd.`,
     });
   }),
@@ -284,8 +285,8 @@ router.get(
           statementDate: s.statement_date,
           importFileName: s.import_file_name,
           status: s.status,
-          totalDebit: s.total_debit,
-          totalCredit: s.total_credit,
+          totalDebit: uitCentenOfLeeg(s.total_debit_cents),
+          totalCredit: uitCentenOfLeeg(s.total_credit_cents),
           lineCount: s.line_count,
           importedAt: s.imported_at,
         })),
@@ -336,8 +337,8 @@ router.get(
         id: statement.id,
         statementDate: statement.statement_date,
         status: statement.status,
-        totalDebit: statement.total_debit,
-        totalCredit: statement.total_credit,
+        totalDebit: uitCentenOfLeeg(statement.total_debit_cents),
+        totalCredit: uitCentenOfLeeg(statement.total_credit_cents),
       },
       entries: lines.map((l) => ({
         id: l.id,
@@ -345,7 +346,7 @@ router.get(
         bookingDate: l.booking_date,
         valueDate: l.value_date,
         description: l.description,
-        amount: l.amount,
+        amount: uitCenten(l.amount_cents),
         reference: l.reference,
         counterpartyName: l.counterparty_name,
         counterpartyIban: l.counterparty_iban,
@@ -416,14 +417,14 @@ router.post(
 
     const transactionId = uuidv4();
     const now = new Date().toISOString();
-    const amount = Math.abs(line.amount);
+    const amount = Math.abs(line.amount_cents);
 
     // Create transaction
     db.prepare(
       `
         INSERT INTO transactions (
             id, association_id, fiscal_year_id, transaction_number, transaction_date,
-            transaction_type, description, amount, bank_statement_line_id, is_posted,
+            transaction_type, description, amount_cents, bank_statement_line_id, is_posted,
             created_by, created_at
         ) VALUES (?, ?, ?, ?, ?, 'bank', ?, ?, ?, 1, ?, ?)
     `,
@@ -443,11 +444,11 @@ router.post(
     // Create lines (bank account and counter account)
     const insertLine = db.prepare(`
         INSERT INTO transaction_lines (
-            id, transaction_id, line_number, account_id, cost_center_id, debit_amount, credit_amount
+            id, transaction_id, line_number, account_id, cost_center_id, debit_amount_cents, credit_amount_cents
         ) VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
 
-    if (line.amount > 0) {
+    if (line.amount_cents > 0) {
       // Money received: debit bank, credit counter
       insertLine.run(uuidv4(), transactionId, 1, line.ledger_account_id, null, amount, 0);
       insertLine.run(uuidv4(), transactionId, 2, counterAccountId, costCenterId || null, 0, amount);

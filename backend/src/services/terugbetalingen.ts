@@ -21,7 +21,7 @@
 import crypto from 'crypto';
 import db from '../database/connection';
 import { ApiError } from '../middleware/errorHandler';
-import { inCenten, uitCenten } from './betaaltoeslag';
+import { inCenten, uitCenten } from '../utils/centen';
 import { planCreditfacturen } from './creditfacturen';
 import { kaartsoortenVanCode, zetKortingscodeTerug, type KortingscodeRij } from './kortingscodes';
 import { createRefund, TERUGBETALING_ONBEKEND } from './payments';

@@ -2038,10 +2038,20 @@ Some relationships use `ON DELETE SET NULL` for optional references:
 | 20261223130000 | 2026-12-23 | VAT number of the association                               |
 | 20261223140000 | 2026-12-23 | VAT on tickets                                              |
 | 20261224090000 | 2026-12-24 | VAT choice on accounting invoices                           |
+| 20261227200000 | 2026-12-27 | Accounting amounts in whole cents                           |
 
 ---
 
 ## Notes
+
+### Amounts of Money
+
+All amounts in the accounting tables are whole cents in an `INTEGER` column whose
+name ends in `_cents` (`invoices.total_cents`, `transaction_lines.debit_amount_cents`).
+A `CHECK` on each column refuses half a cent. The API, the CSV exports and the
+SEPA files use euros; `backend/src/utils/centen.ts` converts at that border.
+Quantities, VAT rates and scores stay `REAL`. Other tables, such as ticket sales,
+still hold amounts in `REAL`.
 
 ### SQLite Limitations
 

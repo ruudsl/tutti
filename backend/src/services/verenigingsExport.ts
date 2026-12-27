@@ -305,6 +305,8 @@ Dit archief bevat de gegevens van één vereniging, zoals ze op het moment van
 downloaden in Tutti stonden.
 
 - gegevens/<tabel>.json  de rijen van de vereniging, per tabel
+                         een kolom die op _cents eindigt is een bedrag in
+                         centen: 1250 is 12,50 euro
 - bestanden/             bladmuziek, mp3's, opnames, wiki- en mailbijlagen,
                          het logo en profielfoto's
 - manifest.json          wanneer, welke vereniging, hoeveel rijen per tabel,

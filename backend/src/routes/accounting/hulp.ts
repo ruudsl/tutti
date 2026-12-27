@@ -9,18 +9,6 @@ import type { Rij } from '../../database/rijen';
 // =====================================================
 
 /**
- * Rond een bedrag af op hele centen.
- *
- * Drijvende komma is voor geld net niet nauwkeurig genoeg: 3 x 19,99 tegen 21%
- * btw geeft 12,593700000000002. Zo'n bedrag hoort niet in een grootboek en
- * niet op een btw-aangifte, en het maakt elke vergelijking op gelijkheid
- * onbetrouwbaar.
- */
-export function afrondenOpCenten(bedrag: number): number {
-  return Math.round((bedrag + Number.EPSILON) * 100) / 100;
-}
-
-/**
  * Waar een id uit de aanvraag vandaan mag komen.
  *
  * De sleutelcontrole van de database kijkt alleen of een rij bestaat, niet bij

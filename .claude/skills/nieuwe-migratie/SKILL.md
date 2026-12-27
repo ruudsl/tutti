@@ -67,8 +67,10 @@ Regels:
 - **Standaard is `NO ACTION`**, niet `CASCADE`. Wil je dat kinderen meegaan, dan
   schrijf je dat expliciet - en bij een bestaande tabel betekent dat de
   tabel-herbouw hierboven.
-- Money-kolommen zijn `REAL`. Dat is bestaande praktijk; introduceer geen
-  nieuwe, en zie `docs/POSTGRES_MIGRATION.md`.
+- **Een nieuw bedrag is een `INTEGER` in hele centen**, met een naam op `_cents`
+  en een `CHECK (x_cents = CAST(x_cents AS INTEGER))`, zoals de boekhouding.
+  Omrekenen gaat aan de rand, met `utils/centen.ts`. Buiten de boekhouding staan
+  nog bedragen in `REAL`; dat is historie, geen voorbeeld.
 
 ## 4. Gegevens die er al zijn
 

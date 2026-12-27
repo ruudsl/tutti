@@ -5,8 +5,18 @@ import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import type { Rij } from '../../database/rijen';
+import { uitCenten, uitCentenOfLeeg } from '../../utils/centen';
 
 const router = Router();
+
+/** Een rekening uit de query in de vorm van het antwoord: de bedragen in euro. */
+function inEuro(rekening: Record<string, any>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(rekening).map(([naam, waarde]) =>
+      naam.endsWith('_cents') ? [naam.slice(0, -'_cents'.length), uitCentenOfLeeg(waarde)] : [naam, waarde],
+    ),
+  );
+}
 
 // =====================================================
 // REPORTS
@@ -42,17 +52,17 @@ router.get(
         `
         -- De datumgrens hoort bij het optellen zelf en niet in de
         -- ON-clausule van een LEFT JOIN: daar maakt hij t.* leeg maar blijft
-        -- tl.debit_amount gewoon meetellen. Zo stonden alle boekingen ooit in
+        -- tl.debit_amount_cents gewoon meetellen. Zo stonden alle boekingen ooit in
         -- elk rapport, ook die van na de periode. Meteen ook de vereniging en
         -- de vlag is_posted erbij: een concept hoort niet in een rapport.
-        SELECT a.id, a.code, a.name, a.account_type, a.account_subtype, a.opening_balance,
-            COALESCE(bal.total_debit, 0) AS total_debit,
-            COALESCE(bal.total_credit, 0) AS total_credit
+        SELECT a.id, a.code, a.name, a.account_type, a.account_subtype, a.opening_balance_cents,
+            COALESCE(bal.total_debit_cents, 0) AS total_debit_cents,
+            COALESCE(bal.total_credit_cents, 0) AS total_credit_cents
         FROM accounts a
         LEFT JOIN (
             SELECT tl.account_id,
-                SUM(tl.debit_amount) AS total_debit,
-                SUM(tl.credit_amount) AS total_credit
+                SUM(tl.debit_amount_cents) AS total_debit_cents,
+                SUM(tl.credit_amount_cents) AS total_credit_cents
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ? AND t.is_posted = 1 AND t.transaction_date <= ?
@@ -75,8 +85,8 @@ router.get(
     let totalEquity = 0;
 
     for (const acc of accounts as any[]) {
-      const movements = acc.total_debit - acc.total_credit;
-      let currentBalance = acc.opening_balance;
+      const movements = acc.total_debit_cents - acc.total_credit_cents;
+      let currentBalance = acc.opening_balance_cents;
 
       if (acc.account_type === 'asset' || acc.account_type === 'expense') {
         currentBalance += movements;
@@ -85,13 +95,13 @@ router.get(
       }
 
       if (['asset'].includes(acc.account_type)) {
-        balance.assets.push({ ...acc, currentBalance });
+        balance.assets.push({ ...inEuro(acc), currentBalance: uitCenten(currentBalance) });
         totalAssets += currentBalance;
       } else if (['liability'].includes(acc.account_type)) {
-        balance.liabilities.push({ ...acc, currentBalance });
+        balance.liabilities.push({ ...inEuro(acc), currentBalance: uitCenten(currentBalance) });
         totalLiabilities += currentBalance;
       } else if (['equity'].includes(acc.account_type)) {
-        balance.equity.push({ ...acc, currentBalance });
+        balance.equity.push({ ...inEuro(acc), currentBalance: uitCenten(currentBalance) });
         totalEquity += currentBalance;
       }
     }
@@ -103,10 +113,10 @@ router.get(
       liabilities: balance.liabilities,
       equity: balance.equity,
       totals: {
-        assets: totalAssets,
-        liabilities: totalLiabilities,
-        equity: totalEquity,
-        liabilitiesAndEquity: totalLiabilities + totalEquity,
+        assets: uitCenten(totalAssets),
+        liabilities: uitCenten(totalLiabilities),
+        equity: uitCenten(totalEquity),
+        liabilitiesAndEquity: uitCenten(totalLiabilities + totalEquity),
       },
     });
   }),
@@ -143,17 +153,17 @@ router.get(
         `
         -- De datumgrens hoort bij het optellen zelf en niet in de
         -- ON-clausule van een LEFT JOIN: daar maakt hij t.* leeg maar blijft
-        -- tl.debit_amount gewoon meetellen. Zo stonden alle boekingen ooit in
+        -- tl.debit_amount_cents gewoon meetellen. Zo stonden alle boekingen ooit in
         -- elk rapport, ook die van na de periode. Meteen ook de vereniging en
         -- de vlag is_posted erbij: een concept hoort niet in een rapport.
         SELECT a.id, a.code, a.name, a.account_type, a.account_subtype,
-            COALESCE(bal.total_debit, 0) AS total_debit,
-            COALESCE(bal.total_credit, 0) AS total_credit
+            COALESCE(bal.total_debit_cents, 0) AS total_debit_cents,
+            COALESCE(bal.total_credit_cents, 0) AS total_credit_cents
         FROM accounts a
         LEFT JOIN (
             SELECT tl.account_id,
-                SUM(tl.debit_amount) AS total_debit,
-                SUM(tl.credit_amount) AS total_credit
+                SUM(tl.debit_amount_cents) AS total_debit_cents,
+                SUM(tl.credit_amount_cents) AS total_credit_cents
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ? AND t.is_posted = 1
@@ -174,13 +184,15 @@ router.get(
 
     for (const acc of accounts as any[]) {
       const amount =
-        acc.account_type === 'income' ? acc.total_credit - acc.total_debit : acc.total_debit - acc.total_credit;
+        acc.account_type === 'income'
+          ? acc.total_credit_cents - acc.total_debit_cents
+          : acc.total_debit_cents - acc.total_credit_cents;
 
       if (acc.account_type === 'income') {
-        income.push({ ...acc, amount });
+        income.push({ ...inEuro(acc), amount: uitCenten(amount) });
         totalIncome += amount;
       } else {
-        expenses.push({ ...acc, amount });
+        expenses.push({ ...inEuro(acc), amount: uitCenten(amount) });
         totalExpenses += amount;
       }
     }
@@ -191,9 +203,9 @@ router.get(
       income,
       expenses,
       totals: {
-        income: totalIncome,
-        expenses: totalExpenses,
-        netResult: totalIncome - totalExpenses,
+        income: uitCenten(totalIncome),
+        expenses: uitCenten(totalExpenses),
+        netResult: uitCenten(totalIncome - totalExpenses),
       },
     });
   }),
@@ -222,7 +234,7 @@ router.get(
 
     let query = `
         SELECT t.transaction_number, t.transaction_date, t.description AS tx_description,
-            tl.description AS line_description, tl.debit_amount, tl.credit_amount,
+            tl.description AS line_description, tl.debit_amount_cents, tl.credit_amount_cents,
             cc.code AS cost_center_code, cc.name AS cost_center_name
         FROM transaction_lines tl
         JOIN transactions t ON tl.transaction_id = t.id
@@ -244,20 +256,20 @@ router.get(
 
     const entries = db.prepare(query).all(...params);
 
-    let runningBalance = account.opening_balance || 0;
+    let runningBalance = account.opening_balance_cents || 0;
     const ledgerEntries = (entries as any[]).map((e) => {
       if (account.account_type === 'asset' || account.account_type === 'expense') {
-        runningBalance += e.debit_amount - e.credit_amount;
+        runningBalance += e.debit_amount_cents - e.credit_amount_cents;
       } else {
-        runningBalance += e.credit_amount - e.debit_amount;
+        runningBalance += e.credit_amount_cents - e.debit_amount_cents;
       }
       return {
         transactionNumber: e.transaction_number,
         date: e.transaction_date,
         description: e.line_description || e.tx_description,
-        debit: e.debit_amount,
-        credit: e.credit_amount,
-        balance: runningBalance,
+        debit: uitCentenOfLeeg(e.debit_amount_cents),
+        credit: uitCentenOfLeeg(e.credit_amount_cents),
+        balance: uitCenten(runningBalance),
         costCenter: e.cost_center_name,
       };
     });
@@ -268,10 +280,10 @@ router.get(
         code: account.code,
         name: account.name,
         type: account.account_type,
-        openingBalance: account.opening_balance,
+        openingBalance: uitCentenOfLeeg(account.opening_balance_cents),
       },
       entries: ledgerEntries,
-      closingBalance: runningBalance,
+      closingBalance: uitCenten(runningBalance),
     });
   }),
 );
@@ -308,7 +320,7 @@ router.get(
     };
 
     for (const inv of invoices) {
-      const amountDue = inv.total - inv.amount_paid;
+      const amountDue = inv.total_cents - inv.amount_paid_cents;
       const dueDate = new Date(inv.due_date);
       const todayDate = new Date(today);
       const daysOverdue = Math.floor((todayDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
@@ -319,9 +331,9 @@ router.get(
         relationName: inv.relation_name,
         invoiceDate: inv.invoice_date,
         dueDate: inv.due_date,
-        total: inv.total,
-        amountPaid: inv.amount_paid,
-        amountDue,
+        total: uitCenten(inv.total_cents),
+        amountPaid: uitCentenOfLeeg(inv.amount_paid_cents),
+        amountDue: uitCenten(amountDue),
         daysOverdue: Math.max(0, daysOverdue),
       };
 
@@ -347,8 +359,10 @@ router.get(
 
     res.json({
       asOfDate: today,
-      buckets: agingBuckets,
-      grandTotal,
+      buckets: Object.fromEntries(
+        Object.entries(agingBuckets).map(([naam, bak]) => [naam, { ...bak, total: uitCenten(bak.total) }]),
+      ),
+      grandTotal: uitCenten(grandTotal),
     });
   }),
 );
@@ -379,9 +393,10 @@ router.get(
       )
       .all(associationId, fiscalYearId);
 
+    const som = { budget: 0, actual: 0 };
     const report = budgets.map((b) => {
       const actualQuery = `
-            SELECT COALESCE(SUM(tl.debit_amount - tl.credit_amount), 0) AS actual
+            SELECT COALESCE(SUM(tl.debit_amount_cents - tl.credit_amount_cents), 0) AS actual
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ?
@@ -393,10 +408,12 @@ router.get(
       const actualParams: unknown[] = [associationId, b.account_id, fiscalYearId];
       if (b.cost_center_id) actualParams.push(b.cost_center_id);
 
-      const actual = db.prepare(actualQuery).get(...actualParams) as any;
-      const actualAmount = Math.abs(actual?.actual || 0);
-      const variance = b.amount - actualAmount;
-      const percentUsed = b.amount > 0 ? (actualAmount / b.amount) * 100 : 0;
+      const { actual } = db.prepare(actualQuery).get(...actualParams) as { actual: number };
+      const actualAmount = Math.abs(actual);
+      const budgetAmount: number = b.amount_cents;
+      const percentUsed = budgetAmount > 0 ? (actualAmount / budgetAmount) * 100 : 0;
+      som.budget += budgetAmount;
+      som.actual += actualAmount;
 
       return {
         budgetId: b.id,
@@ -404,18 +421,18 @@ router.get(
         accountCode: b.account_code,
         accountName: b.account_name,
         costCenterName: b.cost_center_name,
-        budgetAmount: b.amount,
-        actualAmount,
-        variance,
+        budgetAmount: uitCenten(budgetAmount),
+        actualAmount: uitCenten(actualAmount),
+        variance: uitCenten(budgetAmount - actualAmount),
         percentUsed: Math.round(percentUsed * 10) / 10,
         status: percentUsed > 100 ? 'over' : percentUsed > 80 ? 'warning' : 'ok',
       };
     });
 
     const totals = {
-      totalBudget: report.reduce((sum, r) => sum + r.budgetAmount, 0),
-      totalActual: report.reduce((sum, r) => sum + r.actualAmount, 0),
-      totalVariance: report.reduce((sum, r) => sum + r.variance, 0),
+      totalBudget: uitCenten(som.budget),
+      totalActual: uitCenten(som.actual),
+      totalVariance: uitCenten(som.budget - som.actual),
     };
 
     res.json({ budgets: report, totals });

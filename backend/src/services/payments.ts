@@ -3,7 +3,7 @@ import db from '../database/connection';
 import logger from '../utils/logger';
 import { beschermdeFetch } from '../utils/veerkracht';
 import { decrypt, isEncrypted, ontsleutelGeheim } from '../utils/encryption';
-import { inCenten } from './betaaltoeslag';
+import { inCenten } from '../utils/centen';
 
 // Payment provider configuration
 const MOLLIE_API_KEY = process.env.MOLLIE_API_KEY || '';

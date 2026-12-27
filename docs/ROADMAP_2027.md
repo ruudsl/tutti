@@ -63,7 +63,8 @@ staging, en een back-up is daar aantoonbaar teruggezet.
 | Wat                                                                                                    | Wie               |
 | ------------------------------------------------------------------------------------------------------ | ----------------- |
 | Unieke indexen op gegevens die niet dubbel mogen (klaar, 27 december)                                  | bouw              |
-| Bedragen als hele centen                                                                               | bouw              |
+| Bedragen van de boekhouding als hele centen (klaar, 27 december)                                       | bouw              |
+| Bedragen als hele centen in de rest: kaartverkoop, instrumenten, reizen en verhuur                     | bouw              |
 | Eén vereniging overzetten met [PILOT_ONBOARDING.md](PILOT_ONBOARDING.md), met drie of vier modules aan | eigenaar          |
 | De vragen uit [PIA](PIA.md) §9 beantwoorden en de verwerkersovereenkomst tekenen                       | bestuur, eigenaar |
 | Nagaan welke licentie de vereniging nodig heeft voor digitale bladmuziek                               | bestuur           |
@@ -72,8 +73,8 @@ staging, en een back-up is daar aantoonbaar teruggezet.
 | Offertes voor de externe audit aanvragen                                                               | eigenaar          |
 | Verslag na vier weken ([sjabloon](templates/PILOT_FEEDBACK.md))                                        | eigenaar          |
 
-De centen gaan voor: zodra een vereniging haar boekhouding in Tutti heeft, is
-die omzetting riskanter.
+De boekhouding ging voor: zodra een vereniging haar boekhouding in Tutti heeft,
+is die omzetting riskanter. De kaartverkoop is daarna het belangrijkst.
 
 **Door naar de volgende fase:** vier weken achter elkaar in gebruik, en meer dan
 de helft van de leden heeft in de laatste week ingelogd.

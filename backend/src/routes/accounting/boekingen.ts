@@ -9,6 +9,8 @@ import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
 import { eisEigenId, volgendBoekstuknummer } from './hulp';
+import { inCenten, uitCenten, uitCentenOfLeeg } from '../../utils/centen';
+import { bedrag } from '../../utils/velden';
 import type { Rij } from '../../database/rijen';
 
 const router = Router();
@@ -25,12 +27,29 @@ const transactionSchema = z.object({
         accountId: z.string().uuid(),
         costCenterId: z.string().uuid().optional().nullable(),
         description: z.string().optional(),
-        debitAmount: z.number().min(0).optional(),
-        creditAmount: z.number().min(0).optional(),
+        debitAmount: bedrag().min(0).optional(),
+        creditAmount: bedrag().min(0).optional(),
       }),
     )
     .min(2, 'Minimaal twee regels vereist.'),
 });
+
+/**
+ * De boekingsregels in centen, met hun totalen. Hele getallen tellen precies
+ * op, dus debet en credit horen gelijk te zijn, zonder speling.
+ */
+function regelsInCenten(lines: z.infer<typeof transactionSchema>['lines']) {
+  const regels = lines.map((line) => ({
+    ...line,
+    debet: inCenten(line.debitAmount || 0),
+    credit: inCenten(line.creditAmount || 0),
+  }));
+  return {
+    regels,
+    debet: regels.reduce((som, r) => som + r.debet, 0),
+    credit: regels.reduce((som, r) => som + r.credit, 0),
+  };
+}
 
 // =====================================================
 // TRANSACTIONS
@@ -110,7 +129,7 @@ router.get(
           transactionType: t.transaction_type,
           reference: t.reference,
           description: t.description,
-          totalAmount: t.amount,
+          totalAmount: uitCenten(t.amount_cents),
           isPosted: !!t.is_posted,
           isReconciled: !!t.is_reconciled,
           invoiceId: t.invoice_id,
@@ -170,7 +189,7 @@ router.get(
       transactionType: transaction.transaction_type,
       reference: transaction.reference,
       description: transaction.description,
-      totalAmount: transaction.amount,
+      totalAmount: uitCenten(transaction.amount_cents),
       isPosted: !!transaction.is_posted,
       isReconciled: !!transaction.is_reconciled,
       invoiceId: transaction.invoice_id,
@@ -189,8 +208,8 @@ router.get(
         costCenterCode: l.cost_center_code,
         costCenterName: l.cost_center_name,
         description: l.description,
-        debitAmount: l.debit_amount,
-        creditAmount: l.credit_amount,
+        debitAmount: uitCentenOfLeeg(l.debit_amount_cents),
+        creditAmount: uitCentenOfLeeg(l.credit_amount_cents),
       })),
     });
   }),
@@ -213,18 +232,11 @@ router.post(
       eisEigenId('costCenter', line.costCenterId, associationId, 'Onbekende kostenplaats op een boekingsregel.');
     }
 
-    // Validate debit/credit balance
-    let totalDebit = 0;
-    let totalCredit = 0;
-    for (const line of data.lines) {
-      totalDebit += line.debitAmount || 0;
-      totalCredit += line.creditAmount || 0;
-    }
-
-    if (Math.abs(totalDebit - totalCredit) > 0.01) {
+    const { regels, debet, credit } = regelsInCenten(data.lines);
+    if (debet !== credit) {
       throw new ApiError(
         400,
-        `Debet en credit moeten in balans zijn. Verschil: ${Math.abs(totalDebit - totalCredit).toFixed(2)}`,
+        `Debet en credit moeten in balans zijn. Verschil: ${uitCenten(Math.abs(debet - credit)).toFixed(2)}`,
       );
     }
 
@@ -252,7 +264,7 @@ router.post(
       `
         INSERT INTO transactions (
             id, association_id, fiscal_year_id, transaction_number, transaction_date,
-            transaction_type, reference, description, amount, invoice_id,
+            transaction_type, reference, description, amount_cents, invoice_id,
             created_by, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
@@ -265,7 +277,7 @@ router.post(
       data.transactionType,
       data.reference || null,
       data.description,
-      totalDebit,
+      debet,
       data.invoiceId || null,
       req.user!.id,
       now,
@@ -275,11 +287,11 @@ router.post(
     const insertLine = db.prepare(`
         INSERT INTO transaction_lines (
             id, transaction_id, line_number, account_id, cost_center_id,
-            description, debit_amount, credit_amount
+            description, debit_amount_cents, credit_amount_cents
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    data.lines.forEach((line, index) => {
+    regels.forEach((line, index) => {
       insertLine.run(
         uuidv4(),
         transactionId,
@@ -287,8 +299,8 @@ router.post(
         line.accountId,
         line.costCenterId || null,
         line.description || null,
-        line.debitAmount || 0,
-        line.creditAmount || 0,
+        line.debet,
+        line.credit,
       );
     });
 
@@ -330,15 +342,8 @@ router.put(
       eisEigenId('costCenter', line.costCenterId, associationId, 'Onbekende kostenplaats op een boekingsregel.');
     }
 
-    // Validate balance
-    let totalDebit = 0;
-    let totalCredit = 0;
-    for (const line of data.lines) {
-      totalDebit += line.debitAmount || 0;
-      totalCredit += line.creditAmount || 0;
-    }
-
-    if (Math.abs(totalDebit - totalCredit) > 0.01) {
+    const { regels, debet, credit } = regelsInCenten(data.lines);
+    if (debet !== credit) {
       throw new ApiError(400, `Debet en credit moeten in balans zijn.`);
     }
 
@@ -347,7 +352,7 @@ router.put(
       `
         UPDATE transactions SET
             transaction_date = ?, transaction_type = ?, reference = ?, description = ?,
-            amount = ?, invoice_id = ?, updated_at = CURRENT_TIMESTAMP
+            amount_cents = ?, invoice_id = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
     `,
     ).run(
@@ -355,7 +360,7 @@ router.put(
       data.transactionType,
       data.reference || null,
       data.description,
-      totalDebit,
+      debet,
       data.invoiceId || null,
       req.params.id,
     );
@@ -366,11 +371,11 @@ router.put(
     const insertLine = db.prepare(`
         INSERT INTO transaction_lines (
             id, transaction_id, line_number, account_id, cost_center_id,
-            description, debit_amount, credit_amount
+            description, debit_amount_cents, credit_amount_cents
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    data.lines.forEach((line, index) => {
+    regels.forEach((line, index) => {
       insertLine.run(
         uuidv4(),
         req.params.id,
@@ -378,8 +383,8 @@ router.put(
         line.accountId,
         line.costCenterId || null,
         line.description || null,
-        line.debitAmount || 0,
-        line.creditAmount || 0,
+        line.debet,
+        line.credit,
       );
     });
 

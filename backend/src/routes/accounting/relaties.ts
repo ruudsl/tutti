@@ -8,7 +8,8 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
 import { validate } from '../../middleware/validate';
-import { getal, id, keuze, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
+import { inCentenOfLeeg, uitCentenOfLeeg } from '../../utils/centen';
+import { bedragOfLeeg, getal, id, keuze, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
 
 const router = Router();
 
@@ -67,8 +68,8 @@ router.get(
         paymentTermDays: r.payment_term_days,
         receivableAccountId: r.receivable_account_id,
         payableAccountId: r.payable_account_id,
-        creditLimit: r.credit_limit,
-        balance: r.balance,
+        creditLimit: uitCentenOfLeeg(r.credit_limit_cents),
+        balance: uitCentenOfLeeg(r.balance_cents),
         isActive: !!r.is_active,
         createdAt: r.created_at,
       })),
@@ -197,8 +198,8 @@ router.get(
       paymentTermDays: r.payment_term_days,
       receivableAccountId: r.receivable_account_id,
       payableAccountId: r.payable_account_id,
-      creditLimit: r.credit_limit,
-      balance: r.balance,
+      creditLimit: uitCentenOfLeeg(r.credit_limit_cents),
+      balance: uitCentenOfLeeg(r.balance_cents),
       isActive: !!r.is_active,
       createdAt: r.created_at,
     });
@@ -217,7 +218,7 @@ const wijzigRelationsSchema = verzoek({
   iban: tekst(),
   vatNumber: tekst(),
   paymentTermDays: getal(),
-  creditLimit: getal(),
+  creditLimit: bedragOfLeeg(),
   isActive: vlag(),
 });
 
@@ -249,7 +250,7 @@ router.put(
       'iban',
       'vat_number',
       'payment_term_days',
-      'credit_limit',
+      'credit_limit_cents',
       'is_active',
     ];
     const bodyFields = [
@@ -271,7 +272,8 @@ router.put(
     fields.forEach((f, i) => {
       if (req.body[bodyFields[i]] !== undefined) {
         updates.push(`${f} = ?`);
-        params.push(req.body[bodyFields[i]]);
+        const waarde = req.body[bodyFields[i]];
+        params.push(f === 'credit_limit_cents' ? inCentenOfLeeg(waarde) : waarde);
       }
     });
 

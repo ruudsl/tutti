@@ -10,8 +10,8 @@
  * Wat vastligt:
  *
  *   - de totalen onderaan zijn de som van de debet- en de creditkolom
- *   - "in evenwicht" is een verschil van minder dan een cent, en niet minder
- *     dan nul: anders houdt de drijvende komma een kloppende boeking tegen
+ *   - "in evenwicht" is op de cent gelijk, opgeteld in hele centen: anders
+ *     houdt de drijvende komma een kloppende boeking tegen
  *   - een boeking die niet in evenwicht is, gaat niet weg: de knop staat uit en
  *     de melding staat in beeld
  *   - regels zonder rekening tellen wel mee in het scherm maar gaan niet mee
@@ -171,7 +171,7 @@ describe('boekingsvenster - de totalen onderaan', () => {
     expect(bedragen(regels()[0])[1]).toHaveValue(null);
   });
 
-  it('noemt een verschil van minder dan een cent in evenwicht', async () => {
+  it('laat een afrondingsfout van de computer niet als verschil gelden', async () => {
     const gebruiker = toon();
 
     await vulRegel(gebruiker, 0, { debet: '0.10' });
@@ -184,6 +184,18 @@ describe('boekingsvenster - de totalen onderaan', () => {
     expect(0.1 + 0.2).not.toBe(0.3);
     expect(totalen()).toEqual(['0.30', '0.30']);
     expect(screen.queryByText('accounting.debitCreditMustMatch')).not.toBeInTheDocument();
+  });
+
+  it('noemt een verschil van één cent geen evenwicht', async () => {
+    const gebruiker = toon();
+
+    await vulRegel(gebruiker, 0, { debet: '4.01' });
+    await vulRegel(gebruiker, 1, { credit: '4.00' });
+
+    // Het verschil is als kommagetal net geen 0,01; het glipte er zo doorheen.
+    expect(4.01 - 4).toBeLessThan(0.01);
+    expect(totalen()).toEqual(['4.01', '4.00']);
+    expect(screen.getByText('accounting.debitCreditMustMatch')).toBeInTheDocument();
   });
 
   it('noemt een verschil van twee cent geen evenwicht', async () => {

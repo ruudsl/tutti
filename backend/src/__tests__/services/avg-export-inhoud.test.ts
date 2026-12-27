@@ -57,8 +57,11 @@ describe('per tabel: de eigen rij wel, die van een ander niet', () => {
     const rij = voegRijToe(sectie.tabel, eigenKolommen(sectie, lid.id)!, context, () => eigen);
     const uitkomst = exporteer()[sectie.sleutel];
     const rijen = (Array.isArray(uitkomst) ? uitkomst : [uitkomst]) as Rij[];
-    const gevonden = rijen.filter((r) =>
-      sectie.kolommen.every((k) => r[k] === rij[k] || (r[k] ?? null) === (rij[k] ?? null)),
+    const gevonden = rijen.filter(
+      (r) =>
+        sectie.kolommen.every((k) => r[k] === rij[k] || (r[k] ?? null) === (rij[k] ?? null)) &&
+        // Centen in de database, euro's in het bestand van het lid.
+        (sectie.centen ?? []).every((k) => r[k.replace('_cents', '')] === Number(rij[k]) / 100),
     );
     expect(gevonden.length, 'de eigen rij staat er met al zijn waarden in').toBeGreaterThan(0);
 
@@ -198,7 +201,7 @@ describe('boekhouding', () => {
       [relatie.id, 'EIGEN'],
       [andere.id, 'VREEMD'],
     ] as const) {
-      const factuur = voegRijToe('invoices', { relation_id }, context, () => merk);
+      const factuur = voegRijToe('invoices', { relation_id, total_cents: 12345 }, context, () => merk);
       voegRijToe('invoice_lines', { invoice_id: factuur.id }, context, () => merk);
       const machtiging = voegRijToe('sepa_mandates', { relation_id }, context, () => merk);
       voegRijToe(
@@ -213,6 +216,9 @@ describe('boekhouding', () => {
     for (const sleutel of ['invoices', 'invoiceLines', 'directDebitMandates', 'directDebits', 'donations']) {
       expect(uit[sleutel], sleutel).toHaveLength(1);
     }
+    // Het lid leest euro's, geen centen.
+    expect(uit.invoices[0]).toMatchObject({ total: 123.45 });
+    expect(uit.invoices[0]).not.toHaveProperty('total_cents');
     expect(alsTekst()).not.toContain('VREEMD');
   });
 });

@@ -8,7 +8,8 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
 import { validate } from '../../middleware/validate';
-import { getal, id, langeTekst, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
+import { inCenten, inCentenOfLeeg, uitCentenOfLeeg } from '../../utils/centen';
+import { bedragOfLeeg, id, langeTekst, tekst, verplicht, verzoek, vlag } from '../../utils/velden';
 
 const router = Router();
 
@@ -44,7 +45,7 @@ router.get(
         orchestraId: cc.orchestra_id,
         orchestraName: cc.orchestra_name,
         isActive: !!cc.is_active,
-        budgetAmount: cc.budget_amount,
+        budgetAmount: uitCentenOfLeeg(cc.budget_amount_cents),
         createdAt: cc.created_at,
       })),
     );
@@ -56,7 +57,7 @@ const nieuwCostCentersSchema = verzoek({
   name: verplicht('Code en naam zijn verplicht.'),
   description: langeTekst(),
   orchestraId: id(),
-  budgetAmount: getal(),
+  budgetAmount: bedragOfLeeg(),
 });
 
 router.post(
@@ -80,10 +81,19 @@ router.post(
 
     db.prepare(
       `
-        INSERT INTO cost_centers (id, association_id, code, name, description, orchestra_id, budget_amount, created_at)
+        INSERT INTO cost_centers (id, association_id, code, name, description, orchestra_id, budget_amount_cents, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `,
-    ).run(costCenterId, associationId, code, name, description || null, orchestraId || null, budgetAmount || null, now);
+    ).run(
+      costCenterId,
+      associationId,
+      code,
+      name,
+      description || null,
+      orchestraId || null,
+      budgetAmount ? inCenten(budgetAmount) : null,
+      now,
+    );
 
     res.status(201).json({ id: costCenterId, message: 'Kostenplaats aangemaakt.' });
   }),
@@ -118,7 +128,7 @@ router.get(
       orchestraId: cc.orchestra_id,
       orchestraName: cc.orchestra_name,
       isActive: !!cc.is_active,
-      budgetAmount: cc.budget_amount,
+      budgetAmount: uitCentenOfLeeg(cc.budget_amount_cents),
       createdAt: cc.created_at,
     });
   }),
@@ -129,7 +139,7 @@ const wijzigCostCentersSchema = verzoek({
   name: tekst(),
   description: langeTekst(),
   orchestraId: id(),
-  budgetAmount: getal(),
+  budgetAmount: bedragOfLeeg(),
   isActive: vlag(),
 });
 
@@ -172,8 +182,8 @@ router.put(
       params.push(orchestraId || null);
     }
     if (budgetAmount !== undefined) {
-      updates.push('budget_amount = ?');
-      params.push(budgetAmount);
+      updates.push('budget_amount_cents = ?');
+      params.push(inCentenOfLeeg(budgetAmount));
     }
     if (isActive !== undefined) {
       updates.push('is_active = ?');

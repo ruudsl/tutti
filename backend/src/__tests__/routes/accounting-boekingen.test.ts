@@ -386,20 +386,35 @@ describe('Bedragen bij het boeken', () => {
     expect((await alsAdmin('get', `/transactions/${res.body.id}`)).body.totalAmount).toBe(0);
   });
 
-  it('accepteert een verschil binnen een halve cent en weigert een hele cent', async () => {
+  it('weigert een halve cent en elk verschil tussen debet en credit', async () => {
     const kas = await rekeningId('1000');
     const bank = await rekeningId('1100');
 
-    const opRand = await alsAdmin('post', '/transactions').send({
+    const halveCent = await alsAdmin('post', '/transactions').send({
       transactionDate: '2026-03-15',
       transactionType: 'journal',
-      description: 'Afrondingsverschil',
+      description: 'Halve cent',
       lines: [
         { accountId: kas, debitAmount: 100 },
         { accountId: bank, creditAmount: 99.995 },
       ],
     });
-    expect(opRand.status).toBe(201);
+    expect(halveCent.status).toBe(400);
+    expect(halveCent.body.error).toBe('Een bedrag heeft hooguit twee cijfers achter de komma.');
+
+    // 4,01 - 4,00 is als kommagetal net geen 0,01; met een speling van een cent
+    // kwam deze scheve boeking er vroeger door.
+    const eenCent = await alsAdmin('post', '/transactions').send({
+      transactionDate: '2026-03-15',
+      transactionType: 'journal',
+      description: 'Eén cent scheef',
+      lines: [
+        { accountId: kas, debitAmount: 4.01 },
+        { accountId: bank, creditAmount: 4 },
+      ],
+    });
+    expect(eenCent.status).toBe(400);
+    expect(eenCent.body.error).toContain('0.01');
 
     const eroverheen = await alsAdmin('post', '/transactions').send({
       transactionDate: '2026-03-15',
@@ -412,6 +427,20 @@ describe('Bedragen bij het boeken', () => {
     });
     expect(eroverheen.status).toBe(400);
     expect(eroverheen.body.error).toContain('0.02');
+  });
+
+  it('telt tien keer tien cent op tot precies een euro', async () => {
+    // Als kommagetal is dat 0,9999999999999999.
+    const kas = await rekeningId('1000');
+    const bank = await rekeningId('1100');
+
+    const { id } = await maakBoeking({ description: 'Collectebus' }, [
+      ...Array.from({ length: 10 }, () => ({ accountId: kas, debitAmount: 0.1 })),
+      { accountId: bank, creditAmount: 1 },
+    ]);
+
+    expect((await alsAdmin('get', `/transactions/${id}`)).body.totalAmount).toBe(1);
+    expect(db.prepare('SELECT amount_cents FROM transactions WHERE id = ?').get(id)).toEqual({ amount_cents: 100 });
   });
 
   it('telt een boeking met meer dan twee regels goed op', async () => {

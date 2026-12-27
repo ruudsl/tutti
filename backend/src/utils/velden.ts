@@ -12,9 +12,17 @@
  */
 
 import { z } from 'zod';
+import { isHeleCenten, MAX_CENTEN } from './centen';
 
 /** Hoeveel een lijst hooguit telt als het schema niets anders zegt. */
 const MAX_LIJST = 5000;
+
+/** Een formulier stuurt een getal soms als tekst, en een leeg veld als ''. */
+const leesGetal = (waarde: unknown) => {
+  if (waarde === '') return null;
+  if (typeof waarde === 'string' && Number.isFinite(Number(waarde))) return Number(waarde);
+  return waarde;
+};
 
 const leeg = (waarde: unknown) => waarde === undefined || waarde === null || waarde === '';
 
@@ -41,14 +49,20 @@ export const verplicht = (melding: string, max = 500) =>
     .refine((waarde) => waarde.trim() !== '', { error: melding });
 
 /** Een getal, ook als het formulier het als tekst stuurt. Een leeg veld wordt `null`. */
-export const getal = () =>
+export const getal = () => z.preprocess(leesGetal, z.number().nullable()).optional();
+
+/**
+ * Een bedrag in euro. Meer dan twee cijfers achter de komma wordt geweigerd en
+ * niet afgerond: duizend keer 0,125 is 125 euro, en duizend keer 0,13 is 130.
+ */
+export const bedrag = () =>
   z
-    .preprocess((waarde) => {
-      if (waarde === '') return null;
-      if (typeof waarde === 'string' && Number.isFinite(Number(waarde))) return Number(waarde);
-      return waarde;
-    }, z.number().nullable())
-    .optional();
+    .number()
+    .refine(isHeleCenten, { error: 'Een bedrag heeft hooguit twee cijfers achter de komma.' })
+    .refine((waarde) => Math.abs(waarde) * 100 <= MAX_CENTEN, { error: 'Een bedrag is hooguit een miljard euro.' });
+
+/** Een bedrag in euro, ook als het formulier het als tekst stuurt. Een leeg veld wordt `null`. */
+export const bedragOfLeeg = () => z.preprocess(leesGetal, bedrag().nullable()).optional();
 
 /** Een veld waarvan de vorm vrij is en dat mag ontbreken. Een kale `z.unknown()` is verplicht. */
 export const vrij = () => z.unknown().optional();

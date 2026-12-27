@@ -184,6 +184,8 @@
   "DOWNLOADEN_VANAF_DIT_ADRES_IS_NIET_TOEGESTAAN": "Download URL host is not allowed",
   "E_MAILADRES_IS_VERPLICHT": "An email address is required",
   "EEN_ADRES_MET_INLOGGEGEVENS_ERIN_IS_NIET": "An address containing login details is not allowed",
+  "EEN_BEDRAG_HEEFT_HOOGUIT_TWEE_CIJFERS": "An amount has at most two decimal places",
+  "EEN_BEDRAG_IS_HOOGUIT_EEN_MILJARD_EURO": "An amount is at most one billion euros",
   "EEN_BOT_TOKEN_IS_VEREIST_OM_TELEGRAM_IN_TE": "A bot token is needed to turn on Telegram",
   "EEN_CONCERT_TYPE_MET_DEZE_WAARDE_BESTAAT_AL": "A concert type with this value already exists",
   "EEN_CSV_BESTAND_WORDT_ALS_TEKST_GELEZEN": "A CSV file is read as text",

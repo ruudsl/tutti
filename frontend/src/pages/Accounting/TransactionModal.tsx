@@ -9,6 +9,10 @@ import { toDateInputValue } from '../../utils/dateFormat';
 import { showError, showSuccess } from '../../utils/toast';
 import { foutmelding } from '../../utils/foutmelding';
 
+/** Een kolom opgeteld in centen: als kommagetal is 0,10 + 0,20 niet precies 0,30. */
+const somInCenten = (regels: CreateTransactionData['lines'], kant: 'debitAmount' | 'creditAmount') =>
+  regels.reduce((som, regel) => som + Math.round((regel[kant] || 0) * 100), 0);
+
 // =====================================================
 // TRANSACTION MODAL
 // =====================================================
@@ -79,9 +83,7 @@ export function TransactionModal({
       showError(t('accounting.minTwoLines'));
       return;
     }
-    const totalDebit = validLines.reduce((sum, l) => sum + (l.debitAmount || 0), 0);
-    const totalCredit = validLines.reduce((sum, l) => sum + (l.creditAmount || 0), 0);
-    if (Math.abs(totalDebit - totalCredit) > 0.01) {
+    if (somInCenten(validLines, 'debitAmount') !== somInCenten(validLines, 'creditAmount')) {
       showError(t('accounting.debitCreditMustMatch'));
       return;
     }
@@ -109,9 +111,9 @@ export function TransactionModal({
     });
   };
 
-  const totalDebit = formData.lines.reduce((sum, l) => sum + (l.debitAmount || 0), 0);
-  const totalCredit = formData.lines.reduce((sum, l) => sum + (l.creditAmount || 0), 0);
-  const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01;
+  const totalDebit = somInCenten(formData.lines, 'debitAmount');
+  const totalCredit = somInCenten(formData.lines, 'creditAmount');
+  const isBalanced = totalDebit === totalCredit;
 
   return (
     <Modal title={t(bewerken ? 'accounting.editEntry' : 'accounting.newEntry')} onClose={onClose} size="large">
@@ -253,8 +255,8 @@ export function TransactionModal({
                 <td colSpan={2} className="text-right">
                   {t('common.total')}
                 </td>
-                <td className="text-right">{totalDebit.toFixed(2)}</td>
-                <td className="text-right">{totalCredit.toFixed(2)}</td>
+                <td className="text-right">{(totalDebit / 100).toFixed(2)}</td>
+                <td className="text-right">{(totalCredit / 100).toFixed(2)}</td>
                 <td></td>
               </tr>
             </tfoot>

@@ -26,7 +26,7 @@ import { renderVeilig } from '../templates/emails/htmlVeilig';
 import type { EmailContent } from '../templates/emails/types';
 import { sendEmail } from '../utils/email';
 import logger from '../utils/logger';
-import { inCenten, uitCenten } from './betaaltoeslag';
+import { inCenten, uitCenten } from '../utils/centen';
 import { afzender, btwBij } from './factuurgegevens';
 import { drukbaar, getInvoice, type Invoice } from './invoices';
 

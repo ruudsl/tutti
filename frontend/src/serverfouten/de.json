@@ -184,6 +184,8 @@
   "DOWNLOADEN_VANAF_DIT_ADRES_IS_NIET_TOEGESTAAN": "Herunterladen von dieser Adresse ist nicht erlaubt",
   "E_MAILADRES_IS_VERPLICHT": "Eine E-Mail-Adresse ist erforderlich",
   "EEN_ADRES_MET_INLOGGEGEVENS_ERIN_IS_NIET": "Eine Adresse mit Zugangsdaten ist nicht erlaubt",
+  "EEN_BEDRAG_HEEFT_HOOGUIT_TWEE_CIJFERS": "Ein Betrag hat höchstens zwei Nachkommastellen",
+  "EEN_BEDRAG_IS_HOOGUIT_EEN_MILJARD_EURO": "Ein Betrag beträgt höchstens eine Milliarde Euro",
   "EEN_BOT_TOKEN_IS_VEREIST_OM_TELEGRAM_IN_TE": "Zum Einschalten von Telegram ist ein Bot-Token erforderlich",
   "EEN_CONCERT_TYPE_MET_DEZE_WAARDE_BESTAAT_AL": "Eine Konzertart mit diesem Wert existiert bereits",
   "EEN_CSV_BESTAND_WORDT_ALS_TEKST_GELEZEN": "Eine CSV-Datei wird als Text gelesen",

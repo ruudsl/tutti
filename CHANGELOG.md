@@ -58,6 +58,7 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **De boekhouding rekent in hele centen.** Bedragen stonden als kommagetal in de database, en daar gaan bij optellen centen op verloren. Balans, resultaat, begroting, facturen en incasso kloppen nu op de cent. Een boeking waarvan debet en credit één cent verschillen wordt geweigerd, en een bedrag met meer dan twee cijfers achter de komma ook. De update zet bestaande bedragen om; op het scherm, in de API en in de CSV-bestanden blijven het euro's.
 - **Inloggen met een hoofdletter in je e-mailadres.** `Jan@voorbeeld.nl` werkte niet als het account op `jan@voorbeeld.nl` stond, en _Wachtwoord vergeten_ stuurde dan ook niets. Hoofdletters maken nu geen verschil meer. Er kan ook geen tweede account meer naast komen dat alleen daarin verschilt.
 - **Dubbele aanwezigheid en dubbele plekken.** De database houdt nu zelf tegen dat een lid twee keer bij een repetitie of op een rit staat. Bestaande dubbelen ruimt de update op; een gegeven antwoord blijft staan. Komen twee mensen uit Spond uit bij hetzelfde account, bijvoorbeeld kinderen op het adres van een ouder, dan krijgt één het account en staat de ander er los bij.
 - **Aan- en afmelden met een naamgenoot.** Had een ander lid precies dezelfde naam, dan kon je aanmelding op diens regel terechtkomen.

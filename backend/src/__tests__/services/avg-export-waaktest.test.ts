@@ -61,7 +61,7 @@ describe('de AVG-export is volledig ingedeeld', () => {
   it('elke kolom van een geëxporteerde tabel gaat mee of heeft een reden', () => {
     const fouten = SECTIES.flatMap((s) => {
       const weg = Object.values(s.weg ?? {}).flat();
-      const genoemd = [...s.kolommen, ...weg];
+      const genoemd = [...s.kolommen, ...(s.centen ?? []), ...weg];
       const echt = kolommenVan(s.tabel).map((k) => k.name);
       return [
         ...echt
@@ -69,7 +69,9 @@ describe('de AVG-export is volledig ingedeeld', () => {
           .filter((k) => !genoemd.includes(k) && !(s.zelf ?? []).includes(k))
           .map((k) => `${s.tabel}.${k} is niet ingedeeld`),
         ...genoemd.filter((k) => !echt.includes(k)).map((k) => `${s.tabel}.${k} bestaat niet`),
-        ...s.kolommen.filter((k) => weg.includes(k)).map((k) => `${s.tabel}.${k} staat er dubbel`),
+        ...[...s.kolommen, ...(s.centen ?? [])]
+          .filter((k) => weg.includes(k))
+          .map((k) => `${s.tabel}.${k} staat er dubbel`),
       ];
     });
     expect(fouten).toEqual([]);

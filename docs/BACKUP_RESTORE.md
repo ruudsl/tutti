@@ -322,6 +322,11 @@ De server zet eerst de bestanden terug en als laatste de database. Is de zip
 beschadigd of raakt de schijf vol, dan stopt het terugzetten en blijft de
 database zoals die was. Bestanden die al waren teruggezet, blijven staan.
 
+**Een back-up van een oudere versie van Tutti.** Herstart de server na het
+terugzetten. De database heeft dan nog de indeling van toen, en de aanpassingen
+van de versies daarna lopen bij het starten. Tot die herstart geven onderdelen
+zoals de boekhouding een fout.
+
 **Grote back-ups.** De zip staat tijdens het terugzetten op schijf, niet in het
 geheugen. Reken in de map voor tijdelijke bestanden op twee keer de grootte van
 de zip, en in de uploadmap op één keer. Aanleveren mag twee uur duren. Staat er

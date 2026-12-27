@@ -8,7 +8,8 @@ import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
 import { validate } from '../../middleware/validate';
-import { getal, id, langeTekst, tekst, verplicht, verzoek } from '../../utils/velden';
+import { inCenten, uitCenten } from '../../utils/centen';
+import { bedragOfLeeg, id, langeTekst, tekst, verplicht, verzoek } from '../../utils/velden';
 
 const router = Router();
 
@@ -52,7 +53,7 @@ router.get(
     // Calculate actual amounts per budget
     const result = budgets.map((b) => {
       const actualQuery = `
-            SELECT COALESCE(SUM(tl.debit_amount - tl.credit_amount), 0) AS actual
+            SELECT COALESCE(SUM(tl.debit_amount_cents - tl.credit_amount_cents), 0) AS actual
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ?
@@ -65,14 +66,15 @@ router.get(
       if (b.fiscal_year_id) actualParams.push(b.fiscal_year_id);
       if (b.cost_center_id) actualParams.push(b.cost_center_id);
 
-      const actual = db.prepare(actualQuery).get(...actualParams) as any;
+      const { actual } = db.prepare(actualQuery).get(...actualParams) as { actual: number };
+      const werkelijk = Math.abs(actual);
 
       return {
         id: b.id,
         name: b.name,
-        amount: b.amount,
-        actual: Math.abs(actual?.actual || 0),
-        remaining: b.amount - Math.abs(actual?.actual || 0),
+        amount: uitCenten(b.amount_cents),
+        actual: uitCenten(werkelijk),
+        remaining: uitCenten(b.amount_cents - werkelijk),
         accountId: b.account_id,
         accountCode: b.account_code,
         accountName: b.account_name,
@@ -129,7 +131,7 @@ router.get(
     res.json({
       id: budget.id,
       name: budget.name,
-      amount: budget.amount,
+      amount: uitCenten(budget.amount_cents),
       accountId: budget.account_id,
       accountCode: budget.account_code,
       accountName: budget.account_name,
@@ -144,7 +146,7 @@ router.get(
 
 const nieuwBudgetsSchema = verzoek({
   name: verplicht('Naam en rekening zijn verplicht.'),
-  amount: getal(),
+  amount: bedragOfLeeg(),
   accountId: verplicht('Naam en rekening zijn verplicht.'),
   costCenterId: id(),
   fiscalYearId: id(),
@@ -187,7 +189,7 @@ router.post(
 
     db.prepare(
       `
-        INSERT INTO budgets (id, association_id, fiscal_year_id, account_id, cost_center_id, name, budget_type, amount, notes, created_by, created_at, updated_at)
+        INSERT INTO budgets (id, association_id, fiscal_year_id, account_id, cost_center_id, name, budget_type, amount_cents, notes, created_by, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     ).run(
@@ -198,7 +200,7 @@ router.post(
       costCenterId || null,
       name,
       budgetType,
-      amount || 0,
+      inCenten(amount || 0),
       notes || null,
       req.user!.id,
       now,
@@ -214,7 +216,7 @@ router.post(
 
 const wijzigBudgetsSchema = verzoek({
   name: tekst(),
-  amount: getal(),
+  amount: bedragOfLeeg(),
   accountId: id(),
   costCenterId: id(),
   fiscalYearId: id(),
@@ -252,8 +254,8 @@ router.put(
       params.push(name);
     }
     if (amount !== undefined) {
-      updates.push('amount = ?');
-      params.push(amount);
+      updates.push('amount_cents = ?');
+      params.push(inCenten(amount || 0));
     }
     if (accountId !== undefined) {
       updates.push('account_id = ?');

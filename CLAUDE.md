@@ -66,6 +66,8 @@ Deze staan hier omdat ze in deze repository al eens zijn overtreden.
 5. **Schemawijzigingen gaan via een migratie in `backend/src/migrations/`**, met
    een werkende `down`. Het schema in `database/schema.ts` beschrijft een verse
    installatie; bestaande installaties zien alleen je migratie.
+   Een nieuw bedrag is een `INTEGER` in hele centen met een naam op `_cents`;
+   `utils/centen.ts` rekent om naar euro's aan de rand van de API.
 6. `PRAGMA foreign_keys` staat aan. Een `DELETE` die een verwijzing achterlaat
    faalt met `FOREIGN KEY constraint failed`, ook in tests.
 7. Vragen over het echte schema beantwoord je op de draaiende database

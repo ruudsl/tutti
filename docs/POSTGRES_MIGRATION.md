@@ -90,15 +90,15 @@ grootste struikelblok, want je moet weten wélk schema waar geldt.
 
 ### De typen
 
-| Type / constructie                      | Aantal | In Postgres                                                                                                                               |
-| --------------------------------------- | -----: | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `TEXT PRIMARY KEY` (uuid als tekst)     |    345 | `TEXT`/`UUID`; werkt zoals het is                                                                                                         |
-| `CURRENT_TIMESTAMP`                     |    634 | Bestaat, andere uitvoer (met tijdzone)                                                                                                    |
-| `DATETIME` als kolomtype                |    603 | Bestaat niet; `TIMESTAMPTZ`                                                                                                               |
-| `REAL` als kolomtype                    |    158 | Bestaat; **maar 110 daarvan zijn bedragen** (`amount`, `purchase_price`, `repair_cost`, `vat_amount`, …) en horen `NUMERIC(10,2)` te zijn |
-| `BOOLEAN` met `DEFAULT 1` / `DEFAULT 0` |    124 | `BOOLEAN` bestaat, maar `1` is geen booleaanse waarde — dit is een harde fout                                                             |
-| `AUTOINCREMENT`                         |      1 | Alleen `gdpr_cleanup_log`; `GENERATED … AS IDENTITY`                                                                                      |
-| `BLOB`                                  |      0 | Niets te doen — bestanden staan op schijf, niet in de database                                                                            |
+| Type / constructie                      | Aantal | In Postgres                                                                                                                                                                       |
+| --------------------------------------- | -----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TEXT PRIMARY KEY` (uuid als tekst)     |    345 | `TEXT`/`UUID`; werkt zoals het is                                                                                                                                                 |
+| `CURRENT_TIMESTAMP`                     |    634 | Bestaat, andere uitvoer (met tijdzone)                                                                                                                                            |
+| `DATETIME` als kolomtype                |    603 | Bestaat niet; `TIMESTAMPTZ`                                                                                                                                                       |
+| `REAL` als kolomtype                    |    120 | Bestaat; **maar 72 daarvan zijn bedragen** (`price`, `purchase_price`, `repair_cost`, …) en horen hele centen te worden. De boekhouding is al om: `*_cents`, in Postgres `BIGINT` |
+| `BOOLEAN` met `DEFAULT 1` / `DEFAULT 0` |    124 | `BOOLEAN` bestaat, maar `1` is geen booleaanse waarde — dit is een harde fout                                                                                                     |
+| `AUTOINCREMENT`                         |      1 | Alleen `gdpr_cleanup_log`; `GENERATED … AS IDENTITY`                                                                                                                              |
+| `BLOB`                                  |      0 | Niets te doen — bestanden staan op schijf, niet in de database                                                                                                                    |
 
 Twee dingen daaruit zijn opvallend gunstig. Ten eerste: sleutels zijn uuid's
 als tekst, door de applicatie gegenereerd. Er is **geen enkele plek in de
@@ -239,8 +239,9 @@ gevolg van deze situatie.
 ### D. Typen en dialect
 
 De tabellen in §2 hierboven. Mechanisch werk, goed te vinden, goed te testen.
-Reken op een paar dagen, niet op weken. De 110 bedragen van `REAL` naar
-`NUMERIC` is een verbetering die je toch al wilt.
+Reken op een paar dagen, niet op weken. De overige 72 bedragen van `REAL` naar
+hele centen is een verbetering die je toch al wilt; de boekhouding ging in
+december 2026 voor.
 
 ### E. De testomgeving
 
@@ -392,7 +393,7 @@ is bewust: de meeste verenigingen zullen fase 3 nooit nodig hebben.
 
 **Fase 0 — opruimen wat nu al fout is** _(dagen)_
 Drie dubbele aanhalingstekens repareren (§2), de 12 datumvergelijkingen
-nalopen, de 110 bedragen van `REAL` naar een exact type. Levert direct werkende
+nalopen, de overige 72 bedragen van `REAL` naar hele centen. Levert direct werkende
 functies op; heeft niets met Postgres te maken behalve dat het het pad
 vrijmaakt.
 

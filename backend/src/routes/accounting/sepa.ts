@@ -7,8 +7,8 @@ import { authenticateToken, requireRole, AuthRequest } from '../../middleware/au
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
-import { afrondenOpCenten } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { uitCenten } from '../../utils/centen';
 
 const router = Router();
 
@@ -127,7 +127,7 @@ router.post(
       const mandaat = mandaatPerRelatie.get(inv.relation_id);
       return {
         endToEndId: inv.invoice_number,
-        amount: afrondenOpCenten(inv.total - inv.amount_paid),
+        amount: inv.total_cents - inv.amount_paid_cents,
         counterpartyName: inv.relation_name,
         // Bij een incasso is de IBAN van het mandaat leidend: daarvoor heeft
         // het lid getekend, en daarop mag afgeschreven worden.
@@ -140,12 +140,9 @@ router.post(
       };
     });
 
-    // De CtrlSum wordt opgeteld uit dezelfde afgeronde bedragen die straks als
-    // InstdAmt in het bestand staan. Werd hij los uit de ruwe factuurbedragen
-    // berekend, dan konden de twee een cent uiteenlopen - en een pain-bestand
-    // waarvan de CtrlSum niet gelijk is aan de som van de bedragen wordt door
-    // de bank geweigerd.
-    const totalAmount = afrondenOpCenten(transacties.reduce((som, tx) => som + tx.amount, 0));
+    // De CtrlSum telt dezelfde bedragen op die straks als InstdAmt in het
+    // bestand staan: een bestand waarin die twee verschillen weigert de bank.
+    const totalAmount = transacties.reduce((som, tx) => som + tx.amount, 0);
 
     const sepaXml = generateSepaXml({
       messageId,
@@ -172,7 +169,7 @@ router.post(
       `
         INSERT INTO sepa_batches (
             id, association_id, bank_account_id, batch_reference, batch_type,
-            collection_date, status, total_amount, transaction_count, xml_file_path,
+            collection_date, status, total_amount_cents, transaction_count, xml_file_path,
             generated_at, created_by, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, 'generated', ?, ?, ?, ?, ?, ?)
     `,
@@ -199,7 +196,7 @@ router.post(
     // leggen; de regels zelf staan in het XML-bestand van de batch.
     if (data.paymentType === 'direct_debit') {
       const linkInvoice = db.prepare(`
-        INSERT INTO sepa_batch_items (id, batch_id, invoice_id, mandate_id, relation_id, amount, reference)
+        INSERT INTO sepa_batch_items (id, batch_id, invoice_id, mandate_id, relation_id, amount_cents, reference)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
       for (const inv of invoices) {
@@ -209,7 +206,7 @@ router.post(
           inv.id,
           mandaatPerRelatie.get(inv.relation_id).id,
           inv.relation_id,
-          afrondenOpCenten(inv.total - inv.amount_paid),
+          inv.total_cents - inv.amount_paid_cents,
           inv.invoice_number,
         );
       }
@@ -221,7 +218,7 @@ router.post(
       id: batchId,
       messageId,
       transactionCount: invoices.length,
-      totalAmount,
+      totalAmount: uitCenten(totalAmount),
       message: 'SEPA-bestand gegenereerd.',
     });
   }),
@@ -262,7 +259,7 @@ router.get(
         bankAccountId: b.bank_account_id,
         accountCode: b.account_code,
         accountName: b.account_name,
-        totalAmount: b.total_amount,
+        totalAmount: uitCenten(b.total_amount_cents),
         transactionCount: b.transaction_count,
         status: b.status,
         createdBy: b.created_by,
@@ -306,6 +303,7 @@ router.get(
 /** Eén regel uit een SEPA-bestand, gezien vanaf de vereniging. */
 interface SepaTransactie {
   endToEndId: string;
+  /** In centen. */
   amount: number;
   /** De tegenpartij: bij een overboeking de begunstigde, bij een incasso de betaler. */
   counterpartyName: string;
@@ -323,6 +321,7 @@ interface SepaBestand {
   paymentId: string;
   creationDateTime: string;
   numberOfTransactions: number;
+  /** In centen. */
   controlSum: number;
   initiatorName: string;
   paymentType: 'credit_transfer' | 'direct_debit';
@@ -353,7 +352,7 @@ function groepsKop(data: SepaBestand): string {
             <MsgId>${escapeXml(data.messageId)}</MsgId>
             <CreDtTm>${data.creationDateTime}</CreDtTm>
             <NbOfTxs>${data.numberOfTransactions}</NbOfTxs>
-            <CtrlSum>${data.controlSum.toFixed(2)}</CtrlSum>
+            <CtrlSum>${uitCenten(data.controlSum).toFixed(2)}</CtrlSum>
             <InitgPty>
                 <Nm>${escapeXml(data.initiatorName)}</Nm>
             </InitgPty>
@@ -380,7 +379,7 @@ function overboekingBestand(data: SepaBestand): string {
                         <EndToEndId>${escapeXml(tx.endToEndId)}</EndToEndId>
                     </PmtId>
                     <Amt>
-                        <InstdAmt Ccy="EUR">${tx.amount.toFixed(2)}</InstdAmt>
+                        <InstdAmt Ccy="EUR">${uitCenten(tx.amount).toFixed(2)}</InstdAmt>
                     </Amt>
                     <Cdtr>
                         <Nm>${escapeXml(tx.counterpartyName)}</Nm>
@@ -405,7 +404,7 @@ ${groepsKop(data)}
             <PmtInfId>${escapeXml(data.paymentId)}</PmtInfId>
             <PmtMtd>TRF</PmtMtd>
             <NbOfTxs>${data.numberOfTransactions}</NbOfTxs>
-            <CtrlSum>${data.controlSum.toFixed(2)}</CtrlSum>
+            <CtrlSum>${uitCenten(data.controlSum).toFixed(2)}</CtrlSum>
             <ReqdExctnDt>${data.executionDate}</ReqdExctnDt>
             <Dbtr>
                 <Nm>${escapeXml(data.accountHolderName)}</Nm>
@@ -445,7 +444,7 @@ function incassoBestand(data: SepaBestand): string {
                     <PmtId>
                         <EndToEndId>${escapeXml(tx.endToEndId)}</EndToEndId>
                     </PmtId>
-                    <InstdAmt Ccy="EUR">${tx.amount.toFixed(2)}</InstdAmt>
+                    <InstdAmt Ccy="EUR">${uitCenten(tx.amount).toFixed(2)}</InstdAmt>
                     <DrctDbtTx>
                         <MndtRltdInf>
                             <MndtId>${escapeXml(tx.mandateReference || '')}</MndtId>
@@ -471,7 +470,7 @@ function incassoBestand(data: SepaBestand): string {
             <PmtInfId>${escapeXml(data.paymentId)}-${index + 1}</PmtInfId>
             <PmtMtd>DD</PmtMtd>
             <NbOfTxs>${txs.length}</NbOfTxs>
-            <CtrlSum>${som.toFixed(2)}</CtrlSum>
+            <CtrlSum>${uitCenten(som).toFixed(2)}</CtrlSum>
             <PmtTpInf>
                 <SvcLvl>
                     <Cd>SEPA</Cd>

@@ -131,8 +131,8 @@ describe('de boekhoudexports (accounting.ts)', () => {
     // Dat is wat Excel in deze regio verwacht; een export die daarvan afwijkt
     // breekt de import bij iedereen die hem al gebruikt.
     db.prepare(
-      `INSERT INTO accounting_relations (id, association_id, relation_type, name, credit_limit)
-       VALUES (?, ?, 'customer', 'Muziekhandel Bruggen', 1250.5)`,
+      `INSERT INTO accounting_relations (id, association_id, relation_type, name, credit_limit_cents)
+       VALUES (?, ?, 'customer', 'Muziekhandel Bruggen', 125050)`,
     ).run(uuidv4(), vereniging);
 
     const res = await haalOp('/api/accounting/export/relations');
@@ -160,8 +160,8 @@ describe('de boekhoudexports (accounting.ts)', () => {
     // Een bedrag met een apostrof ervoor is in de kolom niet meer op te
     // tellen; bij een getal weten we dat het geen formule is.
     db.prepare(
-      `INSERT INTO accounting_relations (id, association_id, relation_type, name, balance)
-       VALUES (?, ?, 'customer', 'Openstaand Lid', -12.5)`,
+      `INSERT INTO accounting_relations (id, association_id, relation_type, name, balance_cents)
+       VALUES (?, ?, 'customer', 'Openstaand Lid', -1250)`,
     ).run(uuidv4(), vereniging);
 
     const res = await haalOp('/api/accounting/export/relations');

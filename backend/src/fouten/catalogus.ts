@@ -205,6 +205,8 @@ export const FOUTMELDINGEN: Record<string, string> = {
   DOWNLOADEN_VANAF_DIT_ADRES_IS_NIET_TOEGESTAAN: 'Downloaden vanaf dit adres is niet toegestaan',
   E_MAILADRES_IS_VERPLICHT: 'E-mailadres is verplicht',
   EEN_ADRES_MET_INLOGGEGEVENS_ERIN_IS_NIET: 'Een adres met inloggegevens erin is niet toegestaan',
+  EEN_BEDRAG_HEEFT_HOOGUIT_TWEE_CIJFERS: 'Een bedrag heeft hooguit twee cijfers achter de komma',
+  EEN_BEDRAG_IS_HOOGUIT_EEN_MILJARD_EURO: 'Een bedrag is hooguit een miljard euro',
   EEN_BOT_TOKEN_IS_VEREIST_OM_TELEGRAM_IN_TE: 'Een bot token is vereist om Telegram in te schakelen',
   EEN_CONCERT_TYPE_MET_DEZE_WAARDE_BESTAAT_AL: 'Een concert type met deze waarde bestaat al',
   EEN_CSV_BESTAND_WORDT_ALS_TEKST_GELEZEN: 'Een CSV-bestand wordt als tekst gelezen',

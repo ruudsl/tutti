@@ -9,13 +9,15 @@ import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { inCenten, uitCenten } from '../../utils/centen';
+import { bedrag } from '../../utils/velden';
 
 const router = Router();
 
 const membershipFeeTypeSchema = z.object({
   name: z.string().min(1, 'Naam is verplicht.'),
   description: z.string().optional(),
-  amount: z.number().min(0, 'Bedrag moet positief zijn.'),
+  amount: bedrag().min(0, 'Bedrag moet positief zijn.'),
   frequency: z.enum(['monthly', 'quarterly', 'half_yearly', 'yearly', 'one_time']),
   ageMin: z.number().min(0).optional().nullable(),
   ageMax: z.number().min(0).optional().nullable(),
@@ -53,7 +55,7 @@ router.get(
         id: t.id,
         name: t.name,
         description: t.description,
-        amount: t.amount,
+        amount: uitCenten(t.amount_cents),
         frequency: t.frequency,
         ageMin: t.age_min,
         ageMax: t.age_max,
@@ -88,7 +90,7 @@ router.post(
 
     db.prepare(
       `
-        INSERT INTO membership_fee_types (id, association_id, name, description, amount, frequency, age_min, age_max, is_default, income_account_id)
+        INSERT INTO membership_fee_types (id, association_id, name, description, amount_cents, frequency, age_min, age_max, is_default, income_account_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     ).run(
@@ -96,7 +98,7 @@ router.post(
       associationId,
       data.name,
       data.description || null,
-      data.amount,
+      inCenten(data.amount),
       data.frequency,
       data.ageMin || null,
       data.ageMax || null,
@@ -146,8 +148,8 @@ router.put(
       params.push(data.description);
     }
     if (data.amount !== undefined) {
-      updates.push('amount = ?');
-      params.push(data.amount);
+      updates.push('amount_cents = ?');
+      params.push(inCenten(data.amount));
     }
     if (data.frequency !== undefined) {
       updates.push('frequency = ?');

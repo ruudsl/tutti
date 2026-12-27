@@ -19,15 +19,7 @@
  */
 
 import db from '../database/connection';
-
-/** Een bedrag in euro als heel aantal centen, zodat optellen en vergelijken klopt. */
-export function inCenten(bedrag: number): number {
-  return Math.round(bedrag * 100);
-}
-
-export function uitCenten(centen: number): number {
-  return centen / 100;
-}
+import { inCenten, uitCenten } from '../utils/centen';
 
 /**
  * De toeslag per betaalmethode in euro, alleen de methoden waarvoor er een is.

@@ -26,7 +26,8 @@ import {
   isCaptchaEnabled,
   getCaptchaSiteKey,
 } from '../../services/captcha';
-import { inCenten, toeslagen, toeslagVoor, uitCenten } from '../../services/betaaltoeslag';
+import { toeslagen, toeslagVoor } from '../../services/betaaltoeslag';
+import { inCenten, uitCenten } from '../../utils/centen';
 import logger from '../../utils/logger';
 import { processPaymentUpdate } from './hulp';
 

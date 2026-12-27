@@ -385,13 +385,45 @@ describe('Factuurbedragen', () => {
     });
     expect(res.status).toBe(201);
 
-    const factuur = db.prepare('SELECT subtotal, vat_amount, total FROM invoices WHERE id = ?').get(res.body.id) as any;
-    expect(factuur.vat_amount).toBe(12.59);
-    expect(factuur.subtotal).toBe(59.97);
-    expect(factuur.total).toBe(72.56);
+    const factuur = db
+      .prepare('SELECT subtotal_cents, vat_amount_cents, total_cents FROM invoices WHERE id = ?')
+      .get(res.body.id);
+    expect(factuur).toEqual({ subtotal_cents: 5997, vat_amount_cents: 1259, total_cents: 7256 });
 
-    const regel = db.prepare('SELECT vat_amount FROM invoice_lines WHERE invoice_id = ?').get(res.body.id) as any;
-    expect(regel.vat_amount).toBe(12.59);
+    const regel = db.prepare('SELECT vat_amount_cents FROM invoice_lines WHERE invoice_id = ?').get(res.body.id);
+    expect(regel).toEqual({ vat_amount_cents: 1259 });
+
+    // Naar buiten blijven het euro's.
+    const antwoord = (await alsAdmin('get', `/invoices/${res.body.id}`)).body;
+    expect(antwoord).toMatchObject({ subtotal: 59.97, vatAmount: 12.59, total: 72.56, amountDue: 72.56 });
+    expect(antwoord.lines[0]).toMatchObject({ unitPrice: 19.99, vatAmount: 12.59, lineTotal: 59.97 });
+  });
+
+  it('weigert een stukprijs met een halve cent in plaats van hem af te ronden', async () => {
+    // 1000 x 0,125 is 125 euro; afgerond op 0,13 zou het stilletjes 130 zijn.
+    const relationId = await maakRelatie('Klant');
+    const res = await alsAdmin('post', '/invoices').send({
+      invoiceType: 'sales',
+      relationId,
+      invoiceDate: '2026-03-01',
+      dueDate: '2026-03-31',
+      lines: [{ description: 'Munten', quantity: 1000, unitPrice: 0.125 }],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Een bedrag heeft hooguit twee cijfers achter de komma.');
+  });
+
+  it('weigert een factuur boven de bovengrens met een melding', async () => {
+    const relationId = await maakRelatie('Klant');
+    const res = await alsAdmin('post', '/invoices').send({
+      invoiceType: 'sales',
+      relationId,
+      invoiceDate: '2026-03-01',
+      dueDate: '2026-03-31',
+      lines: [{ description: 'Tikfout', quantity: 1e12, unitPrice: 100 }],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Een bedrag is hooguit een miljard euro.');
   });
 
   it('weigert een negatieve stukprijs', async () => {
@@ -441,7 +473,7 @@ describe('Betaling registreren', () => {
   });
 
   function openstaand() {
-    return db.prepare('SELECT amount_paid, status FROM invoices WHERE id = ?').get(factuurId) as any;
+    return db.prepare('SELECT amount_paid_cents, status FROM invoices WHERE id = ?').get(factuurId) as any;
   }
 
   it('weigert een negatief betaalbedrag', async () => {
@@ -450,14 +482,14 @@ describe('Betaling registreren', () => {
     const res = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({ amount: -100 });
 
     expect(res.status).toBe(400);
-    expect(openstaand().amount_paid).toBe(0);
+    expect(openstaand().amount_paid_cents).toBe(0);
   });
 
   it('weigert meer dan het openstaande bedrag', async () => {
     const res = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({ amount: 250 });
 
     expect(res.status).toBe(400);
-    expect(openstaand().amount_paid).toBe(0);
+    expect(openstaand().amount_paid_cents).toBe(0);
   });
 
   it('telt een bedrag als tekst niet bij het saldo op', async () => {
@@ -466,23 +498,23 @@ describe('Betaling registreren', () => {
     const res = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({ amount: '100' });
 
     expect(res.status).toBe(400);
-    expect(openstaand().amount_paid).toBe(0);
+    expect(openstaand().amount_paid_cents).toBe(0);
   });
 
   it('registreert een gedeeltelijke en daarna een volledige betaling', async () => {
     const eerste = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({ amount: 40 });
     expect(eerste.status).toBe(200);
-    expect(openstaand()).toMatchObject({ amount_paid: 40, status: 'partial' });
+    expect(openstaand()).toMatchObject({ amount_paid_cents: 4000, status: 'partial' });
 
     const tweede = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({ amount: 60 });
     expect(tweede.status).toBe(200);
-    expect(openstaand()).toMatchObject({ amount_paid: 100, status: 'paid' });
+    expect(openstaand()).toMatchObject({ amount_paid_cents: 10000, status: 'paid' });
   });
 
   it('boekt zonder bedrag de hele factuur af', async () => {
     const res = await alsAdmin('post', `/invoices/${factuurId}/mark-paid`).send({});
     expect(res.status).toBe(200);
-    expect(openstaand()).toMatchObject({ amount_paid: 100, status: 'paid' });
+    expect(openstaand()).toMatchObject({ amount_paid_cents: 10000, status: 'paid' });
   });
 });
 
@@ -516,6 +548,40 @@ describe('Rapportages tellen alleen wat binnen de periode valt', () => {
     expect(rij, `rekening ${code} ontbreekt in het rapport`).toBeTruthy();
     return rij;
   }
+
+  it('telt tien keer tien cent in elk rapport op tot precies een euro', async () => {
+    // Als kommagetal is de som 0,9999999999999999.
+    const boekjaar = await maakBoekjaar();
+    await alsAdmin('post', '/accounts/initialize');
+    for (let i = 0; i < 10; i++) await boek('2026-06-01', 0.1);
+    const bank = await rekeningId('1100');
+    const contributies = await rekeningId('8000');
+    const begroting = await alsAdmin('post', '/budgets').send({
+      name: 'Contributie',
+      accountId: contributies,
+      fiscalYearId: boekjaar,
+      amount: 1.3,
+    });
+    expect(begroting.status).toBe(201);
+
+    const balans = (await alsAdmin('get', '/reports/balance?date=2026-12-31')).body;
+    expect(saldo(balans.assets, '1100')).toMatchObject({ opening_balance: 0, total_debit: 1, currentBalance: 1 });
+    expect(balans.totals.assets).toBe(1);
+    expect(JSON.stringify(balans)).not.toContain('_cents');
+
+    const resultaat = (await alsAdmin('get', '/reports/profit-loss')).body;
+    expect(resultaat.totals).toEqual({ income: 1, expenses: 0, netResult: 1 });
+    expect(JSON.stringify(resultaat)).not.toContain('_cents');
+
+    expect((await alsAdmin('get', `/reports/account-ledger/${bank}`)).body.closingBalance).toBe(1);
+    expect((await alsAdmin('get', `/reports/budget-comparison?fiscalYearId=${boekjaar}`)).body.totals).toEqual({
+      totalBudget: 1.3,
+      totalActual: 1,
+      totalVariance: 0.3,
+    });
+    const uitvoer = (await alsAdmin('get', `/export/profit-loss?fiscalYearId=${boekjaar}&format=json`)).body;
+    expect(uitvoer.totals.netResult).toBe(1);
+  });
 
   it('laat de balans stoppen op de peildatum', async () => {
     // De datumvoorwaarde stond in de ON-clausule van een LEFT JOIN. Die maakt

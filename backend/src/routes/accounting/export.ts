@@ -5,6 +5,7 @@ import db from '../../database/connection';
 import { authenticateToken, requireRole, AuthRequest } from '../../middleware/auth';
 import { asyncHandler, ApiError } from '../../middleware/errorHandler';
 import { csvBestand } from '../../utils/csv';
+import { uitCenten, uitCentenOfLeeg } from '../../utils/centen';
 
 const router = Router();
 
@@ -63,8 +64,8 @@ router.get(
             tl.description AS line_description,
             a.code AS account_code,
             a.name AS account_name,
-            tl.debit_amount,
-            tl.credit_amount,
+            tl.debit_amount_cents / 100.0 AS debit_amount,
+            tl.credit_amount_cents / 100.0 AS credit_amount,
             cc.name AS cost_center
         FROM transactions t
         JOIN transaction_lines tl ON t.id = tl.transaction_id
@@ -134,8 +135,8 @@ router.get(
       balanceQuery = `
             LEFT JOIN (
                 SELECT tl.account_id,
-                       SUM(tl.debit_amount) AS total_debit,
-                       SUM(tl.credit_amount) AS total_credit
+                       SUM(tl.debit_amount_cents) AS total_debit,
+                       SUM(tl.credit_amount_cents) AS total_credit
                 FROM transaction_lines tl
                 JOIN transactions t ON tl.transaction_id = t.id
                 WHERE t.association_id = ? AND t.fiscal_year_id = ?
@@ -154,7 +155,7 @@ router.get(
             a.account_type,
             a.account_subtype,
             a.description,
-            a.opening_balance,
+            a.opening_balance_cents,
             ${fiscalYearId ? 'COALESCE(bal.total_debit, 0) AS total_debit, COALESCE(bal.total_credit, 0) AS total_credit' : '0 AS total_debit, 0 AS total_credit'}
         FROM accounts a
         ${balanceQuery}
@@ -165,8 +166,15 @@ router.get(
       .all(...params, associationId);
 
     const accountsWithBalance = accounts.map((a) => ({
-      ...a,
-      current_balance: (a.opening_balance || 0) + (a.total_debit || 0) - (a.total_credit || 0),
+      code: a.code,
+      name: a.name,
+      account_type: a.account_type,
+      account_subtype: a.account_subtype,
+      description: a.description,
+      opening_balance: uitCentenOfLeeg(a.opening_balance_cents),
+      total_debit: uitCenten(a.total_debit),
+      total_credit: uitCenten(a.total_credit),
+      current_balance: uitCenten((a.opening_balance_cents || 0) + a.total_debit - a.total_credit),
     }));
 
     if (format === 'csv') {
@@ -216,10 +224,10 @@ router.get(
             r.relation_number,
             i.reference,
             i.description,
-            i.subtotal,
-            i.vat_amount,
-            i.total,
-            i.amount_paid
+            i.subtotal_cents / 100.0 AS subtotal,
+            i.vat_amount_cents / 100.0 AS vat_amount,
+            i.total_cents / 100.0 AS total,
+            i.amount_paid_cents / 100.0 AS amount_paid
         FROM invoices i
         LEFT JOIN accounting_relations r ON i.relation_id = r.id
         WHERE i.association_id = ?
@@ -284,7 +292,7 @@ router.get(
         `
         -- Het boekjaar hoort bij het optellen zelf en niet in de ON-clausule
         -- van een LEFT JOIN: daar maakt het t.* leeg maar blijft
-        -- tl.debit_amount gewoon meetellen. Zo stond in deze export alles wat
+        -- tl.debit_amount_cents gewoon meetellen. Zo stond in deze export alles wat
         -- er ooit geboekt is, uit elk boekjaar. Meteen ook de vereniging en de
         -- vlag is_posted erbij: een concept hoort niet in een rapport.
         SELECT
@@ -292,14 +300,14 @@ router.get(
             a.name,
             a.account_type,
             a.account_subtype,
-            a.opening_balance,
+            a.opening_balance_cents,
             COALESCE(bal.total_debit, 0) AS total_debit,
             COALESCE(bal.total_credit, 0) AS total_credit
         FROM accounts a
         LEFT JOIN (
             SELECT tl.account_id,
-                SUM(tl.debit_amount) AS total_debit,
-                SUM(tl.credit_amount) AS total_credit
+                SUM(tl.debit_amount_cents) AS total_debit,
+                SUM(tl.credit_amount_cents) AS total_credit
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ? AND t.is_posted = 1 AND t.fiscal_year_id = ?
@@ -313,16 +321,16 @@ router.get(
       .all(associationId, fiscalYearId, associationId);
 
     const balanceSheet = accounts.map((a) => {
-      const balance = (a.opening_balance || 0) + a.total_debit - a.total_credit;
+      const balance = (a.opening_balance_cents || 0) + a.total_debit - a.total_credit;
       return {
         code: a.code,
         name: a.name,
         account_type: a.account_type,
         account_subtype: a.account_subtype,
-        opening_balance: a.opening_balance || 0,
-        total_debit: a.total_debit,
-        total_credit: a.total_credit,
-        current_balance: balance,
+        opening_balance: uitCenten(a.opening_balance_cents || 0),
+        total_debit: uitCenten(a.total_debit),
+        total_credit: uitCenten(a.total_credit),
+        current_balance: uitCenten(balance),
       };
     });
 
@@ -370,7 +378,7 @@ router.get(
         `
         -- Het boekjaar hoort bij het optellen zelf en niet in de ON-clausule
         -- van een LEFT JOIN: daar maakt het t.* leeg maar blijft
-        -- tl.debit_amount gewoon meetellen. Zo stond in deze export alles wat
+        -- tl.debit_amount_cents gewoon meetellen. Zo stond in deze export alles wat
         -- er ooit geboekt is, uit elk boekjaar. Meteen ook de vereniging en de
         -- vlag is_posted erbij: een concept hoort niet in een rapport.
         SELECT
@@ -383,8 +391,8 @@ router.get(
         FROM accounts a
         LEFT JOIN (
             SELECT tl.account_id,
-                SUM(tl.debit_amount) AS total_debit,
-                SUM(tl.credit_amount) AS total_credit
+                SUM(tl.debit_amount_cents) AS total_debit,
+                SUM(tl.credit_amount_cents) AS total_credit
             FROM transaction_lines tl
             JOIN transactions t ON tl.transaction_id = t.id
             WHERE t.association_id = ? AND t.is_posted = 1 AND t.fiscal_year_id = ?
@@ -397,23 +405,27 @@ router.get(
       )
       .all(associationId, fiscalYearId, associationId);
 
+    let inkomsten = 0;
+    let uitgaven = 0;
     const profitLoss = accounts.map((a) => {
-      const amount = a.account_type === 'income' ? a.total_credit - a.total_debit : a.total_debit - a.total_credit;
+      const isInkomst = a.account_type === 'income';
+      const amount = isInkomst ? a.total_credit - a.total_debit : a.total_debit - a.total_credit;
+      if (isInkomst) inkomsten += amount;
+      else uitgaven += amount;
       return {
         code: a.code,
         name: a.name,
         account_type: a.account_type,
         account_subtype: a.account_subtype,
-        total_debit: a.total_debit,
-        total_credit: a.total_credit,
-        amount: amount,
+        total_debit: uitCenten(a.total_debit),
+        total_credit: uitCenten(a.total_credit),
+        amount: uitCenten(amount),
       };
     });
 
-    // Calculate totals
-    const totalIncome = profitLoss.filter((a) => a.account_type === 'income').reduce((sum, a) => sum + a.amount, 0);
-    const totalExpenses = profitLoss.filter((a) => a.account_type === 'expense').reduce((sum, a) => sum + a.amount, 0);
-    const netResult = totalIncome - totalExpenses;
+    const totalIncome = uitCenten(inkomsten);
+    const totalExpenses = uitCenten(uitgaven);
+    const netResult = uitCenten(inkomsten - uitgaven);
 
     if (format === 'csv') {
       const dataWithTotals = [
@@ -509,8 +521,8 @@ router.get(
             vat_number,
             iban,
             payment_term_days,
-            credit_limit,
-            balance
+            credit_limit_cents / 100.0 AS credit_limit,
+            balance_cents / 100.0 AS balance
         FROM accounting_relations
         WHERE association_id = ?
         ORDER BY relation_type, name

@@ -9,6 +9,8 @@ import { logAuditEvent } from '../audit-logs';
 import { z } from 'zod';
 import { eisEigenId } from './hulp';
 import type { Rij } from '../../database/rijen';
+import { inCenten, uitCentenOfLeeg } from '../../utils/centen';
+import { bedrag } from '../../utils/velden';
 
 const router = Router();
 
@@ -44,7 +46,7 @@ const accountSchema = z.object({
     .nullable(),
   parentId: z.string().uuid().optional().nullable(),
   description: z.string().optional(),
-  openingBalance: z.number().optional(),
+  openingBalance: bedrag().optional(),
 });
 
 // =====================================================
@@ -97,8 +99,8 @@ router.get(
         isSystem: !!a.is_system,
         isActive: !!a.is_active,
         sortOrder: a.sort_order,
-        openingBalance: a.opening_balance,
-        currentBalance: a.current_balance,
+        openingBalance: uitCentenOfLeeg(a.opening_balance_cents),
+        currentBalance: uitCentenOfLeeg(a.current_balance_cents),
         createdAt: a.created_at,
       })),
     );
@@ -115,6 +117,7 @@ router.post(
 
     const data = accountSchema.parse(req.body);
     const id = uuidv4();
+    const beginsaldo = inCenten(data.openingBalance || 0);
 
     const existing = db
       .prepare('SELECT id FROM accounts WHERE association_id = ? AND code = ?')
@@ -127,7 +130,7 @@ router.post(
 
     db.prepare(
       `
-        INSERT INTO accounts (id, association_id, code, name, account_type, account_subtype, parent_id, description, opening_balance, current_balance)
+        INSERT INTO accounts (id, association_id, code, name, account_type, account_subtype, parent_id, description, opening_balance_cents, current_balance_cents)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     ).run(
@@ -139,8 +142,8 @@ router.post(
       data.accountSubtype || null,
       data.parentId || null,
       data.description || null,
-      data.openingBalance || 0,
-      data.openingBalance || 0,
+      beginsaldo,
+      beginsaldo,
     );
 
     await logAuditEvent(req.user!.id, 'create', 'account', id, `${data.code} - ${data.name}`);

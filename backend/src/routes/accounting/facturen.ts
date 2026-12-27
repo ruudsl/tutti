@@ -9,7 +9,9 @@ import { logAuditEvent } from '../audit-logs';
 import logger from '../../utils/logger';
 import { z } from 'zod';
 import { getPaginationParams, createPaginatedResult } from '../../utils/database';
-import { eisEigenId, afrondenOpCenten } from './hulp';
+import { eisEigenId } from './hulp';
+import { inCenten, MAX_CENTEN, rondAf, uitCenten, uitCentenOfLeeg } from '../../utils/centen';
+import { bedrag } from '../../utils/velden';
 import type { Rij } from '../../database/rijen';
 
 const router = Router();
@@ -38,7 +40,7 @@ const invoiceSchema = z.object({
         quantity: z.number().min(0),
         // Zonder ondergrens maakt een negatieve prijs van een verkoopfactuur
         // stilzwijgend een creditfactuur; daar is een eigen soort voor.
-        unitPrice: z.number().min(0, 'Stukprijs mag niet negatief zijn.'),
+        unitPrice: bedrag().min(0, 'Stukprijs mag niet negatief zijn.'),
         vatRate: z.number().min(0).max(100).optional(),
         accountId: z.string().uuid().optional().nullable(),
         costCenterId: z.string().uuid().optional().nullable(),
@@ -53,7 +55,7 @@ const invoiceSchema = z.object({
  * negatieve betaling is een correctie en hoort via een creditfactuur.
  */
 const invoicePaymentSchema = z.object({
-  amount: z.number().positive('Bedrag moet groter dan nul zijn.').optional(),
+  amount: bedrag().positive('Bedrag moet groter dan nul zijn.').optional(),
   paymentDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ongeldige datum.')
@@ -134,11 +136,11 @@ router.get(
           dueDate: i.due_date,
           reference: i.reference,
           description: i.description,
-          subtotal: i.subtotal,
-          vatAmount: i.vat_amount,
-          total: i.total,
-          amountPaid: i.amount_paid,
-          amountDue: i.total - i.amount_paid,
+          subtotal: uitCenten(i.subtotal_cents),
+          vatAmount: uitCenten(i.vat_amount_cents),
+          total: uitCenten(i.total_cents),
+          amountPaid: uitCentenOfLeeg(i.amount_paid_cents),
+          amountDue: uitCenten(i.total_cents - i.amount_paid_cents),
           sentAt: i.sent_at,
           paidAt: i.paid_at,
           createdBy: i.created_by,
@@ -244,13 +246,13 @@ router.get(
       dueDate: invoice.due_date,
       reference: invoice.reference,
       description: invoice.description,
-      subtotal: invoice.subtotal,
-      vatAmount: invoice.vat_amount,
+      subtotal: uitCenten(invoice.subtotal_cents),
+      vatAmount: uitCenten(invoice.vat_amount_cents),
       // Een inkoopfactuur is van de leverancier; de keuze van de vereniging zegt daar niets over.
       vatScheme: invoice.invoice_type === 'purchase' ? null : invoice.btw_keuze,
-      total: invoice.total,
-      amountPaid: invoice.amount_paid,
-      amountDue: invoice.total - invoice.amount_paid,
+      total: uitCenten(invoice.total_cents),
+      amountPaid: uitCentenOfLeeg(invoice.amount_paid_cents),
+      amountDue: uitCenten(invoice.total_cents - invoice.amount_paid_cents),
       paymentReference: invoice.payment_reference,
       notes: invoice.notes,
       sentAt: invoice.sent_at,
@@ -265,10 +267,10 @@ router.get(
         lineNumber: l.line_number,
         description: l.description,
         quantity: l.quantity,
-        unitPrice: l.unit_price,
+        unitPrice: uitCenten(l.unit_price_cents),
         vatRate: l.vat_rate,
-        vatAmount: l.vat_amount,
-        lineTotal: l.line_total,
+        vatAmount: uitCentenOfLeeg(l.vat_amount_cents),
+        lineTotal: uitCenten(l.line_total_cents),
         accountId: l.account_id,
         accountCode: l.account_code,
         accountName: l.account_name,
@@ -343,20 +345,22 @@ router.post(
     // op de factuur staat, en het houdt subtotaal, btw en totaal op elkaar
     // aansluiten.
     const berekendeRegels = data.lines.map((line) => {
-      const lineTotal = afrondenOpCenten(line.quantity * line.unitPrice);
-      return { line, lineTotal, lineVat: afrondenOpCenten(lineTotal * ((line.vatRate || 0) / 100)) };
+      const unitPrice = inCenten(line.unitPrice);
+      const lineTotal = rondAf(line.quantity * unitPrice);
+      return { line, unitPrice, lineTotal, lineVat: rondAf((lineTotal * (line.vatRate || 0)) / 100) };
     });
 
-    const subtotal = afrondenOpCenten(berekendeRegels.reduce((som, r) => som + r.lineTotal, 0));
-    const vatAmount = afrondenOpCenten(berekendeRegels.reduce((som, r) => som + r.lineVat, 0));
-    const total = afrondenOpCenten(subtotal + vatAmount);
+    const subtotal = berekendeRegels.reduce((som, r) => som + r.lineTotal, 0);
+    const vatAmount = berekendeRegels.reduce((som, r) => som + r.lineVat, 0);
+    const total = subtotal + vatAmount;
+    if (total > MAX_CENTEN) throw new ApiError(400, 'Een bedrag is hooguit een miljard euro.');
 
     const invoiceId = uuidv4();
 
     db.prepare(
       `
         INSERT INTO invoices (id, association_id, fiscal_year_id, invoice_number, invoice_type, relation_id, user_id,
-            status, invoice_date, due_date, reference, description, subtotal, vat_amount, total, notes, created_by)
+            status, invoice_date, due_date, reference, description, subtotal_cents, vat_amount_cents, total_cents, notes, created_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     ).run(
@@ -380,18 +384,18 @@ router.post(
 
     // Insert lines
     const lineStmt = db.prepare(`
-        INSERT INTO invoice_lines (id, invoice_id, line_number, description, quantity, unit_price, vat_rate, vat_amount, line_total, account_id, cost_center_id, membership_id)
+        INSERT INTO invoice_lines (id, invoice_id, line_number, description, quantity, unit_price_cents, vat_rate, vat_amount_cents, line_total_cents, account_id, cost_center_id, membership_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    berekendeRegels.forEach(({ line, lineTotal, lineVat }, index) => {
+    berekendeRegels.forEach(({ line, unitPrice, lineTotal, lineVat }, index) => {
       lineStmt.run(
         uuidv4(),
         invoiceId,
         index + 1,
         line.description,
         line.quantity,
-        line.unitPrice,
+        unitPrice,
         line.vatRate || 0,
         lineVat,
         lineTotal,
@@ -465,20 +469,20 @@ router.post(
     // elkaar wat opgeteld had moeten worden.
     const betaling = invoicePaymentSchema.parse(req.body);
 
-    const openstaand = afrondenOpCenten(invoice.total - invoice.amount_paid);
-    const paymentAmount = betaling.amount !== undefined ? betaling.amount : openstaand;
+    const openstaand = invoice.total_cents - invoice.amount_paid_cents;
+    const paymentAmount = betaling.amount !== undefined ? inCenten(betaling.amount) : openstaand;
 
-    if (paymentAmount > openstaand + 0.005) {
-      throw new ApiError(400, `Bedrag is hoger dan het openstaande bedrag (€${openstaand.toFixed(2)}).`);
+    if (paymentAmount > openstaand) {
+      throw new ApiError(400, `Bedrag is hoger dan het openstaande bedrag (€${uitCenten(openstaand).toFixed(2)}).`);
     }
 
-    const newAmountPaid = afrondenOpCenten(invoice.amount_paid + paymentAmount);
-    const newStatus = newAmountPaid >= invoice.total - 0.005 ? 'paid' : 'partial';
+    const newAmountPaid = invoice.amount_paid_cents + paymentAmount;
+    const newStatus = newAmountPaid >= invoice.total_cents ? 'paid' : 'partial';
     const paymentDate = betaling.paymentDate;
 
     db.prepare(
       `
-        UPDATE invoices SET status = ?, amount_paid = ?, paid_at = ?, updated_at = CURRENT_TIMESTAMP,
+        UPDATE invoices SET status = ?, amount_paid_cents = ?, paid_at = ?, updated_at = CURRENT_TIMESTAMP,
             ${LEG_BTW_KEUZE_VAST}
         WHERE id = ?
     `,
@@ -494,7 +498,7 @@ router.post(
       'payment',
       'invoice',
       req.params.id,
-      `${invoice.invoice_number} - €${paymentAmount}`,
+      `${invoice.invoice_number} - €${uitCenten(paymentAmount)}`,
     );
     res.json({ message: newStatus === 'paid' ? 'Factuur volledig betaald.' : 'Betaling geregistreerd.' });
   }),

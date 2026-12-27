@@ -68,6 +68,8 @@ export interface Sectie {
   /** Eigen voorwaarde. ?1 is het lid, ?2 zijn e-mailadres, ?3 zijn vereniging. */
   waar?: string;
   kolommen: string[];
+  /** Kolommen met hele centen (`total_cents`); in het bestand staat er `total`, in euro. */
+  centen?: string[];
   /** Extra uitdrukkingen, zoals de titel bij een verwijzing. De tabel heet t. */
   erbij?: string[];
   weg?: Partial<Record<Weglaatreden, string[]>>;
@@ -1402,14 +1404,14 @@ export const SECTIES: Sectie[] = [
       'iban',
       'vat_number',
       'payment_term_days',
-      'balance',
       'is_active',
       'created_at',
       'updated_at',
     ],
+    centen: ['balance_cents'],
     weg: {
       sleutel: ['id', 'association_id', 'contact_id', 'receivable_account_id', 'payable_account_id'],
-      intern: ['credit_limit'],
+      intern: ['credit_limit_cents'],
     },
   },
   {
@@ -1427,11 +1429,7 @@ export const SECTIES: Sectie[] = [
       'due_date',
       'reference',
       'description',
-      'subtotal',
-      'vat_amount',
       'vat_scheme',
-      'total',
-      'amount_paid',
       'currency',
       'payment_reference',
       'notes',
@@ -1442,6 +1440,7 @@ export const SECTIES: Sectie[] = [
       'created_at',
       'updated_at',
     ],
+    centen: ['subtotal_cents', 'vat_amount_cents', 'total_cents', 'amount_paid_cents'],
     weg: {
       sleutel: ['association_id', 'fiscal_year_id', 'relation_id', 'sepa_mandate_id'],
       ander: ['created_by'],
@@ -1452,7 +1451,8 @@ export const SECTIES: Sectie[] = [
     sleutel: 'invoiceLines',
     rubriek: 'finance',
     waar: `t.invoice_id IN (SELECT id FROM invoices WHERE user_id = ?1 OR relation_id IN (${EIGEN_RELATIES}))`,
-    kolommen: ['invoice_id', 'description', 'quantity', 'unit_price', 'vat_rate', 'vat_amount', 'line_total'],
+    kolommen: ['invoice_id', 'description', 'quantity', 'vat_rate'],
+    centen: ['unit_price_cents', 'vat_amount_cents', 'line_total_cents'],
     weg: {
       sleutel: ['id', 'account_id', 'cost_center_id', 'membership_id'],
       intern: ['line_number', 'created_at'],
@@ -1485,7 +1485,8 @@ export const SECTIES: Sectie[] = [
     sleutel: 'directDebits',
     rubriek: 'finance',
     waar: `t.relation_id IN (${EIGEN_RELATIES})`,
-    kolommen: ['amount', 'reference', 'description', 'status', 'rejection_reason', 'return_date', 'created_at'],
+    centen: ['amount_cents'],
+    kolommen: ['reference', 'description', 'status', 'rejection_reason', 'return_date', 'created_at'],
     weg: { sleutel: ['id', 'batch_id', 'invoice_id', 'mandate_id', 'relation_id'] },
   },
   {
@@ -1498,7 +1499,6 @@ export const SECTIES: Sectie[] = [
       'donor_name',
       'donor_email',
       'donor_address',
-      'amount',
       'donation_date',
       'donation_type',
       'payment_method',
@@ -1510,6 +1510,7 @@ export const SECTIES: Sectie[] = [
       'notes',
       'created_at',
     ],
+    centen: ['amount_cents'],
     weg: {
       sleutel: ['id', 'association_id', 'fiscal_year_id', 'relation_id', 'account_id', 'transaction_id'],
       ander: ['created_by'],
@@ -1632,7 +1633,11 @@ function eigenEmail(userId: string): string | null {
 }
 
 function rijenVan(sectie: Sectie, lid: Lid): Record<string, unknown>[] {
-  const lijst = [...sectie.kolommen.map((k) => `t.${k}`), ...(sectie.erbij ?? [])].join(', ');
+  const lijst = [
+    ...sectie.kolommen.map((k) => `t.${k}`),
+    ...(sectie.centen ?? []).map((k) => `t.${k} / 100.0 AS ${k.replace(/_cents$/, '')}`),
+    ...(sectie.erbij ?? []),
+  ].join(', ');
   const sql = `SELECT ${lijst} FROM ${sectie.tabel} t WHERE ${sectieVoorwaarde(sectie)}${
     sectie.volgorde ? ` ORDER BY ${sectie.volgorde}` : ''
   }`;
