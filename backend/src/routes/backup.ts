@@ -519,10 +519,13 @@ router.get(
  */
 const HERSTELLIMIET = 10 * 1024 * 1024 * 1024;
 
-/** Zet de aangeleverde reservekopie in `map` en geef hem terug. */
+/** De vaste naam van de upload in zijn tijdelijke map; die van de aanleveraar telt niet mee. */
+const AANGELEVERD = 'aangeleverd';
+
+/** Zet de aangeleverde reservekopie als `AANGELEVERD` in `map`. */
 function ontvangReservekopie(req: AuthRequest, res: Response, map: string): Promise<Express.Multer.File> {
   const ontvang = multer({
-    storage: multer.diskStorage({ destination: map, filename: (_req, _file, cb) => cb(null, 'aangeleverd') }),
+    storage: multer.diskStorage({ destination: map, filename: (_req, _file, cb) => cb(null, AANGELEVERD) }),
     limits: { fileSize: HERSTELLIMIET },
     fileFilter: (_req, file, cb) => {
       // Een versleutelde reservekopie heet .zip.enc en komt van de browser als
@@ -587,7 +590,7 @@ router.post(
     const map = fs.mkdtempSync(path.join(os.tmpdir(), 'tutti-herstel-'));
     try {
       const bestand = await ontvangReservekopie(req, res, map);
-      const { teruggezet, momentopname } = await zetTerug(await leesbareReservekopie(bestand.path, map));
+      const { teruggezet, momentopname } = await zetTerug(await leesbareReservekopie(map));
 
       logger.info('Backup restore completed', teruggezet);
 
@@ -723,8 +726,9 @@ function maakMomentopname(): string | null {
   const map = getPreRestoreDir();
   fs.mkdirSync(map, { recursive: true });
   const tijdstip = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const pad = schrijfDatabasekopie(path.join(map, `pre-restore-${tijdstip}.sqlite`), fs.readFileSync(DB_PATH));
-  logger.info(`Created pre-restore snapshot: ${pad}`);
+  const naam = `pre-restore-${tijdstip}`;
+  const pad = schrijfDatabasekopie(path.join(map, `${naam}.sqlite`), fs.readFileSync(DB_PATH));
+  logger.info(`Created pre-restore snapshot: ${naam}`);
   return pad;
 }
 
@@ -786,7 +790,8 @@ function doelInMap(map: string, naam: string): string | null {
  * De leesbare zip staat tijdens het terugzetten even op schijf, alleen leesbaar
  * voor het serverproces. Alles wat erin zit komt daar toch te staan.
  */
-async function leesbareReservekopie(pad: string, map: string): Promise<string> {
+async function leesbareReservekopie(map: string): Promise<string> {
+  const pad = path.join(map, AANGELEVERD);
   const kop = Buffer.alloc(64);
   const lezer = await fs.promises.open(pad, 'r');
   const { bytesRead } = await lezer.read(kop, 0, kop.length, 0).finally(() => lezer.close());
