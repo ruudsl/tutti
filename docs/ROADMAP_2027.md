@@ -62,7 +62,8 @@ staging, en een back-up is daar aantoonbaar teruggezet.
 
 | Wat                                                                                                    | Wie               |
 | ------------------------------------------------------------------------------------------------------ | ----------------- |
-| Bedragen als hele centen, en unieke indexen op gegevens die niet dubbel mogen                          | bouw              |
+| Unieke indexen op gegevens die niet dubbel mogen (klaar, 27 december)                                  | bouw              |
+| Bedragen als hele centen                                                                               | bouw              |
 | Eén vereniging overzetten met [PILOT_ONBOARDING.md](PILOT_ONBOARDING.md), met drie of vier modules aan | eigenaar          |
 | De vragen uit [PIA](PIA.md) §9 beantwoorden en de verwerkersovereenkomst tekenen                       | bestuur, eigenaar |
 | Nagaan welke licentie de vereniging nodig heeft voor digitale bladmuziek                               | bestuur           |

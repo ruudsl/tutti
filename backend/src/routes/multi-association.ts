@@ -646,7 +646,7 @@ router.post(
         `
         SELECT u.id FROM users u
         JOIN user_associations ua ON u.id = ua.user_id
-        WHERE u.email = ? AND ua.association_id = ?
+        WHERE LOWER(u.email) = LOWER(?) AND ua.association_id = ?
     `,
       )
       .get(data.email, req.user!.associationId);
@@ -659,7 +659,7 @@ router.post(
       .prepare(
         `
         SELECT id FROM association_invitations
-        WHERE email = ? AND association_id = ? AND accepted_at IS NULL AND expires_at > datetime('now')
+        WHERE LOWER(email) = LOWER(?) AND association_id = ? AND accepted_at IS NULL AND expires_at > datetime('now')
     `,
       )
       .get(data.email, req.user!.associationId);

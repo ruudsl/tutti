@@ -752,7 +752,7 @@ router.post(
     const data = req.body as z.infer<typeof createUserSchema>;
 
     // Check if email already exists
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(data.email);
+    const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(data.email);
     if (existing) {
       throw new ApiError(409, 'Email is al in gebruik.');
     }
@@ -908,7 +908,9 @@ router.put(
 
     // Check email uniqueness if changed
     if (data.email) {
-      const existing = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(data.email, req.params.id);
+      const existing = db
+        .prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?')
+        .get(data.email, req.params.id);
       if (existing) {
         throw new ApiError(409, 'Email is al in gebruik.');
       }
@@ -1141,7 +1143,7 @@ router.post(
     let restoredEmail = userToRestore.email;
     if (userToRestore.email_before_delete) {
       const emailTaken = db
-        .prepare('SELECT id FROM users WHERE email = ? AND id != ?')
+        .prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?')
         .get(userToRestore.email_before_delete, userToRestore.id);
       if (!emailTaken) {
         restoredEmail = userToRestore.email_before_delete;

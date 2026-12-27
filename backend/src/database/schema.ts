@@ -406,6 +406,7 @@ CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
 
 -- Indexen voor betere performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_kleine_letters ON users(LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_users_association ON users(association_id);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_orchestras_association ON orchestras(association_id);
@@ -532,6 +533,8 @@ CREATE INDEX IF NOT EXISTS idx_rehearsals_association ON rehearsals(association_
 CREATE INDEX IF NOT EXISTS idx_rehearsals_date ON rehearsals(date);
 CREATE INDEX IF NOT EXISTS idx_rehearsal_pieces_rehearsal ON rehearsal_pieces(rehearsal_id);
 CREATE INDEX IF NOT EXISTS idx_rehearsal_attendance_rehearsal ON rehearsal_attendance(rehearsal_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_rehearsal_attendance_lid ON rehearsal_attendance(rehearsal_id, user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_rehearsal_attendance_spondlid ON rehearsal_attendance(rehearsal_id, spond_member_id) WHERE spond_member_id IS NOT NULL;
 
 -- ===========================================
 -- INSTRUMENTENBEHEER (Equipment Management)

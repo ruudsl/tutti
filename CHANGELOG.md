@@ -58,6 +58,9 @@ Alle belangrijke wijzigingen in deze applicatie worden hier gedocumenteerd.
 
 ### Gerepareerd
 
+- **Inloggen met een hoofdletter in je e-mailadres.** `Jan@voorbeeld.nl` werkte niet als het account op `jan@voorbeeld.nl` stond, en _Wachtwoord vergeten_ stuurde dan ook niets. Hoofdletters maken nu geen verschil meer. Er kan ook geen tweede account meer naast komen dat alleen daarin verschilt.
+- **Dubbele aanwezigheid en dubbele plekken.** De database houdt nu zelf tegen dat een lid twee keer bij een repetitie of op een rit staat. Bestaande dubbelen ruimt de update op; een gegeven antwoord blijft staan. Komen twee mensen uit Spond uit bij hetzelfde account, bijvoorbeeld kinderen op het adres van een ouder, dan krijgt één het account en staat de ander er los bij.
+- **Aan- en afmelden met een naamgenoot.** Had een ander lid precies dezelfde naam, dan kon je aanmelding op diens regel terechtkomen.
 - **Een grote reservekopie downloaden breekt niet meer af.** De browser stopte na 15 seconden, ook als de download nog liep.
 - **Een reservekopie met gelijke bestandsnamen is terug te zetten.** Stonden er twee keer "Mars.pdf" en één keer "Mars (1).pdf" in, dan werd de hele reservekopie geweigerd. Bij een titel met een schuine streep raakte het bestand zijn plek kwijt. Ook een oudere reservekopie met zulke namen is nu terug te zetten.
 - **Alle uploads staan in de vaste opslag.** Opnames en bijlagen bij de wiki en bij mailcampagnes stonden op Render buiten de schijf en verdwenen bij een update. Bij Docker gold dat voor MP3's. Zie `docs/DEPLOYMENT.md` als je nog bestanden wilt meenemen.
