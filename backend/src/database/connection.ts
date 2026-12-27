@@ -92,6 +92,13 @@ class DatabaseWrapper {
             console.warn(`Skipping index creation (column not yet added): ${err.message}`);
             continue;
           }
+          // Een unieke index op een tabel waar nog dubbelen in staan: de server
+          // moet gewoon starten. De migratie ruimt de dubbelen op, of iemand
+          // doet dat met de hand; daarna komt de index er bij een volgende start.
+          if (isExistingDb && err.message?.includes('UNIQUE constraint failed') && trimmed.includes('UNIQUE INDEX')) {
+            console.warn(`Unieke index nog niet aangelegd, er staan dubbelen in de database: ${err.message}`);
+            continue;
+          }
           // If schema fails on existing DB for other column issues, log but continue
           if (isExistingDb && err.message?.includes('no such column')) {
             console.error('Schema error (may need manual migration):', err.message);

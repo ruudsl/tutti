@@ -1083,7 +1083,7 @@ router.post(
       throw new ApiError(400, 'Alleen persoon-type contacten kunnen worden gepromoveerd tot gebruiker.');
     }
 
-    const existingUser = db.prepare('SELECT id FROM users WHERE email = ?').get(contact.email);
+    const existingUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(contact.email);
     if (existingUser) {
       throw new ApiError(409, 'Er bestaat al een gebruiker met dit e-mailadres.');
     }

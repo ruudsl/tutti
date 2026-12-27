@@ -123,6 +123,17 @@ const ONGELDIGE_INLOG = 'Ongeldige inloggegevens.';
 const VERGELIJKHASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
 /**
+ * Het account bij een getypt e-mailadres; hoofdletters doen er niet toe, want
+ * een telefoon zet er graag een voor. Bestaan van vroeger twee accounts die
+ * alleen daarin verschillen, dan wint het precies getypte adres.
+ */
+function zoekAccountOpEmail(email: string): User | undefined {
+  return db
+    .prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND deleted_at IS NULL ORDER BY email = ? DESC LIMIT 1')
+    .get(email, email) as User | undefined;
+}
+
+/**
  * Verify a TOTP code. verifySync can throw on malformed input (e.g. a
  * recovery code instead of a 6-digit token), which should count as invalid.
  */
@@ -231,8 +242,7 @@ router.post(
     const sleutel = inlogSleutel(email, req.ip);
     weigerTijdensWachttijd(res, sleutel);
 
-    const user = db.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').get(email) as
-      User | undefined;
+    const user = zoekAccountOpEmail(email);
 
     if (!user) {
       // Evenveel werk als bij een bestaand adres, en dezelfde telling.
@@ -1049,8 +1059,7 @@ router.post(
     const successMessage =
       'Als dit e-mailadres bij ons bekend is, ontvang je binnen enkele minuten een e-mail met instructies.';
 
-    const user = db.prepare('SELECT id FROM users WHERE email = ? AND deleted_at IS NULL').get(email) as
-      { id: string } | undefined;
+    const user = zoekAccountOpEmail(email);
 
     if (!user) {
       // Don't reveal that email doesn't exist

@@ -12,6 +12,11 @@ import {
   SpondCredentialsUnreadableError,
   SpondLoginError,
 } from '../services/spond';
+import {
+  laadSpondKoppelaar,
+  ruimWachtendeKoppelingenOp,
+  schrijfSpondAanwezigheid,
+} from '../services/spondAanwezigheid';
 import logger from '../utils/logger';
 import type { Rij } from '../database/rijen';
 import { z } from 'zod';
@@ -482,51 +487,7 @@ router.post(
 
     const orchestraGroupMap = new Map(orchestraGroups.map((og) => [og.orchestra_id, og.spond_group_id]));
 
-    // Get existing member links for user matching
-    const memberLinks = db
-      .prepare(
-        `
-        SELECT spond_member_id, user_id FROM spond_member_links WHERE association_id = ?
-    `,
-      )
-      .all(req.user!.associationId) as any[];
-    const memberLinkMap = new Map(memberLinks.map((ml) => [ml.spond_member_id, ml.user_id]));
-
-    // Build user lookup by name and email for fallback matching
-    const users = db
-      .prepare(
-        `
-        SELECT id, first_name, last_name, email FROM users WHERE association_id = ? AND status = 'active'
-    `,
-      )
-      .all(req.user!.associationId) as any[];
-    const usersByName = new Map<string, string>();
-    const usersByEmail = new Map<string, string>();
-    for (const u of users) {
-      const fullName = `${u.first_name} ${u.last_name}`.toLowerCase().trim();
-      usersByName.set(fullName, u.id);
-      if (u.email) {
-        usersByEmail.set(u.email.toLowerCase(), u.id);
-      }
-    }
-
-    // Get pending Spond links (users waiting for auto-linking)
-    const pendingLinks = db
-      .prepare(
-        `
-        SELECT user_id, expected_email, expected_name FROM pending_spond_links WHERE association_id = ?
-    `,
-      )
-      .all(req.user!.associationId) as any[];
-    const pendingByEmail = new Map<string, string>();
-    const pendingByName = new Map<string, string>();
-    for (const p of pendingLinks) {
-      if (p.expected_email) pendingByEmail.set(p.expected_email.toLowerCase(), p.user_id);
-      if (p.expected_name) pendingByName.set(p.expected_name.toLowerCase(), p.user_id);
-    }
-
-    // Track newly linked users (to remove from pending_spond_links)
-    const newlyLinkedUserIds = new Set<string>();
+    const koppelaar = laadSpondKoppelaar(req.user!.associationId!);
 
     // Collect all unique Spond group IDs we need to fetch
     const groupsToFetch = new Set<string>();
@@ -657,102 +618,31 @@ router.post(
         // Link event
         db.prepare('UPDATE rehearsals SET spond_event_id = ? WHERE id = ?').run(matchingEvent.id, rehearsal.id);
 
-        // Clear existing attendance for this rehearsal
-        db.prepare('DELETE FROM rehearsal_attendance WHERE rehearsal_id = ?').run(rehearsal.id);
-
-        // Insert attendance from Spond with user matching
-        const insertStmt = db.prepare(`
-                INSERT INTO rehearsal_attendance (id, rehearsal_id, user_id, spond_member_id, member_name, status)
-                VALUES (?, ?, ?, ?, ?, ?)
-            `);
-
-        for (const response of matchingEvent.responses) {
-          const firstName = response.firstName || '';
-          const lastName = response.lastName || '';
-          const name = `${firstName} ${lastName}`.trim() || 'Onbekend';
-          const email = response.email?.toLowerCase() || null;
-          const status = response.status === 'unanswered' ? 'unknown' : response.status;
-
-          // Try to match to a user in order of priority:
-          // 1. Explicit spond_member_links
-          // 2. Email match (most reliable)
-          // 3. Pending link by email (onboarding)
-          // 4. Name match (fallback)
-          // 5. Pending link by name (onboarding fallback)
-          let userId: string | null = memberLinkMap.get(response.id) || null;
-          let matchedBy: string | null = userId ? 'explicit_link' : null;
-
-          if (!userId && email) {
-            // Try email match against existing users
-            userId = usersByEmail.get(email) || null;
-            if (userId) matchedBy = 'email';
-
-            // Try pending link by email (newly onboarded users)
-            if (!userId) {
-              userId = pendingByEmail.get(email) || null;
-              if (userId) matchedBy = 'pending_email';
-            }
-          }
-
-          if (!userId) {
-            // Try name match
-            userId = usersByName.get(name.toLowerCase().trim()) || null;
-            if (userId) matchedBy = 'name';
-
-            // Try pending link by name
-            if (!userId) {
-              userId = pendingByName.get(name.toLowerCase().trim()) || null;
-              if (userId) matchedBy = 'pending_name';
-            }
-          }
-
-          // If matched, save the link for future syncs
-          if (userId && !memberLinkMap.has(response.id)) {
-            try {
-              db.prepare(
-                `
-                            INSERT OR IGNORE INTO spond_member_links (id, association_id, spond_member_id, user_id, spond_member_name, spond_member_email)
-                            VALUES (?, ?, ?, ?, ?, ?)
-                        `,
-              ).run(uuidv4(), req.user!.associationId, response.id, userId, name, email);
-              memberLinkMap.set(response.id, userId);
-              newlyLinkedUserIds.add(userId);
-              logger.info(`Spond member linked: ${name} -> user ${userId} (via ${matchedBy})`);
-            } catch {
-              // Ignore duplicate insert errors
-            }
-          }
-
-          insertStmt.run(uuidv4(), rehearsal.id, userId, response.id, name, status);
-        }
+        schrijfSpondAanwezigheid(koppelaar, rehearsal.id, matchingEvent.responses);
 
         synced++;
       }
     }
 
-    // Remove pending Spond links for users that were just linked
-    if (newlyLinkedUserIds.size > 0) {
-      const removePending = db.prepare('DELETE FROM pending_spond_links WHERE user_id = ?');
-      for (const userId of newlyLinkedUserIds) {
-        removePending.run(userId);
-      }
-      logger.info(`Removed ${newlyLinkedUserIds.size} pending Spond links after auto-linking`);
-    }
+    ruimWachtendeKoppelingenOp(koppelaar);
 
     // Update last sync timestamp
     db.prepare('UPDATE spond_config SET last_sync = CURRENT_TIMESTAMP WHERE association_id = ?').run(
       req.user!.associationId,
     );
 
-    logger.info(`Spond sync completed: ${synced} rehearsals synced, ${newlyLinkedUserIds.size} new links created`, {
-      associationId: req.user!.associationId,
-    });
+    logger.info(
+      `Spond sync completed: ${synced} rehearsals synced, ${koppelaar.nieuwGekoppeld.size} new links created`,
+      {
+        associationId: req.user!.associationId,
+      },
+    );
 
     res.json({
-      message: `${synced} repetities gesynchroniseerd met Spond.${newlyLinkedUserIds.size > 0 ? ` ${newlyLinkedUserIds.size} nieuwe lid-koppelingen gemaakt.` : ''}`,
+      message: `${synced} repetities gesynchroniseerd met Spond.${koppelaar.nieuwGekoppeld.size > 0 ? ` ${koppelaar.nieuwGekoppeld.size} nieuwe lid-koppelingen gemaakt.` : ''}`,
       synced,
       total: rehearsals.length,
-      newLinks: newlyLinkedUserIds.size,
+      newLinks: koppelaar.nieuwGekoppeld.size,
     });
   }),
 );
@@ -821,50 +711,7 @@ router.post(
     const password = readSpondPassword(spondConfig.password_encrypted);
     const client = new SpondClient(spondConfig.username, password);
 
-    // Get member links and user lookup for matching
-    const memberLinks = db
-      .prepare(
-        `
-        SELECT spond_member_id, user_id FROM spond_member_links WHERE association_id = ?
-    `,
-      )
-      .all(req.user!.associationId) as Pick<Rij<'spond_member_links'>, 'spond_member_id' | 'user_id'>[];
-    const memberLinkMap = new Map(memberLinks.map((ml) => [ml.spond_member_id, ml.user_id]));
-
-    const users = db
-      .prepare(
-        `
-        SELECT id, first_name, last_name, email FROM users WHERE association_id = ? AND status = 'active'
-    `,
-      )
-      .all(req.user!.associationId) as Pick<Rij<'users'>, 'id' | 'first_name' | 'last_name' | 'email'>[];
-    const usersByName = new Map<string, string>();
-    const usersByEmail = new Map<string, string>();
-    for (const u of users) {
-      const fullName = `${u.first_name} ${u.last_name}`.toLowerCase().trim();
-      usersByName.set(fullName, u.id);
-      if (u.email) usersByEmail.set(u.email.toLowerCase(), u.id);
-    }
-
-    // Get pending Spond links (users waiting for auto-linking)
-    const pendingLinks = db
-      .prepare(
-        `
-        SELECT user_id, expected_email, expected_name FROM pending_spond_links WHERE association_id = ?
-    `,
-      )
-      .all(req.user!.associationId) as Pick<
-      Rij<'pending_spond_links'>,
-      'user_id' | 'expected_email' | 'expected_name'
-    >[];
-    const pendingByEmail = new Map<string, string>();
-    const pendingByName = new Map<string, string>();
-    for (const p of pendingLinks) {
-      if (p.expected_email) pendingByEmail.set(p.expected_email.toLowerCase(), p.user_id);
-      if (p.expected_name) pendingByName.set(p.expected_name.toLowerCase(), p.user_id);
-    }
-
-    const newlyLinkedUserIds = new Set<string>();
+    const koppelaar = laadSpondKoppelaar(req.user!.associationId!);
 
     // Fetch events around this rehearsal's date
     const date = new Date(rehearsal.date);
@@ -923,78 +770,18 @@ router.post(
       db.prepare('UPDATE rehearsals SET spond_event_id = ? WHERE id = ?').run(matchingEvent.id, rehearsal.id);
     }
 
-    // Clear and re-insert attendance with user matching
-    db.prepare('DELETE FROM rehearsal_attendance WHERE rehearsal_id = ?').run(rehearsal.id);
-
-    const insertStmt = db.prepare(`
-        INSERT INTO rehearsal_attendance (id, rehearsal_id, user_id, spond_member_id, member_name, status)
-        VALUES (?, ?, ?, ?, ?, ?)
-    `);
-
-    for (const response of matchingEvent.responses) {
-      const name = `${response.firstName} ${response.lastName}`.trim() || 'Onbekend';
-      const email = response.email?.toLowerCase() || null;
-      const status = response.status === 'unanswered' ? 'unknown' : response.status;
-
-      // Try to match to a user in order of priority (same as bulk sync)
-      let userId: string | null = memberLinkMap.get(response.id) || null;
-      let matchedBy: string | null = userId ? 'explicit_link' : null;
-
-      if (!userId && email) {
-        userId = usersByEmail.get(email) || null;
-        if (userId) matchedBy = 'email';
-        if (!userId) {
-          userId = pendingByEmail.get(email) || null;
-          if (userId) matchedBy = 'pending_email';
-        }
-      }
-
-      if (!userId) {
-        userId = usersByName.get(name.toLowerCase().trim()) || null;
-        if (userId) matchedBy = 'name';
-        if (!userId) {
-          userId = pendingByName.get(name.toLowerCase().trim()) || null;
-          if (userId) matchedBy = 'pending_name';
-        }
-      }
-
-      // If matched, save the link for future syncs
-      if (userId && !memberLinkMap.has(response.id)) {
-        try {
-          db.prepare(
-            `
-                    INSERT OR IGNORE INTO spond_member_links (id, association_id, spond_member_id, user_id, spond_member_name, spond_member_email)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                `,
-          ).run(uuidv4(), req.user!.associationId, response.id, userId, name, email);
-          memberLinkMap.set(response.id, userId);
-          newlyLinkedUserIds.add(userId);
-          logger.info(`Spond member linked: ${name} -> user ${userId} (via ${matchedBy})`);
-        } catch {
-          // Ignore duplicate insert errors
-        }
-      }
-
-      insertStmt.run(uuidv4(), rehearsal.id, userId, response.id, name, status);
-    }
-
-    // Remove pending Spond links for users that were just linked
-    if (newlyLinkedUserIds.size > 0) {
-      const removePending = db.prepare('DELETE FROM pending_spond_links WHERE user_id = ?');
-      for (const linkUserId of newlyLinkedUserIds) {
-        removePending.run(linkUserId);
-      }
-    }
+    schrijfSpondAanwezigheid(koppelaar, rehearsal.id, matchingEvent.responses);
+    ruimWachtendeKoppelingenOp(koppelaar);
 
     logger.info(`Spond sync for rehearsal ${rehearsalId}`, {
       associationId: req.user!.associationId,
-      newLinks: newlyLinkedUserIds.size,
+      newLinks: koppelaar.nieuwGekoppeld.size,
     });
 
     res.json({
-      message: `Aanwezigheid gesynchroniseerd.${newlyLinkedUserIds.size > 0 ? ` ${newlyLinkedUserIds.size} nieuwe lid-koppeling(en) gemaakt.` : ''}`,
+      message: `Aanwezigheid gesynchroniseerd.${koppelaar.nieuwGekoppeld.size > 0 ? ` ${koppelaar.nieuwGekoppeld.size} nieuwe lid-koppeling(en) gemaakt.` : ''}`,
       attendanceCount: matchingEvent.responses.length,
-      newLinks: newlyLinkedUserIds.size,
+      newLinks: koppelaar.nieuwGekoppeld.size,
     });
   }),
 );
@@ -1081,13 +868,14 @@ router.put(
         Pick<Rij<'rehearsal_attendance'>, 'id' | 'spond_member_id'> | undefined;
     }
 
-    // 3. By member name (fallback for Spond-synced records not yet linked)
+    // 3. Op naam, voor regels uit Spond zonder account. Een regel die al van
+    // een ander lid met dezelfde naam is, blijft van dat lid.
     if (!existingAttendance && userName) {
       existingAttendance = db
         .prepare(
           `
             SELECT id, spond_member_id FROM rehearsal_attendance
-            WHERE rehearsal_id = ? AND member_name = ? COLLATE NOCASE
+            WHERE rehearsal_id = ? AND user_id IS NULL AND member_name = ? COLLATE NOCASE
         `,
         )
         .get(rehearsalId, userName) as Pick<Rij<'rehearsal_attendance'>, 'id' | 'spond_member_id'> | undefined;
@@ -1215,7 +1003,8 @@ router.get(
         Pick<Rij<'rehearsal_attendance'>, 'status' | 'spond_member_id'> | undefined;
     }
 
-    // 3. By member name (fallback for Spond-synced records not yet linked)
+    // 3. Op naam, voor regels uit Spond zonder account. Een regel die al van
+    // een ander lid met dezelfde naam is, blijft van dat lid.
     if (!attendance) {
       const userRecord = db
         .prepare(
@@ -1230,7 +1019,7 @@ router.get(
           .prepare(
             `
                 SELECT status, spond_member_id FROM rehearsal_attendance
-                WHERE rehearsal_id = ? AND member_name = ? COLLATE NOCASE
+                WHERE rehearsal_id = ? AND user_id IS NULL AND member_name = ? COLLATE NOCASE
             `,
           )
           .get(rehearsalId, userName) as Pick<Rij<'rehearsal_attendance'>, 'status' | 'spond_member_id'> | undefined;

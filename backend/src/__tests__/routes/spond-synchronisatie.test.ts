@@ -399,6 +399,31 @@ describe('aanwezigheid synchroniseren met Spond', () => {
       expect(gekoppeld).toEqual(['enig-event']);
     });
 
+    it('geeft bij twee Spond-leden op één account maar één van hen dat account', async () => {
+      const repetitie = maakRepetitie();
+      zetKoppeling(vereniging.id);
+      const ouder = createTestUser(vereniging.id, { email: 'gezin@vereniging.nl', firstName: 'Els', lastName: 'Vos' });
+      haalEvenementen.mockResolvedValue([
+        evenement(repetitie.date, {
+          responses: [
+            antwoord({ id: 'spond-kind-1', firstName: 'Tom', email: 'gezin@vereniging.nl', status: 'unanswered' }),
+            antwoord({ id: 'spond-kind-2', firstName: 'Sam', email: 'gezin@vereniging.nl', status: 'declined' }),
+            antwoord({ id: 'spond-kind-2', firstName: 'Sam', email: 'gezin@vereniging.nl', status: 'declined' }),
+          ],
+        }),
+      ]);
+
+      for (const pad of ['/sync', `/sync/${repetitie.id}`]) {
+        const res = await als(beheerderToken, 'post', pad);
+        expect(res.status).toBe(200);
+        const regels = aanwezigheidVan(repetitie.id);
+        expect(regels).toHaveLength(2);
+        // Wie geantwoord heeft krijgt het account; het andere kind blijft staan.
+        expect(regels.filter((r) => r.user_id === ouder.id).map((r) => r.status)).toEqual(['declined']);
+        expect(regels.filter((r) => r.user_id === null).map((r) => r.status)).toEqual(['unknown']);
+      }
+    });
+
     it('koppelt een Spond-lid automatisch aan een gebruiker op e-mailadres', async () => {
       const repetitie = maakRepetitie();
       zetKoppeling(vereniging.id);
@@ -819,6 +844,18 @@ describe('aanwezigheid synchroniseren met Spond', () => {
       expect(rijen).toHaveLength(1);
       expect(rijen[0].user_id).toBe(lid.id);
       expect(rijen[0].status).toBe('accepted');
+    });
+
+    it('laat de regel van een naamgenoot met rust', async () => {
+      const repetitie = maakRepetitie();
+      const eerste = createTestUser(vereniging.id, { email: 'jan1@test.nl', firstName: 'Jan', lastName: 'Smit' });
+      const tweede = createTestUser(vereniging.id, { email: 'jan2@test.nl', firstName: 'Jan', lastName: 'Smit' });
+      const pad = `/attendance/${repetitie.id}`;
+      await als(generateTestToken(eerste), 'put', pad).send({ accepted: true }).expect(200);
+      await als(generateTestToken(tweede), 'put', pad).send({ accepted: false }).expect(200);
+
+      const perLid = Object.fromEntries(aanwezigheidVan(repetitie.id).map((r) => [r.user_id, r.status]));
+      expect(perLid).toEqual({ [eerste.id]: 'accepted', [tweede.id]: 'declined' });
     });
 
     it('vindt een uit Spond gehaalde rij terug op naam als er geen koppeling is', async () => {

@@ -486,7 +486,7 @@ router.post(
     const profilePhotoBuffer = req.file?.buffer;
 
     // Check if user already exists
-    const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email.toLowerCase());
+    const existing = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(email);
     if (existing) {
       throw new ApiError(409, 'Er bestaat al een gebruiker met dit emailadres.');
     }

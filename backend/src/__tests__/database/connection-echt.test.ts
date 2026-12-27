@@ -142,6 +142,31 @@ describe('de echte databasewrapper: opstarten', () => {
     expect(versies.length).toBeGreaterThan(0);
     expect(versies[0]).toEqual({ version: 1 });
   });
+
+  it('start gewoon als er nog dubbelen staan, en legt de unieke index aan zodra die weg zijn', async () => {
+    const lid = (id: string, email: string) =>
+      `INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES ('${id}', '${email}', 'x', 'Jan', 'Jansen')`;
+    const heeftIndex = (db: any) =>
+      db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'idx_users_email_kleine_letters'").get() !== undefined;
+
+    const eerste = await verseDatabase('dubbelen.db');
+    await eerste.db.init();
+    eerste.db.exec('DROP INDEX idx_users_email_kleine_letters');
+    eerste.db.exec(lid('u1', 'jan@voorbeeld.nl'));
+    eerste.db.exec(lid('u2', 'Jan@voorbeeld.nl'));
+    eerste.db.flush();
+
+    const tweede = await verseDatabase('dubbelen.db');
+    await tweede.db.init();
+    expect(tweede.db.prepare('SELECT COUNT(*) AS n FROM users').get()).toEqual({ n: 2 });
+    expect(heeftIndex(tweede.db)).toBe(false);
+    tweede.db.exec("DELETE FROM users WHERE id = 'u2'");
+    tweede.db.flush();
+
+    const derde = await verseDatabase('dubbelen.db');
+    await derde.db.init();
+    expect(heeftIndex(derde.db)).toBe(true);
+  });
 });
 
 describe('de echte databasewrapper: parameters normaliseren', () => {

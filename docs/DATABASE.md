@@ -289,6 +289,8 @@ Members and administrators of the system.
 
 - `association_id` -> `associations(id)` ON DELETE SET NULL
 
+**Unique:** `email` ignoring case (`idx_users_email_kleine_letters` on `LOWER(email)`). Two older accounts that differ only in case keep it from being created; it is added at the next start after one of them changes.
+
 **Indexes:** `idx_users_email`, `idx_users_association`, `idx_users_deleted_at`, `idx_users_association_status`, `idx_users_last_login`, `idx_users_microsoft_id`, `idx_users_role`, `idx_users_status`
 
 ---
@@ -663,6 +665,8 @@ Member attendance tracking.
 
 - `rehearsal_id` -> `rehearsals(id)` ON DELETE CASCADE
 - `user_id` -> `users(id)` ON DELETE SET NULL
+
+**Unique:** one row per member and one per Spond member for each rehearsal (`idx_rehearsal_attendance_lid`, `idx_rehearsal_attendance_spondlid`; rows without that id are not limited)
 
 **Indexes:** `idx_rehearsal_attendance_rehearsal`, `idx_rehearsal_attendance_compound`
 

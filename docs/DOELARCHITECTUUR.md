@@ -93,13 +93,13 @@ niet is.
 
 ### 1. Database
 
-| Nu                                                                                                                    | Doel                                                   | Status       |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------ |
-| sql.js houdt de hele database in het geheugen en schrijft hem na een wijziging in zijn geheel weg                     | `better-sqlite3`: het bestand op schijf is de database | **Voorstel** |
-| Bedragen staan in kolommen van het type `REAL` (zwevende komma)                                                       | Bedragen exact, als hele centen                        | **Voorstel** |
-| Regels als "één aanwezigheidsregel per lid per repetitie" bewaakt alleen de code                                      | Unieke indexen, met eerst een opschoning van dubbelen  | **Voorstel** |
-| SQLite-eigen SQL verspreid door de code (39 keer `INSERT OR IGNORE`, 23 keer `strftime`, 62 keer `PRAGMA table_info`) | Achter hulpfuncties in `backend/src/utils/database.ts` | **Voorstel** |
-| Eén schrijver, één proces                                                                                             | PostgreSQL                                             | **Bij nood** |
+| Nu                                                                                                                                                         | Doel                                                                 | Status       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------ |
+| sql.js houdt de hele database in het geheugen en schrijft hem na een wijziging in zijn geheel weg                                                          | `better-sqlite3`: het bestand op schijf is de database               | **Voorstel** |
+| Bedragen staan in kolommen van het type `REAL` (zwevende komma)                                                                                            | Bedragen exact, als hele centen                                      | **Voorstel** |
+| Eén aanwezigheidsregel per lid per repetitie, één plek per rit en één account per e-mailadres bewaakt de database; één stem per peiling nog alleen de code | Ook grenzen (vol is vol) en één stem per peiling in de database zelf | **Voorstel** |
+| SQLite-eigen SQL verspreid door de code (39 keer `INSERT OR IGNORE`, 23 keer `strftime`, 62 keer `PRAGMA table_info`)                                      | Achter hulpfuncties in `backend/src/utils/database.ts`               | **Voorstel** |
+| Eén schrijver, één proces                                                                                                                                  | PostgreSQL                                                           | **Bij nood** |
 
 De wrapper in `backend/src/database/connection.ts` bootst de API van
 `better-sqlite3` al na. De overstap raakt daardoor vooral dat ene bestand, de
@@ -231,7 +231,7 @@ Elke stap staat op zichzelf en mag de laatste zijn.
 | Stap | Wat                                                                                       | Waarom eerst                                                                 |
 | ---- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 1    | Staging in gebruik nemen en één keer een back-up terugzetten als proef                    | Alles hierna raakt de gegevens; dan wil je zeker weten dat terug kan         |
-| 2    | Unieke indexen, en bedragen als hele centen                                               | Beschermt gegevens nu al, en gaat bij elke latere stap mee                   |
+| 2    | Unieke indexen (_klaar_), en bedragen als hele centen                                     | Beschermt gegevens nu al, en gaat bij elke latere stap mee                   |
 | 3    | Eén bron voor het schema en één migratiesysteem                                           | Zonder dit weet je bij stap 5 niet wat je overzet                            |
 | 4    | Het SQLite-dialect achter hulpfuncties; één bestandslaag                                  | Maakt de volgende stap en het _bij nood_-werk klein                          |
 | 5    | `sql.js` vervangen door `better-sqlite3`                                                  | Neemt de grootste beperking weg voor een fractie van de prijs van PostgreSQL |

@@ -326,9 +326,8 @@ reeks ondeelbaar - zonder dat iemand dat zo bedoeld heeft.
   daarvan controleren iets anders dan wat ze schrijven (is Spond ingesteld, is
   Google gekoppeld). De zesde, een lid aanmaken met een Microsoft 365-account
   (`routes/onboarding.ts:489`), staat wel open, maar `users.email` is uniek en
-  Microsoft weigert zelf een tweede account met dezelfde naam. Wat overblijft:
-  de controle negeert hoofdletters, de unieke index niet - twee gelijktijdige
-  aanmeldingen van `Jan@…` en `jan@…` komen er allebei door.
+  Microsoft weigert zelf een tweede account met dezelfde naam. Sinds
+  27 december 2026 is ook de database hoofdletterongevoelig.
 
 Na de overstap wordt elke query een `await`, en dan is elk van onderstaande een
 race. Wat de database zelf bewaakt komt uit `PRAGMA index_list` op een
@@ -339,11 +338,11 @@ gemigreerde database, niet uit de bron:
 | Niet meer deelnemers dan `max_participants`  | `routes/tours.ts:552`   | alleen de code                                           | overboeking                                                                     |
 | Eén inschrijving per lid per tocht           | idem                    | uniek `(tour_id, user_id)`                               | goed                                                                            |
 | Niet meer passagiers dan `capacity`          | `routes/events.ts:1124` | alleen de code                                           | overboeking                                                                     |
-| Eén inschrijving per lid per rit             | idem                    | alleen de code¹                                          | dubbele inschrijving                                                            |
-| Eén aanwezigheidsregel per lid per repetitie | `routes/spond.ts`       | niets - alleen `id` is uniek                             | dubbele regels                                                                  |
+| Eén inschrijving per lid per rit             | idem                    | uniek `(transport_id, user_id)`¹                         | goed                                                                            |
+| Eén aanwezigheidsregel per lid per repetitie | `routes/spond.ts`       | uniek per lid en per Spond-lid                           | goed                                                                            |
 | Eén keer stemmen per peiling                 | `routes/polls.ts`       | alleen de code; uniek is `(poll_id, option_id, user_id)` | twee stemmen op verschillende opties                                            |
 | Doorlopende factuur- en boekingsnummers      | `routes/accounting/`    | uniek per vereniging                                     | een fout in plaats van een dubbel nummer: veilig, maar de tweede krijgt een 500 |
-| Eén account per e-mailadres                  | `users`                 | uniek, maar hoofdlettergevoelig                          | `Jan@` en `jan@` naast elkaar                                                   |
+| Eén account per e-mailadres                  | `users`                 | uniek op `LOWER(email)`                                  | goed                                                                            |
 
 ¹ Tot september 2026 bewaakte ook de code dit niet: twee keer op "rijd mee"
 drukken zette een lid twee keer op de rit, en beide plekken telden mee voor de
@@ -366,6 +365,12 @@ Wat per soort helpt:
   vereniging met het laatste nummer, opgehoogd met `UPDATE … RETURNING` in
   dezelfde transactie als de factuur.
 - **E-mail**: een unieke index op `LOWER(email)`.
+
+**Gedaan op 27 december 2026:** de unieke indexen op ritten, aanwezigheid en
+e-mail, met een migratie die bestaande dubbelen opruimt
+(`20261227090000_unieke_indexen_tegen_dubbelen.ts`). Eén keer stemmen per
+peiling past niet in een index, want bij een meerkeuzepeiling mogen het er meer
+zijn. Die regel hoort bij de grenzen hieronder.
 
 De unieke indexen horen in fase 0: ze zijn nu goedkoop, beschermen ook tegen
 een toekomstige route met een `await` op de verkeerde plek, en dubbelen
@@ -397,9 +402,7 @@ niets; na fase 3 scheelt het tientallen. Nu doen is goedkoper dan straks,
 omdat je de lus dan nog los kunt testen zonder dat de halve aanroepketen
 `async` is geworden.
 
-En de unieke indexen uit §4.H: één inschrijving per rit, één aanwezigheidsregel
-per lid per repetitie, e-mail zonder onderscheid in hoofdletters. Dubbelen
-opruimen is nu een losse klus; tijdens de overstap is het er een van vele.
+De unieke indexen uit §4.H zijn klaar.
 
 **Fase 1 — één schemabron** _(1-2 weken)_
 Vier bronnen terugbrengen tot één, twee migratiesystemen tot één.
