@@ -44,16 +44,16 @@ datum voorbij is.
 
 ### Fase 0: basis op orde (tot half januari)
 
-| Wat                                                                                                | Wie      | Stand 26 december                                                                    |
-| -------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| De ontbrekende instellingen voor staging zetten ([DEPLOYMENT.md](DEPLOYMENT.md))                   | eigenaar | open                                                                                 |
-| Release 1.19.0 aanmaken, en daarna 1.20.0 met alles wat sindsdien is samengevoegd                  | eigenaar | open                                                                                 |
-| Eén keer een back-up terugzetten op staging en opschrijven hoe lang dat duurt                      | samen    | lokaal gelukt ([proef](BACKUP_RESTORE.md#proef-van-26-december-2026)), staging volgt |
-| Pakketten met een bekende melding bijwerken of vervangen                                           | bouw     | klaar                                                                                |
-| Een waarschuwing per mail bij een mislukte back-up of een stapel mislukte taken                    | bouw     | klaar                                                                                |
-| Een plek in de app voor de privacyverklaring                                                       | bouw     | klaar                                                                                |
-| Alle bestanden in de back-up via de webinterface; nu ontbreken foto's, logo's, opnames en bijlagen | bouw     | open                                                                                 |
-| Vijf verenigingen benaderen voor een pilot, zodat er drie overblijven                              | eigenaar | open                                                                                 |
+| Wat                                                                                       | Wie      | Stand 26 december                                                                    |
+| ----------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| De ontbrekende instellingen voor staging zetten ([DEPLOYMENT.md](DEPLOYMENT.md))          | eigenaar | open                                                                                 |
+| Release 1.19.0 aanmaken, en daarna 1.20.0 met alles wat sindsdien is samengevoegd         | eigenaar | open                                                                                 |
+| Eén keer een back-up terugzetten op staging en opschrijven hoe lang dat duurt             | samen    | lokaal gelukt ([proef](BACKUP_RESTORE.md#proef-van-26-december-2026)), staging volgt |
+| Pakketten met een bekende melding bijwerken of vervangen                                  | bouw     | klaar                                                                                |
+| Een waarschuwing per mail bij een mislukte back-up of een stapel mislukte taken           | bouw     | klaar                                                                                |
+| Een plek in de app voor de privacyverklaring                                              | bouw     | klaar                                                                                |
+| Alle bestanden in de back-up via de webinterface, ook foto's, logo's, opnames en bijlagen | bouw     | klaar                                                                                |
+| Vijf verenigingen benaderen voor een pilot, zodat er drie overblijven                     | eigenaar | open                                                                                 |
 
 **Door naar de volgende fase:** een wijziging op `main` staat vanzelf op
 staging, en een back-up is daar aantoonbaar teruggezet.

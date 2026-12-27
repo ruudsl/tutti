@@ -181,6 +181,23 @@ describe('BackupSettings, versleutelde download', () => {
   });
 });
 
+describe('BackupSettings, overige bestanden', () => {
+  it("toont hoeveel foto's, logo's, opnames en bijlagen er meegaan", async () => {
+    infoOphalen.mockResolvedValue({ ...INFO, otherFiles: { count: 7, size: 5_000_000, sizeFormatted: '5 MB' } });
+    render(<BackupSettings />);
+
+    expect(await screen.findByText('7 (5 MB)')).toBeInTheDocument();
+    expect(screen.getByText('backup.otherFiles')).toBeInTheDocument();
+  });
+
+  it('laat het vak weg bij een oudere server die het niet meldt', async () => {
+    render(<BackupSettings />);
+    await screen.findByText('43 MB');
+
+    expect(screen.queryByText('backup.otherFiles')).not.toBeInTheDocument();
+  });
+});
+
 describe('BackupSettings, downloaden', () => {
   it('downloadt en meldt dat het gelukt is', async () => {
     const bediener = userEvent.setup();

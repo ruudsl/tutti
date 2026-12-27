@@ -97,6 +97,8 @@ export const FOUTMELDINGEN: Record<string, string> = {
   DATUM_IS_VERPLICHT: 'Datum is verplicht',
   DATUM_BEGIN_EN_EINDTIJD_ZIJN_VERPLICHT: 'Datum, begin- en eindtijd zijn verplicht',
   DE_ANNOTATIE_KAN_NIET_WORDEN_OPGESLAGEN: 'De annotatie kan niet worden opgeslagen',
+  DE_BACKUP_IS_BESCHADIGD_OF_ONVOLLEDIG_DE_DATABASE:
+    'De backup is beschadigd of onvolledig. De database is niet gewijzigd',
   DE_BESTELLING_IS_AL_HET_MAXIMALE_AANTAL_KEREN: 'De bestelling is al het maximale aantal keren verlengd',
   DE_BESTELLING_IS_AL_VERLOPEN: 'De bestelling is al verlopen',
   DE_BESTELLING_IS_VERLOPEN: 'De bestelling is verlopen',
@@ -253,6 +255,8 @@ export const FOUTMELDINGEN: Record<string, string> = {
   ER_ONTBREEKT_EEN_TOEGANGSTOKEN_VAN_GOOGLE: 'Er ontbreekt een toegangstoken van Google',
   ER_ONTBREEKT_EEN_TOEGANGSTOKEN_VAN_MICROSOFT: 'Er ontbreekt een toegangstoken van Microsoft',
   ER_STAAT_AL_EEN_UITNODIGING_OPEN_VOOR_DIT_E: 'Er staat al een uitnodiging open voor dit e-mailadres',
+  ER_IS_TE_WEINIG_SCHIJFRUIMTE_OM_DE_BACKUP_TERUG:
+    'Er is te weinig schijfruimte om de backup terug te zetten. De database is niet gewijzigd',
   ER_ZIJN_AL_REKENINGEN_AANWEZIG: 'Er zijn al rekeningen aanwezig',
   ER_ZIJN_GEEN_VELDEN_OM_BIJ_TE_WERKEN: 'Er zijn geen velden om bij te werken',
   EVENEMENT_NIET_GEVONDEN: 'Evenement niet gevonden',

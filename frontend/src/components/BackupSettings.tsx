@@ -132,6 +132,16 @@ export default function BackupSettings() {
                   {info.mp3Files.count} ({info.mp3Files.sizeFormatted})
                 </div>
               </div>
+              {info.otherFiles && (
+                <div>
+                  <div className="text-light" style={{ fontSize: '0.875rem' }}>
+                    {t('backup.otherFiles')}
+                  </div>
+                  <div style={{ fontWeight: 'bold' }}>
+                    {info.otherFiles.count} ({info.otherFiles.sizeFormatted})
+                  </div>
+                </div>
+              )}
               <div>
                 <div className="text-light" style={{ fontSize: '0.875rem' }}>
                   {t('backup.total')}

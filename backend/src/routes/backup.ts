@@ -3,9 +3,8 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { pipeline } from 'stream/promises';
-import { ZipArchive } from 'archiver';
+import { ZipArchive, type ZipEntryData } from 'archiver';
 import multer from 'multer';
-import AdmZip from 'adm-zip';
 import { authenticateToken, requireRole, requireSuperAdmin, AuthRequest } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 import { ipWhitelistMiddleware } from '../middleware/ipWhitelist';
@@ -23,9 +22,17 @@ import {
   heeftEigenSleutel,
   isVersleuteldBestand,
   maakBestandsversleuteling,
-  ontsleutelBuffer,
+  ontsleutelBestand,
 } from '../utils/encryption';
 import { mp3Map, uploadMap } from '../utils/opslagmappen';
+import { ruimeAanlevertijd } from '../middleware/aanlevertijd';
+import { metReservekopie } from '../services/reservekopieLezen';
+import {
+  doelVanOverigBestand,
+  isAlSamengeperst,
+  isOverigBestand,
+  overigeBestanden,
+} from '../services/reservekopieBestanden';
 
 const router = Router();
 
@@ -147,9 +154,7 @@ router.get(
     logger.info(`Backup requested by user ${req.user!.id}`, { versleuteld });
 
     // Create archive
-    const archive = new ZipArchive({
-      zlib: { level: 9 }, // Maximum compression
-    });
+    const archive = new ZipArchive({ zlib: { level: 6 } });
 
     // Bewust niet via bijlageKopregel: filename is hierboven opgebouwd uit een
     // vast voorvoegsel en een tijdstempel, dus er zit geen gebruikersinvoer in
@@ -159,7 +164,7 @@ router.get(
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     };
 
-    let manifest: Manifest;
+    let inhoud: ReturnType<typeof vulArchief>;
     if (versleuteld) {
       // De reservekopie is de hele installatie: de database met de gegevens
       // van elke vereniging en alle uploads. De automatische kopieën worden
@@ -177,7 +182,7 @@ router.get(
       try {
         const { versleutelaar, kop } = maakBestandsversleuteling();
         const weggeschreven = pipeline(archive, versleutelaar, fs.createWriteStream(tijdelijk, { mode: 0o600 }));
-        manifest = vulArchief(archive);
+        inhoud = vulArchief(archive);
         await archive.finalize();
         await weggeschreven;
 
@@ -202,11 +207,13 @@ router.get(
 
       // Pipe to response
       archive.pipe(res);
-      manifest = vulArchief(archive);
+      inhoud = vulArchief(archive);
 
       // Finalize archive
       await archive.finalize();
     }
+
+    const { manifest, otherFiles } = inhoud;
 
     // Audit log the backup download
     logAuditEvent(
@@ -218,6 +225,7 @@ router.get(
       {
         pdfFiles: manifest.pdfs.length,
         mp3Files: manifest.mp3s.length,
+        otherFiles,
         versleuteld,
       },
       req.ip,
@@ -336,9 +344,12 @@ function archiefnamen(extensie: '.pdf' | '.mp3'): (naam: string) => string {
 
 /**
  * Stop de database, de uploads en het manifest in het archief. Geeft het
- * manifest terug voor het auditlog.
+ * manifest en het aantal overige bestanden terug voor het auditlog.
  */
-function vulArchief(archive: ZipArchive): Manifest {
+function vulArchief(archive: ZipArchive): { manifest: Manifest; otherFiles: number } {
+  // De typen kennen `store` alleen bij ZipEntryData en niet bij `file()`.
+  const voegToe = (pad: string, gegevens: ZipEntryData) => archive.file(pad, gegevens);
+
   // Flush pending in-memory changes so the on-disk database file is up-to-date
   db.flush();
 
@@ -399,16 +410,21 @@ function vulArchief(archive: ZipArchive): Manifest {
     for (const file of mp3Files) {
       const originalName = mp3NameMap.get(file);
       const archiveName = naam(originalName ? `${originalName}.mp3` : file);
-      archive.file(path.join(MP3_UPLOAD_DIR, file), { name: `uploads/mp3/${archiveName}` });
+      voegToe(path.join(MP3_UPLOAD_DIR, file), { name: `uploads/mp3/${archiveName}`, store: true });
       manifest.mp3s.push({ storedName: file, archiveName });
     }
     logger.info(`Added ${mp3Files.length} MP3 files to backup`);
   }
 
+  // Foto's, logo's, opnames, MusicXML en bijlagen, onder hun eigen naam
+  const overig = overigeBestanden();
+  for (const { pad, naam } of overig) voegToe(pad, { name: naam, store: isAlSamengeperst(naam) });
+  logger.info(`Added ${overig.length} other files to backup`);
+
   // Add manifest file for restore mapping
   archive.append(JSON.stringify(manifest, null, 2), { name: 'manifest.json' });
 
-  return manifest;
+  return { manifest, otherFiles: overig.length };
 }
 
 /**
@@ -461,6 +477,10 @@ router.get(
       }
     }
 
+    const overig = overigeBestanden();
+    const overigeOmvang = overig.reduce((som, bestand) => som + bestand.omvang, 0);
+    const totaal = dbSize + pdfSize + mp3Size + overigeOmvang;
+
     res.json({
       database: {
         size: dbSize,
@@ -476,9 +496,15 @@ router.get(
         size: mp3Size,
         sizeFormatted: formatBytes(mp3Size),
       },
+      // Profielfoto's, logo's, opnames, MusicXML en bijlagen.
+      otherFiles: {
+        count: overig.length,
+        size: overigeOmvang,
+        sizeFormatted: formatBytes(overigeOmvang),
+      },
       total: {
-        size: dbSize + pdfSize + mp3Size,
-        sizeFormatted: formatBytes(dbSize + pdfSize + mp3Size),
+        size: totaal,
+        sizeFormatted: formatBytes(totaal),
       },
       // Of de download versleuteld is; het scherm legt uit wat dat betekent.
       encrypted: heeftEigenSleutel(),
@@ -486,29 +512,47 @@ router.get(
   }),
 );
 
-// Configure multer for backup ZIP upload
-const backupUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 500 * 1024 * 1024, // 500MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    // Een versleutelde reservekopie heet .zip.enc en komt van de browser als
-    // application/octet-stream; of hij echt versleuteld is, blijkt verderop
-    // uit de kop van het bestand, niet uit de naam.
-    const naam = file.originalname.toLowerCase();
-    if (file.mimetype === 'application/zip' || naam.endsWith('.zip') || naam.endsWith('.zip.enc')) {
-      cb(null, true);
-    } else {
-      // FileValidationError en niet Error: de centrale foutafhandeling kent
-      // alleen de eerste en maakt daar 400 van. Een gewone Error viel door
-      // naar de laatste regel daar, dus wie het verkeerde bestand aanklikte
-      // kreeg 500 "Interne serverfout" terwijl er niets aan de server
-      // mankeerde.
-      cb(new FileValidationError('Alleen ZIP bestanden zijn toegestaan (.zip, of versleuteld .zip.enc).'));
-    }
-  },
-});
+/**
+ * Tot hoe groot een reservekopie via het scherm terug kan. Hij komt op schijf
+ * te staan en niet in het geheugen, dus dit is een bovengrens tegen vergissingen
+ * en geen maat voor de server. nginx.conf kent dezelfde grens.
+ */
+const HERSTELLIMIET = 10 * 1024 * 1024 * 1024;
+
+/** De vaste naam van de upload in zijn tijdelijke map; die van de aanleveraar telt niet mee. */
+const AANGELEVERD = 'aangeleverd';
+
+/** Zet de aangeleverde reservekopie als `AANGELEVERD` in `map`. */
+function ontvangReservekopie(req: AuthRequest, res: Response, map: string): Promise<Express.Multer.File> {
+  const ontvang = multer({
+    storage: multer.diskStorage({ destination: map, filename: (_req, _file, cb) => cb(null, AANGELEVERD) }),
+    limits: { fileSize: HERSTELLIMIET },
+    fileFilter: (_req, file, cb) => {
+      // Een versleutelde reservekopie heet .zip.enc en komt van de browser als
+      // application/octet-stream; of hij echt versleuteld is, blijkt verderop
+      // uit de kop van het bestand, niet uit de naam.
+      const naam = file.originalname.toLowerCase();
+      if (file.mimetype === 'application/zip' || naam.endsWith('.zip') || naam.endsWith('.zip.enc')) {
+        cb(null, true);
+      } else {
+        // FileValidationError en niet Error: de centrale foutafhandeling kent
+        // alleen de eerste en maakt daar 400 van. Een gewone Error viel door
+        // naar de laatste regel daar, dus wie het verkeerde bestand aanklikte
+        // kreeg 500 "Interne serverfout" terwijl er niets aan de server
+        // mankeerde.
+        cb(new FileValidationError('Alleen ZIP bestanden zijn toegestaan (.zip, of versleuteld .zip.enc).'));
+      }
+    },
+  }).single('backup');
+
+  return new Promise((klaar, mislukt) => {
+    ontvang(req, res, (fout: unknown) => {
+      if (fout) mislukt(fout);
+      else if (!req.file) mislukt(new ApiError(400, 'Geen backup bestand ontvangen.'));
+      else klaar(req.file);
+    });
+  });
+}
 
 /**
  * @swagger
@@ -539,198 +583,200 @@ router.post(
   authenticateToken,
   requireSuperAdmin,
   ipWhitelistMiddleware,
-  backupUpload.single('backup'),
+  ruimeAanlevertijd,
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    if (!req.file) {
-      throw new ApiError(400, 'Geen backup bestand ontvangen.');
-    }
-
     logger.info(`Backup restore requested by user ${req.user!.id}`);
 
+    const map = fs.mkdtempSync(path.join(os.tmpdir(), 'tutti-herstel-'));
     try {
-      const zip = new AdmZip(leesReservekopie(req.file.buffer));
-      const entries = zip.getEntries();
+      const bestand = await ontvangReservekopie(req, res, map);
+      const { teruggezet, momentopname } = await zetTerug(await leesbareReservekopie(map));
 
-      // Magic-byte check: if the backup contains a database, it must be a
-      // real SQLite file ("SQLite format 3\0") before we overwrite anything
-      const dbEntryCheck = zip.getEntry('database/harmonie.db');
-      if (dbEntryCheck && !isSqlite(dbEntryCheck.getData().subarray(0, 16))) {
-        throw new FileValidationError('Backup bevat geen geldig SQLite databasebestand.');
-      }
-
-      let restoredDb = false;
-      let restoredPdfs = 0;
-      let restoredMp3s = 0;
-      let preRestoreSnapshot: string | null = null;
-
-      // Flush pending in-memory changes so the pre-restore snapshot is up-to-date
-      db.flush();
-
-      // Create a pre-restore snapshot of the current database so the restore can be undone
-      //
-      // Net als de automatische back-up: versleuteld als er een eigen sleutel
-      // is, alleen leesbaar voor het serverproces, en opgeruimd door de
-      // back-uptaak (BACKUP_PRE_RESTORE_RETENTION_DAYS).
-      if (fs.existsSync(DB_PATH)) {
-        const preRestoreDir = getPreRestoreDir();
-        if (!fs.existsSync(preRestoreDir)) {
-          fs.mkdirSync(preRestoreDir, { recursive: true });
-        }
-        const snapshotTimestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-        preRestoreSnapshot = schrijfDatabasekopie(
-          path.join(preRestoreDir, `pre-restore-${snapshotTimestamp}.sqlite`),
-          fs.readFileSync(DB_PATH),
-        );
-        logger.info(`Created pre-restore snapshot: ${preRestoreSnapshot}`);
-      }
-
-      // Ensure directories exist
-      if (!fs.existsSync(UPLOAD_DIR)) {
-        fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-      }
-      if (!fs.existsSync(MP3_UPLOAD_DIR)) {
-        fs.mkdirSync(MP3_UPLOAD_DIR, { recursive: true });
-      }
-
-      // Try to read manifest for file mapping (new backup format)
-      //
-      // De velden staan hier bewust als `unknown`. Het manifest komt uit het
-      // aangeleverde zipbestand en niets garandeert dat het de vorm heeft die
-      // deze versie verwacht; leesManifestRegels hierboven maakt er weer een
-      // bruikbare lijst van.
-      type ManifestType = {
-        version?: unknown;
-        pdfs?: unknown;
-        mp3s?: unknown;
-      };
-      let manifest: ManifestType | null = null;
-      const manifestEntry = zip.getEntry('manifest.json');
-      if (manifestEntry) {
-        try {
-          manifest = JSON.parse(manifestEntry.getData().toString('utf8'));
-          logger.info('Found manifest.json in backup');
-        } catch (e) {
-          logger.warn('Failed to parse manifest.json, using legacy restore');
-        }
-      }
-
-      // Create reverse lookup maps from manifest
-      const pdfArchiveToStored = new Map<string, string>();
-      const mp3ArchiveToStored = new Map<string, string>();
-      if (manifest) {
-        for (const m of leesManifestRegels(manifest.pdfs)) {
-          pdfArchiveToStored.set(m.archiveName, m.storedName);
-        }
-        for (const m of leesManifestRegels(manifest.mp3s)) {
-          mp3ArchiveToStored.set(m.archiveName, m.storedName);
-        }
-      }
-
-      for (const entry of entries) {
-        if (entry.isDirectory) continue;
-
-        const entryName = entry.entryName;
-
-        // Prevent path traversal
-        const normalized = path.normalize(entryName);
-        if (normalized.startsWith('..') || path.isAbsolute(normalized)) {
-          logger.warn(`Skipping suspicious path in backup: ${entryName}`);
-          continue;
-        }
-
-        if (entryName === 'database/harmonie.db') {
-          // Restore database
-          const dbDir = path.dirname(DB_PATH);
-          if (!fs.existsSync(dbDir)) {
-            fs.mkdirSync(dbDir, { recursive: true });
-          }
-          schrijfPriveBestand(DB_PATH, entry.getData());
-          restoredDb = true;
-          logger.info('Restored database from backup');
-        } else if (entryName === 'manifest.json') {
-          // Skip manifest file, already processed
-          continue;
-        } else if (entryName.startsWith('uploads/mp3/') && entryName.endsWith('.mp3')) {
-          // Restore MP3 file
-          // De naam zoals het manifest hem kent, met alles na de map: in een
-          // oudere reservekopie kan er nog een schuine streep in staan. Zonder
-          // manifest telt alleen de bestandsnaam.
-          const storedName = mp3ArchiveToStored.get(entryName.slice('uploads/mp3/'.length)) || path.basename(entryName);
-          if (!isVeiligeBestandsnaam(storedName)) {
-            logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${storedName}`);
-            continue;
-          }
-          const doel = path.resolve(MP3_UPLOAD_DIR, storedName);
-          if (!doel.startsWith(path.resolve(MP3_UPLOAD_DIR) + path.sep)) {
-            logger.warn(`Overgeslagen: pad valt buiten de doelmap: ${storedName}`);
-            continue;
-          }
-          fs.writeFileSync(doel, entry.getData());
-          restoredMp3s++;
-        } else if (entryName.startsWith('uploads/') && entryName.endsWith('.pdf')) {
-          // Restore PDF file
-          // De naam zoals het manifest hem kent, met alles na de map: in een
-          // oudere reservekopie kan er nog een schuine streep in staan. Zonder
-          // manifest telt alleen de bestandsnaam.
-          const storedName = pdfArchiveToStored.get(entryName.slice('uploads/'.length)) || path.basename(entryName);
-          if (!isVeiligeBestandsnaam(storedName)) {
-            logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${storedName}`);
-            continue;
-          }
-          const doel = path.resolve(UPLOAD_DIR, storedName);
-          if (!doel.startsWith(path.resolve(UPLOAD_DIR) + path.sep)) {
-            logger.warn(`Overgeslagen: pad valt buiten de doelmap: ${storedName}`);
-            continue;
-          }
-          fs.writeFileSync(doel, entry.getData());
-          restoredPdfs++;
-        }
-      }
-
-      // Reload the in-memory database from the restored file, otherwise the running
-      // sql.js instance keeps its old copy and the next save() would overwrite
-      // the restored database again.
-      if (restoredDb) {
-        await db.reload();
-        logger.info('In-memory database reloaded from restored file');
-      }
-
-      logger.info(`Backup restore completed: db=${restoredDb}, pdfs=${restoredPdfs}, mp3s=${restoredMp3s}`);
+      logger.info('Backup restore completed', teruggezet);
 
       // Audit log the restore (written to the restored database)
       logAuditEvent(
         req.user!.id,
         'restore',
         'backup',
-        req.file.originalname || 'backup.zip',
+        bestand.originalname || 'backup.zip',
         'Backup restore',
-        {
-          database: restoredDb,
-          pdfFiles: restoredPdfs,
-          mp3Files: restoredMp3s,
-          preRestoreSnapshot,
-        },
+        { ...teruggezet, preRestoreSnapshot: momentopname },
         req.ip,
         req.get('user-agent'),
       );
 
-      res.json({
-        success: true,
-        restored: {
-          database: restoredDb,
-          pdfFiles: restoredPdfs,
-          mp3Files: restoredMp3s,
-        },
-      });
-    } catch (error: any) {
-      logger.error('Backup restore failed', { error: error.message });
-      if (error instanceof FileValidationError) {
-        throw error; // mapped to 400 by the central error handler
+      res.json({ success: true, restored: teruggezet });
+    } catch (fout) {
+      // Wat al een nette melding heeft, gaat door naar de centrale afhandeling.
+      if (fout instanceof FileValidationError || fout instanceof ApiError || fout instanceof multer.MulterError) {
+        throw fout;
+      }
+      logger.error('Backup restore failed', { error: fout instanceof Error ? fout.message : String(fout) });
+      if ((fout as NodeJS.ErrnoException)?.code === 'ENOSPC') {
+        throw new ApiError(
+          507,
+          'Er is te weinig schijfruimte om de backup terug te zetten. De database is niet gewijzigd.',
+        );
       }
       throw new ApiError(500, 'Fout bij herstellen van backup.');
+    } finally {
+      fs.rmSync(map, { recursive: true, force: true });
     }
   }),
 );
+
+interface Teruggezet {
+  database: boolean;
+  pdfFiles: number;
+  mp3Files: number;
+  otherFiles: number;
+}
+
+/**
+ * Zet alles uit de zip op zijn plek. De database komt als laatste: gaat er
+ * onderweg iets mis, dan draait de installatie door op de gegevens die ze had.
+ */
+async function zetTerug(zip: string): Promise<{ teruggezet: Teruggezet; momentopname: string | null }> {
+  return metReservekopie(zip, async (bestanden) => {
+    const teruggezet: Teruggezet = { database: false, pdfFiles: 0, mp3Files: 0, otherFiles: 0 };
+
+    // Magic-byte check: if the backup contains a database, it must be a
+    // real SQLite file ("SQLite format 3\0") before we overwrite anything
+    const database = await bestanden.find((b) => b.naam === 'database/harmonie.db')?.lees();
+    if (database && !isSqlite(database.subarray(0, 16))) {
+      throw new FileValidationError('Backup bevat geen geldig SQLite databasebestand.');
+    }
+
+    // Ensure directories exist
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    fs.mkdirSync(MP3_UPLOAD_DIR, { recursive: true });
+
+    const manifest = leesManifest(await bestanden.find((b) => b.naam === 'manifest.json')?.lees());
+    const pdfNaam = opgeslagenNamen(manifest.pdfs);
+    const mp3Naam = opgeslagenNamen(manifest.mp3s);
+
+    for (const bestand of bestanden) {
+      const { naam } = bestand;
+
+      // Prevent path traversal
+      const normalized = path.normalize(naam);
+      if (normalized.startsWith('..') || path.isAbsolute(normalized)) {
+        logger.warn(`Skipping suspicious path in backup: ${naam}`);
+        continue;
+      }
+
+      if (naam.startsWith('uploads/mp3/') && naam.endsWith('.mp3')) {
+        const doel = doelInMap(MP3_UPLOAD_DIR, mp3Naam(naam.slice('uploads/mp3/'.length)) || path.basename(naam));
+        if (!doel) continue;
+        await bestand.schrijfNaar(doel);
+        teruggezet.mp3Files++;
+      } else if (naam.startsWith('uploads/') && naam.endsWith('.pdf')) {
+        const doel = doelInMap(UPLOAD_DIR, pdfNaam(naam.slice('uploads/'.length)) || path.basename(naam));
+        if (!doel) continue;
+        await bestand.schrijfNaar(doel);
+        teruggezet.pdfFiles++;
+      } else if (isOverigBestand(naam)) {
+        const doel = doelVanOverigBestand(naam);
+        if (!doel) {
+          logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${naam}`);
+          continue;
+        }
+        await bestand.schrijfNaar(doel);
+        teruggezet.otherFiles++;
+      }
+    }
+
+    // Flush pending in-memory changes so the pre-restore snapshot is up-to-date
+    db.flush();
+    const momentopname = maakMomentopname();
+
+    if (database) {
+      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+      // Ernaast en dan hernoemen: een volle schijf laat zo geen half
+      // databasebestand achter.
+      const ernaast = `${DB_PATH}.herstel`;
+      try {
+        schrijfPriveBestand(ernaast, database);
+        fs.renameSync(ernaast, DB_PATH);
+      } finally {
+        fs.rmSync(ernaast, { force: true });
+      }
+      // Reload the in-memory database from the restored file, otherwise the running
+      // sql.js instance keeps its old copy and the next save() would overwrite
+      // the restored database again.
+      await db.reload();
+      teruggezet.database = true;
+      logger.info('In-memory database reloaded from restored file');
+    }
+
+    return { teruggezet, momentopname };
+  });
+}
+
+/**
+ * Create a pre-restore snapshot of the current database so the restore can be undone
+ *
+ * Net als de automatische back-up: versleuteld als er een eigen sleutel
+ * is, alleen leesbaar voor het serverproces, en opgeruimd door de
+ * back-uptaak (BACKUP_PRE_RESTORE_RETENTION_DAYS).
+ */
+function maakMomentopname(): string | null {
+  if (!fs.existsSync(DB_PATH)) return null;
+  const map = getPreRestoreDir();
+  fs.mkdirSync(map, { recursive: true });
+  const tijdstip = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const naam = `pre-restore-${tijdstip}`;
+  const pad = schrijfDatabasekopie(path.join(map, `${naam}.sqlite`), fs.readFileSync(DB_PATH));
+  logger.info(`Created pre-restore snapshot: ${naam}`);
+  return pad;
+}
+
+/**
+ * Het manifest, of een leeg object als het er niet is of niet te lezen valt.
+ *
+ * De velden zijn bewust `unknown`. Het manifest komt uit het aangeleverde
+ * zipbestand en niets garandeert dat het de vorm heeft die deze versie
+ * verwacht; leesManifestRegels maakt er weer een bruikbare lijst van.
+ */
+function leesManifest(inhoud: Buffer | undefined): { pdfs?: unknown; mp3s?: unknown } {
+  if (!inhoud) return {};
+  try {
+    return JSON.parse(inhoud.toString('utf8')) ?? {};
+  } catch {
+    logger.warn('Failed to parse manifest.json, using legacy restore');
+    return {};
+  }
+}
+
+/**
+ * Zoekt bij een naam in de zip de naam op schijf.
+ *
+ * Een oudere reservekopie kan twee keer dezelfde naam bevatten. Het manifest
+ * en de zip hebben dezelfde volgorde, dus de eerste hoort bij de eerste en de
+ * tweede bij de tweede. Zonder regel in het manifest: undefined.
+ */
+function opgeslagenNamen(regels: unknown): (archiefnaam: string) => string | undefined {
+  const namen = new Map<string, string[]>();
+  for (const { archiveName, storedName } of leesManifestRegels(regels)) {
+    namen.set(archiveName, [...(namen.get(archiveName) ?? []), storedName]);
+  }
+  return (archiefnaam) => namen.get(archiefnaam)?.shift();
+}
+
+/** Het pad voor een partij of mp3, of null als de naam niet veilig is. */
+function doelInMap(map: string, naam: string): string | null {
+  if (!isVeiligeBestandsnaam(naam)) {
+    logger.warn(`Overgeslagen: onveilige bestandsnaam in reservekopie: ${naam}`);
+    return null;
+  }
+  const doel = path.resolve(map, naam);
+  if (!doel.startsWith(path.resolve(map) + path.sep)) {
+    logger.warn(`Overgeslagen: pad valt buiten de doelmap: ${naam}`);
+    return null;
+  }
+  return doel;
+}
 
 /**
  * De zip uit een aangeleverde reservekopie: een versleutelde download
@@ -740,12 +786,22 @@ router.post(
  * Ontsleutelen lukt alleen met dezelfde ENCRYPTION_SECRET (en ENCRYPTION_SALT)
  * als de installatie die de kopie maakte. GCM controleert de tag, dus een
  * andere sleutel of een beschadigd bestand geeft een fout en nooit onzin.
+ *
+ * De leesbare zip staat tijdens het terugzetten even op schijf, alleen leesbaar
+ * voor het serverproces. Alles wat erin zit komt daar toch te staan.
  */
-function leesReservekopie(inhoud: Buffer): Buffer {
-  if (!isVersleuteldBestand(inhoud)) return inhoud;
+async function leesbareReservekopie(map: string): Promise<string> {
+  const pad = path.join(map, AANGELEVERD);
+  const kop = Buffer.alloc(64);
+  const lezer = await fs.promises.open(pad, 'r');
+  const { bytesRead } = await lezer.read(kop, 0, kop.length, 0).finally(() => lezer.close());
+  if (!isVersleuteldBestand(kop.subarray(0, bytesRead))) return pad;
+
+  const leesbaar = path.join(map, 'leesbaar.zip');
   try {
-    return ontsleutelBuffer(inhoud);
+    await ontsleutelBestand(pad, leesbaar);
   } catch (fout) {
+    if (typeof (fout as NodeJS.ErrnoException)?.syscall === 'string') throw fout;
     logger.warn('Versleutelde reservekopie niet te ontsleutelen', {
       error: fout instanceof Error ? fout.message : String(fout),
     });
@@ -753,6 +809,9 @@ function leesReservekopie(inhoud: Buffer): Buffer {
       'Deze versleutelde backup is niet te ontsleutelen. Hij is gemaakt op een installatie met een andere ENCRYPTION_SECRET, of het bestand is beschadigd.',
     );
   }
+  // Niet nog een keer dezelfde ruimte bezet houden.
+  await fs.promises.rm(pad, { force: true });
+  return leesbaar;
 }
 
 function formatBytes(bytes: number): string {

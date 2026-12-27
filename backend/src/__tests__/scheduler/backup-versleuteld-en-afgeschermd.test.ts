@@ -95,12 +95,12 @@ describe('Automatische back-up: versleuteling, rechten en opruimen', () => {
       expect(inhoud.toString('latin1')).not.toContain('SQLite format 3');
     });
 
-    it('is met dezelfde sleutel weer terug te lezen, ook via het hulpprogramma', () => {
+    it('is met dezelfde sleutel weer terug te lezen, ook via het hulpprogramma', async () => {
       const { file } = runBackup();
 
       expect(ontsleutelBuffer(fs.readFileSync(file!)).toString('utf-8')).toBe(DATABASE);
 
-      const leesbaar = ontsleutelBackupbestand(file!);
+      const leesbaar = await ontsleutelBackupbestand(file!);
       expect(leesbaar).toBe(file!.replace(/\.enc$/, ''));
       expect(fs.readFileSync(leesbaar, 'utf-8')).toBe(DATABASE);
       expect(modus(leesbaar)).toBe(0o600);

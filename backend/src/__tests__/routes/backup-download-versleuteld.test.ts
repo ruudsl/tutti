@@ -190,7 +190,7 @@ describe('versleutelde reservekopie als download', () => {
       const bron = path.join(tijdelijk.basis, 'harmonie-backup-test.zip.enc');
       fs.writeFileSync(bron, antwoord.body as Buffer);
 
-      const doel = ontsleutelBackupbestand(bron);
+      const doel = await ontsleutelBackupbestand(bron);
 
       expect(doel).toBe(path.join(tijdelijk.basis, 'harmonie-backup-test.zip'));
       const zip = new AdmZip(fs.readFileSync(doel));
@@ -248,7 +248,7 @@ describe('versleutelde reservekopie als download', () => {
       const antwoord = await terugzetten(versleuteld, 'harmonie-backup-2026-09-25T10-00-00.zip.enc');
 
       expect(antwoord.status, JSON.stringify(antwoord.body)).toBe(200);
-      expect(antwoord.body.restored).toEqual({ database: true, pdfFiles: 1, mp3Files: 0 });
+      expect(antwoord.body.restored).toEqual({ database: true, pdfFiles: 1, mp3Files: 0, otherFiles: 0 });
       expect(fs.readFileSync(tijdelijk.databasePad).toString('utf-8')).toContain(
         'geheime ledenlijst van alle verenigingen',
       );

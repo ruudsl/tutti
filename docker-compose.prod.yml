@@ -30,6 +30,9 @@ services:
       # Entrypoints
       - '--entrypoints.web.address=:80'
       - '--entrypoints.websecure.address=:443'
+      # Traefik breekt een verzoek standaard na 60 seconden af. Dat is te kort om
+      # een grote back-up terug te zetten; de backend bewaakt zelf de tijd.
+      - '--entrypoints.websecure.transport.respondingTimeouts.readTimeout=2h'
       # HTTP to HTTPS redirect
       - '--entrypoints.web.http.redirections.entrypoint.to=websecure'
       - '--entrypoints.web.http.redirections.entrypoint.scheme=https'
