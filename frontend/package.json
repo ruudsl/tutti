@@ -37,7 +37,7 @@
     "react-i18next": "^17.0.14",
     "react-router-dom": "^7.18.8",
     "react-window": "^2.5.6",
-    "recharts": "^3.10.1",
+    "recharts": "^3.11.3",
     "socket.io-client": "^4.8.4",
     "ua-parser-js": "^2.0.11",
     "zod": "^4.6.7"
